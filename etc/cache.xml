@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Cache/etc/cache.xsd">
+    <type name="nebula_ui_bridge"
+          translate="label,description"
+          instance="Nebula\UiBridge\Cache\Type\UiBridge">
+        <label>Nebula UI Bridge</label>
+        <description>Runtime-transformed UI Component definitions and markers.</description>
+    </type>
+</config>

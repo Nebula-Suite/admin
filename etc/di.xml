@@ -1,0 +1,166 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Framework\Console\CommandList">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="nebula_ui_bridge_capture_fixtures" xsi:type="object">Nebula\UiBridge\Console\Command\CaptureFixturesCommand</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Nebula\UiBridge\Console\Command\CaptureFixturesCommand">
+        <arguments>
+            <argument name="uiComponentFactory" xsi:type="object">Magento\Framework\View\Element\UiComponentFactory\Proxy</argument>
+            <argument name="configLoader" xsi:type="object">Magento\Framework\App\ObjectManager\ConfigLoader\Compiled\Proxy</argument>
+        </arguments>
+    </type>
+
+    <virtualType name="Nebula\UiBridge\Engine\Converter\Listing\Column\ColumnDispatcherListing"
+                 type="Nebula\UiBridge\Engine\Converter\Listing\Column\ColumnDispatcher">
+        <arguments>
+            <argument name="candidates" xsi:type="array">
+                <item name="multiselect" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\Column\MultiselectColumnConverter</item>
+                <item name="select" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\Column\SelectColumnConverter</item>
+                <item name="boolean" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\Column\BooleanColumnConverter</item>
+                <item name="date" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\Column\DateColumnConverter</item>
+                <item name="range" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\Column\RangeColumnConverter</item>
+                <item name="link" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\Column\LinkColumnConverter</item>
+                <item name="thumbnail" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\Column\ThumbnailColumnConverter</item>
+                <item name="html" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\Column\HtmlColumnConverter</item>
+                <item name="text" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\Column\TextColumnConverter</item>
+            </argument>
+        </arguments>
+    </virtualType>
+
+    <type name="Nebula\UiBridge\Model\State" shared="true"/>
+
+    <type name="Magento\Ui\DataProvider\AbstractDataProvider">
+        <plugin name="nebula_ui_bridge_suppressor"
+                type="Nebula\UiBridge\Plugin\DataProviderSuppressor"
+                sortOrder="10"/>
+    </type>
+
+    <type name="Nebula\UiBridge\Engine\Converter\Listing\DataSourceConverter">
+        <arguments>
+            <argument name="collectionResolver" xsi:type="object">Nebula\UiBridge\Engine\CollectionFqcnResolver</argument>
+        </arguments>
+    </type>
+
+    <!--
+        bridge.grid.collection: Nebula's collection provider, unchanged, with a registry that also
+        accepts the collection class or virtual type a UI Component declares. Nebula's own
+        grid.collection stays alias-only. Bound in global di.xml, like every Nebula registry binding:
+        an area di.xml argument would replace the global bindings for that area.
+    -->
+    <virtualType name="Nebula\UiBridge\Model\DataProvider\BridgeGridCollectionProvider"
+                 type="Nebula\Grid\Model\DataProvider\CollectionProvider">
+        <arguments>
+            <argument name="collectionRegistry" xsi:type="object">Nebula\UiBridge\Model\Registry\BridgeCollectionRegistry</argument>
+        </arguments>
+    </virtualType>
+
+    <!--
+        magento_column: the cell type the bridge gives a column whose UI Component class computes
+        its own value in PHP (store names, status labels, formatted addresses). Magento's array
+        arguments merge per item, so this adds one renderer to Nebula's map rather than replacing
+        it. Declared in global di.xml, like every registry contribution: an area di.xml argument
+        would drop every other module's renderers for that area.
+
+        A module that wants its own presentation registers a renderer for its own column type here
+        the same way.
+    -->
+    <type name="Nebula\Component\Model\RendererPool">
+        <arguments>
+            <argument name="columnRenderers" xsi:type="array">
+                <item name="magento_column" xsi:type="object">Nebula\UiBridge\Renderer\MagentoColumnRenderer</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        Columns whose class returns markup it escaped itself. Magento's Store column builds a store
+        tree with <br/> and non-breaking spaces, so escaping it again would print the tags. Every
+        other column is escaped. A module adds its own class here, in its own global di.xml.
+    -->
+    <type name="Nebula\UiBridge\Renderer\MagentoColumnRenderer">
+        <arguments>
+            <argument name="markupColumnClasses" xsi:type="array">
+                <item name="magento_store" xsi:type="string">Magento\Store\Ui\Component\Listing\Column\Store</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <type name="Nebula\Component\Model\Registry\DataProviderRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item name="bridge.entity.form" xsi:type="string">Nebula\UiBridge\Model\DataProvider\BridgeFormDataProvider</item>
+                <item name="bridge.grid.collection" xsi:type="string">Nebula\UiBridge\Model\DataProvider\BridgeGridCollectionProvider</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <type name="Nebula\UiBridge\Engine\ConverterRegistry">
+        <arguments>
+            <argument name="converters" xsi:type="array">
+                <item name="listing" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\ListingRootConverter</item>
+                <item name="dataSource" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\DataSourceConverter</item>
+                <item name="columns" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\ColumnsConverter</item>
+                <item name="column" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\Column\ColumnDispatcherListing</item>
+                <item name="column.text" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\Column\ColumnDispatcherListing</item>
+                <item name="column.select" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\Column\ColumnDispatcherListing</item>
+                <item name="column.multiselect" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\Column\ColumnDispatcherListing</item>
+                <item name="column.boolean" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\Column\ColumnDispatcherListing</item>
+                <item name="column.date" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\Column\ColumnDispatcherListing</item>
+                <item name="column.range" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\Column\ColumnDispatcherListing</item>
+                <item name="column.link" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\Column\ColumnDispatcherListing</item>
+                <item name="column.thumbnail" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\Column\ColumnDispatcherListing</item>
+                <item name="column.html" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\Column\ColumnDispatcherListing</item>
+                <item name="column.price" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\Column\ColumnDispatcherListing</item>
+                <item name="actions" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\Column\ActionsColumnConverter</item>
+                <item name="column.actions" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\Column\ActionsColumnConverter</item>
+                <item name="column.massaction" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\NoopConverter</item>
+                <item name="keyword_search" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\NoopConverter</item>
+                <item name="listing_top" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\ListingTopConverter</item>
+                <item name="container" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\ListingTopConverter</item>
+                <item name="filters" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\FiltersConverter</item>
+                <item name="paging" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\PagingConverter</item>
+                <item name="bookmark" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\BookmarkConverter</item>
+                <item name="massaction" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\MassActionConverter</item>
+                <item name="form" xsi:type="object">Nebula\UiBridge\Engine\Converter\Form\FormRootConverter</item>
+                <item name="fieldset" xsi:type="object">Nebula\UiBridge\Engine\Converter\Form\FieldsetConverter</item>
+                <item name="field" xsi:type="object">Nebula\UiBridge\Engine\Converter\Form\FieldDispatcherForm</item>
+                <item name="form.input" xsi:type="object">Nebula\UiBridge\Engine\Converter\Form\FieldDispatcherForm</item>
+                <item name="form.textarea" xsi:type="object">Nebula\UiBridge\Engine\Converter\Form\FieldDispatcherForm</item>
+                <item name="form.select" xsi:type="object">Nebula\UiBridge\Engine\Converter\Form\FieldDispatcherForm</item>
+                <item name="form.multiselect" xsi:type="object">Nebula\UiBridge\Engine\Converter\Form\FieldDispatcherForm</item>
+                <item name="form.checkbox" xsi:type="object">Nebula\UiBridge\Engine\Converter\Form\FieldDispatcherForm</item>
+                <item name="form.date" xsi:type="object">Nebula\UiBridge\Engine\Converter\Form\FieldDispatcherForm</item>
+                <item name="form.email" xsi:type="object">Nebula\UiBridge\Engine\Converter\Form\FieldDispatcherForm</item>
+                <item name="form.number" xsi:type="object">Nebula\UiBridge\Engine\Converter\Form\FieldDispatcherForm</item>
+                <item name="form.hidden" xsi:type="object">Nebula\UiBridge\Engine\Converter\Form\FieldDispatcherForm</item>
+                <item name="form.wysiwyg" xsi:type="object">Nebula\UiBridge\Engine\Converter\Form\FieldDispatcherForm</item>
+                <item name="form.colorPicker" xsi:type="object">Nebula\UiBridge\Engine\Converter\Form\FieldDispatcherForm</item>
+                <item name="dataProvider" xsi:type="object">Nebula\UiBridge\Engine\Converter\Listing\NoopConverter</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <virtualType name="Nebula\UiBridge\Engine\Converter\Form\FieldDispatcherForm"
+                 type="Nebula\UiBridge\Engine\Converter\Form\FieldDispatcher">
+        <arguments>
+            <argument name="candidates" xsi:type="array">
+                <item name="colorPicker" xsi:type="object">Nebula\UiBridge\Engine\Converter\Form\Field\ColorPickerFieldConverter</item>
+                <item name="wysiwyg" xsi:type="object">Nebula\UiBridge\Engine\Converter\Form\Field\WysiwygFieldConverter</item>
+                <item name="multiselect" xsi:type="object">Nebula\UiBridge\Engine\Converter\Form\Field\MultiselectFieldConverter</item>
+                <item name="select" xsi:type="object">Nebula\UiBridge\Engine\Converter\Form\Field\SelectFieldConverter</item>
+                <item name="checkbox" xsi:type="object">Nebula\UiBridge\Engine\Converter\Form\Field\CheckboxFieldConverter</item>
+                <item name="date" xsi:type="object">Nebula\UiBridge\Engine\Converter\Form\Field\DateFieldConverter</item>
+                <item name="email" xsi:type="object">Nebula\UiBridge\Engine\Converter\Form\Field\EmailFieldConverter</item>
+                <item name="number" xsi:type="object">Nebula\UiBridge\Engine\Converter\Form\Field\NumberFieldConverter</item>
+                <item name="hidden" xsi:type="object">Nebula\UiBridge\Engine\Converter\Form\Field\HiddenFieldConverter</item>
+                <item name="textarea" xsi:type="object">Nebula\UiBridge\Engine\Converter\Form\Field\TextareaFieldConverter</item>
+                <item name="input" xsi:type="object">Nebula\UiBridge\Engine\Converter\Form\Field\InputFieldConverter</item>
+            </argument>
+        </arguments>
+    </virtualType>
+</config>

@@ -1,0 +1,19 @@
+# Runtime distributions retain LICENSE.md, CHANGELOG.md, README.md and compiled assets.
+/Test export-ignore
+/tests export-ignore
+/.github export-ignore
+/.gitlab-ci.yml export-ignore
+/phpunit.xml.dist export-ignore
+/phpstan.neon.dist export-ignore
+/node_modules export-ignore
+/web/node_modules export-ignore
+/web/test-results export-ignore
+/web/playwright-report export-ignore
+
+# Match Composer archive exclusions for source archives.
+/docs export-ignore
+/dev export-ignore
+/web/coverage export-ignore
+/web/.vite export-ignore
+/phpunit.xml* export-ignore
+/phpstan*.neon* export-ignore

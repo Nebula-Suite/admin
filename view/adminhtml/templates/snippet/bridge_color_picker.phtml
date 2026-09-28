@@ -1,0 +1,34 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Snippet: bridge_color_picker
+ *
+ * Bridge compatibility primitive — Nebula has no color field of its own.
+ * Renders a minimal `<input type="color">` with the field name binding.
+ *
+ * Available variables:
+ * @var \Magento\Framework\View\Element\Template $block
+ * $block->getData('value') - current value (hex string)
+ * $block->getData('field') - merged field config (includes snippet data)
+ */
+
+$value = (string) ($block->getData('value') ?? '');
+$field = $block->getData('field') ?? [];
+$data = $field['data'] ?? [];
+$name = (string) ($data['name'] ?? '');
+$label = (string) ($data['label'] ?? $name);
+if ($value === '' && isset($data['default'])) {
+    $value = (string) $data['default'];
+}
+?>
+<div class="nebula-bridge-color-picker">
+    <?php if ($label !== ''): ?>
+        <label for="<?= $block->escapeHtmlAttr($name) ?>"><?= $block->escapeHtml($label) ?></label>
+    <?php endif; ?>
+    <input type="color"
+           id="<?= $block->escapeHtmlAttr($name) ?>"
+           name="<?= $block->escapeHtmlAttr($name) ?>"
+           value="<?= $block->escapeHtmlAttr($value) ?>"/>
+</div>
