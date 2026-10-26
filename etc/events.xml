@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <!--
+        Global rather than adminhtml: `bin/magento config:set` saves through the same
+        resource model, so an adminhtml-only observer would leave the sidebar stale for
+        exactly the flip a scripted install makes.
+    -->
+    <event name="config_data_save_after">
+        <observer name="nebula_clean_sidebar_cache"
+                  instance="Nebula\Core\Observer\CleanSidebarCacheOnConfigChange"/>
+    </event>
+</config>

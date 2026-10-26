@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<!-- Fixture: a third party that removes an entry of its own accord. That removal is not Nebula's
+     and must survive, or standing Nebula down would resurrect entries nobody asked to see. -->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <remove id="Magento_Marketplace::partners"/>
+    </menu>
+</config>

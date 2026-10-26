@@ -1,0 +1,358 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Command Center — the Cmd-K palette.
+ *
+ * Rendered on every admin page. Its contents come from
+ * {@see \Nebula\Core\ViewModel\CommandPalette}, which flattens the same
+ * ACL-filtered menu the sidebar draws, so the palette can only ever offer
+ * somewhere the current role may actually go.
+ *
+ * A native <dialog>, opened with showModal(), because the browser then supplies
+ * the top layer, the ::backdrop scrim, Esc, focus into the dialog and an inert
+ * background. The theme's rules forbid the hand-rolled `x-show` + `fixed inset-0`
+ * version for exactly those five reasons — see components/dialog.css.
+ *
+ * RESULTS ARRIVE IN TWO WAVES, and the second one must never move the first.
+ *
+ * Pages and settings are in the attribute and match on the keystroke. Records come from
+ * `nebula/selection/search` and land a few hundred milliseconds later. So records are APPENDED,
+ * always, in the source order the ViewModel gives them, and nothing above them is re-ranked,
+ * re-ordered or trimmed when they arrive. An admin who has pressed Down three times is pointing
+ * at the same row when the network answers as they were before it did, because every index the
+ * cursor can already be on addresses the same item.
+ *
+ * Interleaving records by relevance is the design that looks better in a screenshot and is
+ * unusable in the hand: it moves the row under the cursor at an unpredictable moment.
+ *
+ * Every row is rendered by the SAME markup, records included — a title and a breadcrumb. A record
+ * is filed under its group the way a page is filed under its menu branch ("Customers ›
+ * jane@example.com"), so the list reads as one list and needs no second row component, no section
+ * headers and no stylesheet change.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
+ */
+
+use Nebula\Core\ViewModel\CommandPalette;
+
+/** @var CommandPalette|null $viewModel */
+$viewModel = $block->getData('view_model');
+
+if (!$viewModel instanceof CommandPalette || $viewModel->getItems() === []) {
+    return;
+}
+?>
+<?php
+$paletteScript = <<<'SCRIPT'
+(function() {
+    if (window._nebulaCommandPaletteRegistered) return;
+    window._nebulaCommandPaletteRegistered = true;
+
+    var register = function() {
+        Alpine.data('nebulaCommandPalette', function(initial) {
+            return {
+                items: initial.items || [],
+                sources: initial.sources || [],
+                searchUrl: initial.searchUrl || '',
+                minChars: initial.minChars || 3,
+                perSource: initial.perSource || 5,
+
+                query: '',
+                active: 0,
+                records: [],
+                loading: false,
+
+                // Groups whose request failed, by label. Kept separate from `records` because
+                // "this source is broken" and "this source matched nothing" are different answers
+                // and the palette used to render them identically — see the note below.
+                unavailable: [],
+
+                // Stamped on each request and compared when it resolves. A response carrying a
+                // stale stamp is dropped rather than rendered: abort() is a request to stop, not
+                // a guarantee that nothing already in flight will resolve, and a slow answer for
+                // "jan" overwriting a fast one for "janet" is the classic autocomplete bug.
+                _seq: 0,
+                _timer: null,
+                _abort: null,
+
+                init: function() {
+                    var self = this;
+
+                    // Cmd-K on macOS, Ctrl-K elsewhere. Captured on the window so
+                    // it works wherever focus happens to be, and preventDefault
+                    // because Chrome and Firefox both bind Ctrl-K to the address
+                    // bar's search.
+                    this._onKey = function(e) {
+                        if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
+                            e.preventDefault();
+                            self.open();
+                        }
+                    };
+                    window.addEventListener('keydown', this._onKey);
+
+                    // Watched rather than bound to @input, so the search is driven by the value
+                    // actually in the model. An input handler runs alongside x-model's own and
+                    // would be reading `query` on the assumption it had already been written.
+                    this.$watch('query', function() { self.onQueryChanged(); });
+                },
+
+                destroy: function() {
+                    window.removeEventListener('keydown', this._onKey);
+                    this.cancel();
+                },
+
+                get pages() {
+                    var q = this.query.trim().toLowerCase();
+                    if (!q) return this.items.slice(0, 12);
+
+                    // Every space-separated word must appear somewhere in the
+                    // label or its breadcrumb, so "ord cred" finds
+                    // "Sales › Operations › Credit Memos" without needing the
+                    // words in order or adjacent.
+                    var words = q.split(/\s+/);
+                    return this.items.filter(function(item) {
+                        var hay = (item.label + ' ' + item.path).toLowerCase();
+                        return words.every(function(w) { return hay.indexOf(w) !== -1; });
+                    }).slice(0, 12);
+                },
+
+                // Pages first, records under them. Never the other way round and never mixed:
+                // see the two-waves note at the top of this file.
+                get results() {
+                    return this.pages.concat(this.records);
+                },
+
+                // Typing invalidates the record half immediately, so the list never shows rows
+                // fetched for a query that is no longer on screen. They come back when the new
+                // request lands.
+                onQueryChanged: function() {
+                    this.active = 0;
+                    this.records = [];
+                    this.unavailable = [];
+                    this.schedule();
+                },
+
+                schedule: function() {
+                    var self = this;
+                    var q = this.query.trim();
+
+                    this.cancel();
+
+                    if (!this.sources.length || q.length < this.minChars) {
+                        this.loading = false;
+                        return;
+                    }
+
+                    // One request per pause, not one per keystroke. 250ms is below the point a
+                    // typist notices a wait and above the gap between two keys in a word, so a
+                    // typed-out email is one query against the order table rather than fifteen.
+                    this.loading = true;
+                    this._timer = setTimeout(function() { self.fetch(q); }, 250);
+                },
+
+                cancel: function() {
+                    if (this._timer) { clearTimeout(this._timer); this._timer = null; }
+                    if (this._abort) { this._abort.abort(); this._abort = null; }
+                },
+
+                fetch: function(q) {
+                    var self = this;
+
+                    // Abort here as well as in schedule(), rather than trusting the caller to have
+                    // done it. Today the only route in is through schedule(), which cancels first,
+                    // so this is redundant — and redundancy held by a caller is exactly how a
+                    // second route in gets added later and leaks a request per keystroke. The
+                    // sequence stamp would still drop the stale RESULT; nothing would stop the
+                    // superseded QUERY running to completion against the database.
+                    if (this._abort) this._abort.abort();
+
+                    var controller = new AbortController();
+                    var seq = ++this._seq;
+                    this._abort = controller;
+
+                    Promise.all(this.sources.map(function(source) {
+                        return fetch(self.endpoint(source.alias, q), { signal: controller.signal })
+                            .then(function(response) {
+                                if (!response.ok) throw new Error('HTTP ' + response.status);
+                                return response.json();
+                            })
+                            .then(function(data) {
+                                return { source: source, items: (data && data.items) || [], failed: false };
+                            })
+                            // A source that fails costs its own rows and nothing else. The palette
+                            // is a launcher: the pages half still answers, and an error banner over
+                            // a list someone is typing into helps no one.
+                            //
+                            // BUT SWALLOWING IT SILENTLY TURNS A HARD FAILURE INTO A WRONG ANSWER.
+                            // A source throwing on every query renders as a group with no rows,
+                            // which is the same pixels and the same clean console as a term that
+                            // matched nothing. That is not hypothetical: the cart price rule source
+                            // selected a column Magento 2 does not have, and would have reported
+                            // "nothing matches" for every query anyone ever typed. So the failure
+                            // is carried out of here and said quietly in the footer. Absorbing a
+                            // fault is only safe when something outside can still tell it happened.
+                            .catch(function(error) {
+                                return {
+                                    source: source,
+                                    items: [],
+                                    // Our own cancellation is not a fault. Reporting an aborted
+                                    // request would light the notice up on every keystroke.
+                                    failed: error.name !== 'AbortError',
+                                };
+                            });
+                    })).then(function(groups) {
+                        if (seq !== self._seq) return;
+
+                        self.loading = false;
+                        self.unavailable = groups
+                            .filter(function(group) { return group.failed; })
+                            .map(function(group) { return group.source.label; });
+                        self.records = groups.reduce(function(rows, group) {
+                            return rows.concat(group.items
+                                .map(function(item) { return self.record(group.source, item); })
+                                .filter(function(row) { return row !== null; }));
+                        }, []);
+                    });
+                },
+
+                endpoint: function(alias, q) {
+                    return this.searchUrl
+                        + (this.searchUrl.indexOf('?') === -1 ? '?' : '&')
+                        + 'source=' + encodeURIComponent(alias)
+                        + '&q=' + encodeURIComponent(q)
+                        + '&limit=' + encodeURIComponent(this.perSource);
+                },
+
+                // A selection source row becomes a palette row when it carries a url. The title
+                // keys are the ones PickerLabelResolver already reads, in the same order, so a
+                // source written for a picker needs no palette-specific label.
+                record: function(source, item) {
+                    if (!item || !item.url) return null;
+
+                    var label = item.label || item.name || item.title || '';
+                    if (!label) return null;
+
+                    return {
+                        label: label,
+                        path: item.meta ? source.label + ' › ' + item.meta : source.label,
+                        url: item.url,
+                    };
+                },
+
+                reset: function() {
+                    this.cancel();
+                    this.query = '';
+                    this.records = [];
+                    this.unavailable = [];
+                    this.loading = false;
+                    this.active = 0;
+                },
+
+                open: function() {
+                    var dialog = this.$refs.dialog;
+                    if (!dialog || dialog.open) return;
+
+                    this.reset();
+                    dialog.showModal();
+                    this.$nextTick(function() {
+                        if (this.$refs.input) this.$refs.input.focus();
+                    }.bind(this));
+                },
+
+                close: function() {
+                    if (this.$refs.dialog && this.$refs.dialog.open) {
+                        this.$refs.dialog.close();
+                    }
+                },
+
+                move: function(delta) {
+                    var n = this.results.length;
+                    if (!n) return;
+                    this.active = (this.active + delta + n) % n;
+                    this.$nextTick(function() {
+                        var el = this.$refs.list && this.$refs.list.children[this.active];
+                        if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+                    }.bind(this));
+                },
+
+                go: function(index) {
+                    var item = this.results[typeof index === 'number' ? index : this.active];
+                    if (item) window.location.href = item.url;
+                },
+            };
+        });
+    };
+
+    if (window.Alpine) { register(); }
+    else { document.addEventListener('alpine:init', register); }
+})();
+SCRIPT;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $paletteScript, false) ?>
+
+<div x-data="nebulaCommandPalette(<?= $escaper->escapeHtmlAttr($viewModel->getConfigJson()) ?>)">
+    <dialog x-ref="dialog"
+            class="nebula-modal nebula-modal--frame nebula-palette"
+            aria-label="<?= $escaper->escapeHtmlAttr(__('Search admin pages and records')) ?>"
+            @close="reset()"
+            @click="if ($event.target === $refs.dialog) close()">
+
+        <div class="nebula-modal__head nebula-palette__head">
+            <svg width="16" height="16" class="nebula-input-icon" xmlns="http://www.w3.org/2000/svg" fill="none"
+                 viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/>
+            </svg>
+            <input type="text"
+                   aria-label="<?= $escaper->escapeHtmlAttr((string) __('Search commands')) ?>"
+                   x-ref="input"
+                   x-model="query"
+                   @keydown.arrow-down.prevent="move(1)"
+                   @keydown.arrow-up.prevent="move(-1)"
+                   @keydown.enter.prevent="go()"
+                   class="nebula-control nebula-palette__input"
+                   placeholder="<?= $escaper->escapeHtmlAttr(__('Jump to a page, a customer, an order…')) ?>">
+        </div>
+
+        <ul class="nebula-palette__list" x-ref="list">
+            <template x-for="(item, i) in results" :key="item.url">
+                <li>
+                    <button type="button"
+                            class="nebula-picker-row nebula-palette__item"
+                            :class="i === active ? 'is-active' : ''"
+                            @mouseenter="active = i"
+                            @click="go(i)">
+                        <span class="nebula-picker-row__body">
+                            <span class="nebula-picker-row__title" x-text="item.label"></span>
+                            <span class="nebula-picker-row__meta" x-show="item.path" x-text="item.path"></span>
+                        </span>
+                    </button>
+                </li>
+            </template>
+        </ul>
+
+        <p class="nebula-picker-empty" x-show="results.length === 0 && !loading && unavailable.length === 0" x-cloak>
+            <?= $escaper->escapeHtml(__('Nothing matches that.')) ?>
+        </p>
+
+        <?php /* An empty list is a different statement when part of the search did not run. */ ?>
+        <p class="nebula-picker-empty" x-show="results.length === 0 && !loading && unavailable.length > 0" x-cloak>
+            <?= $escaper->escapeHtml(__('Nothing matches that, and part of the search did not run.')) ?>
+        </p>
+
+        <div class="nebula-palette__foot">
+            <span><kbd class="nebula-kbd">↑</kbd><kbd class="nebula-kbd">↓</kbd> <?= $escaper->escapeHtml(__('to move')) ?></span>
+            <span><kbd class="nebula-kbd">↵</kbd> <?= $escaper->escapeHtml(__('to open')) ?></span>
+            <span><kbd class="nebula-kbd">esc</kbd> <?= $escaper->escapeHtml(__('to close')) ?></span>
+            <span x-show="loading" x-cloak><?= $escaper->escapeHtml(__('searching records…')) ?></span>
+            <span x-show="unavailable.length" x-cloak>
+                <?= $escaper->escapeHtml(__('could not search:')) ?>
+                <span x-text="unavailable.join(', ')"></span>
+            </span>
+        </div>
+    </dialog>
+</div>

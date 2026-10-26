@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<!--
+    Command Center — the Cmd-K palette, on every admin page.
+
+    In `before.body.end` rather than the header: it is a <dialog> in the top
+    layer, so where it sits in the document does not affect where it appears, and
+    keeping it out of the header means no page's chrome has to make room for it.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="before.body.end">
+            <block class="Magento\Backend\Block\Template"
+                   name="nebula.command.palette"
+                   template="Nebula_Core::command-palette.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Nebula\Core\ViewModel\CommandPalette</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

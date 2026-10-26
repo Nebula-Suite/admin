@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<!-- Fixture: a Nebula module that takes two stock entries out and adds one of its own. -->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <remove id="Magento_MediaGalleryUi::media"/>
+        <remove id="Magento_Backend::content_elements"/>
+        <add id="Nebula_TestMenu::media" title="Media" module="Nebula_TestMenu"
+             sortOrder="10" action="nebulamedia/gallery" resource="Magento_Cms::media_gallery"/>
+    </menu>
+</config>

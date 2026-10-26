@@ -1,0 +1,503 @@
+<?xml version="1.0"?>
+<config
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd"
+>
+    <!--
+        Global rather than adminhtml: a block or plugin that asks the question can be constructed
+        in any area (a cron rendering an email template reaches admin blocks), and an unbound
+        interface there is a fatal rather than a wrong answer.
+    -->
+    <preference
+        for="Nebula\Core\Api\V1\AdminThemeStateInterface"
+        type="Nebula\Core\Model\AdminThemeState"
+    />
+
+    <!--
+        Global for the same reason: a role saved from the CLI or a data patch cleans the
+        ACL data cache outside adminhtml, and the sidebar it invalidates is the same one.
+    -->
+    <type name="Magento\Framework\Acl\Data\CacheInterface">
+        <plugin name="nebula_clean_sidebar_cache_on_acl_change"
+                type="Nebula\Core\Plugin\Acl\CleanSidebarCacheOnAclChange"/>
+    </type>
+
+    <!--
+        Nebula sidebar menu icon registry. Single source of truth for the
+        Font Awesome (or image, or custom-type) icon rendered next to every
+        menu item. Custom modules extend the `icons` argument from their
+        own GLOBAL etc/di.xml. Never etc/adminhtml/di.xml: an area file
+        replaces this whole argument for the admin area instead of adding
+        to it, so it would drop every icon registered anywhere else.
+
+            <type name="Nebula\Core\Model\Menu\MenuIconRegistry">
+                <arguments>
+                    <argument name="icons" xsi:type="array">
+                        <item name="Acme_Catalog::dashboard" xsi:type="array">
+                            <item name="class" xsi:type="string">fa-solid fa-rocket</item>
+                        </item>
+                        <item name="Acme_Catalog::brand" xsi:type="array">
+                            <item name="type" xsi:type="string">image</item>
+                            <item name="src"  xsi:type="string">Acme_Catalog::images/logo.svg</item>
+                            <item name="alt"  xsi:type="string">Acme</item>
+                        </item>
+                    </argument>
+                </arguments>
+            </type>
+
+        New icon TYPES register under the `renderers` argument:
+
+            <argument name="renderers" xsi:type="array">
+                <item name="inline-svg" xsi:type="object">Acme\Catalog\Model\Menu\InlineSvgRenderer</item>
+            </argument>
+
+        No JS rebuild, no template edit — picked up on next request after
+        `cache:clean config`.
+    -->
+    <type name="Nebula\Core\Model\Menu\MenuIconRegistry">
+        <arguments>
+            <argument name="defaultType" xsi:type="string">fontawesome</argument>
+            <argument name="default" xsi:type="array">
+                <item name="class" xsi:type="string">fa-solid fa-circle-dot</item>
+            </argument>
+            <argument name="renderers" xsi:type="array">
+                <item name="fontawesome" xsi:type="object">Nebula\Core\Model\Menu\Renderer\FontawesomeRenderer</item>
+                <item name="image"       xsi:type="object">Nebula\Core\Model\Menu\Renderer\ImageRenderer</item>
+            </argument>
+            <argument name="icons" xsi:type="array">
+                <item name="Magento_Backend::dashboard" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-gauge-high</item>
+                </item>
+                <item name="Magento_Sales::sales" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-cart-shopping</item>
+                </item>
+                <item name="Magento_Sales::sales_operation" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-file-invoice-dollar</item>
+                </item>
+                <item name="Magento_Catalog::catalog" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-boxes-stacked</item>
+                </item>
+                <item name="Magento_Catalog::catalog_products" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-cube</item>
+                </item>
+                <item name="Magento_Catalog::catalog_categories" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-folder-tree</item>
+                </item>
+                <item name="Magento_Catalog::inventory" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-warehouse</item>
+                </item>
+                <item name="Magento_Customer::customer" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-users</item>
+                </item>
+                <item name="Magento_Customer::customer_manage" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-user</item>
+                </item>
+                <item name="Magento_Backend::marketing" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-bullhorn</item>
+                </item>
+                <item name="Magento_CatalogRule::promo" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-tags</item>
+                </item>
+                <item name="Magento_Backend::content" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-pen-nib</item>
+                </item>
+                <item name="Magento_Backend::content_elements" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-puzzle-piece</item>
+                </item>
+                <item name="Magento_Backend::media" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-images</item>
+                </item>
+                <item name="Magento_Backend::design" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-palette</item>
+                </item>
+                <item name="Magento_Reports::report" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-chart-line</item>
+                </item>
+                <item name="Magento_Backend::stores" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-store</item>
+                </item>
+                <item name="Magento_Backend::stores_settings" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-sliders</item>
+                </item>
+                <item name="Magento_Config::system_config" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-gear</item>
+                </item>
+                <item name="Magento_Tax::sales_tax" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-receipt</item>
+                </item>
+                <item name="Magento_CurrencySymbol::system_currency" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-coins</item>
+                </item>
+                <item name="Magento_InventoryAdminUi::inventory" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-warehouse</item>
+                </item>
+                <item name="Nebula_Menu::stores_settings" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-sliders</item>
+                </item>
+                <item name="Nebula_Menu::stores_taxes" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-receipt</item>
+                </item>
+                <item name="Nebula_Menu::stores_attributes" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-list-check</item>
+                </item>
+                <item name="Magento_Catalog::attributes" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-list-check</item>
+                </item>
+                <item name="Magento_Backend::system" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-gear</item>
+                </item>
+                <item name="Magento_Backend::system_tools" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-screwdriver-wrench</item>
+                </item>
+                <item name="Magento_Backend::system_convert" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-arrows-rotate</item>
+                </item>
+                <item name="Magento_Backend::system_cache" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-database</item>
+                </item>
+                <item name="Magento_Indexer::system_index" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-arrows-rotate</item>
+                </item>
+                <item name="Magento_Backup::system_tools_backup" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-hard-drive</item>
+                </item>
+                <item name="Magento_User::system_acl" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-shield-halved</item>
+                </item>
+                <item name="Magento_User::system_acl_users" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-user</item>
+                </item>
+                <item name="Magento_User::system_acl_roles" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-user-shield</item>
+                </item>
+                <item name="Magento_User::system_acl_locks" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-user-lock</item>
+                </item>
+                <item name="Magento_Integration::system_extensions" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-plug</item>
+                </item>
+                <item name="Magento_Integration::system_integrations" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-plug-circle-check</item>
+                </item>
+                <item name="Magento_Backend::system_other_settings" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-ellipsis</item>
+                </item>
+                <item name="Magento_AdminNotification::system_adminnotification" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-bell</item>
+                </item>
+                <item name="Magento_Variable::system_variable" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-code</item>
+                </item>
+                <item name="Magento_ImportExport::system_convert_import" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-file-import</item>
+                </item>
+                <item name="Magento_ImportExport::system_convert_export" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-file-export</item>
+                </item>
+                <item name="Magento_ImportExport::system_convert_history" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-clock-rotate-left</item>
+                </item>
+                <item name="Magento_TaxImportExport::system_convert_tax" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-receipt</item>
+                </item>
+                <item name="Magento_AsynchronousOperations::system_magento_logging" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-list-check</item>
+                </item>
+                <item name="Magento_AsynchronousOperations::system_magento_logging_bulk_operations" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-bars-progress</item>
+                </item>
+                <item name="Nebula_System::system_convert_import" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-file-import</item>
+                </item>
+                <item name="Nebula_System::system_convert_export" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-file-export</item>
+                </item>
+                <item name="Nebula_System::system_convert_history" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-clock-rotate-left</item>
+                </item>
+                <item name="Nebula_System::system_convert_tax" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-receipt</item>
+                </item>
+                <item name="Nebula_System::system_tools_backup" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-hard-drive</item>
+                </item>
+                <item name="Nebula_System::system_acl_locks" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-user-lock</item>
+                </item>
+                <item name="Nebula_System::system_adminnotification" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-bell</item>
+                </item>
+                <item name="Nebula_System::system_variable" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-code</item>
+                </item>
+                <item name="Nebula_System::system_magento_logging_bulk_operations" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-bars-progress</item>
+                </item>
+                <item name="Magento_Marketplace::partners" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-handshake</item>
+                </item>
+
+                <!-- Explicit IDs only: unregistered items retain the circle fallback. -->
+                <!-- Sales destinations -->
+                <item name="Nebula_Menu::sales_orders" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-bag-shopping</item>
+                </item>
+                <item name="Nebula_Menu::sales_invoices" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-file-invoice-dollar</item>
+                </item>
+                <item name="Nebula_Menu::sales_shipments" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-truck-fast</item>
+                </item>
+                <item name="Nebula_Menu::sales_creditmemos" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-rotate-left</item>
+                </item>
+                <item name="Nebula_Menu::sales_transactions" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-arrow-right-arrow-left</item>
+                </item>
+                <item name="Nebula_Menu::sales_billing_agreements" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-file-signature</item>
+                </item>
+                <item name="Nebula_Menu::sales_payment_services" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-credit-card</item>
+                </item>
+                <!-- Catalog and customers -->
+                <item name="Nebula_Menu::catalog_products" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-cube</item>
+                </item>
+                <item name="Nebula_Menu::catalog_categories" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-folder-tree</item>
+                </item>
+                <item name="Nebula_Menu::catalog_attributes" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-sliders</item>
+                </item>
+                <item name="Nebula_Menu::catalog_attribute_sets" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-layer-group</item>
+                </item>
+                <item name="Nebula_ProductLabel::manage" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-tag</item>
+                </item>
+                <item name="Magento_Customer::customer_online" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-user-check</item>
+                </item>
+                <item name="Magento_Customer::customer_group" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-user-group</item>
+                </item>
+                <item name="Magento_LoginAsCustomerLog::login_log" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-right-to-bracket</item>
+                </item>
+                <!-- Marketing and communication -->
+                <item name="Nebula_Menu::marketing_catalog_rules" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-tags</item>
+                </item>
+                <item name="Nebula_Menu::marketing_cart_rules" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-percent</item>
+                </item>
+                <item name="Nebula_Menu::marketing_email_templates" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-envelope</item>
+                </item>
+                <item name="Nebula_EmailTemplateEditor::email_partials" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-table-columns</item>
+                </item>
+                <item name="Nebula_Menu::marketing_url_rewrites" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-link</item>
+                </item>
+                <item name="Nebula_Menu::marketing_newsletter_subscribers" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-address-book</item>
+                </item>
+                <item name="Nebula_Menu::marketing_newsletter_templates" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-newspaper</item>
+                </item>
+                <item name="Nebula_Menu::marketing_newsletter_queue" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-envelopes-bulk</item>
+                </item>
+                <item name="Nebula_Menu::marketing_search_terms" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-magnifying-glass</item>
+                </item>
+                <item name="Nebula_Menu::marketing_sitemap" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-sitemap</item>
+                </item>
+                <item name="Nebula_Menu::marketing_reviews_all" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-star</item>
+                </item>
+                <item name="Nebula_Menu::marketing_reviews_pending" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-hourglass-half</item>
+                </item>
+                <!-- Content, design and publishing -->
+                <item name="Nebula_Menu::content_pages" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-file-lines</item>
+                </item>
+                <item name="Nebula_Menu::content_blocks" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-cubes</item>
+                </item>
+                <item name="Nebula_Menu::content_widgets" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-puzzle-piece</item>
+                </item>
+                <item name="Nebula_LandingPage::manage" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-window-maximize</item>
+                </item>
+                <item name="Nebula_Menu::content_media_gallery" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-images</item>
+                </item>
+                <item name="Nebula_Menu::content_design" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-palette</item>
+                </item>
+                <item name="Magento_Theme::design_config" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-sliders</item>
+                </item>
+                <item name="Magento_Theme::system_design_theme" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-paintbrush</item>
+                </item>
+                <item name="Magento_Backend::system_design_schedule" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-calendar-days</item>
+                </item>
+                <item name="Nebula_Multiblog::multiblog" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-blog</item>
+                </item>
+                <item name="Nebula_Multiblog::instance" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-book-open</item>
+                </item>
+                <item name="Nebula_Multiblog::category" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-folder-tree</item>
+                </item>
+                <item name="Nebula_Multiblog::tag" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-tags</item>
+                </item>
+                <item name="Nebula_Multiblog::author" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-user-pen</item>
+                </item>
+                <item name="Nebula_Multiblog::post" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-newspaper</item>
+                </item>
+                <item name="Nebula_MultiblogComments::comment" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-comments</item>
+                </item>
+                <!-- Store settings and inventory -->
+                <item name="Nebula_Menu::stores_all" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-store</item>
+                </item>
+                <item name="Nebula_Menu::stores_config" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-gear</item>
+                </item>
+                <item name="Nebula_Menu::stores_terms_conditions" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-file-contract</item>
+                </item>
+                <item name="Nebula_Menu::stores_order_status" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-list-check</item>
+                </item>
+                <item name="Nebula_Menu::stores_tax_rules" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-percent</item>
+                </item>
+                <item name="Nebula_Menu::stores_tax_rates" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-globe</item>
+                </item>
+                <item name="Nebula_Menu::stores_product_attributes" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-sliders</item>
+                </item>
+                <item name="Nebula_Menu::stores_attribute_sets" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-layer-group</item>
+                </item>
+                <item name="Nebula_Menu::stores_rating" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-star</item>
+                </item>
+                <item name="Magento_InventoryAdminUi::source" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-location-dot</item>
+                </item>
+                <item name="Magento_InventoryAdminUi::stock" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-warehouse</item>
+                </item>
+                <item name="Magento_CurrencySymbol::system_currency_rates" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-arrow-right-arrow-left</item>
+                </item>
+                <item name="Magento_CurrencySymbol::system_currency_symbols" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-coins</item>
+                </item>
+                <!-- Report sections and recognisable report destinations -->
+                <item name="Nebula_Reports::report_marketing" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-bullhorn</item>
+                </item>
+                <item name="Nebula_Reports::report_review" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-star</item>
+                </item>
+                <item name="Nebula_Reports::report_salesroot" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-chart-line</item>
+                </item>
+                <item name="Nebula_Reports::report_customers" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-users</item>
+                </item>
+                <item name="Nebula_Reports::report_products" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-cube</item>
+                </item>
+                <item name="Nebula_Reports::report_statistics" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-chart-simple</item>
+                </item>
+                <item name="Magento_Reports::report_shopcart_product" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-cart-shopping</item>
+                </item>
+                <item name="Nebula_Reports::report_search_term" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-magnifying-glass</item>
+                </item>
+                <item name="Nebula_Reports::newsletter_problem" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-triangle-exclamation</item>
+                </item>
+                <item name="Magento_Reports::report_salesroot_sales" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-bag-shopping</item>
+                </item>
+                <item name="Magento_Reports::report_salesroot_tax" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-percent</item>
+                </item>
+                <item name="Magento_Reports::report_salesroot_invoiced" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-file-invoice-dollar</item>
+                </item>
+                <item name="Magento_Reports::report_salesroot_shipping" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-truck-fast</item>
+                </item>
+                <item name="Magento_Reports::report_salesroot_refunded" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-rotate-left</item>
+                </item>
+                <item name="Magento_Reports::report_salesroot_coupons" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-ticket</item>
+                </item>
+                <item name="Magento_Reports::report_products_viewed" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-eye</item>
+                </item>
+                <item name="Magento_Reports::report_products_bestsellers" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-trophy</item>
+                </item>
+                <item name="Magento_Reports::report_products_lowstock" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-triangle-exclamation</item>
+                </item>
+                <item name="Nebula_Reports::report_products_downloads" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-download</item>
+                </item>
+                <item name="Magento_Reports::report_statistics_refresh" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-arrows-rotate</item>
+                </item>
+                <!-- Security, returns and activity -->
+                <item name="Nebula_Passkey::passkey_manage" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-key</item>
+                </item>
+                <item name="Nebula_Passkey::two_step_manage" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-shield-halved</item>
+                </item>
+                <item name="MageOS_RMA::rma" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-box-open</item>
+                </item>
+                <item name="MageOS_RMA::rma_manage" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-rotate-left</item>
+                </item>
+                <item name="MageOS_AdminActivityLog::activity_head" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-clock-rotate-left</item>
+                </item>
+                <item name="MageOS_AdminActivityLog::activity" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-clipboard-list</item>
+                </item>
+                <item name="MageOS_AdminActivityLog::login_activity" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-right-to-bracket</item>
+                </item>
+                <item name="Nebula_ProMarketing::features" xsi:type="array">
+                    <item name="class" xsi:type="string">fa-solid fa-compass</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+</config>

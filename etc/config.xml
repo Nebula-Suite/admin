@@ -1,0 +1,71 @@
+<?xml version="1.0" ?>
+<config
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd"
+>
+    <default>
+        <nebula>
+            <!--
+                Every select in this group needs a default here, and the reason is
+                not tidiness. A `select` with no default renders its *first*
+                option, and a config section save posts every field in the
+                section — so opening Stores > Configuration > Nebula and pressing
+                Save adopts that first option as a stored value. `skin` was the
+                one where that bit: the fallback in SkinLoader::getActiveSkinId()
+                is `slate`, but the first option is `accessible-deuteranopia`,
+                so a save turned the admin red without anyone choosing a colour
+                scheme. `category_view_type` had the same hole, harmlessly, since
+                its first option matches its fallback.
+
+                Adding a field to the group without adding it here reopens this.
+            -->
+            <theme>
+                <admin_theme>Nebula/backend</admin_theme>
+                <menu_position>sidebar</menu_position>
+                <config_nav_position>sidebar</config_nav_position>
+                <skin>slate</skin>
+                <category_view_type>standard</category_view_type>
+                <use_tabbed_edit_layouts>0</use_tabbed_edit_layouts>
+                <enable_category_refresh>0</enable_category_refresh>
+                <show_payment_recommendations>0</show_payment_recommendations>
+            </theme>
+            <!--
+                `login` has no defaults here on purpose, and it is the exception
+                the note above does not cover. Those fields are text, not
+                selects, so there is no first-option hazard — and empty is the
+                value that means something: LoginBranding falls back to the
+                packaged mark and to `__()` strings, which a stored default
+                would replace with untranslatable English.
+            -->
+        </nebula>
+        <!--
+            Exclude the theme's build tooling from asset minification. The
+            Nebula theme keeps its Tailwind/Vite build under web/node_modules,
+            and Magento's static-content:deploy walks the whole web/ tree.
+            Production-mode deploy would otherwise hand Vite's multi-megabyte
+            Node bundles (e.g. vite/dist/node/chunks/dep-*.js) to JShrink,
+            which fails with "Unclosed string" on non-browser code. Matching
+            /node_modules/ anywhere in the path skips minification for those
+            files (the browser never references them), so the deploy completes.
+            See \Magento\Framework\View\Asset\Minification::isExcluded().
+        -->
+        <dev>
+            <js>
+                <minify_exclude>
+                    <nebula_node_modules>/node_modules/</nebula_node_modules>
+                    <!-- Already minified by esbuild. Magento's JShrink pass on es2022 output
+                         (`??`, `?.`) is a corruption risk with no upside; the patterns are regexes
+                         against the asset path. -->
+                    <nebula_theme_dist>js/dist/nebula-</nebula_theme_dist>
+                </minify_exclude>
+            </js>
+            <css>
+                <minify_exclude>
+                    <nebula_node_modules>/node_modules/</nebula_node_modules>
+                    <!-- Already minified by Tailwind. -->
+                    <nebula_theme_dist>css/dist/app\.css</nebula_theme_dist>
+                </minify_exclude>
+            </css>
+        </dev>
+    </default>
+</config>

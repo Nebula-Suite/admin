@@ -1,0 +1,449 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Nebula\Core\Block;
+
+use Magento\Backend\Block\Template\Context;
+use Magento\Backend\Model\Auth\Session;
+use Magento\Backend\Model\Menu\Config as MenuConfig;
+use Magento\Backend\Model\Menu\Filter\IteratorFactory;
+use Magento\Backend\Model\Menu\Item;
+use Magento\Backend\Model\UrlInterface as BackendUrlInterface;
+use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\App\Route\ConfigInterface as RouteConfigInterface;
+use Magento\Framework\Locale\ResolverInterface as LocaleResolverInterface;
+use Nebula\Core\Model\Config\Source\MenuPosition;
+use Nebula\Core\Model\Menu\MenuIconRegistry;
+use Nebula\Menu\Model\PinnedItems;
+
+class Menu extends \Magento\Backend\Block\Menu
+{
+    /**
+     * The master switch for every Pro prompt in the admin, owned by Nebula_ProMarketing.
+     * Referenced as a path rather than through that module's class: the theme and this block must
+     * keep working on an install that does not have it, where the flag is simply absent and reads
+     * as off.
+     */
+    private const XML_PRO_MARKETING_ENABLED = 'nebula_pro_marketing/upsell/enabled';
+
+    /** @var array<string, int>|null memoised menu badge counts */
+    private ?array $menuBadges = null;
+
+    public function __construct(
+        Context $context,
+        BackendUrlInterface $url,
+        IteratorFactory $iteratorFactory,
+        Session $authSession,
+        MenuConfig $menuConfig,
+        LocaleResolverInterface $localeResolver,
+        private readonly ScopeConfigInterface $scopeConfig,
+        private readonly PinnedItems $pinnedItems,
+        private readonly MenuIconRegistry $iconRegistry,
+        private readonly array $badgeProviders = [],
+        array $data = [],
+        ?\Magento\Backend\Block\MenuItemChecker $menuItemChecker = null,
+        ?\Magento\Backend\Block\AnchorRenderer $anchorRenderer = null,
+        ?RouteConfigInterface $routeConfig = null
+    ) {
+        parent::__construct(
+            $context,
+            $url,
+            $iteratorFactory,
+            $authSession,
+            $menuConfig,
+            $localeResolver,
+            $data,
+            $menuItemChecker,
+            $anchorRenderer,
+            $routeConfig
+        );
+    }
+
+    protected function _beforeToHtml(): self
+    {
+        $position = $this->scopeConfig->getValue('nebula/theme/menu_position') ?: MenuPosition::SIDEBAR;
+
+        // This block is the authoritative switch: it forces the template from
+        // menu_position, overriding whatever a layout handle set. Every position
+        // needs a case here — a new value that only ships a layout handle would
+        // still render as the sidebar, because the default arm wins.
+        $expectedTemplate = match ($position) {
+            MenuPosition::TOP => 'Magento_Backend::menu_horizontal.phtml',
+            MenuPosition::MAGENTO => 'Magento_Backend::menu_magento.phtml',
+            default => 'Magento_Backend::menu.phtml',
+        };
+
+        if ((string) $this->getTemplate() !== $expectedTemplate) {
+            $this->setTemplate($expectedTemplate);
+        }
+
+        return parent::_beforeToHtml();
+    }
+
+    /**
+     * **Every value this block's output depends on has to be in here.** The parent caches the
+     * rendered HTML for a day keyed only on admin_top_nav + active item + user id + locale, so
+     * anything else that changes what renders changes nothing the cache can see, and the sidebar
+     * keeps serving yesterday's markup with no error anywhere. That has been found three times, one
+     * value at a time: pinned items, menu position, and the Pro marketing switch. Add the fourth
+     * here in the same breath as the feature that reads it, rather than after somebody reports a
+     * sidebar that will not change.
+     *
+     * The key is no longer the only mechanism, and a fifth value may not need a line here at all.
+     * `Nebula\Core\Model\Menu\SidebarCache` drops the whole rendered sidebar when config or
+     * permissions change, which covers what cannot be enumerated: any `dependsOnConfig` path a
+     * module invents, and the ACL, which is not a scalar this method could read cheaply. Keep the
+     * key for values that are cheap to name here — it is precise and costs no other user's entry —
+     * and leave the rest to the clean.
+     */
+    public function getCacheKeyInfo()
+    {
+        $info = parent::getCacheKeyInfo();
+        $info[] = 'pinned:' . md5(implode(',', $this->pinnedItems->getPinnedIds()));
+        // The rendered template depends on menu_position (_beforeToHtml), but the
+        // parent key does not encode it — so a mode switch would keep serving the
+        // previously rendered menu until an unrelated cache flush. Fold it in.
+        $menuPosition = $this->scopeConfig->getValue('nebula/theme/menu_position') ?: MenuPosition::SIDEBAR;
+        $info[] = 'menupos:' . $menuPosition;
+        // The parent key encodes the active item the CONTROLLER declared, and
+        // getNebulaMenuData() may resolve a different one from the requested URL
+        // (see resolveActiveItemByUrl). Order view and invoice view both declare
+        // Magento_Sales::sales_order, so without this they share one cache entry and
+        // whichever rendered first decides what the other highlights — measured:
+        // the order page lit Invoices. Fold in what actually gets rendered.
+        $info[] = 'activeurl:' . $this->resolveActiveItemByUrl($this->getMenuModel());
+        // The sidebar footer offers the Pro catalogue only while the marketing switch is on, and
+        // this block's HTML is cached for a day. Without this, a reseller turning the switch off
+        // keeps being shown the link until something unrelated flushes the cache — the same failure
+        // the two lines above already fixed for pinned items and menu position.
+        $info[] = 'promarketing:' . ($this->isProMarketingEnabled() ? '1' : '0');
+
+        return $info;
+    }
+
+    /**
+     * Render the icon HTML for a menu item id. Falls through to the
+     * configured default when the id has no specific entry, so the sidebar
+     * never has visually empty slots. The `$extra` parameter carries slot-
+     * specific styling (sizing, opacity, alignment) so the registry can
+     * stay free of layout concerns.
+     */
+    public function renderIcon(string $itemId, string $extra = ''): string
+    {
+        return $this->iconRegistry->render($itemId, $extra);
+    }
+
+    public function hasIcon(string $itemId): bool
+    {
+        return $this->iconRegistry->hasIcon($itemId);
+    }
+
+    /**
+     * Whether the sidebar may point at the "What Nebula Pro adds" catalogue.
+     *
+     * One switch suppresses every Pro prompt in the admin, and a white-label install has to be able
+     * to remove this one too. Absent on an install without the marketing module, which reads as off.
+     */
+    public function isProMarketingEnabled(): bool
+    {
+        return $this->scopeConfig->isSetFlag(self::XML_PRO_MARKETING_ENABLED);
+    }
+
+    /**
+     * Get menu tree + pinned items data for the template.
+     *
+     * @return array{items: list<array>, activeParents: list<string>, activeId: string, pinnedItems: list<array>, pinnedIds: list<string>, pinUrl: string}
+     */
+    public function getNebulaMenuData(): array
+    {
+        $menu = $this->getMenuModel();
+        $activeItem = $this->getActiveItemModel();
+        $activeId = $activeItem ? $activeItem->getId() : '';
+
+        // The active item is whatever the controller declared with
+        // `_setActiveMenu()`, and a controller that was FORWARDED to declares it
+        // for the page it was forwarded from. `sales/invoice/view` forwards to
+        // `sales/order_invoice/view`, whose core controller declares
+        // `Magento_Sales::sales_order` — right when an invoice is reached from its
+        // order, wrong for the invoice-first routes Nebula mounts, where the
+        // sidebar lit Orders on every invoice, shipment and credit-memo page.
+        //
+        // So a menu item whose action matches the URL that was actually REQUESTED
+        // wins over the one the forwarded-to controller named. Exact matches only:
+        // a prefix match here would let a coincidence outrank a controller that
+        // genuinely knows better.
+        $byUrl = $this->resolveActiveItemByUrl($menu);
+        if ($byUrl !== '') {
+            $activeId = $byUrl;
+        }
+
+        // Fallback: if neither the controller nor the URL named an item,
+        // match the current request path against menu item actions ourselves
+        if ($activeId === '') {
+            $activeId = $this->resolveActiveItemByRequest($menu);
+        }
+
+        $activeParents = [];
+        if ($activeId) {
+            foreach ($menu->getParentItems($activeId) as $parent) {
+                $activeParents[] = $parent->getId();
+            }
+            // Also include the active item itself if it's a parent section
+            $resolvedItem = $menu->get($activeId);
+            if ($resolvedItem && $resolvedItem->hasChildren()) {
+                $activeParents[] = $activeId;
+            }
+        }
+
+        $items = $this->buildMenuTree($menu, $activeId, $activeParents);
+
+        $pinnedIds = $this->pinnedItems->getPinnedIds();
+
+        // Collect pinned item data from the full tree
+        $pinnedItems = [];
+        $allLeafs = $this->collectLeafItems($items);
+        foreach ($pinnedIds as $pinnedId) {
+            if (isset($allLeafs[$pinnedId])) {
+                $pinnedItems[] = $allLeafs[$pinnedId];
+            }
+        }
+
+        $pinUrl = $this->getUrl('nebula/menupin', ['_nosecret' => true]);
+
+        return [
+            'items' => $items,
+            'activeParents' => $activeParents,
+            'activeId' => $activeId,
+            'pinnedItems' => $pinnedItems,
+            'pinnedIds' => $pinnedIds,
+            'pinUrl' => $pinUrl,
+        ];
+    }
+
+    /**
+     * Find the menu item whose action is exactly the route the browser asked for.
+     *
+     * Admin URLs are `<frontName>/<route>/<controller>/<action>/...`, so segments
+     * one and two are the route path a menu item declares. This reads the ORIGINAL
+     * path info rather than the request's module/controller, because those report
+     * where a forward ended up, and the menu should follow where the merchant
+     * clicked.
+     */
+    private function resolveActiveItemByUrl(\Magento\Backend\Model\Menu $menu): string
+    {
+        $path = trim((string) $this->getRequest()->getOriginalPathInfo(), '/');
+        $segments = explode('/', $path);
+        if (count($segments) < 3) {
+            return '';
+        }
+
+        $candidate = $this->normalizeAdminPath($segments[1] . '/' . $segments[2]);
+        $match = '';
+        $this->walkMenu($menu, function (Item $item) use ($candidate, &$match): void {
+            if ($match !== '') {
+                return;
+            }
+            if ($this->normalizeAdminPath(trim((string) $item->getAction(), '/')) === $candidate) {
+                $match = $item->getId();
+            }
+        });
+
+        return $match;
+    }
+
+    /**
+     * Match the current request against menu item actions to find the active item.
+     * Handles the case where Magento's built-in resolver can't match re-created Nebula menu items.
+     */
+    private function resolveActiveItemByRequest(\Magento\Backend\Model\Menu $menu): string
+    {
+        $request = $this->getRequest();
+        $requestParts = [
+            $request->getModuleName(),
+            $request->getControllerName(),
+            $request->getActionName(),
+        ];
+
+        // Magento admin URLs route as <frontName>/<route>/<controller>/<action>.
+        // `$request->getModuleName()` returns the *route* segment — which is
+        // usually "admin" (e.g. "admin/cache/index"). The matching menu XML,
+        // however, declares actions with the logical *area* prefix
+        // "adminhtml/..." (e.g. "adminhtml/cache"). Normalize both sides so
+        // the first segment is a shared sentinel before comparing.
+        $fullPath = $this->normalizeAdminPath(implode('/', $requestParts));
+        $controllerPath = $this->normalizeAdminPath($requestParts[0] . '/' . $requestParts[1]);
+
+        $bestMatch = '';
+        $bestMatchLength = 0;
+
+        $this->walkMenu($menu, function (Item $item) use ($fullPath, $controllerPath, &$bestMatch, &$bestMatchLength) {
+            $action = $this->normalizeAdminPath(trim((string) $item->getAction(), '/'));
+            if ($action === '') {
+                return;
+            }
+
+            // Exact match on full path or controller path
+            if ($action === $fullPath || $action === $controllerPath) {
+                if (strlen($action) > $bestMatchLength) {
+                    $bestMatch = $item->getId();
+                    $bestMatchLength = strlen($action);
+                }
+                return;
+            }
+
+            // Prefix match: "catalog/product" matches "catalog/product_attribute"
+            if (str_starts_with($controllerPath, $action) || str_starts_with($fullPath, $action)) {
+                if (strlen($action) > $bestMatchLength) {
+                    $bestMatch = $item->getId();
+                    $bestMatchLength = strlen($action);
+                }
+            }
+        });
+
+        return $bestMatch;
+    }
+
+    /**
+     * Collapse the many variants of the admin route prefix — "admin",
+     * "adminhtml", the configured admin frontName — onto a single sentinel
+     * so request paths and menu action attributes compare apples-to-apples.
+     */
+    private function normalizeAdminPath(string $path): string
+    {
+        $path = rtrim($path, '/');
+        if ($path === '') {
+            return '';
+        }
+        $parts = explode('/', $path, 2);
+        if (in_array($parts[0], ['adminhtml', 'admin'], true)) {
+            $parts[0] = 'adminhtml';
+        }
+        return implode('/', $parts);
+    }
+
+    /**
+     * Recursively walk all menu items and call a callback for each leaf.
+     */
+    private function walkMenu(iterable $items, callable $callback): void
+    {
+        foreach ($items as $item) {
+            /** @var \Magento\Backend\Model\Menu\Item $item */
+            if ($item->hasChildren()) {
+                $this->walkMenu($item->getChildren(), $callback);
+            } else {
+                $callback($item);
+            }
+        }
+    }
+
+    /**
+     * Recursively collect all leaf (non-parent) items as a flat map.
+     */
+    private function collectLeafItems(array $items): array
+    {
+        $leafs = [];
+        foreach ($items as $item) {
+            if (!$item['hasChildren']) {
+                $leafs[$item['id']] = $item;
+            }
+            if (!empty($item['children'])) {
+                $leafs = array_merge($leafs, $this->collectLeafItems($item['children']));
+            }
+        }
+
+        return $leafs;
+    }
+
+    /**
+     * Recursively build menu tree as plain arrays.
+     */
+    /**
+     * Aggregate live menu-item badge counts from the registered providers,
+     * memoised per request. Any provider throwing is skipped so a bad badge
+     * source never breaks the whole menu.
+     *
+     * @return array<string, int>
+     */
+    private function getMenuBadges(): array
+    {
+        if ($this->menuBadges !== null) {
+            return $this->menuBadges;
+        }
+
+        $badges = [];
+        foreach ($this->badgeProviders as $provider) {
+            if (!$provider instanceof \Nebula\Core\Api\V1\MenuBadgeProviderInterface) {
+                continue;
+            }
+            try {
+                foreach ($provider->getBadges() as $itemId => $count) {
+                    $count = (int) $count;
+                    if ($count > 0) {
+                        $badges[(string) $itemId] = $count;
+                    }
+                }
+            } catch (\Throwable) {
+                continue;
+            }
+        }
+
+        return $this->menuBadges = $badges;
+    }
+
+    /**
+     * Build the tree the template renders, through the filter core uses.
+     *
+     * `_getMenuIterator()` wraps the menu in `Magento\Backend\Model\Menu\Filter\Iterator`, whose
+     * `accept()` drops an item that `isDisabled()` or fails `isAllowed()`. Walking the menu raw, as
+     * this did, means `dependsOnConfig` is inert, a role is shown entries it cannot open, and an
+     * uninstalled `dependsOnModule` target is advertised (#250).
+     *
+     * The other walks in this class stay unfiltered on purpose: the two active-item resolvers decide
+     * what is highlighted rather than what is offered, and both feed `getCacheKeyInfo()`.
+     */
+    private function buildMenuTree(\Magento\Backend\Model\Menu $menu, string $activeId, array $activeParents): array
+    {
+        $result = [];
+
+        foreach ($this->_getMenuIterator($menu) as $menuItem) {
+            /** @var \Magento\Backend\Model\Menu\Item $menuItem */
+            $itemId = $menuItem->getId();
+            $hasChildren = $menuItem->hasChildren();
+
+            $badges = $this->getMenuBadges();
+
+            $node = [
+                'id' => $itemId,
+                'title' => (string) $menuItem->getTitle(),
+                'url' => $menuItem->getUrl(),
+                'hasChildren' => $hasChildren,
+                'isActive' => $itemId === $activeId,
+                'isActiveParent' => in_array($itemId, $activeParents),
+                'badge' => $badges[$itemId] ?? null,
+                'children' => [],
+            ];
+
+            if ($hasChildren) {
+                $node['children'] = $this->buildMenuTree(
+                    $menuItem->getChildren(),
+                    $activeId,
+                    $activeParents
+                );
+
+                // A parent whose children all filtered away. Core renders one anyway and gets away
+                // with it, because there a parent is an anchor to its first child. Here it is a
+                // button with no href, so it would be a control that opens an empty list — and
+                // rendering it inert would still name a section the role cannot reach, which is the
+                // disclosure the filter above exists to close.
+                if ($node['children'] === []) {
+                    continue;
+                }
+            }
+
+            $result[] = $node;
+        }
+
+        return $result;
+    }
+}
