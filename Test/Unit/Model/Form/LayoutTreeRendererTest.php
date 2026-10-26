@@ -1,0 +1,122 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Nebula\Form\Test\Unit\Model\Form;
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\LayoutInterface;
+use Nebula\Form\Block\EavForm;
+use Nebula\Form\Model\Field\EavFieldRenderer;
+use Nebula\Form\Model\Field\FieldNote;
+use Nebula\Form\Model\Form\LayoutTreeRenderer;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * A section renders for a product type when something in it applies to that type, so a type
+ * that gains tier_price through apply_to gets the tier price rows, and posts them back.
+ */
+class LayoutTreeRendererTest extends TestCase
+{
+    private const PRICING = [
+        'id' => 'pricing',
+        'type' => 'section',
+        'label' => 'Pricing',
+        'condition' => ['type_id' => ['notIn' => ['configurable']]],
+        'children' => [
+            ['type' => 'fields', 'fields' => ['price', 'cost']],
+            ['type' => 'snippet', 'renderer' => 'snippet.special_price', 'attribute' => 'special_price'],
+            ['type' => 'snippet', 'renderer' => 'snippet.tier_prices', 'attribute' => 'tier_price'],
+        ],
+    ];
+
+    public function testGroupedWithTierPriceRendersOnlyTheTierPriceRows(): void
+    {
+        $html = $this->render('grouped', ['tier_price']);
+
+        $this->assertStringContainsString('<tier-rows/>', $html);
+        $this->assertStringNotContainsString('<special-price/>', $html);
+        $this->assertStringNotContainsString('field:price', $html);
+        $this->assertStringContainsString('Pricing', $html);
+    }
+
+    public function testTypeWithNothingApplicableRendersNoSection(): void
+    {
+        $this->assertSame('', $this->render('grouped', []));
+    }
+
+    public function testSimpleRendersFieldsAndBothSnippets(): void
+    {
+        $html = $this->render('simple', ['price', 'cost', 'special_price', 'tier_price']);
+
+        $this->assertStringContainsString('field:price', $html);
+        $this->assertStringContainsString('<special-price/>', $html);
+        $this->assertStringContainsString('<tier-rows/>', $html);
+    }
+
+    public function testNotInExcludesTheListedTypeEvenWhenItsAttributesApply(): void
+    {
+        $this->assertSame('', $this->render('configurable', ['price', 'special_price', 'tier_price']));
+    }
+
+    public function testScalarAndListConditionsStillMatchExactly(): void
+    {
+        $node = ['type' => 'section', 'label' => 'X', 'fields' => ['price']];
+
+        $this->assertNotSame('', $this->render('simple', ['price'], $node + ['condition' => ['type_id' => 'simple']]));
+        $this->assertSame('', $this->render('bundle', ['price'], $node + ['condition' => ['type_id' => 'simple']]));
+        $this->assertNotSame('', $this->render('bundle', ['price'], $node + ['condition' => ['type_id' => ['simple', 'bundle']]]));
+    }
+
+    public function testSectionPlacementsDrawAboveItsFields(): void
+    {
+        $node = ['type' => 'section', 'label' => 'Promotions', 'fields' => ['price'], 'placements' => [
+            ['title' => 'Band', 'rows' => [['kind' => 'band']]],
+            'not-a-placement',
+        ]];
+
+        $html = $this->render('simple', ['price'], $node);
+
+        self::assertStringContainsString('<div class="nebula-placements"><figure>Band</figure></div><div class="nebula-form-fields">field:price', $html);
+        self::assertSame('', $this->render('simple', [], $node));
+    }
+
+    /**
+     * @param string[] $applicable attribute codes that apply to the product type
+     * @param array<string, mixed>|null $node
+     */
+    private function render(string $typeId, array $applicable, ?array $node = null): string
+    {
+        $form = $this->createStub(EavForm::class);
+        $form->method('getFieldValue')->willReturnCallback(
+            static fn (string $field): ?string => $field === 'type_id' ? $typeId : null
+        );
+        $form->method('attributeAppliesToType')->willReturnCallback(
+            static fn (string $code): bool => in_array($code, $applicable, true)
+        );
+        $form->method('translate')->willReturnArgument(0);
+        $form->method('renderSection')->willReturnCallback(
+            static fn (array $snippet): string => match ($snippet['renderer']) {
+                'snippet.special_price' => '<special-price/>',
+                'snippet.tier_prices' => '<tier-rows/>',
+                default => '',
+            }
+        );
+
+        $fields = $this->createStub(EavFieldRenderer::class);
+        $fields->method('render')->willReturnCallback(
+            static fn (EavForm $block, string $code): string => in_array($code, $applicable, true) ? "field:$code" : ''
+        );
+
+        $escaper = $this->createStub(Escaper::class);
+        $escaper->method('escapeHtml')->willReturnArgument(0);
+
+        $note = $this->createStub(FieldNote::class);
+        $note->method('schematic')->willReturnCallback(
+            static fn (array $placement): string => '<figure>' . ($placement['title'] ?? '') . '</figure>'
+        );
+
+        return (new LayoutTreeRenderer($fields, $escaper, $note))
+            ->render($form, [$node ?? self::PRICING], $this->createStub(LayoutInterface::class));
+    }
+}

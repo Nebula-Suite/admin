@@ -1,0 +1,183 @@
+<?php
+/**
+ * Multiselect field — Alpine `nebulaField_multiselect` owns the value array.
+ *
+ * Shape-aware: if any resolved option carries a `depth` or `group` key the
+ * field switches to tree mode. See ts/fields/multiselect.ts for the UI.
+ *
+ * Injected by the surrounding form-render partial in form.phtml — these
+ * variables are template-local and PHPStan can't infer them from this file
+ * alone. They're declared here so static analysis stays clean.
+ *
+ * @var \Nebula\Form\Block\Form $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var array<string, mixed> $field
+ * @var string $fieldName
+ * @var string $fKey
+ * @var mixed $fieldValue
+ */
+$options = [];
+$tree = false;
+foreach ($block->getFieldOptions($field, (string) $fKey) as $option) {
+    if (!is_array($option)) {
+        // Flat scalar option — { value, label } shape isn't a tree row.
+        $optVal = $option;
+        if ($optVal === '' || is_array($optVal)) {
+            continue;
+        }
+        $options[] = ['value' => (string) $optVal, 'label' => (string) $optVal];
+        continue;
+    }
+
+    $rowValue = array_key_exists('value', $option) ? $option['value'] : null;
+    $rowLabel = (string) ($option['label'] ?? '');
+    $rowDepth = $option['depth'] ?? null;
+    $rowGroup = (bool) ($option['group'] ?? false);
+    $rowAll   = (bool) ($option['all'] ?? false);
+
+    // A group header is allowed to carry a null value; a leaf must have one.
+    if (!$rowGroup) {
+        if ($rowValue === null || $rowValue === '' || is_array($rowValue)) {
+            continue;
+        }
+    }
+
+    $row = ['value' => $rowValue === null ? null : (string) $rowValue, 'label' => $rowLabel];
+    if ($rowDepth !== null) {
+        $row['depth'] = (int) $rowDepth;
+        $tree = true;
+    }
+    if ($rowGroup) {
+        $row['group'] = true;
+        $tree = true;
+    }
+    if ($rowAll) {
+        // Forward the "all" sentinel marker — tree multiselect uses it to
+        // enforce all-vs-specific exclusivity on toggle.
+        $row['all'] = true;
+    }
+    $options[] = $row;
+}
+
+$selected = is_array($fieldValue)
+    ? array_map('strval', $fieldValue)
+    : array_filter(explode(',', (string) ($fieldValue ?? '')), static fn (string $id): bool => $id !== '');
+$selected = array_values(array_map('strval', $selected));
+
+$placeholder = (string) ($field['placeholder'] ?? __('Search...'));
+$fieldLabel = $block->translate((string) ($field['label'] ?? $fKey));
+
+$configJson = json_encode([
+    'fieldName' => $fieldName,
+    'options' => $options,
+    'value' => $selected,
+    'tree' => $tree,
+    // `required` is a rule like any other here: the list has no control of its own to carry `data-validate`.
+    'validation' => ($field['validation'] ?? []) + (!empty($field['required']) ? ['required' => true] : []),
+], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+
+ob_start();
+?>
+<div x-data="nebulaField_multiselect(<?= $escaper->escapeHtmlAttr($configJson) ?>)" class="relative">
+    <!--
+        Tree mode: the selection as removable chips, the rest as an add-list.
+        One presentation for every hierarchical picker in the admin — this was
+        opt-in per field until 2026-08-01, which left one store-view picker
+        looking like this and six looking like an always-open checkbox tree.
+    -->
+    <template x-if="tree">
+        <div>
+            <div class="flex flex-wrap items-center gap-2">
+                <template x-for="row in treeUi.selectedNodes(value)" :key="row.node.value">
+                    <span class="nebula-chip nebula-chip--accent">
+                        <span x-text="row.node.label"></span>
+                        <span class="nebula-chip__meta" x-show="row.path" x-text="row.path"></span>
+                        <button type="button"
+                                :title="'<?= $escaper->escapeJs((string) __('Remove')) ?> ' + row.node.label"
+                                class="nebula-chip__remove"
+                                @click="value = treeUi.toggle(value, row.node)">
+                            <svg width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" d="M5 5l10 10M15 5L5 15"/>
+                            </svg>
+                        </button>
+                    </span>
+                </template>
+                <span class="nebula-form-row__note" x-show="value.length === 0">
+                    <?= $escaper->escapeHtml((string) __('Nothing selected yet.')) ?>
+                </span>
+            </div>
+
+            <?php /*
+                The toolbar earns its place or it does not appear. A search box
+                over a two-row list filters nothing the admin cannot already
+                see, and the count restates what the chips above it show — on a
+                single-site install the two of them turned the resting state of
+                every store-view picker into a search that looked like it had
+                failed. Both are tied to the same question: is this list long
+                enough that you cannot take it in at a glance.
+            */ ?>
+            <div class="nebula-panel-plain mt-3">
+                <div class="nebula-option-toolbar" x-show="treeUi.searchable">
+                    <input type="text"
+                           aria-label="<?= $escaper->escapeHtmlAttr((string) __('Search options')) ?>"
+                           x-model="treeUi.search"
+                           placeholder="<?= $escaper->escapeHtmlAttr($placeholder) ?>"
+                           class="nebula-grid-input">
+                    <span class="nebula-option-toolbar__count" x-show="value.length > 0">
+                        <span x-text="value.length"></span> <?= $escaper->escapeHtml((string) __('selected')) ?>
+                    </span>
+                </div>
+                <div class="max-h-60 overflow-y-auto">
+                    <template x-for="row in treeUi.selectableNodes(value)" :key="row.node.value">
+                        <button type="button"
+                                class="nebula-option-row w-full text-start"
+                                @click="value = treeUi.toggle(value, row.node)">
+                            <span class="nebula-inline-control__label" x-text="row.node.label"></span>
+                            <span class="nebula-form-row__note" x-show="row.path" x-text="row.path"></span>
+                        </button>
+                    </template>
+                    <?php /* Two reasons for an empty list, and only one of them
+                             can apply when there is no search box to type in. */ ?>
+                    <template x-if="treeUi.selectableNodes(value).length === 0">
+                        <div class="nebula-option-row">
+                            <span class="nebula-tree__note"
+                                  x-text="treeUi.search.trim() !== ''
+                                      ? '<?= $escaper->escapeJs((string) __('Nothing matches the search.')) ?>'
+                                      : '<?= $escaper->escapeJs((string) __('Nothing left to add.')) ?>'"></span>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- Flat mode: existing dropdown / compact-grid behaviour. -->
+    <template x-if="!tree">
+        <div x-data="nebulaMultiselectUi({ placeholderText: '<?= $escaper->escapeJs($placeholder) ?>', labelText: '<?= $escaper->escapeJs($fieldLabel) ?>', compactThreshold: 12 })">
+            <template x-if="options.length <= 12">
+                <div class="grid grid-cols-2 gap-x-4 gap-y-1.5">
+                    <template x-for="opt in options" :key="opt.value">
+                        <label class="nebula-option-row">
+                            <input type="checkbox" :checked="isSelected(opt.value)" @change="toggle(opt.value)"
+                                   class="nebula-checkbox">
+                            <span class="nebula-inline-control__label" x-text="opt.label"></span>
+                        </label>
+                    </template>
+                </div>
+            </template>
+            <template x-if="options.length > 12">
+                <div class="flex items-center gap-2">
+                    <div class="relative flex-1" @click.outside="showDropdown = false">
+                        <input type="text" x-model="search" @focus="showDropdown = true"
+                         aria-label="<?= $escaper->escapeHtmlAttr((string) __('Search options')) ?>"
+                               placeholder="<?= $escaper->escapeHtmlAttr($placeholder) ?>"
+                               class="nebula-control">
+                    </div>
+                </div>
+            </template>
+        </div>
+    </template>
+</div>
+<?php
+$fieldControl = (string) ob_get_clean();
+include __DIR__ . '/_row.phtml';
