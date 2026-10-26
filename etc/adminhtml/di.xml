@@ -1,0 +1,92 @@
+<?xml version="1.0"?>
+<config
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd"
+>
+    <!--
+        Override ForceAdminTheme (sortOrder 100) when a non-Nebula theme is configured.
+        sortOrder 200 guarantees this runs after ForceAdminTheme has already forced 'Nebula/backend'
+        into the arguments, allowing us to replace it with the user's chosen legacy theme.
+    -->
+    <type name="Magento\Theme\Model\View\Design">
+        <plugin
+            name="nebula_theme_switcher_override_force_theme"
+            type="Nebula\ThemeSwitcher\Plugin\OverrideForceAdminTheme"
+            sortOrder="200"
+        />
+    </type>
+
+    <type name="Magento\Framework\View\Model\Layout\Merge">
+        <plugin
+            name="nebula_theme_switcher_filter_legacy_layout_updates"
+            type="Nebula\ThemeSwitcher\Plugin\FilterLegacyNebulaLayoutUpdates"
+            sortOrder="10"
+        />
+    </type>
+
+    <type name="Nebula\Core\Block\Menu">
+        <plugin
+            name="nebula_theme_switcher_append_legacy_menu_switcher"
+            type="Nebula\ThemeSwitcher\Plugin\AppendLegacyMenuSwitcher"
+            sortOrder="10"
+        />
+    </type>
+
+    <!--
+        Nebula asks "am I the one rendering?" through this interface, and the free package answers
+        a constant true. This is the only place in the estate that can answer no, and every
+        Nebula replacement that emits Nebula markup falls through to stock when it does.
+    -->
+    <preference
+        for="Nebula\Core\Api\V1\AdminThemeStateInterface"
+        type="Nebula\ThemeSwitcher\Model\AdminThemeState"
+    />
+
+    <!--
+        Replace NebulaUiRemoval's plugin classes with bridge versions.
+        The bridges check the active theme and conditionally restore normal UI component behavior
+        when a legacy admin theme is selected. In Nebula mode they behave identically to the
+        original plugins they replace.
+    -->
+    <preference
+        for="Nebula\UiRemoval\Plugin\DisableUiComponentReader"
+        type="Nebula\ThemeSwitcher\Plugin\BridgeUiComponentReader"
+    />
+    <preference
+        for="Nebula\UiRemoval\Plugin\DisableUiComponentGenerator"
+        type="Nebula\ThemeSwitcher\Plugin\BridgeUiComponentGenerator"
+    />
+    <preference
+        for="Nebula\Form\Plugin\InjectFormLayout"
+        type="Nebula\ThemeSwitcher\Plugin\BridgeInjectFormLayout"
+    />
+    <!-- The rest of the form takeover stands down with it: blocks a definition replaces render again. -->
+    <preference
+        for="Nebula\Form\Plugin\SuppressLegacyForm"
+        type="Nebula\ThemeSwitcher\Plugin\BridgeSuppressLegacyForm"
+    />
+    <preference
+        for="Nebula\Form\Plugin\SuppressReplacedBlock"
+        type="Nebula\ThemeSwitcher\Plugin\BridgeSuppressReplacedBlock"
+    />
+    <preference
+        for="Nebula\Form\Plugin\SuppressReplacedBlockClass"
+        type="Nebula\ThemeSwitcher\Plugin\BridgeSuppressReplacedBlockClass"
+    />
+    <preference
+        for="Nebula\Form\Plugin\FixAttributeEditController"
+        type="Nebula\ThemeSwitcher\Plugin\BridgeFixAttributeEditController"
+    />
+    <preference
+        for="Nebula\Form\Plugin\RemoveCustomerGroupEditBlock"
+        type="Nebula\ThemeSwitcher\Plugin\BridgeRemoveCustomerGroupEditBlock"
+    />
+    <preference
+        for="Nebula\Theme\Controller\Adminhtml\Newsletter\Template\Index"
+        type="Nebula\ThemeSwitcher\Bridge\NewsletterTemplateIndex"
+    />
+    <preference
+        for="Nebula\Theme\Controller\Adminhtml\Product\Set\Add"
+        type="Nebula\ThemeSwitcher\Bridge\ProductSetAdd"
+    />
+</config>

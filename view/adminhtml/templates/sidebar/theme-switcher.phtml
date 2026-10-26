@@ -1,0 +1,30 @@
+<?php
+
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Helper\SecureHtmlRenderer;
+use Nebula\ThemeSwitcher\Block\Adminhtml\Header\ThemeSwitcher;
+
+/** @var ThemeSwitcher $block */
+/** @var Escaper $escaper */
+/** @var SecureHtmlRenderer $secureRenderer */
+
+if (!$block->shouldDisplay()) {
+    return;
+}
+
+$currentTheme = $block->getCurrentTheme();
+$otherThemes = $block->getOtherThemes();
+$switchUrl = $block->getSwitchUrl();
+
+if ($otherThemes === []) {
+    return;
+}
+
+if ($block->isNebulaActive()) {
+    include __DIR__ . '/theme-switcher-nebula.phtml';
+    return;
+}
+
+include __DIR__ . '/theme-switcher-legacy.phtml';
