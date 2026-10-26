@@ -1,0 +1,15 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Snippet: landing_page_title. The grid's Title cell, held to two lines with the full title on
+ * hover, and wide enough that the other columns cannot squeeze it to a word per line.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$value = (string) $block->getData('value');
+?>
+<span class="min-w-[16rem] line-clamp-2" title="<?= $escaper->escapeHtmlAttr($value) ?>"><?= $escaper->escapeHtml($value) ?></span>

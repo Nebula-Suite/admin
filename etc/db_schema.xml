@@ -1,0 +1,154 @@
+<?xml version="1.0"?>
+<!--
+    Landing page entity and its store scope.
+
+    url_key is indexed but NOT unique: two pages in different store views may legitimately claim
+    the same slug, and the real collision that matters is against categories, products and CMS
+    pages in url_rewrite. That check belongs at save time, per store, not in a schema constraint
+    that cannot see the other entities.
+
+    nebula_landing_page_url_key holds the URL key per store view. The form still posts one key and
+    every targeted view gets it, but the storefront, the rewrites and the sitemap already read the
+    per view row, so a URL key per store view later is a form change and not a migration. A view
+    without a row, such as one created after the page was saved, uses the url_key column.
+
+    The hub relation is a table, not a column of ids, because a listed page can be deleted: the
+    foreign key removes it from every hub that named it, where a stored id would linger and list
+    nothing.
+
+    content is a plain column here. Pro mirrors the published Nebula Content tree into it, so the
+    storefront reads one column either way and the free module needs no knowledge of versioning.
+-->
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="nebula_landing_page" resource="default" engine="innodb"
+           comment="Nebula landing pages">
+        <column xsi:type="int" name="page_id" unsigned="true" nullable="false" identity="true"
+                comment="Page ID"/>
+        <column xsi:type="varchar" name="title" length="255" nullable="false"
+                comment="Internal name, shown in the admin only"/>
+        <column xsi:type="varchar" name="heading" length="255" nullable="true"
+                comment="Public heading. Empty falls back to the title"/>
+        <column xsi:type="varchar" name="url_key" length="255" nullable="false"
+                comment="Default URL key, for a store view without its own row"/>
+        <column xsi:type="smallint" name="is_active" unsigned="false" nullable="false" default="1"
+                comment="Enabled"/>
+        <column xsi:type="mediumtext" name="content" nullable="true"
+                comment="Page body. Quill HTML under the free module, a Nebula Content envelope under Pro"/>
+        <column xsi:type="varchar" name="layout" length="32" nullable="false" default="1column"
+                comment="Page layout handle"/>
+        <column xsi:type="varchar" name="display_mode" length="16" nullable="false" default="both"
+                comment="content | products | both"/>
+        <column xsi:type="text" name="sku_list" nullable="true"
+                comment="Newline separated SKUs. Free product selection; Pro replaces this with a rule"/>
+        <column xsi:type="varchar" name="hub_title" length="255" nullable="true"
+                comment="Heading above the listed landing pages. Empty falls back to a translated default"/>
+        <column xsi:type="varchar" name="robots" length="32" nullable="false" default="INDEX,FOLLOW"
+                comment="Meta robots directive"/>
+        <column xsi:type="varchar" name="canonical_mode" length="16" nullable="false" default="self"
+                comment="self | none | custom"/>
+        <column xsi:type="varchar" name="canonical_url" length="255" nullable="true"
+                comment="Canonical target when canonical_mode is custom"/>
+        <column xsi:type="varchar" name="meta_title" length="255" nullable="true"
+                comment="Meta title"/>
+        <column xsi:type="text" name="meta_description" nullable="true"
+                comment="Meta description"/>
+        <column xsi:type="varchar" name="meta_keywords" length="255" nullable="true"
+                comment="Meta keywords"/>
+        <column xsi:type="varchar" name="og_image" length="255" nullable="true"
+                comment="Share image path under media. Empty falls back to the first product image"/>
+        <column xsi:type="varchar" name="source" length="16" nullable="false" default="manual"
+                comment="manual | generated"/>
+        <column xsi:type="timestamp" name="active_from" on_update="false" nullable="true"
+                comment="Campaign window opens (UTC)"/>
+        <column xsi:type="timestamp" name="active_to" on_update="false" nullable="true"
+                comment="Campaign window closes (UTC)"/>
+        <column xsi:type="smallint" name="window_redirect_type" unsigned="true" nullable="true"
+                comment="HTTP code sent outside the campaign window: 301 | 302. Null shows not found"/>
+        <column xsi:type="varchar" name="window_redirect_target" length="64" nullable="true"
+                comment="Where shoppers go outside the window: cms_page:ID | category:ID"/>
+        <column xsi:type="timestamp" name="created_at" on_update="false" nullable="false"
+                default="CURRENT_TIMESTAMP" comment="Created at"/>
+        <column xsi:type="timestamp" name="updated_at" on_update="true" nullable="false"
+                default="CURRENT_TIMESTAMP" comment="Updated at"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="page_id"/>
+        </constraint>
+        <index referenceId="NEBULA_LANDING_PAGE_URL_KEY" indexType="btree">
+            <column name="url_key"/>
+        </index>
+        <index referenceId="NEBULA_LANDING_PAGE_IS_ACTIVE_ACTIVE_FROM_ACTIVE_TO" indexType="btree">
+            <column name="is_active"/>
+            <column name="active_from"/>
+            <column name="active_to"/>
+        </index>
+    </table>
+
+    <table name="nebula_landing_page_store" resource="default" engine="innodb"
+           comment="Nebula landing page to store view assignment">
+        <column xsi:type="int" name="page_id" unsigned="true" nullable="false"
+                comment="Page ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false"
+                comment="Store view ID (0 = all store views)"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="page_id"/>
+            <column name="store_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="NEBULA_LP_STORE_PAGE_ID_NEBULA_LP_PAGE_ID"
+                    table="nebula_landing_page_store" column="page_id"
+                    referenceTable="nebula_landing_page" referenceColumn="page_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="NEBULA_LP_STORE_STORE_ID_STORE_STORE_ID"
+                    table="nebula_landing_page_store" column="store_id"
+                    referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+        <index referenceId="NEBULA_LANDING_PAGE_STORE_STORE_ID" indexType="btree">
+            <column name="store_id"/>
+        </index>
+    </table>
+
+    <table name="nebula_landing_page_url_key" resource="default" engine="innodb"
+           comment="Nebula landing page URL key per store view">
+        <column xsi:type="int" name="page_id" unsigned="true" nullable="false"
+                comment="Page ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false"
+                comment="Store view ID"/>
+        <column xsi:type="varchar" name="url_key" length="255" nullable="false"
+                comment="URL key in this store view"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="page_id"/>
+            <column name="store_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="NEBULA_LP_URL_KEY_PAGE_ID_NEBULA_LP_PAGE_ID"
+                    table="nebula_landing_page_url_key" column="page_id"
+                    referenceTable="nebula_landing_page" referenceColumn="page_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="NEBULA_LP_URL_KEY_STORE_ID_STORE_STORE_ID"
+                    table="nebula_landing_page_url_key" column="store_id"
+                    referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+        <index referenceId="NEBULA_LANDING_PAGE_URL_KEY_STORE_ID_URL_KEY" indexType="btree">
+            <column name="store_id"/>
+            <column name="url_key"/>
+        </index>
+    </table>
+
+    <table name="nebula_landing_page_hub" resource="default" engine="innodb"
+           comment="Landing pages a hub page lists, in the order the merchant put them">
+        <column xsi:type="int" name="hub_page_id" unsigned="true" nullable="false"
+                comment="The page doing the listing"/>
+        <column xsi:type="int" name="child_page_id" unsigned="true" nullable="false"
+                comment="The page being listed"/>
+        <column xsi:type="int" name="position" unsigned="true" nullable="false" default="0"
+                comment="Order within the hub"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="hub_page_id"/>
+            <column name="child_page_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="NEBULA_LP_HUB_HUB_PAGE_ID_NEBULA_LP_PAGE_ID"
+                    table="nebula_landing_page_hub" column="hub_page_id"
+                    referenceTable="nebula_landing_page" referenceColumn="page_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="NEBULA_LP_HUB_CHILD_ID_NEBULA_LP_PAGE_ID"
+                    table="nebula_landing_page_hub" column="child_page_id"
+                    referenceTable="nebula_landing_page" referenceColumn="page_id" onDelete="CASCADE"/>
+        <index referenceId="NEBULA_LANDING_PAGE_HUB_CHILD_PAGE_ID" indexType="btree">
+            <column name="child_page_id"/>
+        </index>
+    </table>
+</schema>

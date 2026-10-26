@@ -1,0 +1,463 @@
+{
+  "id": "nebula_landing_page_edit_tabs",
+  "acl": "Nebula_LandingPage::manage",
+  "dataSource": {
+    "provider": "nebula_landing_page.form",
+    "config": {
+      "identifierParam": "page_id"
+    }
+  },
+  "settings": {
+    "title": "Landing Page",
+    "identifierField": "page_id",
+    "backUrl": "nebula_landing/page/index",
+    "saveUrl": "nebula_landing/page/save",
+    "deleteUrl": "nebula_landing/page/delete",
+    "deleteNameField": "title",
+    "buttons": [
+      {
+        "label": "How to build this page",
+        "emits": "nebula-landing-page-howto",
+        "class": "ghost",
+        "showWhen": "always"
+      }
+    ]
+  },
+  "fieldsets": {
+    "general": {
+      "label": "General",
+      "fields": {
+        "title": {
+          "label": "Internal Name",
+          "type": "text",
+          "required": true,
+          "position": 10,
+          "note": "Names the page in the admin. Shoppers do not see it."
+        },
+        "heading": {
+          "label": "Heading",
+          "type": "text",
+          "placeholder": "Same as the internal name",
+          "position": 15,
+          "note": "The main heading shoppers see on the page. Leave empty to use the internal name."
+        },
+        "url_key": {
+          "label": "URL Key",
+          "type": "text",
+          "placeholder": "Generated from the heading",
+          "position": 20,
+          "note": "Relative URL of the page, for example 'black-friday'. Leave empty to generate it from the heading. Must not collide with a category, product or CMS page URL in the selected store views."
+        },
+        "is_active": {
+          "label": "Enabled",
+          "type": "toggle",
+          "default": true,
+          "position": 30
+        },
+        "store_id": {
+          "label": "Store View",
+          "type": "multiselect",
+          "optionsSource": "nebula.store.view",
+          "required": true,
+          "position": 40
+        }
+      }
+    },
+    "content": {
+      "label": "Content",
+      "fields": {
+        "content": {
+          "label": "Page Content",
+          "type": "wysiwyg",
+          "position": 10,
+          "note": "Installing Nebula Pro replaces this editor with the Nebula Content canvas. Existing content is preserved as written."
+        }
+      }
+    },
+    "products": {
+      "label": "Products",
+      "fields": {
+        "display_mode": {
+          "label": "This page shows",
+          "type": "select",
+          "position": 10,
+          "default": "both",
+          "options": [
+            {
+              "value": "content",
+              "label": "Content only"
+            },
+            {
+              "value": "products",
+              "label": "Products only"
+            },
+            {
+              "value": "both",
+              "label": "Content and products"
+            }
+          ],
+          "note": "Not versioned. Version history and Schedule Publish cover the content and its text, not this product decision, so restoring an older version brings back what the page said and leaves the products as they are now."
+        },
+        "sku_list": {
+          "label": "Products",
+          "type": "text",
+          "position": 20,
+          "renderer": "snippet.landing_page_products",
+          "note": "Search and pick products, then use the arrows to reorder. Nebula Pro replaces this with a rule that keeps itself up to date as the catalogue changes."
+        }
+      }
+    },
+    "hub": {
+      "label": "Hub",
+      "fields": {
+        "hub_title": {
+          "label": "List Heading",
+          "type": "text",
+          "position": 10,
+          "note": "Heading above the listed pages on the storefront. Leave empty for 'Explore these pages'."
+        },
+        "hub_page_ids": {
+          "label": "Landing Pages",
+          "type": "text",
+          "position": 20,
+          "renderer": "snippet.landing_page_hub",
+          "note": "Pick the landing pages this page links to, then use the arrows to reorder. Listing pages here turns this page into a hub, which is how a set of campaign pages gets internal linking without a menu. A page listing none renders exactly as before."
+        }
+      }
+    },
+    "seo": {
+      "label": "Search Engine Optimization",
+      "fields": {
+        "meta_title": {
+          "label": "Meta Title",
+          "type": "text",
+          "position": 10
+        },
+        "meta_description": {
+          "label": "Meta Description",
+          "type": "textarea",
+          "rows": 3,
+          "position": 20
+        },
+        "meta_keywords": {
+          "label": "Meta Keywords",
+          "type": "text",
+          "position": 30
+        },
+        "og_image": {
+          "label": "Share Image",
+          "type": "image",
+          "position": 35,
+          "uploadUrl": "nebula_landing/page_image/upload",
+          "note": "Shown when the page is shared on social media. Leave empty to use the first product's image."
+        },
+        "robots": {
+          "label": "Robots",
+          "type": "select",
+          "position": 40,
+          "default": "INDEX,FOLLOW",
+          "options": [
+            {
+              "value": "INDEX,FOLLOW",
+              "label": "INDEX, FOLLOW"
+            },
+            {
+              "value": "NOINDEX,FOLLOW",
+              "label": "NOINDEX, FOLLOW"
+            },
+            {
+              "value": "INDEX,NOFOLLOW",
+              "label": "INDEX, NOFOLLOW"
+            },
+            {
+              "value": "NOINDEX,NOFOLLOW",
+              "label": "NOINDEX, NOFOLLOW"
+            }
+          ]
+        },
+        "canonical_mode": {
+          "label": "Canonical",
+          "type": "select",
+          "position": 50,
+          "default": "self",
+          "options": [
+            {
+              "value": "self",
+              "label": "Point at this page"
+            },
+            {
+              "value": "none",
+              "label": "No canonical tag"
+            },
+            {
+              "value": "custom",
+              "label": "Point at another URL"
+            }
+          ]
+        },
+        "canonical_url": {
+          "label": "Canonical URL",
+          "type": "text",
+          "position": 60,
+          "note": "Used only when Canonical is set to point at another URL."
+        }
+      }
+    },
+    "schedule": {
+      "label": "Campaign Window",
+      "fields": {
+        "active_from": {
+          "label": "Live From",
+          "type": "datetime",
+          "position": 10,
+          "note": "Store time. Leave empty to go live as soon as the page is enabled.",
+          "postFormat": "short"
+        },
+        "active_to": {
+          "label": "Live Until",
+          "type": "datetime",
+          "position": 20,
+          "note": "Store time. After this time the page has ended. Leave empty for no end.",
+          "postFormat": "short"
+        },
+        "window_redirect_type": {
+          "label": "Outside the Window",
+          "type": "select",
+          "position": 30,
+          "default": "",
+          "options": [
+            {
+              "value": "",
+              "label": "Show page not found"
+            },
+            {
+              "value": "302",
+              "label": "Redirect, temporary (302)"
+            },
+            {
+              "value": "301",
+              "label": "Redirect, permanent (301)"
+            }
+          ],
+          "note": "What shoppers get before Live From and after Live Until. Use temporary for a campaign that comes back, permanent for one that is over for good."
+        },
+        "window_redirect_target": {
+          "label": "Send Shoppers To",
+          "type": "select",
+          "position": 40,
+          "optionsSource": "nebula.landing_page.redirect_target",
+          "disabledWhen": {
+            "field": "window_redirect_type",
+            "equals": ""
+          },
+          "note": "A page or category that is disabled or not in the store view shows page not found instead."
+        }
+      }
+    },
+    "design": {
+      "label": "Design",
+      "fields": {
+        "layout": {
+          "label": "Layout",
+          "type": "select",
+          "position": 10,
+          "default": "2columns-left",
+          "optionsSource": "magento.cms.page.layout"
+        }
+      }
+    }
+  },
+  "layout": [
+    {
+      "id": "nebula_landing_page_edit_tabs",
+      "type": "tabs",
+      "children": [
+        {
+          "id": "general_tab",
+          "type": "tab",
+          "label": "General",
+          "position": 10,
+          "children": [
+            {
+              "id": "general_main_row",
+              "type": "row",
+              "position": 20,
+              "children": [
+                {
+                  "id": "general_left_column",
+                  "type": "column",
+                  "width": "3/4",
+                  "children": [
+                    {
+                      "id": "general_section",
+                      "type": "section",
+                      "label": "General",
+                      "fields": [
+                        "title",
+                        "heading",
+                        "url_key",
+                        "is_active",
+                        "store_id"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "general_right_column",
+                  "type": "column",
+                  "width": "1/4",
+                  "children": [
+                    {
+                      "id": "design_section",
+                      "type": "section",
+                      "label": "Design",
+                      "fields": [
+                        "layout"
+                      ],
+                      "position": 10
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "content_tab",
+          "type": "tab",
+          "label": "Content",
+          "position": 20,
+          "children": [
+            {
+              "id": "content_section",
+              "type": "section",
+              "label": "Content",
+              "position": 20,
+              "fields": [
+                "content"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "products_tab",
+          "type": "tab",
+          "label": "Products",
+          "position": 30,
+          "children": [
+            {
+              "id": "products_section",
+              "type": "section",
+              "label": "Products",
+              "position": 40,
+              "fields": [
+                "display_mode",
+                "sku_list"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hub_tab",
+          "type": "tab",
+          "label": "Hub",
+          "position": 40,
+          "children": [
+            {
+              "id": "hub_section",
+              "type": "section",
+              "label": "Hub",
+              "position": 20,
+              "fields": [
+                "hub_title",
+                "hub_page_ids"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "seo_tab",
+          "type": "tab",
+          "label": "Search Engines",
+          "position": 50,
+          "children": [
+            {
+              "id": "seo_main_row",
+              "type": "row",
+              "position": 20,
+              "children": [
+                {
+                  "id": "seo_left_column",
+                  "type": "column",
+                  "width": "1/2",
+                  "children": [
+                    {
+                      "id": "seo_fields_section",
+                      "type": "section",
+                      "label": "Search Engine Optimization",
+                      "fields": [
+                        "meta_title",
+                        "meta_description",
+                        "meta_keywords",
+                        "og_image",
+                        "robots",
+                        "canonical_mode",
+                        "canonical_url"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "seo_right_column",
+                  "type": "column",
+                  "width": "1/2",
+                  "children": [
+                    {
+                      "id": "seo_preview_section",
+                      "type": "section",
+                      "label": "Google Preview",
+                      "renderer": "snippet.seo_preview",
+                      "entity_type": "nebula_landing_page",
+                      "title_field": "heading",
+                      "url_field": "url_key",
+                      "url_placeholder": "black-friday",
+                      "entity_noun": "landing page",
+                      "show_rating": false,
+                      "title_placeholder": "Landing Page Title"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "schedule_tab",
+          "type": "tab",
+          "label": "Campaign Window",
+          "position": 60,
+          "children": [
+            {
+              "id": "schedule_section",
+              "type": "section",
+              "label": "Campaign Window",
+              "position": 20,
+              "fields": [
+                "active_from",
+                "active_to",
+                "window_redirect_type",
+                "window_redirect_target"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "workflow_drawer",
+      "type": "section",
+      "position": 90,
+      "renderer": "snippet.landing_page_workflow"
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * The setup workflow, as a drawer reachable from every tab.
+ *
+ * WHY A DRAWER AND NOT A COLUMN. This was a panel in the General tab's right column until
+ * 2026-09-04, which put the instructions for six tabs inside one of them: the moment a merchant
+ * followed step 2 the guidance unmounted, because tabs are Alpine `x-show` panels. It now renders
+ * from a layout node that is a SIBLING of the tabs node rather than a descendant, so it survives a
+ * tab switch, and it opens over the form instead of holding a quarter of the width open on every
+ * tab to say nothing new.
+ *
+ * The trigger is a toolbar button declared as `settings.buttons` with `emits` — see
+ * CustomButtonResolver. The toolbar is sticky, so the guidance is reachable from any tab at any
+ * scroll position, and the button knows nothing about this panel beyond an event name.
+ *
+ * The <dialog> is doing real work and is not a styled div: top layer, ::backdrop, Esc, an inert
+ * background, focus into the panel and focus return to the button on close. NebulaGrid's
+ * quick-edit drawer took the same decision and records why. `.nebula-drawer--dialog` is the
+ * existing right-edge geometry; nothing here re-invents it.
+ *
+ * Styled by view/adminhtml/web/css/workflow.css, plain CSS over the theme's --nebula-* tokens.
+ * The admin build does scan this file for Tailwind utilities (code/Nebula is on app.css's @source
+ * list, unlike anything on the storefront side), but a utility only exists once that bundle is
+ * rebuilt, and this panel must not depend on a build in the theme package to look like anything.
+ * The passkey admin stylesheet records the same decision and why. Component classes the theme
+ * already ships (.nebula-btn, .nebula-modal, .nebula-drawer__*) are fair game; raw utilities are not.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\LandingPage\ViewModel\PageWorkflow) {
+    throw new \RuntimeException(
+        'Nebula snippet "landing_page_workflow": view_model was not injected '
+        . '(expected \Nebula\LandingPage\ViewModel\PageWorkflow). Check the '
+        . 'SnippetViewModelRegistry binding.'
+    );
+}
+
+/** @var \Magento\Framework\Escaper $escaper */
+$entityData = $block->getData('entity_data') ?? [];
+$steps = $viewModel->getSteps(is_array($entityData) ? $entityData : []);
+$progress = $viewModel->getProgress($steps);
+$isNew = ($entityData['page_id'] ?? null) === null;
+
+$config = [
+    'isNew' => $isNew,
+    'done' => $progress['done'],
+    'total' => $progress['total'],
+];
+?>
+<div x-data="nebulaLandingPageWorkflow(<?= $escaper->escapeHtmlAttr(json_encode($config)) ?>)"
+     @nebula-landing-page-howto.window="open()">
+    <dialog x-ref="dialog"
+            class="nebula-modal nebula-drawer--dialog"
+            aria-labelledby="nebula-lp-workflow-title"
+            @cancel.prevent="close()"
+            @click.self="close()">
+        <div class="nebula-drawer__panel nebula-drawer__panel--full">
+            <div class="nebula-drawer__head">
+                <h2 id="nebula-lp-workflow-title" class="nebula-drawer__title">
+                    <?= $escaper->escapeHtml(__('How to build this page')) ?>
+                </h2>
+                <button type="button"
+                        @click="close()"
+                        class="nebula-btn nebula-btn--ghost nebula-btn--icon"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="nebula-drawer__body nebula-lp-workflow">
+                <p class="nebula-lp-workflow__intro">
+                    <?php if ($isNew) : ?>
+                        <?php // Neutral wording: the same panel serves the tabbed form and the classic scroll.?>
+                        <?= $escaper->escapeHtml(__('Work through these in order. Nothing is lost by saving early.')) ?>
+                    <?php else : ?>
+                        <?= $escaper->escapeHtml(
+                            __('%1 of %2 essentials done.', $progress['done'], $progress['total'])
+                        ) ?>
+                    <?php endif; ?>
+                </p>
+
+                <ol class="nebula-lp-workflow__steps">
+                    <?php foreach ($steps as $index => $step) : ?>
+                        <li class="nebula-lp-workflow__step nebula-lp-workflow__step--<?= $escaper->escapeHtmlAttr($step['state']) ?>">
+                            <?php
+                            /*
+                             * A button, not a div: the step names a tab, so it should take the
+                             * merchant there. Turning the diagram into navigation is most of what
+                             * makes a panel worth opening twice.
+                             */
+                        ?>
+                            <button type="button"
+                                    class="nebula-lp-workflow__card"
+                                    @click="goToStep('<?= $escaper->escapeJs($step['tab_id']) ?>', '<?= $escaper->escapeJs($step['key']) ?>')">
+                                <span class="nebula-lp-workflow__marker" aria-hidden="true">
+                                    <?php if ($step['state'] === \Nebula\LandingPage\ViewModel\PageWorkflow::STATE_DONE) : ?>
+                                        &#10003;
+                                    <?php else : ?>
+                                        <?= (int) ($index + 1) ?>
+                                    <?php endif; ?>
+                                </span>
+                                <span class="nebula-lp-workflow__body">
+                                    <span class="nebula-lp-workflow__title">
+                                        <?= $escaper->escapeHtml($step['title']) ?>
+                                    </span>
+                                    <span class="nebula-lp-workflow__tab">
+                                        <?= $escaper->escapeHtml($step['tab']) ?>
+                                        <?php if ($step['state'] === \Nebula\LandingPage\ViewModel\PageWorkflow::STATE_OPTIONAL) : ?>
+                                            <span class="nebula-lp-workflow__optional">
+                                                <?= $escaper->escapeHtml(__('optional')) ?>
+                                            </span>
+                                        <?php endif; ?>
+                                    </span>
+                                    <span class="nebula-lp-workflow__hint">
+                                        <?= $escaper->escapeHtml($step['hint']) ?>
+                                    </span>
+                                </span>
+                            </button>
+                            <span class="nebula-lp-workflow__arrow" aria-hidden="true"></span>
+                        </li>
+                    <?php endforeach; ?>
+                </ol>
+            </div>
+        </div>
+    </dialog>
+</div>

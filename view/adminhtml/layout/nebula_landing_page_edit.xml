@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <!--
+            The setup workflow panel's stylesheet. Loaded on both views: the panel is placed only by
+            the tabbed definition today, and a stylesheet for markup that is not on the page costs
+            one cached request, where discovering later that it was on the wrong handle costs a
+            session. See view/adminhtml/web/css/workflow.css for why it is plain CSS.
+        -->
+        <css src="Nebula_LandingPage::css/workflow.css"/>
+        <!--
+            The drawer's Alpine component. A linked file so `script-src 'self'` covers it with no
+            nonce and no content hash. Loaded on both views for the same reason as the stylesheet.
+        -->
+        <script src="Nebula_LandingPage::js/workflow.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="Nebula\Form\Block\Form" name="nebula.landing_page_edit">
+                <arguments>
+                    <argument name="form_id" xsi:type="string">nebula_landing_page_edit</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

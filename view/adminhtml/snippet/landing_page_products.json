@@ -1,0 +1,4 @@
+{
+  "id": "landing_page_products",
+  "template": "Nebula_LandingPage::snippet/products.phtml"
+}

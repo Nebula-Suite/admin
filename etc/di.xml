@@ -1,0 +1,170 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="Nebula\LandingPage\Api\V1\Data\LandingPageInterface"
+                type="Nebula\LandingPage\Model\LandingPage"/>
+    <preference for="Nebula\LandingPage\Api\V1\LandingPageRepositoryInterface"
+                type="Nebula\LandingPage\Model\LandingPageRepository"/>
+    <preference for="Nebula\LandingPage\Api\V1\Data\LandingPageSearchResultsInterface"
+                type="Nebula\LandingPage\Model\LandingPageSearchResults"/>
+    <preference for="Nebula\LandingPage\Api\V1\Data\StoreUrlKeyInterface"
+                type="Nebula\LandingPage\Model\Data\StoreUrlKey"/>
+
+    <!-- An optional constructor argument is never auto-injected, so name it for url/convert to apply. -->
+    <type name="Nebula\LandingPage\Model\UrlKey">
+        <arguments>
+            <argument name="translitUrl" xsi:type="object">Magento\Framework\Filter\TranslitUrl</argument>
+        </arguments>
+    </type>
+
+    <!-- Bind the form data provider by alias so the form definition never names a class. -->
+    <type name="Nebula\Component\Model\Registry\DataProviderRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item name="nebula_landing_page.form" xsi:type="string">Nebula\LandingPage\Model\DataProvider\LandingPageFormDataProvider</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <type name="Nebula\Component\Model\Registry\OptionSourceRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item name="nebula.landing_page.redirect_target" xsi:type="string">Nebula\LandingPage\Model\Source\RedirectTarget</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!-- Bind the collection by alias so the grid definition never names a class. -->
+    <type name="Nebula\Grid\Model\Registry\CollectionRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item name="nebula_landing_page.collection" xsi:type="string">Nebula\LandingPage\Model\ResourceModel\LandingPage\Collection</item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- The share image lives in its own media folder, so a cleanup of catalog images never takes it. -->
+    <virtualType name="Nebula\LandingPage\Model\OgImageUploader" type="Magento\Catalog\Model\ImageUploader">
+        <arguments>
+            <argument name="baseTmpPath" xsi:type="string">nebula/landing_page/tmp</argument>
+            <argument name="basePath" xsi:type="string">nebula/landing_page</argument>
+            <argument name="allowedExtensions" xsi:type="array">
+                <item name="jpg" xsi:type="string">jpg</item>
+                <item name="jpeg" xsi:type="string">jpeg</item>
+                <item name="gif" xsi:type="string">gif</item>
+                <item name="png" xsi:type="string">png</item>
+            </argument>
+            <argument name="allowedMimeTypes" xsi:type="array">
+                <item name="jpg" xsi:type="string">image/jpg</item>
+                <item name="jpeg" xsi:type="string">image/jpeg</item>
+                <item name="gif" xsi:type="string">image/gif</item>
+                <item name="png" xsi:type="string">image/png</item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <type name="Nebula\LandingPage\Model\OgImage">
+        <arguments>
+            <argument name="uploader" xsi:type="object">Nebula\LandingPage\Model\OgImageUploader</argument>
+        </arguments>
+    </type>
+    <type name="Nebula\LandingPage\Controller\Adminhtml\Page\Image\Upload">
+        <arguments>
+            <argument name="uploader" xsi:type="object">Nebula\LandingPage\Model\OgImageUploader</argument>
+        </arguments>
+    </type>
+
+    <!-- A saved page routes, a deleted page stops routing. -->
+    <type name="Nebula\LandingPage\Api\V1\LandingPageRepositoryInterface">
+        <plugin name="nebula_landing_page_sync_url_rewrite"
+                type="Nebula\LandingPage\Plugin\SyncUrlRewriteOnSave" sortOrder="20"/>
+    </type>
+
+    <!-- Live landing pages appear in the XML sitemap. -->
+    <type name="Magento\Sitemap\Model\ItemProvider\Composite">
+        <arguments>
+            <argument name="itemProviders" xsi:type="array">
+                <item name="nebulaLandingPage" xsi:type="object">Nebula\LandingPage\Model\Sitemap\ItemProvider</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        The CMS page reader, not a virtualType of our own.
+
+        This extended `Magento\Sitemap\Model\ItemProvider\ConfigReader` with a `groupCode` of
+        `page` until 2026-09-12. THAT CLASS DOES NOT EXIST. Magento ships a concrete reader per item
+        type (CmsPageConfigReader, CategoryConfigReader, ProductConfigReader, StoreUrlConfigReader),
+        each with its config path fixed in code and no `groupCode` argument anywhere.
+
+        It broke more than landing pages in the sitemap. Every consumer of the item provider
+        Composite failed to construct, so `admin/sitemap/new` died with "Class ... does not exist"
+        and no sitemap could be created or generated on any install carrying this module. Nothing
+        caught it because generating a sitemap is the one step of the manual plan nobody had walked.
+
+        CmsPageConfigReader reads `sitemap/page/changefreq` and `sitemap/page/priority`, which is
+        the group the broken virtualType was asking for, so landing pages follow the CMS page
+        settings exactly as intended.
+    -->
+    <type name="Nebula\LandingPage\Model\Sitemap\ItemProvider">
+        <arguments>
+            <argument name="configReader" xsi:type="object">Magento\Sitemap\Model\ItemProvider\CmsPageConfigReader</argument>
+        </arguments>
+    </type>
+
+    <!--
+        The two picker snippets resolve their stored values through these view models. Global, not
+        adminhtml: a snippet view model resolved outside a request sees an area-only binding as no
+        binding at all. The selection source the hub picker searches is the opposite case and lives
+        in etc/adminhtml/di.xml; that file says why.
+    -->
+    <type name="Nebula\Component\Model\SnippetViewModelRegistry">
+        <arguments>
+            <argument name="viewModels" xsi:type="array">
+                <item name="landing_page_products" xsi:type="string">Nebula\LandingPage\ViewModel\PageProducts</item>
+                <item name="landing_page_hub" xsi:type="string">Nebula\LandingPage\ViewModel\PageHub</item>
+                <item name="landing_page_workflow" xsi:type="string">Nebula\LandingPage\ViewModel\PageWorkflow</item>
+                <item name="landing_page_store_url_keys" xsi:type="string">Nebula\LandingPage\ViewModel\PageStoreUrlKeys</item>
+            </argument>
+        </arguments>
+    </type>
+    <!--
+        The block this module keeps when a storefront theme runs Nebula\LayoutStrip, which drops
+        every //block from base module layout files. Without it the landing page 200s with the
+        shell and an empty body, while title, canonical and robots all look correct.
+
+        Strings and booleans only, so this is inert on a store without the strip package.
+        Global etc/di.xml rather than etc/frontend/di.xml, so the CLI build (which sets no area)
+        merges it as well.
+    -->
+    <type name="Nebula\LayoutStrip\Model\StripRules">
+        <arguments>
+            <argument name="keptBlocks" xsi:type="array">
+                <item name="Nebula_LandingPage" xsi:type="array">
+                    <item name="nebula_landing_page_view.xml" xsi:type="array">
+                        <item name="nebula.landing.page" xsi:type="boolean">true</item>
+                    </item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+
+    <type name="Nebula\Component\Model\Selection\SelectionSourceRegistry">
+        <arguments>
+            <argument name="sources" xsi:type="array">
+                <item name="nebula_landing_page" xsi:type="object">Nebula\LandingPage\Model\Selection\LandingPageSource</item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- Extra CSV columns (nebula-pro registers its own): name => Nebula\LandingPage\Api\V1\Csv\ColumnProviderInterface. -->
+    <type name="Nebula\LandingPage\Model\Csv\PageRow">
+        <arguments>
+            <argument name="columnProviders" xsi:type="array"/>
+        </arguments>
+    </type>
+    <type name="Magento\ImportExport\Model\Import\SampleFileProvider">
+        <arguments>
+            <argument name="samples" xsi:type="array">
+                <item name="nebula_landing_page" xsi:type="string">Nebula_LandingPage</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

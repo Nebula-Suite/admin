@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <event name="store_add">
+        <observer name="nebula_landing_page_store_view_rewrites"
+                  instance="Nebula\LandingPage\Observer\WriteRewritesForNewStoreView"/>
+    </event>
+</config>

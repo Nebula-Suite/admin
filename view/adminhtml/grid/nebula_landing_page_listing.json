@@ -1,0 +1,158 @@
+{
+  "id": "nebula_landing_page_listing",
+  "acl": "Nebula_LandingPage::manage",
+  "dataSource": {
+    "provider": "grid.collection",
+    "config": {
+      "collection": "nebula_landing_page.collection"
+    }
+  },
+  "settings": {
+    "pageSize": 20,
+    "pageSizes": [10, 20, 50, 100],
+    "defaultSort": {
+      "field": "updated_at",
+      "direction": "desc"
+    },
+    "addButton": {
+      "label": "New Landing Page",
+      "url": "nebula_landing/page/new"
+    },
+    "massActionIdField": "page_id",
+    "massActions": [
+      {
+        "id": "enable",
+        "label": "Enable",
+        "url": "nebula_landing/page/massEnable"
+      },
+      {
+        "id": "disable",
+        "label": "Disable",
+        "url": "nebula_landing/page/massDisable"
+      },
+      {
+        "id": "duplicate",
+        "label": "Duplicate",
+        "url": "nebula_landing/page/massDuplicate"
+      },
+      {
+        "id": "delete",
+        "label": "Delete",
+        "url": "nebula_landing/page/massDelete",
+        "confirm": "Delete the selected landing pages? Their URLs stop resolving immediately."
+      }
+    ]
+  },
+  "columns": {
+    "page_id": {
+      "label": "ID",
+      "type": "text",
+      "sortable": true,
+      "filter": false,
+      "position": 10
+    },
+    "title": {
+      "label": "Title",
+      "renderer": "snippet.landing_page_title",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "position": 20
+    },
+    "url_key": {
+      "label": "URL Key",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "position": 30
+    },
+    "is_active": {
+      "label": "Status",
+      "type": "badge",
+      "sortable": true,
+      "filter": "select",
+      "filterOptions": {
+        "1": "Enabled",
+        "0": "Disabled"
+      },
+      "options": {
+        "1": {
+          "label": "Enabled",
+          "class": "success"
+        },
+        "0": {
+          "label": "Disabled",
+          "class": "neutral"
+        }
+      },
+      "position": 40
+    },
+    "display_mode": {
+      "label": "Shows",
+      "hiddenByDefault": true,
+      "type": "select",
+      "sortable": true,
+      "filter": "select",
+      "filterOptions": {
+        "content": "Content",
+        "products": "Products",
+        "both": "Content and products"
+      },
+      "position": 50
+    },
+    "source": {
+      "label": "Source",
+      "hiddenByDefault": true,
+      "type": "select",
+      "sortable": true,
+      "filter": "select",
+      "filterOptions": {
+        "manual": "Manual",
+        "generated": "Generated"
+      },
+      "position": 60
+    },
+    "active_from": {
+      "label": "Live From",
+      "hiddenByDefault": true,
+      "type": "date",
+      "format": "M j, Y H:i",
+      "sortable": true,
+      "filter": "date",
+      "position": 70
+    },
+    "active_to": {
+      "label": "Live Until",
+      "type": "date",
+      "format": "M j, Y H:i",
+      "sortable": true,
+      "filter": "date",
+      "position": 80
+    },
+    "updated_at": {
+      "label": "Last Edited",
+      "type": "date",
+      "sortable": true,
+      "filter": "date",
+      "position": 90
+    },
+    "actions": {
+      "label": "Action",
+      "type": "actions",
+      "position": 100,
+      "actions": [
+        {
+          "id": "edit",
+          "label": "Edit",
+          "url": "nebula_landing/page/edit/page_id/{{page_id}}"
+        },
+        {
+          "id": "view",
+          "label": "View",
+          "url": "nebula_landing/page/view/page_id/{{page_id}}"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,126 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Landing page body.
+ *
+ * Theme neutral on purpose: no data-mage-init, no RequireJS, no jQuery widget and no
+ * Luma-only markup.
+ *
+ * The markup carries ONLY the nebula-landing-page BEM vocabulary, which
+ * view/frontend/web/css/module.css owns. It deliberately carries no utility classes.
+ * An earlier version styled itself with raw Tailwind utilities on the assumption that both
+ * target themes were Tailwind based; a utility only exists if the theme's build scanned this
+ * file for it, and @tailwindcss/vite ignores every @source outside its own root, so on NFT
+ * none of them compiled and the page rendered with no layout at all. A theme that wants a
+ * different card restyles through these class names.
+ *
+ * The authored-content container also carries `cms-content`, the theme's engine-neutral
+ * authored-content scope (NFT layers its prose defaults on it, in @layer nft-prose so any
+ * component class still wins). It is a class name, not a dependency: a theme that does not
+ * define it renders the same markup unstyled, exactly as before.
+ *
+ * Products link to their detail page and offer no add to cart. That is the one place themes
+ * genuinely diverge, in form key handling and JS conventions, and a shared template cannot
+ * serve them all. See docs/ai/knowledge/subsystems/landing-pages.md.
+ *
+ * A child block named `products` replaces the product list outright. That is how Pro puts a
+ * sortable, paged list with add to cart in its place without copying this template.
+ *
+ * The JSON-LD sits in the body rather than the head because it is built from the products this
+ * block renders, and it then shares this block's full page cache tags. Search engines read it
+ * anywhere in the document. Its JSON is encoded with hex tags, so no product name can close the
+ * script element.
+ *
+ * The hub list renders whenever the page lists other landing pages, and is not gated by
+ * display_mode. A hub is a landing page that names others, so the list is an addition to the
+ * page rather than an alternative to its content: display_mode still decides content and
+ * products, and a page can be a hub as well as either.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Nebula\LandingPage\ViewModel\LandingPage $viewModel
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$viewModel = $block->getData('view_model');
+$page = $viewModel->getPage();
+
+if ($page === null) {
+    return;
+}
+
+$products = $viewModel->getProducts();
+$productsHtml = $viewModel->showsProducts() && $products !== [] ? $block->getChildHtml('products') : '';
+$hubPages = $viewModel->getHubPages();
+$structuredData = $viewModel->getStructuredData();
+?>
+<?php if ($structuredData !== '') : ?>
+    <script type="application/ld+json"><?= /* @noEscape */ $structuredData ?></script>
+<?php endif; ?>
+<div class="nebula-landing-page">
+    <header class="nebula-landing-page__header">
+        <h1 class="nebula-landing-page__title">
+            <?= $escaper->escapeHtml($viewModel->getTitle()) ?>
+        </h1>
+    </header>
+
+    <?php if ($viewModel->showsContent() && $viewModel->getContent() !== '') : ?>
+        <div class="nebula-landing-page__content cms-content">
+            <?= /* @noEscape */ $viewModel->getContent() ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($hubPages !== []) : ?>
+        <nav class="nebula-landing-page__hub"
+             aria-labelledby="nebula-landing-page-hub-title">
+            <h2 class="nebula-landing-page__hub-title" id="nebula-landing-page-hub-title">
+                <?= $escaper->escapeHtml($viewModel->getHubTitle()) ?>
+            </h2>
+            <ul class="nebula-landing-page__hub-list">
+                <?php foreach ($hubPages as $hubPage) : ?>
+                    <li class="nebula-landing-page__hub-item">
+                        <a class="nebula-landing-page__hub-link"
+                           href="<?= $escaper->escapeUrl($viewModel->getPageUrl($hubPage['url_key'])) ?>">
+                            <span class="nebula-landing-page__hub-name">
+                                <?= $escaper->escapeHtml($hubPage['title']) ?>
+                            </span>
+                            <?php if ($hubPage['description'] !== '') : ?>
+                                <span class="nebula-landing-page__hub-description">
+                                    <?= $escaper->escapeHtml($hubPage['description']) ?>
+                                </span>
+                            <?php endif; ?>
+                        </a>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </nav>
+    <?php endif; ?>
+
+    <?php if ($productsHtml !== '') : ?>
+        <?= /* @noEscape */ $productsHtml ?>
+    <?php elseif ($viewModel->showsProducts() && $products !== []) : ?>
+        <ul class="nebula-landing-page__products">
+            <?php foreach ($products as $product) : ?>
+                <li class="nebula-landing-page__product">
+                    <a class="nebula-landing-page__product-link"
+                       href="<?= $escaper->escapeUrl($product->getProductUrl()) ?>">
+                        <span class="nebula-landing-page__product-image">
+                            <img src="<?= $escaper->escapeUrl($viewModel->getImageUrl($product)) ?>"
+                                 alt="<?= $escaper->escapeHtmlAttr($product->getName()) ?>"
+                                 loading="lazy"
+                                 width="240" height="240" />
+                        </span>
+                        <span class="nebula-landing-page__product-body">
+                            <span class="nebula-landing-page__product-name">
+                                <?= $escaper->escapeHtml($product->getName()) ?>
+                            </span>
+                            <span class="nebula-landing-page__product-price">
+                                <?= $escaper->escapeHtml($viewModel->getFormattedPrice($product)) ?>
+                            </span>
+                        </span>
+                    </a>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+</div>

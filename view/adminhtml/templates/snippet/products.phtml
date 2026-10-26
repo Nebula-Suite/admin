@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * The landing page product picker.
+ *
+ * It configures the generic selection component directly rather than going through the
+ * product_selector wrapper. That wrapper exists for callers that store product ids and sets
+ * value_key to 'id' unconditionally, which would make this field post ids. A landing page stores
+ * SKUs, because a SKU is what a merchant recognises, what an import speaks, and what survives a
+ * product being deleted and recreated. Everything else here is product_selector's presentation,
+ * so the picker looks and behaves exactly like the one on the category and product screens.
+ *
+ * The field name carries the [] because the flat format emits one input per selected row under
+ * this exact name. Without it PHP kept only the last, so a merchant picking six products saved
+ * one and the form re-opened showing that one, with nothing reported.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\LandingPage\ViewModel\PageProducts) {
+    throw new \RuntimeException(
+        'Nebula snippet "landing_page_products": view_model was not injected '
+        . '(expected \Nebula\LandingPage\ViewModel\PageProducts). Check the '
+        . 'SnippetViewModelRegistry binding.'
+    );
+}
+
+$entityData = $block->getData('entity_data') ?? [];
+$formBlock = $block->getData('form_block');
+
+$currency = $block->getLayout()->createBlock(\Nebula\Component\Block\BaseCurrency::class)->getSymbol();
+
+$block->setData('items', $viewModel->getSelectedProducts($entityData['sku_list'] ?? null));
+$block->setData('field_name', 'sku_list[]');
+$block->setData('field_format', 'flat');
+$block->setData('value_key', 'sku');
+
+$block->setData('columns', [
+    ['key' => 'thumbnail', 'type' => 'thumbnail', 'label' => (string) __('Image')],
+    ['key' => 'name', 'type' => 'text', 'label' => (string) __('Name')],
+    ['key' => 'sku', 'type' => 'mono', 'label' => (string) __('SKU')],
+    ['key' => 'price', 'type' => 'price', 'label' => (string) __('Price'), 'align' => 'right', 'prefix' => $currency],
+]);
+$block->setData('result_display', [
+    'thumbnail_key' => 'thumbnail',
+    'primary_key' => 'name',
+    'secondary' => [
+        ['key' => 'sku', 'mono' => true],
+        ['key' => 'type_id', 'badge' => true],
+    ],
+    'trailing_key' => 'price',
+    'trailing_prefix' => $currency,
+]);
+
+$block->setData('max_results', 15);
+$block->setData('sortable', true);
+$block->setData('search_url', $block->getUrl('nebula/selection/search'));
+$block->setData('search_params', ['source' => 'catalog_product']);
+$block->setData('form_key', $formBlock !== null ? $formBlock->getFormKey() : '');
+$block->setData('label', (string) __('Products on this page'));
+$block->setData('add_label', (string) __('Add Products'));
+$block->setData('empty_label', (string) __('No products selected.'));
+$block->setData('search_title', (string) __('Search Products'));
+$block->setData('search_placeholder', (string) __('Search by name or SKU...'));
+$block->setData('no_results_label', (string) __('No products found.'));
+
+include $block->getTemplateFile('Nebula_Component::snippet/selection.phtml');
