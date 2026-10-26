@@ -1,0 +1,68 @@
+{
+    "name": "nebula/module-currency",
+    "description": "Nebula_Currency — Part of the Nebula admin theme for Magento Open Source and MageOS.",
+    "type": "magento2-module",
+    "version": "1.3.0",
+    "license": "proprietary",
+    "authors": [
+        {
+            "name": "Qoliber",
+            "homepage": "https://qoliber.com"
+        },
+        {
+            "name": "Siteation",
+            "homepage": "https://siteation.dev"
+        }
+    ],
+    "require": {
+        "magento/framework": "~103.0.9",
+        "magento/module-backend": "~102.0.0",
+        "magento/module-currency-symbol": "*",
+        "nebula/module-core": "^1.0",
+        "nebula/module-form": "^1.0",
+        "nebula/module-theme": "^1.0",
+        "php": "~8.3.0 || ~8.4.0 || ~8.5.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Nebula\\Currency\\": ""
+        },
+        "files": [
+            "registration.php"
+        ]
+    },
+    "extra": {
+        "nebula-license": {
+            "name": "Nebula Community License",
+            "version": "1.0",
+            "file": "LICENSE.md"
+        },
+        "nebula-release": "1.3.0"
+    },
+    "conflict": {
+        "qoliber/module-nebula-currency": "*"
+    },
+    "archive": {
+        "exclude": [
+            "/Test",
+            "/tests",
+            "/docs",
+            "/dev",
+            "/node_modules",
+            "/web/node_modules",
+            "/web/coverage",
+            "/web/test-results",
+            "/web/playwright-report",
+            "/web/.vite",
+            "/.github",
+            "/.gitlab-ci.yml",
+            "/phpunit.xml*",
+            "/phpstan*.neon*"
+        ]
+    },
+    "homepage": "https://gitlab.qoliber.dev/nebula/module-currency",
+    "support": {
+        "source": "https://gitlab.qoliber.dev/nebula/module-currency",
+        "issues": "https://gitlab.qoliber.dev/nebula/module-currency/-/issues"
+    }
+}
