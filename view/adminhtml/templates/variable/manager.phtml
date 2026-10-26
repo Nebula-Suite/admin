@@ -1,0 +1,76 @@
+<?php
+
+/**
+ * Custom variable manager — grid plus an inline panel holding the server-rendered form.
+ *
+ * Behaviour is ts/components/inline-form-manager.ts (`nebulaInlineFormManager`). This
+ * page resembles the four `nebulaRecordManager` managers but is a different shape: the
+ * form is rendered inline rather than fetched, and saving is a real POST. See that file
+ * for the full reasoning, including why the old inline copy's
+ * `require(['jquery', 'mage/mage'])` validation binding is gone.
+ *
+ * @var \Nebula\System\Block\Adminhtml\Variable\Manager $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+declare(strict_types=1);
+
+$variable = $block->getCurrentVariable();
+$isEditing = $block->isEditing();
+$deleteUrl = $block->getDeleteUrl();
+
+$config = json_encode([
+    'open' => $block->shouldOpenModal(),
+    'isEditing' => $isEditing,
+    'backUrl' => $block->getBackUrl(),
+    'deleteUrl' => $deleteUrl,
+    'formKey' => $block->getFormKey(),
+    // The panel's form is the Nebula form the layout mounts as its `form`
+    // child. `createBlankFields` is for a core form's named controls; a Nebula
+    // form has none, and the manager blanks its models instead.
+    'formSelector' => '[data-nebula-form="variable_edit"]',
+    'labels' => [
+        'deleteTitle' => (string) __('Delete this variable?'),
+        'deleteMessage' => (string) __('Anything still referencing the variable will render empty.'),
+        'deleteConfirm' => (string) __('Delete variable'),
+        'deleteCancel' => (string) __('Keep variable'),
+    ],
+], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+?>
+<div x-data="nebulaInlineFormManager(JSON.parse($el.dataset.managerConfig || '{}'))"
+     data-manager-config="<?= $escaper->escapeHtmlAttr($config) ?>">
+
+    <div x-show="!modalOpen">
+        <?php // No heading here: the admin page title already names this page.?>
+        <div class="nebula-manager-toolbar">
+            <p class="nebula-doc-note">
+                <?= $escaper->escapeHtml(
+                    (string) __(
+                        'Manage reusable text and HTML snippets for emails, CMS content, '
+                        . 'and configuration driven output.'
+                    )
+                ) ?>
+            </p>
+            <button type="button" class="nebula-btn nebula-btn--primary" @click="openForCreate()">
+                <?= $escaper->escapeHtml((string) __('Add New Variable')) ?>
+            </button>
+        </div>
+
+        <?= /* @noEscape */ $block->getGridHtml() ?>
+    </div>
+
+    <?= /* @noEscape */ $block->getLayout()
+        ->createBlock(\Magento\Framework\View\Element\Template::class)
+        ->setTemplate('Nebula_Theme::record/panel.phtml')
+        ->setFormHtml($block->getFormHtml())
+        ->setPanelTitle($block->getEditTitle())
+        ->setPanelDescription(
+            $isEditing
+                ? (string) __('Editing variable code %1.', $variable->getCode())
+                : (string) __('Create a reusable custom variable without leaving the listing view.')
+        )
+        ->setDeleteLabel($deleteUrl !== '' ? __('Delete Variable') : '')
+        ->setSaveAndContinueLabel(__('Save & Continue'))
+        ->setSaveLabel(__('Save Variable'))
+        ->toHtml() ?>
+</div>

@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Create-backup controls, shown above the Backups grid.
+ *
+ * @var \Nebula\System\Block\Adminhtml\Backup\Actions $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$config = json_encode($block->getActionsConfig(), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+?>
+
+<div class="nebula-backup-actions"
+     x-data="nebulaBackupActions(JSON.parse($el.dataset.actionsConfig || '{}'))"
+     data-actions-config="<?= $escaper->escapeHtmlAttr($config) ?>">
+
+    <div class="nebula-manager-toolbar">
+        <p class="nebula-doc-note">
+            <?= $escaper->escapeHtml(
+                __('Backups are written to var/backups. Restoring one is not offered here — see the note below.')
+            ) ?>
+        </p>
+        <div class="flex flex-wrap items-center gap-2">
+            <?php foreach ($block->getBackupTypes() as $backupType) : ?>
+                <button type="button"
+                        class="nebula-btn nebula-btn--primary"
+                        @click="openFor(
+                            '<?= $escaper->escapeJs($backupType['type']) ?>',
+                            '<?= $escaper->escapeJs($backupType['label']) ?>',
+                            <?= $backupType['excludeMedia'] ? 'true' : 'false' ?>
+                        )">
+                    <?= $escaper->escapeHtml($backupType['label']) ?>
+                </button>
+            <?php endforeach; ?>
+        </div>
+    </div>
+
+    <template x-if="open">
+        <dialog class="nebula-modal nebula-modal--sheet max-w-lg"
+                x-init="$el.showModal()"
+                @cancel.prevent="close()"
+                @click.self="close()">
+            <form method="dialog" @submit.prevent="create()">
+                <div class="nebula-modal__head">
+                    <h2 class="nebula-modal__title" x-text="typeLabel"></h2>
+                </div>
+
+                <div class="nebula-modal__body nebula-form-fields">
+                    <div class="nebula-form-row">
+                        <label for="nebula-backup-name" class="nebula-form-row__label">
+                            <?= $escaper->escapeHtml(__('Backup Name')) ?>
+                        </label>
+                        <div class="nebula-form-row__body">
+                            <input id="nebula-backup-name"
+                                   type="text"
+                                   class="nebula-control"
+                                   x-model="name"
+                                   :disabled="busy">
+                            <p class="nebula-form-row__note">
+                                <?= $escaper->escapeHtml(__('Optional. Shown in the Name column.')) ?>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="nebula-form-row">
+                        <label for="nebula-backup-maintenance" class="nebula-form-row__label">
+                            <?= $escaper->escapeHtml(__('Maintenance Mode')) ?>
+                        </label>
+                        <div class="nebula-form-row__body">
+                            <input id="nebula-backup-maintenance"
+                                   type="checkbox"
+                                   class="nebula-checkbox"
+                                   x-model="maintenanceMode"
+                                   :disabled="busy">
+                            <p class="nebula-form-row__note">
+                                <?= $escaper->escapeHtml(
+                                    __('Put the store into maintenance mode while the backup runs.')
+                                ) ?>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="nebula-form-row" x-show="supportsExcludeMedia" x-cloak>
+                        <label for="nebula-backup-exclude-media" class="nebula-form-row__label">
+                            <?= $escaper->escapeHtml(__('Exclude Media')) ?>
+                        </label>
+                        <div class="nebula-form-row__body">
+                            <input id="nebula-backup-exclude-media"
+                                   type="checkbox"
+                                   class="nebula-checkbox"
+                                   x-model="excludeMedia"
+                                   :disabled="busy">
+                            <p class="nebula-form-row__note">
+                                <?= $escaper->escapeHtml(__('Leave the media folder out of the snapshot.')) ?>
+                            </p>
+                        </div>
+                    </div>
+
+                    <p class="nebula-alert nebula-alert--error" x-show="error" x-cloak x-text="error"></p>
+                    <p class="nebula-form-row__note" x-show="busy" x-cloak>
+                        <?= $escaper->escapeHtml(__('Creating the backup. This can take a while…')) ?>
+                    </p>
+                </div>
+
+                <div class="nebula-modal__footer">
+                    <button type="button" class="nebula-btn nebula-btn--ghost" @click="close()" :disabled="busy">
+                        <?= $escaper->escapeHtml(__('Cancel')) ?>
+                    </button>
+                    <button type="submit" class="nebula-btn nebula-btn--primary" :disabled="busy">
+                        <?= $escaper->escapeHtml(__('Create Backup')) ?>
+                    </button>
+                </div>
+            </form>
+        </dialog>
+    </template>
+</div>

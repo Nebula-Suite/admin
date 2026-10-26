@@ -1,0 +1,86 @@
+{
+  "id": "index_management",
+  "acl": "Magento_Indexer::index",
+  "dataSource": {
+    "provider": "grid.collection",
+    "config": {
+      "collection": "indexer_list.collection"
+    }
+  },
+  "settings": {
+    "pageSize": 50,
+    "pageSizes": [20, 50, 100],
+    "massActionIdField": "indexer_id",
+    "massActions": [
+      {
+        "id": "on_the_fly",
+        "label": "Update on Save",
+        "field": "indexer_ids",
+        "url": "indexer/indexer/massOnTheFly"
+      },
+      {
+        "id": "changelog",
+        "label": "Update by Schedule",
+        "field": "indexer_ids",
+        "url": "indexer/indexer/massChangelog"
+      },
+      {
+        "id": "invalidate",
+        "label": "Invalidate",
+        "field": "indexer_ids",
+        "url": "indexer/indexer/massInvalidate"
+      }
+    ]
+  },
+  "columns": {
+    "title": {
+      "label": "Indexer",
+      "type": "text",
+      "sortable": false,
+      "filter": false,
+      "index": "title",
+      "position": 10
+    },
+    "description": {
+      "label": "Description",
+      "type": "text",
+      "sortable": false,
+      "filter": false,
+      "index": "description",
+      "position": 20
+    },
+    "is_scheduled": {
+      "label": "Mode",
+      "type": "badge",
+      "sortable": false,
+      "filter": false,
+      "index": "is_scheduled",
+      "options": {
+        "1": {"label": "Update by Schedule", "class": "info"},
+        "0": {"label": "Update on Save", "class": "neutral"}
+      },
+      "position": 30
+    },
+    "status": {
+      "label": "Status",
+      "type": "badge",
+      "sortable": false,
+      "filter": false,
+      "index": "status",
+      "options": {
+        "valid": {"label": "Ready", "class": "success"},
+        "invalid": {"label": "Reindex Required", "class": "warning"},
+        "working": {"label": "Processing", "class": "info"}
+      },
+      "position": 40
+    },
+    "updated": {
+      "label": "Updated",
+      "type": "date",
+      "sortable": false,
+      "filter": false,
+      "index": "updated",
+      "position": 50
+    }
+  }
+}

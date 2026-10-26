@@ -1,0 +1,53 @@
+{
+  "id": "variable_edit",
+  "acl": "Magento_Variable::variable",
+  "dataSource": {
+    "provider": "variable.form",
+    "config": {
+      "identifierParam": "variable_id"
+    }
+  },
+  "settings": {
+    "title": "Custom Variable",
+    "fieldPrefix": "variable",
+    "chrome": false,
+    "saveUrl": "nebulasystem/variable/save",
+    "backUrl": "nebulasystem/variable/index"
+  },
+  "fieldsets": {
+    "general": {
+      "label": "Variable",
+      "position": 10,
+      "open": true,
+      "fields": {
+        "code": {
+          "label": "Variable Code",
+          "type": "text",
+          "required": true,
+          "note": "Letters, digits and underscores, starting with a letter.",
+          "position": 10
+        },
+        "name": {
+          "label": "Variable Name",
+          "type": "text",
+          "required": true,
+          "position": 20
+        },
+        "html_value": {
+          "label": "Variable HTML Value",
+          "type": "textarea",
+          "rows": 6,
+          "full_width": true,
+          "position": 30
+        },
+        "plain_value": {
+          "label": "Variable Plain Value",
+          "type": "textarea",
+          "rows": 6,
+          "full_width": true,
+          "position": 40
+        }
+      }
+    }
+  }
+}

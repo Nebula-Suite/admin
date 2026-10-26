@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!--
+    Index Management (indexer/indexer/list). The vendor container
+    adminhtml.indexer.grid.container hosts an in-memory Widget\Grid built from
+    the indexer list; remove it and insert the NebulaGrid.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="adminhtml.indexer.grid.container" remove="true"/>
+        <referenceContainer name="content" htmlTag="div">
+            <block class="Nebula\Grid\Block\Grid"
+                   name="nebula.index_management"
+                   after="-">
+                <arguments>
+                    <argument name="grid_id" xsi:type="string">index_management</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

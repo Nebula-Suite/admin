@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="content" htmlTag="div">
+            <block class="Nebula\System\Block\Adminhtml\Variable\Manager"
+                   name="nebula.variable.manager"
+                   after="-">
+                <block class="Nebula\Grid\Block\Grid"
+                       name="nebula.variable_listing"
+                       as="grid">
+                    <arguments>
+                        <argument name="grid_id" xsi:type="string">variable_listing</argument>
+                    </arguments>
+                </block>
+                <block class="Nebula\Form\Block\Form"
+                       name="nebula.variable.form"
+                       as="form">
+                    <arguments>
+                        <argument name="form_id" xsi:type="string">variable_edit</argument>
+                    </arguments>
+                </block>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

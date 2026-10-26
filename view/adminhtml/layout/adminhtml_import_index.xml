@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<!--
+    Import (adminhtml/import/index).
+
+    Core's three blocks are layout-declared and named, so they can simply be
+    removed — no `replacesClass` needed here. `import.form.before` is the one
+    that matters: it is the `varienImport` script this page replaces.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="page.title" remove="true"/>
+        <referenceContainer name="page.main.actions" remove="true"/>
+        <referenceBlock name="import.form.before" remove="true"/>
+        <referenceBlock name="import.form.container" remove="true"/>
+        <referenceBlock name="import.form.after" remove="true"/>
+        <referenceContainer name="content" htmlTag="div">
+            <block class="Nebula\System\Block\Adminhtml\ImportExport\Import"
+                   name="nebula.import"
+                   after="-"/>
+        </referenceContainer>
+    </body>
+</page>

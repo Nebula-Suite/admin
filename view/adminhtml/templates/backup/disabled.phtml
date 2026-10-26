@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Shown when `system/backup/functionality_enabled` is off — which is the stock
+ * default, so this is the state most installs are in. Core's controllers
+ * redirect every backup route here, and core's own template is a bare `<h2>`
+ * with no chrome, which under this theme reads as a broken page rather than a
+ * deliberate one.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+?>
+
+<div class="nebula-backup-disabled">
+    <div class="nebula-form-actions-bar nebula-divider-b sticky top-0 z-30 mb-6 -mx-3 sm:-mx-6 py-3">
+        <h1 class="nebula-page-title"><?= $escaper->escapeHtml(__('Backups')) ?></h1>
+    </div>
+
+    <div class="nebula-panel">
+        <div class="nebula-panel__head">
+            <span class="nebula-panel__title"><?= $escaper->escapeHtml(__('Backups are turned off')) ?></span>
+        </div>
+        <div class="nebula-panel__body">
+            <p class="nebula-form-row__note">
+                <?= $escaper->escapeHtml(
+                    __('Magento ships with backups disabled. Turn them on under '
+                        . 'Stores > Configuration > Advanced > System > Backup Settings, '
+                        . 'or keep using whatever backs this installation up already.')
+                ) ?>
+            </p>
+        </div>
+    </div>
+</div>

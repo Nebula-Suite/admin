@@ -1,0 +1,195 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Export.
+ *
+ * Settings, then the chosen entity's attributes as filter rows. The rows are
+ * rendered here from JSON rather than injected as core's legacy grid HTML.
+ *
+ * @var \Nebula\System\Block\Adminhtml\ImportExport\Export $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$config = json_encode($block->getWizardConfig(), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+?>
+
+<div class="nebula-export"
+     x-data="nebulaExportWizard(JSON.parse($el.dataset.wizardConfig || '{}'))"
+     data-wizard-config="<?= $escaper->escapeHtmlAttr($config) ?>">
+
+    <div class="nebula-form-actions-bar nebula-divider-b sticky top-0 z-30 mb-6 -mx-3 sm:-mx-6 py-3">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div class="flex min-w-0 flex-1 items-center gap-3">
+                <h1 class="nebula-page-title truncate"><?= $escaper->escapeHtml(__('Export')) ?></h1>
+                <p class="nebula-page-subtitle hidden sm:block truncate"
+                   x-show="loading"
+                   x-cloak><?= $escaper->escapeHtml(__('Loading attributes…')) ?></p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button"
+                        class="nebula-btn nebula-btn--primary"
+                        :disabled="!entity || !fileFormat || loading"
+                        @click="submit()">
+                    <?= $escaper->escapeHtml(__('Continue')) ?>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <form x-ref="form" method="post" action="">
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKeyValue()) ?>">
+
+        <div class="nebula-panel nebula-panel--spaced">
+            <div class="nebula-panel__head">
+                <span class="nebula-panel__title"><?= $escaper->escapeHtml(__('Export Settings')) ?></span>
+            </div>
+            <div class="nebula-panel__body nebula-form-fields">
+                <div class="nebula-form-row">
+                    <label for="nebula-export-entity" class="nebula-form-row__label">
+                        <?= $escaper->escapeHtml(__('Entity Type')) ?>
+                        <span class="nebula-req" aria-hidden="true">*</span>
+                    </label>
+                    <div class="nebula-form-row__body">
+                        <select id="nebula-export-entity"
+                                class="nebula-control"
+                                x-model="entity"
+                                @change="onEntityChange()">
+                            <option value=""><?= $escaper->escapeHtml(__('-- Please Select --')) ?></option>
+                            <?php foreach ($block->getEntityOptions() as $option) : ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($option['value']) ?>">
+                                    <?= $escaper->escapeHtml($option['label']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="nebula-form-row">
+                    <label for="nebula-export-format" class="nebula-form-row__label">
+                        <?= $escaper->escapeHtml(__('Export File Format')) ?>
+                        <span class="nebula-req" aria-hidden="true">*</span>
+                    </label>
+                    <div class="nebula-form-row__body">
+                        <select id="nebula-export-format" class="nebula-control" x-model="fileFormat">
+                            <option value=""><?= $escaper->escapeHtml(__('-- Please Select --')) ?></option>
+                            <?php foreach ($block->getFormatOptions() as $option) : ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($option['value']) ?>">
+                                    <?= $escaper->escapeHtml($option['label']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="nebula-form-row">
+                    <label for="nebula-export-enclosure" class="nebula-form-row__label">
+                        <?= $escaper->escapeHtml(__('Fields Enclosure')) ?>
+                    </label>
+                    <div class="nebula-form-row__body">
+                        <input id="nebula-export-enclosure"
+                               type="checkbox"
+                               class="nebula-checkbox"
+                               x-model="enclosure">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="nebula-panel" x-show="error" x-cloak>
+            <div class="nebula-panel__body">
+                <p class="nebula-alert nebula-alert--error" x-text="error"></p>
+            </div>
+        </div>
+
+        <div class="nebula-panel" x-show="filters.length" x-cloak>
+            <div class="nebula-panel__head">
+                <span class="nebula-panel__title"><?= $escaper->escapeHtml(__('Entity Attributes')) ?></span>
+            </div>
+            <div class="nebula-panel__body nebula-panel__body--flush">
+                <table class="nebula-grid__table">
+                    <thead class="nebula-grid__head">
+                        <tr>
+                            <th class="nebula-grid__th nebula-grid__cell--checkbox">
+                                <?= $escaper->escapeHtml(__('Exclude')) ?>
+                            </th>
+                            <th class="nebula-grid__th"><?= $escaper->escapeHtml(__('Attribute Label')) ?></th>
+                            <th class="nebula-grid__th"><?= $escaper->escapeHtml(__('Attribute Code')) ?></th>
+                            <th class="nebula-grid__th"><?= $escaper->escapeHtml(__('Filter')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template x-for="filter in filters" :key="filter.code">
+                            <tr class="nebula-grid__row">
+                                <td class="nebula-grid__cell nebula-grid__cell--checkbox">
+                                    <input type="checkbox"
+                                           class="nebula-grid__checkbox"
+                                           :name="'<?= /* @noEscape */ $block->getSkipName() ?>[]'"
+                                           :value="filter.id"
+                                           :aria-label="filter.label">
+                                </td>
+                                <td class="nebula-grid__cell" x-text="filter.label"></td>
+                                <td class="nebula-grid__cell" x-text="filter.code"></td>
+                                <td class="nebula-grid__cell">
+                                    <template x-if="filter.type === 'input'">
+                                        <input type="text" class="nebula-control" :name="filterName(filter)"
+                                               :aria-label="filter.label">
+                                    </template>
+
+                                    <template x-if="filter.type === 'select'">
+                                        <select class="nebula-control" :name="filterName(filter)"
+                                                :aria-label="filter.label">
+                                            <option value=""><?= $escaper->escapeHtml(__('Any')) ?></option>
+                                            <template x-for="option in filter.options" :key="option.value">
+                                                <option :value="option.value" x-text="option.label"></option>
+                                            </template>
+                                        </select>
+                                    </template>
+
+                                    <template x-if="filter.type === 'multiselect'">
+                                        <select class="nebula-control"
+                                                multiple
+                                                size="4"
+                                                :name="filterName(filter)"
+                                                :aria-label="filter.label">
+                                            <template x-for="option in filter.options" :key="option.value">
+                                                <option :value="option.value" x-text="option.label"></option>
+                                            </template>
+                                        </select>
+                                    </template>
+
+                                    <?php // Date and number both post a two-element from/to array.?>
+                                    <template x-if="filter.type === 'date' || filter.type === 'number'">
+                                        <div class="flex items-center gap-2">
+                                            <input :type="filter.type === 'date' ? 'date' : 'number'"
+                                                   class="nebula-control"
+                                                   :name="filterName(filter)"
+                                                   :aria-label="filter.label + ' <?=
+                                                       $escaper->escapeHtmlAttr(__('from')) ?>'">
+                                            <span class="nebula-form-row__note"><?=
+                                                $escaper->escapeHtml(__('to')) ?></span>
+                                            <input :type="filter.type === 'date' ? 'date' : 'number'"
+                                                   class="nebula-control"
+                                                   :name="filterName(filter)"
+                                                   :aria-label="filter.label + ' <?=
+                                                       $escaper->escapeHtmlAttr(__('to')) ?>'">
+                                        </div>
+                                    </template>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="nebula-panel" x-show="entity && !filters.length && !loading && !error" x-cloak>
+            <div class="nebula-panel__body">
+                <p class="nebula-form-row__note">
+                    <?= $escaper->escapeHtml(__('This entity has no filterable attributes.')) ?>
+                </p>
+            </div>
+        </div>
+    </form>
+</div>

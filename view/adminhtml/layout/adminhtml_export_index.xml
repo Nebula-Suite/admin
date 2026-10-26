@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<!--
+    Export (adminhtml/export/index).
+
+    Core's three blocks are layout-declared and named. The fourth mount is
+    `<uiComponent name="export_grid"/>` — a second, parallel filter UI that
+    ships in 2.4.9 and that this flow does not use; it goes too, rather than
+    leaving two filter surfaces declared on one page.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="page.title" remove="true"/>
+        <referenceContainer name="page.main.actions" remove="true"/>
+        <referenceBlock name="export.form.before" remove="true"/>
+        <referenceBlock name="export.form.container" remove="true"/>
+        <referenceBlock name="export.form.after" remove="true"/>
+        <referenceBlock name="export_grid" remove="true"/>
+        <referenceContainer name="content" htmlTag="div">
+            <block class="Nebula\System\Block\Adminhtml\ImportExport\Export"
+                   name="nebula.export"
+                   after="-"/>
+        </referenceContainer>
+    </body>
+</page>

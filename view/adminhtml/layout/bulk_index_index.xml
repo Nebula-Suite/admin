@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<!--
+    Bulk Actions (bulk/index/index). Core mounts the `bulk_listing` ui component
+    in `content`, which NebulaUiRemoval skips now that a Nebula grid of the same
+    id exists, so this block is what renders.
+
+    The collection is core's own SearchResult: it scopes rows to the signed-in
+    admin and computes `status` from magento_operation with a correlated
+    subquery, which is why the status column is filterable but not sortable.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="content" htmlTag="div">
+            <block class="Nebula\Grid\Block\Grid"
+                   name="nebula.bulk_listing"
+                   after="-">
+                <arguments>
+                    <argument name="grid_id" xsi:type="string">bulk_listing</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

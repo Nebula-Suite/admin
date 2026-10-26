@@ -1,0 +1,78 @@
+{
+  "id": "import_history_listing",
+  "acl": "Magento_ImportExport::history",
+  "dataSource": {
+    "provider": "grid.collection",
+    "config": {
+      "collection": "import_history.collection"
+    }
+  },
+  "settings": {
+    "pageSize": 20,
+    "pageSizes": [10, 20, 50, 100],
+    "defaultSort": {
+      "field": "history_id",
+      "direction": "desc"
+    },
+    "massActions": false
+  },
+  "columns": {
+    "history_id": {
+      "label": "ID",
+      "type": "text",
+      "sortable": true,
+      "filter": false,
+      "index": "main_table.history_id",
+      "position": 10
+    },
+    "started_at": {
+      "label": "Start Date & Time",
+      "type": "date",
+      "sortable": true,
+      "filter": "date",
+      "index": "main_table.started_at",
+      "position": 20
+    },
+    "username": {
+      "label": "User",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "index": "link_table.username",
+      "position": 30
+    },
+    "imported_file": {
+      "label": "Imported File",
+      "type": "link",
+      "href": "adminhtml/history/download/filename/{{imported_file}}",
+      "sortable": false,
+      "filter": false,
+      "searchable": true,
+      "index": "main_table.imported_file",
+      "position": 40
+    },
+    "error_file": {
+      "label": "Error File",
+      "type": "link",
+      "href": "adminhtml/history/download/filename/{{error_file}}",
+      "sortable": false,
+      "filter": false,
+      "position": 50
+    },
+    "execution_time": {
+      "label": "Execution Time",
+      "type": "text",
+      "sortable": false,
+      "filter": false,
+      "position": 60
+    },
+    "summary": {
+      "label": "Summary",
+      "type": "text",
+      "sortable": false,
+      "filter": false,
+      "position": 70
+    }
+  }
+}
