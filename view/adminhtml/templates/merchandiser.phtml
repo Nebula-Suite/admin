@@ -1,0 +1,511 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * The category merchandiser.
+ *
+ * Server-rendered first page, then Alpine takes over: `nebulaMerchandiser` in
+ * `ts/components/catalog/merchandiser.ts`. There is no hidden field carrying a
+ * membership list anywhere on this page, and there must never be one — see
+ * `docs/ai/knowledge/decisions/merchandiser-writes-a-diff.md`.
+ *
+ * @var \Magento\Backend\Block\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Merchandiser\ViewModel\Merchandiser) {
+    throw new \RuntimeException(
+        'Nebula merchandiser: view_model was not injected '
+        . '(expected \Nebula\Merchandiser\ViewModel\Merchandiser). Check the layout wiring.'
+    );
+}
+
+$category = $viewModel->getCategory();
+$firstPage = $viewModel->getFirstPage();
+$warning = $viewModel->getSortOrderWarning();
+$prefs = $viewModel->getPreferences();
+$limits = $viewModel->getPreferenceLimits();
+$storeId = $viewModel->getStoreId();
+$scopes = $viewModel->getStoreScopes();
+$currentScope = array_values(array_filter($scopes, static fn (array $scope): bool => $scope['current']))[0] ?? null;
+// Writes carry the store view, so a reorder made in one lands in its own order.
+$scopeParams = $storeId > 0 ? ['store' => $storeId] : [];
+
+$config = [
+    'categoryId' => $viewModel->getCategoryId(),
+    'storeId' => $storeId,
+    'formKey' => $block->getFormKey(),
+    'urls' => [
+        'page' => $block->getUrl('nebula/merchandiser/page'),
+        'search' => $block->getUrl('nebula/merchandiser/search'),
+        'save' => $block->getUrl('nebula/merchandiser/save', $scopeParams),
+        'bulk' => $block->getUrl('nebula/merchandiser/bulk', $scopeParams),
+        'preferences' => $block->getUrl('nebula/merchandiser/preferences'),
+    ],
+    'items' => $firstPage['items'],
+    'total' => $firstPage['total'],
+    'page' => $firstPage['page'],
+    'preferences' => $prefs,
+    'limits' => $limits,
+    'strategies' => $viewModel->getStrategyOptions(),
+];
+?>
+<script src="<?= /* @noEscape */ $block->getViewFileUrl('js/dist/nebula-merchandiser.js') ?>"></script>
+<link rel="stylesheet" href="<?= $escaper->escapeUrl($block->getViewFileUrl('js/dist/nebula-merchandiser.css')) ?>">
+
+<?php if ($category === null) : ?>
+    <div class="nebula-alert">
+        <?= $escaper->escapeHtml(__('Pick a category to merchandise.')) ?>
+    </div>
+<?php else : ?>
+<div class="nebula-merch"
+     x-data="nebulaMerchandiser(<?= $escaper->escapeHtmlAttr(json_encode($config)) ?>)"
+     x-init="init()">
+
+    <div class="nebula-merch__sr-only" aria-live="polite" aria-atomic="true" x-text="announcement"></div>
+
+    <div class="nebula-panel mb-4">
+        <div class="nebula-panel__body flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h1 class="nebula-page-title"><?= $escaper->escapeHtml($viewModel->getCategoryName()) ?></h1>
+                <p class="nebula-page-subtitle">
+                    <span x-text="total"></span>
+                    <?= $escaper->escapeHtml(__('products assigned.')) ?>
+                    <span x-show="dirty" x-cloak x-text="changeSummary"></span>
+                </p>
+                <?php if ($scopes !== []) : ?>
+                    <?php
+                    // A select rather than a row of links: a shop with a dozen
+                    // store views would otherwise push the actions off the bar.
+                    // Leaving goes through leaveFor() so unsaved order is asked
+                    // about first, the same as Back to category.
+                    ?>
+                    <label class="nebula-inline-control mt-2">
+                        <span class="nebula-inline-control__label"><?= $escaper->escapeHtml(__('Store view')) ?></span>
+                        <select class="nebula-control nebula-control--sm"
+                                data-current="<?= $escaper->escapeHtmlAttr($currentScope['url'] ?? '') ?>"
+                                @change="leaveFor($event.target.value).then(() => { $event.target.value = $event.target.dataset.current })">
+                            <?php foreach ($scopes as $scope) : ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($scope['url']) ?>"
+                                    <?= $scope['current'] ? 'selected' : '' ?>><?=
+                                    $escaper->escapeHtml($scope['own']
+                                        ? __('%1 · own order', $scope['label'])
+                                        : $scope['label'])
+                                    ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                <?php endif; ?>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <?php
+                // A way out. The page is reached from the category and has no
+                // other exit, so leaving meant the browser's Back button and
+                // hoping the beforeunload guard caught you. This asks first when
+                // there is unsaved work, which Back cannot.
+                //
+                // A real href, so the destination is visible on hover and the
+                // link opens in a new tab like any other; the click is taken
+                // over only to let the themed dialog answer before navigating.
+    ?>
+                <a href="<?= $escaper->escapeUrl($viewModel->getCategoryUrl()) ?>"
+                   class="nebula-btn nebula-btn--ghost"
+                   @click.prevent="leaveFor($event.currentTarget.href)">
+                    <?= $escaper->escapeHtml(__('Back to category')) ?>
+                </a>
+                <span class="nebula-merch__divider" aria-hidden="true"></span>
+                <button type="button" class="nebula-btn nebula-btn--ghost"
+                        @click="undo()" :disabled="undoStack.length === 0"
+                        aria-keyshortcuts="Control+Z">
+                    <?= $escaper->escapeHtml(__('Undo')) ?>
+                </button>
+                <button type="button" class="nebula-btn nebula-btn--ghost"
+                        @click="redo()" :disabled="redoStack.length === 0">
+                    <?= $escaper->escapeHtml(__('Redo')) ?>
+                </button>
+                <button type="button" class="nebula-btn nebula-btn--ghost"
+                        @click="discard()" :disabled="!dirty">
+                    <?= $escaper->escapeHtml(__('Discard')) ?>
+                </button>
+                <button type="button" class="nebula-btn nebula-btn--primary"
+                        @click="save()" :disabled="!dirty || saving">
+                    <span x-show="!saving"><?= $escaper->escapeHtml(__('Save order')) ?></span>
+                    <span x-show="saving" x-cloak><?= $escaper->escapeHtml(__('Saving...')) ?></span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <?php if ($currentScope !== null && $storeId > 0) : ?>
+        <?php if ($viewModel->hasOwnOrder()) : ?>
+            <div class="nebula-alert mb-4 flex flex-wrap items-center justify-between gap-3">
+                <span><?= $escaper->escapeHtml(__(
+                    '%1 has its own product order. Reordering here changes this store view only. '
+                    . 'Adding or removing a product changes the category in every store view.',
+                    $currentScope['label']
+                )) ?></span>
+                <form method="post" action="<?= $escaper->escapeUrl($viewModel->getResetUrl()) ?>"
+                      @submit.prevent="(await window.Nebula?.confirm?.({
+                          title: $el.dataset.confirmTitle,
+                          message: $el.dataset.confirmMessage,
+                          confirmText: $el.dataset.confirmText,
+                          danger: true,
+                      }) ?? false) && $el.submit()"
+                      data-confirm-title="<?= $escaper->escapeHtmlAttr(__('Reset to the default order?')) ?>"
+                      data-confirm-message="<?= $escaper->escapeHtmlAttr(__(
+                          '%1 loses its own order and shows the default order again. Unsaved changes are lost too.',
+                          $currentScope['label']
+                      )) ?>"
+                      data-confirm-text="<?= $escaper->escapeHtmlAttr(__('Reset order')) ?>">
+                    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                    <input type="hidden" name="category_id" value="<?= (int) $viewModel->getCategoryId() ?>">
+                    <input type="hidden" name="store" value="<?= (int) $storeId ?>">
+                    <button type="submit" class="nebula-btn nebula-btn--ghost">
+                        <?= $escaper->escapeHtml(__('Reset to default order')) ?>
+                    </button>
+                </form>
+            </div>
+        <?php else : ?>
+            <div class="nebula-alert mb-4">
+                <?= $escaper->escapeHtml(__(
+                    '%1 shows the default product order until you save a new order here. From then on it '
+                    . 'keeps its own order, which you can reset to the default from this page.',
+                    $currentScope['label']
+                )) ?>
+            </div>
+        <?php endif; ?>
+    <?php elseif ($currentScope !== null) : ?>
+        <?php $ownScopes = array_column(array_filter($scopes, static fn (array $scope): bool => $scope['own']), 'label'); ?>
+        <?php if ($ownScopes !== []) : ?>
+            <div class="nebula-alert mb-4">
+                <?= $escaper->escapeHtml(__(
+                    'These store views have their own product order and do not follow changes to this one: %1.',
+                    implode(', ', $ownScopes)
+                )) ?>
+            </div>
+        <?php endif; ?>
+    <?php endif; ?>
+
+    <template x-if="message">
+        <div class="nebula-alert nebula-alert--error mb-4" role="alert" x-text="message"></div>
+    </template>
+
+    <?php
+    // When a shopper will see the save, and only when that is not "already".
+    // The write invalidates the category index rather than reindexing, so a
+    // saved order can be correct in the database and absent from the storefront
+    // until the index catches up. Warning tone only for `stalled`, where nothing
+    // is going to catch it up; `pending` is the save having worked, so it takes
+    // the plain surface rather than a tone that reads as a problem.
+    ?>
+    <template x-if="storefront.message">
+        <div class="nebula-alert mb-4"
+             :class="storefront.state === 'stalled' ? 'nebula-alert--warning' : ''"
+             x-text="storefront.message"></div>
+    </template>
+
+    <?php if ($warning !== null) : ?>
+        <div class="nebula-alert nebula-alert--warning mb-4">
+            <?php if (!$warning['positionAvailable']) : ?>
+                <?= $escaper->escapeHtml(__(
+                    'This category does not offer Position as a sort order, so the order you set here '
+                    . 'can never be shown to a shopper. Add Position to "Available Product Listing '
+                    . 'Sort By" on the category.'
+                )) ?>
+            <?php else : ?>
+                <?= $escaper->escapeHtml(__(
+                    'This category sorts by "%1" by default, so the order you set here is only shown '
+                    . 'once a shopper chooses Position.',
+                    $warning['sortBy']
+                )) ?>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+
+    <?php
+    // `items-center`, not `items-end`. Aligning a row of mixed-height controls to
+    // their bottoms only works while every one of them is the same height, and
+    // the moment a label wrapped or a button joined the row it read as ragged.
+?>
+    <div class="nebula-panel mb-4">
+        <div class="nebula-panel__body flex flex-wrap items-center gap-x-4 gap-y-3">
+            <label class="nebula-inline-control">
+                <span class="nebula-inline-control__label"><?= $escaper->escapeHtml(__('Filter')) ?></span>
+                <input type="search" class="nebula-control nebula-control--sm" data-merch-filter
+                       x-model="query" @input="onFilterInput()"
+                       placeholder="<?= $escaper->escapeHtmlAttr(__('Name or SKU')) ?>">
+            </label>
+            <label class="nebula-inline-control">
+                <span class="nebula-inline-control__label"><?= $escaper->escapeHtml(__('Columns')) ?></span>
+                <input type="number" min="1" max="8" class="nebula-control nebula-control--sm nebula-merch__rank"
+                       :value="prefs.grid_columns"
+                       @change="savePreferences({ grid_columns: parseInt($event.target.value, 10) })">
+            </label>
+            <label class="nebula-inline-control">
+                <span class="nebula-inline-control__label"><?= $escaper->escapeHtml(__('Per page')) ?></span>
+                <input type="number" min="12" max="100" step="12" class="nebula-control nebula-control--sm nebula-merch__rank"
+                       :value="prefs.page_size"
+                       @change="savePreferences({ page_size: parseInt($event.target.value, 10) })">
+            </label>
+            <label class="nebula-inline-control">
+                <span class="nebula-inline-control__label"><?= $escaper->escapeHtml(__('Order by')) ?></span>
+                <select class="nebula-control nebula-control--sm" x-ref="strategy">
+                    <template x-for="(label, code) in strategies" :key="code">
+                        <option :value="code" x-text="label"></option>
+                    </template>
+                    <?php foreach ($viewModel->getLockedStrategyOptions() as $code => $label) : ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($code) ?>" disabled><?=
+                            $escaper->escapeHtml(__('%1 · %2', $label, $viewModel->getLockedStrategyTag()))
+                        ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <button type="button" class="nebula-btn nebula-btn--ghost"
+                    @click="bulk('strategy', $refs.strategy.value)" :disabled="saving">
+                <?= $escaper->escapeHtml(__('Apply')) ?>
+            </button>
+            <button type="button" class="nebula-btn nebula-btn--ghost"
+                    @click="bulk('normalise')" :disabled="saving"
+                    title="<?= $escaper->escapeHtmlAttr(__('Rewrite positions as a clean 1, 2, 3 sequence.')) ?>">
+                <?= $escaper->escapeHtml(__('Renumber')) ?>
+            </button>
+
+            <details class="nebula-merch__settings">
+                <summary class="nebula-btn nebula-btn--ghost"><?= $escaper->escapeHtml(__('Add and search settings')) ?></summary>
+                <div class="nebula-merch__settings-body">
+                    <label class="nebula-inline-control">
+                        <span class="nebula-inline-control__label"><?= $escaper->escapeHtml(__('Add new products to')) ?></span>
+                        <select class="nebula-control nebula-control--sm"
+                                @change="savePreferences({ add_to_top: $event.target.value === 'top' })">
+                            <option value="top" :selected="prefs.add_to_top"><?= $escaper->escapeHtml(__('Top of grid')) ?></option>
+                            <option value="bottom" :selected="!prefs.add_to_top"><?= $escaper->escapeHtml(__('Bottom of grid')) ?></option>
+                        </select>
+                    </label>
+                    <label class="nebula-inline-control">
+                        <span class="nebula-inline-control__label"><?= $escaper->escapeHtml(__('Minimum search length')) ?></span>
+                        <input type="number" :min="limits.search_min_query_length" max="10"
+                               class="nebula-control nebula-control--sm nebula-merch__rank"
+                               :value="prefs.search_min_query_length"
+                               @change="savePreferences({ search_min_query_length: parseInt($event.target.value, 10) })">
+                    </label>
+                    <?php $searchToggles = [
+                        'search_include_assigned' => __('Include products already in this category'),
+                        'search_include_disabled' => __('Include disabled products'),
+                        'search_include_invisible' => __('Include non-visible products'),
+                    ]; ?>
+                    <?php foreach ($searchToggles as $key => $label) : ?>
+                        <label class="nebula-inline-control">
+                            <input type="checkbox"
+                                   :checked="prefs.<?= $escaper->escapeHtmlAttr($key) ?>"
+                                   :disabled="!limits.<?= $escaper->escapeHtmlAttr($key) ?>"
+                                   @change="savePreferences({ <?= $escaper->escapeHtmlAttr($key) ?>: $event.target.checked })">
+                            <span class="nebula-inline-control__label"><?= $escaper->escapeHtml($label) ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+            </details>
+
+    <?php
+// The shared picker in search-only mode, not a second search panel. It brings
+// the modal, the debounced query, the result layout, the thumbnails and Load
+// more; picking dispatches `nebula-selection:pick` and this component owns
+// what "added" means, because the selection here is the category's ordered
+// assignment set and must never be serialised into the page.
+/** @var \Magento\Framework\View\Element\Template $picker */
+$picker = $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class);
+$picker->setTemplate('Nebula_Component::snippet/selection.phtml');
+$picker->setData('emit_only', true);
+$picker->setData('value_key', 'id');
+$picker->setData('items', []);
+$picker->setData('search_url', $config['urls']['search']);
+$picker->setData('search_params', [
+    'category_id' => (string) $config['categoryId'],
+    'store' => (string) $storeId,
+]);
+$picker->setData('form_key', $config['formKey']);
+$picker->setData('max_results', (int) $prefs['page_size']);
+// No heading: the button says what it does, and the panel around it used to
+// repeat the same three words directly to its left.
+$picker->setData('label', '');
+$picker->setData('add_label', (string) __('Add products'));
+$picker->setData('result_display', [
+    'thumbnail_key' => 'thumbnail',
+    'primary_key' => 'name',
+    'secondary' => [
+        ['key' => 'sku', 'mono' => true],
+        ['key' => 'type_id', 'badge' => true],
+    ],
+    'trailing_key' => 'price',
+    'trailing_prefix' => $viewModel->getCurrencySymbol(),
+]);
+?>
+            <?php
+        // The picker rides in the toolbar rather than in a panel of its own.
+        // Three stacked bars above the grid was one bar per idea and a
+        // screenful of chrome before a merchant saw a single product; the
+        // add control belongs beside the other whole-category controls.
+?>
+            <div class="nebula-merch__toolbar-end" @nebula-selection:pick="addProduct($event.detail.row)">
+                <?= /* @noEscape */ $picker->toHtml() ?>
+            </div>
+        </div>
+    </div>
+
+    <div class="nebula-panel">
+        <div class="nebula-panel__body">
+            <div class="nebula-merch__bulk" data-merch-bulk x-show="items.length > 0" x-cloak>
+                <label class="nebula-inline-control">
+                    <input type="checkbox" data-merch-select-all
+                           :checked="allSelected"
+                           x-effect="$el.indeterminate = selected.length > 0 && !allSelected"
+                           @click="toggleSelectAll()">
+                    <span class="nebula-inline-control__label"><?= $escaper->escapeHtml(__('Select all on page')) ?></span>
+                </label>
+                <template x-if="selected.length > 0">
+                    <div class="nebula-merch__bulk-actions" data-merch-bulk-actions>
+                        <span data-merch-selected-count>
+                            <span x-text="selected.length"></span> <?= $escaper->escapeHtml(__('selected')) ?>
+                        </span>
+                        <label class="nebula-inline-control">
+                            <span class="nebula-inline-control__label"><?= $escaper->escapeHtml(__('Position on this page')) ?></span>
+                            <input type="number" min="1" :max="items.length" data-merch-bulk-rank
+                                   class="nebula-control nebula-control--sm nebula-merch__rank"
+                                   x-model="bulkRank" @keydown.enter.prevent="moveSelected(bulkRank)">
+                        </label>
+                        <button type="button" class="nebula-btn nebula-btn--ghost" data-merch-bulk-move
+                                @click="moveSelected(bulkRank)">
+                            <?= $escaper->escapeHtml(__('Move selected')) ?>
+                        </button>
+                        <button type="button" class="nebula-btn nebula-btn--ghost" data-merch-bulk-remove
+                                @click="removeSelected()">
+                            <?= $escaper->escapeHtml(__('Remove from category')) ?>
+                        </button>
+                        <?php
+                        // Extension point: a child block named bulk_actions adds its own buttons here
+                        // and reads `selectedRows` / `selected` from this component's scope.
+                        ?>
+                        <?= /* @noEscape */ $block->getChildHtml('bulk_actions') ?>
+                        <button type="button" class="nebula-btn nebula-btn--ghost" @click="clearSelection()">
+                            <?= $escaper->escapeHtml(__('Clear selection')) ?>
+                        </button>
+                    </div>
+                </template>
+            </div>
+            <p class="nebula-empty-hint" data-merch-empty x-show="items.length === 0 && appliedQuery !== ''" x-cloak>
+                <?= $escaper->escapeHtml(__('No products match this filter.')) ?>
+            </p>
+            <?php ob_start(); ?>
+                :class="[added.includes(item.id) ? 'nebula-merch__card--added' : '', isSelected(item.id) ? 'nebula-merch__card--selected' : '']"
+                :data-merch-id="item.id"
+                tabindex="0"
+                @keydown.ctrl.arrow-up.prevent="nudge(index, -1)"
+                @keydown.ctrl.arrow-down.prevent="nudge(index, 1)"
+                @keydown.ctrl.z.prevent="undo()"
+                @keydown.ctrl.y.prevent="redo()"
+            <?php $cardAttributes = (string) ob_get_clean(); ?>
+            <?php ob_start(); ?>
+                <input type="checkbox" class="nebula-merch__select" data-merch-select
+                       :checked="isSelected(item.id)"
+                       @click="toggleSelect(item.id, $event.shiftKey)"
+                       :aria-label="`<?= $escaper->escapeHtmlAttr(__('Select')) ?> ${item.name}`">
+                <span class="nebula-merch__handle nebula-array-drag-handle"
+                      data-merch-handle aria-hidden="true">⠿</span>
+            <?php $lead = (string) ob_get_clean(); ?>
+            <?php ob_start(); ?>
+                <button type="button" class="nebula-icon-btn nebula-merch__remove"
+                        @click="removeProduct(item.id)"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Remove from category')) ?>">✕</button>
+            <?php $trail = (string) ob_get_clean(); ?>
+            <?php ob_start(); ?>
+                <template x-for="badge in badges(item)" :key="badge.label">
+                    <span class="nebula-chip" :class="badge.tone" x-text="badge.label"></span>
+                </template>
+            <?php $tags = (string) ob_get_clean(); ?>
+            <?php ob_start(); ?>
+                <label class="nebula-merch__sr-only" :for="`merch-rank-${item.id}`">
+                    <?= $escaper->escapeHtml(__('Position of')) ?> <span x-text="item.name"></span>
+                </label>
+                <input type="number" min="1"
+                       class="nebula-control nebula-control--sm nebula-merch__rank"
+                       :id="`merch-rank-${item.id}`"
+                       :value="index + 1"
+                       @change="setRank(index, $event.target.value)">
+                <button type="button" class="nebula-icon-btn" @click="nudge(index, -1)"
+                        :disabled="index === 0"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Move up')) ?>">↑</button>
+                <button type="button" class="nebula-icon-btn" @click="nudge(index, 1)"
+                        :disabled="index === items.length - 1"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Move down')) ?>">↓</button>
+                <button type="button" class="nebula-icon-btn"
+                        x-show="total > items.length" x-cloak
+                        @click="openMove(item)"
+                        title="<?= $escaper->escapeHtmlAttr(__('Move to position')) ?>"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Move to position')) ?>">⇅</button>
+                <?php // Extension point: a child block named card_actions adds buttons here, in the card's scope (`item`). ?>
+                <?= /* @noEscape */ $block->getChildHtml('card_actions') ?>
+            <?php $controls = (string) ob_get_clean(); ?>
+            <?= /* @noEscape */ $block->getLayout()
+                ->createBlock(\Magento\Backend\Block\Template::class)
+                ->setTemplate('Nebula_Merchandiser::partials/cards.phtml')
+                ->setData([
+                    'label' => (string) __('Products in this category, in order'),
+                    'list_attributes' => 'x-ref="cards" :style="`--nebula-merch-columns: ${prefs.grid_columns}`"',
+                    'card_attributes' => $cardAttributes,
+                    'lead' => $lead,
+                    'trail' => $trail,
+                    'tags' => $tags,
+                    'controls' => $controls,
+                ])
+                ->toHtml() ?>
+
+            <div class="mt-4 flex items-center justify-between" x-show="totalPages > 1" x-cloak>
+                <button type="button" class="nebula-btn nebula-btn--ghost"
+                        @click="goToPage(page - 1)" :disabled="page <= 1">
+                    <?= $escaper->escapeHtml(__('Previous')) ?>
+                </button>
+                <span class="nebula-page-subtitle">
+                    <?= $escaper->escapeHtml(__('Page')) ?>
+                    <span x-text="page"></span> / <span x-text="totalPages"></span>
+                </span>
+                <button type="button" class="nebula-btn nebula-btn--ghost"
+                        @click="goToPage(page + 1)" :disabled="page >= totalPages">
+                    <?= $escaper->escapeHtml(__('Next')) ?>
+                </button>
+            </div>
+
+            <p class="nebula-empty-hint" x-show="totalPages > 1" x-cloak>
+                <?= $escaper->escapeHtml(__(
+                    'Dragging reorders within this page. To move a product to another page, use '
+                    . 'Move to position on its card.'
+                )) ?>
+            </p>
+
+            <dialog class="nebula-merch__move" x-ref="moveDialog" @close="moveTarget = null"
+                    aria-labelledby="merch-move-title">
+                <form method="dialog" @submit.prevent="confirmMove()">
+                    <h2 class="nebula-merch__move-title" id="merch-move-title">
+                        <?= $escaper->escapeHtml(__('Move to position')) ?>
+                    </h2>
+                    <p class="nebula-merch__meta" x-text="moveTarget ? moveTarget.name : ''"></p>
+                    <label class="nebula-merch__move-label" for="merch-move-rank">
+                        <?= $escaper->escapeHtml(__('Position in the whole category')) ?>
+                        (1 – <span x-text="total"></span>)
+                    </label>
+                    <input type="number" min="1" :max="total" id="merch-move-rank" x-ref="moveInput"
+                           class="nebula-control" x-model="moveRank" required>
+                    <div class="nebula-merch__move-actions">
+                        <button type="button" class="nebula-btn nebula-btn--ghost" @click="closeMove()">
+                            <?= $escaper->escapeHtml(__('Cancel')) ?>
+                        </button>
+                        <button type="submit" class="nebula-btn nebula-btn--primary" :disabled="saving">
+                            <?= $escaper->escapeHtml(__('Move')) ?>
+                        </button>
+                    </div>
+                </form>
+            </dialog>
+        </div>
+    </div>
+</div>
+<?php endif; ?>

@@ -1,0 +1,4 @@
+{
+  "id": "category_products",
+  "template": "Nebula_Merchandiser::snippet/category_tab.phtml"
+}
