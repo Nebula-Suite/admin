@@ -1,0 +1,42 @@
+<?php
+/**
+ * Nebula — Sidebar logo + edition badge
+ *
+ * The badge exists because a Free admin and a Pro admin were pixel-identical, and the two get
+ * compared constantly — in screenshots, in bug reports, and while deciding which side of the line
+ * a feature belongs on. `shop_info` answers it from Composer (is `nebula/pro` installed),
+ * so it cannot drift from what is actually installed the way a config flag would.
+ *
+ * It carries `nebula-menu-text` like the wordmark, so it collapses with the sidebar rather than
+ * leaving a floating chip beside the mark.
+ *
+ * @var \Magento\Backend\Block\Template $block
+ */
+/** @var \Nebula\Theme\ViewModel\ShopInfo|null $shopInfo */
+$shopInfo = $block->getData('shop_info');
+
+/** @var \Nebula\Core\ViewModel\AdminBranding|null $branding */
+$branding = $block->getData('branding');
+
+// Null, not a guessed media URL: the fallback is a theme view file and only this template can
+// resolve one. A guessed URL would render a broken image on every unconfigured install.
+$logoUrl = $branding?->getLogoUrl() ?? $block->getViewFileUrl('images/nebula-logo.png');
+$wordmark = $branding?->getWordmark() ?? (string) __('Nebula');
+?>
+<div class="flex items-center w-full">
+    <a href="<?= $block->escapeUrl($block->getUrl('adminhtml/dashboard')) ?>"
+       class="flex items-center gap-3 min-w-0">
+        <div class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg">
+            <img src="<?= $block->escapeUrl($logoUrl) ?>"
+                 alt="<?= $block->escapeHtmlAttr($wordmark) ?>"
+                 class="h-8 w-8 object-contain"/>
+        </div>
+        <span class="text-lg font-bold text-white tracking-tight nebula-menu-text truncate"><?= $block->escapeHtml($wordmark) ?></span>
+        <?php if ($shopInfo !== null) : ?>
+            <span class="nebula-edition-badge <?= $block->escapeHtmlAttr($shopInfo->getEditionChipModifier()) ?> nebula-menu-text"
+                  title="<?= $block->escapeHtmlAttr(__('Nebula Admin %1', $shopInfo->getEdition())) ?>">
+                <?= $block->escapeHtml($shopInfo->getEdition()) ?>
+            </span>
+        <?php endif; ?>
+    </a>
+</div>

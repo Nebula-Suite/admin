@@ -1,0 +1,635 @@
+/*
+ * Sales document pages — New Invoice, New Shipment, New Credit Memo.
+ *
+ * These pages were themed before the create-order rebuild settled on a vocabulary,
+ * so they were built from raw Tailwind utilities leaning on tailwind-bridge.css to
+ * make `bg-white` / `text-gray-500` survive dark mode. That worked, but it left
+ * them speaking a different language from the create-order page: flat cards with
+ * uppercase micro-labels instead of panels, a bottom-right totals card instead of
+ * the sticky summary rail, raw checkboxes instead of checklines.
+ *
+ * This file gives them the create-order vocabulary, token-driven so both themes
+ * come for free and no !important bridging is needed:
+ *
+ *   .nebula-panel            static panel (head + optional chip + body)
+ *   .nebula-info             read-only label/value pairs inside a panel
+ *   .nebula-doc-grid         main column + sticky rail, same proportions as
+ *                            .nebula-order-grid
+ *   .nebula-doc-table        items table, matching .nebula-cart__table
+ *   .nebula-doc-note         the muted "what this does" line under a panel title
+ *
+ * .nebula-order-products is grouped in wherever the rule is identical, so the
+ * create-order products panel and these panels cannot drift apart.
+ */
+
+/* --- Panel shell (shared with the create-order products panel) --- */
+.nebula-panel,
+.nebula-order-products {
+    background: var(--nebula-bg-primary);
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-lg);
+    box-shadow: 0 1px 2px rgb(16 24 40 / 6%);
+    overflow: hidden;
+}
+
+.nebula-panel--spaced {
+    margin-bottom: var(--nebula-spacing-xl);
+}
+
+.nebula-panel__head {
+    display: flex;
+    align-items: center;
+    gap: var(--nebula-spacing-md);
+    padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
+    border-bottom: 1px solid var(--nebula-border-default);
+}
+
+.nebula-panel__title {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--nebula-text-primary);
+}
+
+/* Pushes a chip or action to the right of the title. */
+.nebula-panel__spacer {
+    margin-inline-start: auto;
+}
+
+.nebula-panel__action {
+    margin-inline-start: auto;
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 600;
+    color: var(--nebula-link);
+}
+
+.nebula-panel__action:hover {
+    text-decoration: underline;
+}
+
+.nebula-panel__body {
+    padding: var(--nebula-spacing-lg);
+}
+
+/* Body variant for a panel whose content is a full-bleed table. */
+.nebula-panel__body--flush {
+    padding: 0;
+}
+
+.nebula-doc-note {
+    margin: calc(var(--nebula-spacing-xs) * -1) 0 0;
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-tertiary);
+}
+
+/* --- Two-column shell: content + sticky rail --- */
+.nebula-doc-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: var(--nebula-spacing-xl);
+    align-items: start;
+}
+
+.nebula-doc-cards--spaced {
+    margin-bottom: var(--nebula-spacing-xl);
+}
+
+.nebula-doc-main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nebula-spacing-xl);
+    min-width: 0;
+}
+
+.nebula-doc-rail {
+    position: sticky;
+    top: var(--nebula-spacing-lg);
+    display: flex;
+    flex-direction: column;
+    gap: var(--nebula-spacing-lg);
+    min-width: 0;
+}
+
+@media (max-width: 1279px) {
+    .nebula-doc-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .nebula-doc-rail {
+        position: static;
+    }
+}
+
+/* --- Panels that sit side by side (order / account / addresses) --- */
+.nebula-doc-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: var(--nebula-spacing-lg);
+    align-items: start;
+}
+
+/* --- Refund totals table (credit memo) ---
+ * Unlike the invoice totals, this one is a Nebula-owned template and it contains real
+ * inputs (shipping refund, adjustment refund/fee), so it is styled directly rather
+ * than through the .nebula-legacy-embed escape hatch. */
+.nebula-doc-totals__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--nebula-font-size-sm);
+}
+
+.nebula-doc-totals__table th {
+    padding: var(--nebula-spacing-xs) var(--nebula-spacing-md) var(--nebula-spacing-xs) 0;
+    text-align: left;
+    font-weight: 500;
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-doc-totals__table td {
+    padding: var(--nebula-spacing-xs) 0;
+    color: var(--nebula-text-primary);
+}
+
+.nebula-doc-totals__table td.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.nebula-doc-totals__table tfoot th,
+.nebula-doc-totals__table tfoot td,
+.nebula-doc-totals__table .grand {
+    padding-top: var(--nebula-spacing-md);
+    border-top: 1px solid var(--nebula-border-default);
+    font-size: var(--nebula-font-size-md);
+    font-weight: 700;
+    color: var(--nebula-text-primary);
+}
+
+/* The editable refund amounts sit in the value column, so they are sized to it. */
+.nebula-doc-totals__input {
+    width: 7.5rem;
+    height: 32px;
+    text-align: right;
+}
+
+.nebula-doc-totals__error {
+    margin-top: 2px;
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-ink-error);
+}
+
+/* Order view: the add-comment bar sits on the secondary surface so it reads as an
+   input area rather than as more history. */
+.nebula-order-view__commentbar {
+    background: var(--nebula-bg-secondary);
+    border-bottom: 1px solid var(--nebula-border-default);
+}
+
+/* Full-width button, for the stacked actions in a summary rail. */
+.nebula-doc-btn--block {
+    width: 100%;
+}
+
+/* Legacy core buttons that land in a rail alongside ours (submit_before /
+   submit_after children) should not be narrower than the Nebula ones next to them. */
+.nebula-order-summary__foot .nebula-legacy-embed .action-default {
+    width: 100%;
+}
+
+/* --- Call to action panel (credit memo "Ready to refund?") ---
+ * A panel that is a prompt rather than content: tinted with the primary so it reads
+ * as the next step, using the same percentage-tint approach as .nebula-chip--accent
+ * so it tracks the brand colour and both themes. */
+.nebula-doc-cta {
+    border-color: color-mix(in srgb, var(--nebula-primary) 35%, var(--nebula-border-default));
+    background: color-mix(in srgb, var(--nebula-primary) 7%, transparent);
+}
+
+.nebula-doc-cta__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--nebula-spacing-lg);
+    flex-wrap: wrap;
+}
+
+/* --- Stat tiles (financial snapshot, order total bar) ---
+ * A label over a number, in a panel. Used by the credit memo's paid/refunded/
+ * shipping/grand-total snapshot and its order total bar. Deliberately not a
+ * `.nebula-panel` variant: these are a row of small readings, so they get tighter
+ * padding and their own grid. */
+.nebula-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: var(--nebula-spacing-md);
+}
+
+.nebula-stat {
+    background: var(--nebula-bg-primary);
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-lg);
+    padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
+}
+
+.nebula-stat__label {
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-stat__value {
+    margin-top: 2px;
+    font-size: var(--nebula-font-size-lg);
+    font-weight: 600;
+    color: var(--nebula-text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+/* The one reading that matters most in the row (grand total, amount refunded). */
+.nebula-stat__value--strong {
+    font-size: var(--nebula-font-size-xl);
+    font-weight: 700;
+}
+
+/* --- Tabs ---
+ * In-page section switch, driven by Alpine state on an ancestor. Underline style so
+ * it reads as navigation within the page rather than as a row of buttons. The active
+ * state is applied by the template with :class, because which tab is active is
+ * component state, not something CSS can know. */
+.nebula-tabs {
+    display: flex;
+    gap: 2px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--nebula-border-default);
+}
+
+.nebula-tab {
+    flex: none;
+    padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    font: inherit;
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 600;
+    color: var(--nebula-text-tertiary);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 0.12s ease, border-color 0.12s ease;
+}
+
+.nebula-tab:hover {
+    color: var(--nebula-text-secondary);
+    border-bottom-color: var(--nebula-border-strong);
+}
+
+.nebula-tab.is-active {
+    color: var(--nebula-link);
+    border-bottom-color: var(--nebula-primary);
+}
+
+/* The accent tokens do not change under .dark (see base/tokens.css), so the
+   active label needs a lighter value or it reads as dark-on-dark. The dashboard
+   tab strip had been carrying its own `dark:text-[var(--color-nebula-300)]` for
+   exactly this; it uses .nebula-tab now and this rule serves both. */
+.dark .nebula-tab.is-active {
+    color: var(--color-nebula-200);
+    border-bottom-color: var(--color-nebula-300);
+}
+
+/* --- Read-only label/value pairs --- */
+.nebula-info {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nebula-spacing-md);
+    margin: 0;
+}
+
+.nebula-info__label {
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-info__value {
+    margin: 2px 0 0;
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-primary);
+}
+
+.nebula-info__value a {
+    color: var(--nebula-link);
+}
+
+.nebula-info__value a:hover {
+    text-decoration: underline;
+}
+
+.nebula-info__sub {
+    margin-top: 2px;
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-info__address {
+    font-style: normal;
+    font-size: var(--nebula-font-size-sm);
+    line-height: 1.6;
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-info__address--lines {
+    white-space: pre-line;
+}
+
+.nebula-info__empty {
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-muted);
+}
+
+/* --- Items table --- */
+.nebula-doc-table__scroll {
+    overflow-x: auto;
+}
+
+.nebula-doc-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--nebula-font-size-sm);
+}
+
+.nebula-doc-table thead th {
+    padding: var(--nebula-spacing-sm) var(--nebula-spacing-lg);
+    text-align: left;
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--nebula-text-tertiary);
+    background: var(--nebula-bg-secondary);
+    border-bottom: 1px solid var(--nebula-border-default);
+    white-space: nowrap;
+}
+
+.nebula-doc-table tbody td {
+    padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
+    border-bottom: 1px solid var(--nebula-border-light);
+    color: var(--nebula-text-secondary);
+    vertical-align: top;
+}
+
+.nebula-doc-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+/* The footer row carries the table's add-row control, so it takes a body cell's
+   rhythm: clear of the header band and lined up with the first column. */
+.nebula-doc-table tfoot td {
+    padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
+}
+
+.nebula-doc-table .num,
+.nebula-doc-table th.num,
+.nebula-doc-table td.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.nebula-doc-table__name {
+    font-weight: 600;
+    color: var(--nebula-text-primary);
+}
+
+.nebula-doc-table__sku,
+.nebula-doc-table__sub {
+    margin-top: 2px;
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-doc-table__sub,
+.nebula-doc-table__nowrap {
+    white-space: nowrap;
+}
+
+/* Per-item qty breakdown (Ordered / Invoiced / Shipped). Reads as a compact
+   list of pairs rather than the stacked bordered boxes it replaces. */
+/* align-items keeps each row at its own width. Stretched, a row filled whatever
+   the qty column happened to be, so the same Ordered/Shipped pair sat 8rem apart
+   on one document and half a table apart on the next, and the number stopped
+   reading as belonging to its label. min-width still lines the numbers up. */
+.nebula-doc-qty {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: var(--nebula-spacing-xs);
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-tertiary);
+    white-space: nowrap;
+}
+
+.nebula-doc-qty__row {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--nebula-spacing-md);
+    min-width: 8rem;
+}
+
+.nebula-doc-qty__num {
+    font-variant-numeric: tabular-nums;
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-doc-table__extra td {
+    background: var(--nebula-bg-secondary);
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-tertiary);
+}
+
+/* A bundle's rows read as one block: no rule between the parent, its option
+   labels and its selections, only after the last of them. */
+.nebula-doc-table tbody tr:has(+ .nebula-doc-table__group) td,
+.nebula-doc-table tbody tr:has(+ .nebula-doc-table__child) td {
+    border-bottom-color: transparent;
+}
+
+.nebula-doc-table tbody .nebula-doc-table__group td {
+    padding-block: var(--nebula-spacing-xs) 0;
+    padding-inline-start: calc(var(--nebula-spacing-lg) + var(--nebula-spacing-md));
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 600;
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-doc-table tbody .nebula-doc-table__child td {
+    padding-block: var(--nebula-spacing-xs);
+}
+
+.nebula-doc-table tbody .nebula-doc-table__child td:first-child {
+    padding-inline-start: calc(var(--nebula-spacing-lg) + var(--nebula-spacing-xl));
+}
+
+.nebula-doc-options {
+    margin: var(--nebula-spacing-xs) 0 0;
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-doc-options dt,
+.nebula-doc-options dd {
+    display: inline;
+    margin: 0;
+}
+
+.nebula-doc-options dd {
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-doc-options .nebula-doc-options__link {
+    display: block;
+    padding-inline-start: var(--nebula-spacing-md);
+}
+
+/* --- Legacy embeds ---------------------------------------------------------
+ * Three pieces of these pages are still rendered by core blocks whose markup we
+ * do not own: the totals table (Sales\...\Invoice\Totals), the Submit button and
+ * the "Update Qty's" button. They are wrapped in .nebula-legacy-embed so the
+ * styling can be scoped here rather than leaking into every legacy table and
+ * button in the admin. Replacing the blocks themselves is a later job; this makes
+ * them read as part of the page in the meantime.
+ */
+
+/* Totals table inside the summary rail: match .nebula-order-summary__row. */
+.nebula-order-summary .nebula-legacy-embed table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.nebula-order-summary .nebula-legacy-embed tr > td {
+    padding: var(--nebula-spacing-xs) 0;
+    border: 0;
+    background: none;
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-order-summary .nebula-legacy-embed td.label {
+    text-align: left;
+}
+
+/* The value column: right-aligned, tabular, and never crowding the label. */
+.nebula-order-summary .nebula-legacy-embed tr > td:last-child {
+    text-align: right;
+    padding-inline-start: var(--nebula-spacing-md);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Grand total: core marks it up with <strong>, so lean on that rather than
+   guessing at row classes that differ per document type. */
+.nebula-order-summary .nebula-legacy-embed strong {
+    font-size: var(--nebula-font-size-md);
+    font-weight: 700;
+    color: var(--nebula-text-primary);
+}
+
+.nebula-order-summary .nebula-legacy-embed tr:has(strong) > td {
+    padding-top: var(--nebula-spacing-md);
+    border-top: 1px solid var(--nebula-border-default);
+}
+
+/* Core buttons: give them the Nebula button shape. The submit action is the
+   page's primary; "Update Qty's" and friends are ghosts. */
+.nebula-legacy-embed .action-default {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: var(--nebula-input-radius);
+    border: 1px solid var(--nebula-border-default);
+    background: transparent;
+    color: var(--nebula-text-secondary);
+    font: inherit;
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.nebula-legacy-embed .action-default:hover {
+    background: var(--nebula-bg-hover);
+}
+
+.nebula-legacy-embed .action-default.primary,
+.nebula-legacy-embed .action-default.save {
+    width: 100%;
+    border-color: transparent;
+    background: var(--nebula-primary);
+    color: var(--nebula-on-primary);
+}
+
+.nebula-legacy-embed .action-default.primary:hover,
+.nebula-legacy-embed .action-default.save:hover {
+    background: var(--nebula-primary-hover, var(--nebula-primary));
+}
+
+.nebula-legacy-embed .action-default:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* --- Record manager panel (the four "manager" pages) ---
+ * Create and edit take the page over rather than floating above it, so a tax rate reads
+ * as a page you are on instead of a box you are in. Almost nothing is needed here: the
+ * panel borrows the form shell's header (.nebula-form-actions-bar) and the field
+ * vocabulary comes with the fetched form, which is the point of choosing this shape.
+ * See templates/record/panel.phtml. */
+.nebula-record-panel__body {
+    padding-bottom: var(--nebula-spacing-xl);
+}
+
+/* The listing's own toolbar: a note on the left, the "add" action on the right.
+   Shared by the manager pages so their headers do not each invent a layout. */
+.nebula-manager-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--nebula-spacing-lg);
+    margin-bottom: var(--nebula-spacing-lg);
+}
+
+.nebula-manager-toolbar > :last-child {
+    margin-left: auto;
+}
+
+/* --- Status history timeline --- */
+
+/* Order view draws its comment history as a timeline: a rule down the left, a dot per
+   entry. The last item drops the rule so the line ends at the last dot rather than
+   running past it. */
+.nebula-timeline__item {
+    position: relative;
+    padding-left: 1.5rem;
+    padding-bottom: 1.25rem;
+    border-left: 2px solid var(--nebula-border-default);
+}
+
+.nebula-timeline__item:last-child {
+    padding-bottom: 0;
+    border-left-color: transparent;
+}
+
+.nebula-timeline__dot {
+    position: absolute;
+    left: -5px;
+    top: 0.25rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: var(--nebula-radius-full);
+    background: var(--nebula-text-tertiary);
+}
+
+/* The totals block sits on a tinted band at the foot of the items table. */
+.nebula-doc-totals {
+    background: var(--nebula-bg-secondary);
+}

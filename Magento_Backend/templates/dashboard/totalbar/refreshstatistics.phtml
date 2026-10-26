@@ -1,0 +1,17 @@
+<?php
+/**
+ * Nebula refresh statistics action
+ */
+?>
+<?php
+/*
+ * `reports`, not `adminhtml`. The Refresh Statistics screen belongs to Magento_Reports, which
+ * declares its own route front name; Magento's own menu entry points here too. Under `adminhtml`
+ * the controller does not exist and the button answered a clean 404, which is what it did from the
+ * day it was written.
+ */
+?>
+<a href="<?= $block->escapeUrl($block->getUrl('reports/report_statistics')) ?>"
+   class="action-secondary scalable nebula-dashboard-refresh">
+    <span><?= $block->escapeHtml(__('Refresh Statistics')) ?></span>
+</a>

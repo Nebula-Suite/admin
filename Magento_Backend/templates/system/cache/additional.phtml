@@ -1,0 +1,75 @@
+<?php
+/**
+ * Nebula — Additional Cache Management
+ * No inline onclick — uses direct <a> links
+ *
+ * @var \Magento\Backend\Block\Cache\Additional $block
+ */
+
+$permissions = $block->getData('permissions');
+if (!$permissions || !$permissions->hasAccessToAdditionalActions()) {
+    return;
+}
+?>
+<div class="nebula-panel mt-6">
+    <div class="nebula-panel__head">
+        <h2 class="nebula-panel__title"><?= $block->escapeHtml(__('Additional Cache Management')) ?></h2>
+    </div>
+    <div>
+        <?php if ($permissions->hasAccessToFlushCatalogImages()): ?>
+            <div class="nebula-action-row">
+                <div>
+                    <p class="nebula-action-row__label"><?= $block->escapeHtml(__('Flush Catalog Images Cache')) ?></p>
+                    <p class="nebula-action-row__note"><?= $block->escapeHtml(__('Pregenerated product images files')) ?></p>
+                </div>
+                <a href="<?= $block->escapeUrl($block->getCleanImagesUrl()) ?>"
+                   class="nebula-btn nebula-btn--primary nebula-btn--xs">
+                    <svg width="14" height="14" class="shrink-0" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"
+                         aria-hidden="true" focusable="false">
+                        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8m0-5v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16m5 0H3v5"/>
+                    </svg>
+                    <?= $block->escapeHtml(__('Flush')) ?>
+                </a>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($permissions->hasAccessToFlushJsCss()): ?>
+            <div class="nebula-action-row">
+                <div>
+                    <p class="nebula-action-row__label"><?= $block->escapeHtml(__('Flush JavaScript/CSS Cache')) ?></p>
+                    <p class="nebula-action-row__note"><?= $block->escapeHtml(__('Themes JavaScript and CSS files combined to one file')) ?></p>
+                </div>
+                <a href="<?= $block->escapeUrl($block->getCleanMediaUrl()) ?>"
+                   class="nebula-btn nebula-btn--primary nebula-btn--xs">
+                    <svg width="14" height="14" class="shrink-0" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"
+                         aria-hidden="true" focusable="false">
+                        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8m0-5v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16m5 0H3v5"/>
+                    </svg>
+                    <?= $block->escapeHtml(__('Flush')) ?>
+                </a>
+            </div>
+        <?php endif; ?>
+
+        <?php if (!$block->isInProductionMode() && $permissions->hasAccessToFlushStaticFiles()): ?>
+            <div class="nebula-action-row">
+                <div>
+                    <p class="nebula-action-row__label"><?= $block->escapeHtml(__('Flush Static Files Cache')) ?></p>
+                    <p class="nebula-action-row__note"><?= $block->escapeHtml(__('Preprocessed view files and static files')) ?></p>
+                </div>
+                <a href="<?= $block->escapeUrl($block->getCleanStaticFilesUrl()) ?>"
+                   class="nebula-btn nebula-btn--primary nebula-btn--xs">
+                    <svg width="14" height="14" class="shrink-0" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"
+                         aria-hidden="true" focusable="false">
+                        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8m0-5v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16m5 0H3v5"/>
+                    </svg>
+                    <?= $block->escapeHtml(__('Flush')) ?>
+                </a>
+            </div>
+        <?php endif; ?>
+
+        <?= $block->getChildHtml() ?>
+    </div>
+</div>

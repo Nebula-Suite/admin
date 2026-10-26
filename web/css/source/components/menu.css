@@ -1,0 +1,426 @@
+/*
+ * Popover menu — the panel a trigger button opens next to itself.
+ *
+ * Five places in the admin chrome hand-rolled this shape with utilities: the
+ * header user dropdown, the store scope switcher, the footer ShopInfo panel and
+ * the horizontal top menu (twice, since a section and a subsection differ only
+ * in indent). They are one component and are now named once.
+ *
+ * Prior implementations that are NOT merged here, deliberately:
+ *   .nebula-grid__menu          — the Columns popover and the split add-button.
+ *   .nebula-dashboard-card__menu — the widget card's action menu.
+ * Both are already at zero raw utilities, so neither is axis-B debt, and the
+ * grid one carries a measured mobile anchor fix (see grid.css) that wants its
+ * own browser pass before it moves. The panel *shell* is shared below via a
+ * grouped selector so the two cannot drift apart on colour or elevation; only
+ * position, width and padding stay local to grid.css.
+ *
+ * Batch 2 added a sixth: .nebula-picker__dropdown, the autocomplete under a
+ * picker's search field. Same treatment — shell here, anchor in picker.css.
+ */
+
+.nebula-menu,
+.nebula-grid__menu,
+.nebula-picker__dropdown {
+    background: var(--nebula-bg-primary);
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-lg);
+    box-shadow: var(--nebula-shadow-lg);
+}
+
+.nebula-menu {
+    position: absolute;
+    z-index: 50;
+    margin-top: var(--nebula-spacing-sm);
+    width: 14rem;
+}
+
+/* --- Anchor. Which edge the panel hangs from is the trigger's position, so it
+   is a modifier rather than something the component can decide. --- */
+
+.nebula-menu--left {
+    left: 0;
+    transform-origin: top left;
+}
+
+.nebula-menu--right {
+    right: 0;
+    transform-origin: top right;
+}
+
+/* Opens upward: for a trigger sitting at the bottom of the page, such as the
+   footer's ShopInfo button, where a downward panel would go off-screen. */
+.nebula-menu--up {
+    margin-top: 0;
+    bottom: calc(100% + var(--nebula-spacing-sm));
+    transform-origin: bottom left;
+}
+
+.nebula-menu--up.nebula-menu--right {
+    transform-origin: bottom right;
+}
+
+/* --- Width. Named for content, not for a pixel value. --- */
+
+.nebula-menu--md {
+    width: 16rem;
+}
+
+.nebula-menu--lg {
+    width: 18rem;
+}
+
+/* --- Parts --- */
+
+/* A ruled block at the top of the panel: who is signed in, what the panel is. */
+.nebula-menu__section {
+    padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
+    border-bottom: 1px solid var(--nebula-border-light);
+}
+
+.nebula-menu__title {
+    margin: 0;
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-menu__name {
+    margin: 0;
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 500;
+    color: var(--nebula-text-primary);
+}
+
+.nebula-menu__meta {
+    margin: 0;
+    overflow: hidden;
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-tertiary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.nebula-menu__list {
+    padding: 0.25rem 0;
+}
+
+/* A list long enough to need its own scroll — the store ladder on a multi-store
+   install is the case that forced it. */
+.nebula-menu__list--scroll {
+    max-height: 20rem;
+    overflow-y: auto;
+}
+
+.nebula-menu__list + .nebula-menu__list {
+    border-top: 1px solid var(--nebula-border-light);
+}
+
+/* Works on an <a href> and on a <button>. The store switcher's scope links were <a> elements
+   with no href and an @click — which look right, are styled right, and are not in the tab order
+   at all, so switching scope was a mouse-only action. They are buttons now, and these five
+   declarations are what a button needs to stop looking like one. */
+.nebula-menu__item {
+    display: block;
+    width: 100%;
+    background: none;
+    border: 0;
+    font: inherit;
+    text-align: left;
+    padding: var(--nebula-spacing-sm) var(--nebula-spacing-lg);
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-secondary);
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--nebula-transition-speed);
+}
+
+.nebula-menu__item:hover {
+    background: var(--nebula-bg-hover);
+    color: var(--nebula-text-primary);
+}
+
+/* An item that also carries a trailing icon or a chevron. */
+.nebula-menu__item--row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--nebula-spacing-sm);
+    width: 100%;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: var(--nebula-font-size-sm);
+    text-align: left;
+}
+
+.nebula-menu__item--strong {
+    font-weight: 600;
+    color: var(--nebula-text-primary);
+}
+
+/* The destructive item at the foot of a menu — Sign Out. */
+.nebula-menu__item--danger {
+    color: var(--nebula-ink-error);
+}
+
+.nebula-menu__item--danger:hover {
+    background: color-mix(in srgb, var(--nebula-color-error) 10%, transparent);
+    color: var(--nebula-ink-error);
+}
+
+/*
+ * The row that states what is already true — the scope you are in, the section
+ * you are on. It is not a control, so `.is-selected` sits on a non-interactive
+ * element as often as on a link.
+ *
+ * The accent tokens are one value in both themes (see base/tokens.css: only the
+ * shadows are overridden under .dark), so accent-on-surface needs an explicit
+ * dark rule or it reads as dark-on-dark. That is the bug the old
+ * components/switcher.css was patching with a hard-coded `#e5e7eb !important`.
+ * Same treatment as .nebula-accent-* in header.css.
+ */
+.nebula-menu__item.is-selected,
+.nebula-menu__item.is-selected:hover {
+    background: color-mix(in srgb, var(--nebula-primary) 12%, transparent);
+    color: var(--nebula-link);
+    font-weight: 500;
+}
+
+.dark .nebula-menu__item.is-selected,
+.dark .nebula-menu__item.is-selected:hover {
+    background: color-mix(in srgb, var(--nebula-primary) 22%, var(--color-nebula-950));
+    color: var(--color-nebula-100);
+}
+
+/* Reads as a heading in the list rather than as a destination. */
+.nebula-menu__item--muted {
+    color: var(--nebula-text-muted);
+    cursor: default;
+}
+
+.nebula-menu__item--muted:hover {
+    background: none;
+    color: var(--nebula-text-muted);
+}
+
+/* --- Indent. The store switcher's ladder is website / group / store view, and
+   the top menu's is section / subsection, so depth is the same idea twice. --- */
+
+.nebula-menu__item--d1 {
+    padding-left: calc(var(--nebula-spacing-lg) + 0.5rem);
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 500;
+}
+
+.nebula-menu__item--d2 {
+    padding-left: calc(var(--nebula-spacing-lg) + 1.5rem);
+}
+
+.nebula-menu__sub {
+    padding: 0.25rem 0 0.25rem 0.5rem;
+}
+
+.nebula-menu__footer {
+    padding: var(--nebula-spacing-sm) var(--nebula-spacing-lg);
+    border-top: 1px solid var(--nebula-border-light);
+}
+
+/*
+ * An accent-coloured text link. Grouped so the menu footer's "Manage Stores"
+ * and a link inside prose (the "Enable charts" escape hatch on the disabled
+ * chart panel) cannot end up two different blues; only the size is local.
+ */
+.nebula-link,
+.nebula-menu__link {
+    color: var(--nebula-link);
+    text-decoration: none;
+    transition: color var(--nebula-transition-speed);
+}
+
+.nebula-link:hover,
+.nebula-menu__link:hover {
+    color: var(--nebula-primary-hover);
+}
+
+.dark .nebula-link,
+.dark .nebula-menu__link {
+    color: var(--color-nebula-200);
+}
+
+.dark .nebula-link:hover,
+.dark .nebula-menu__link:hover {
+    color: var(--color-nebula-100);
+}
+
+.nebula-menu__link {
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 500;
+}
+
+/* An icon riding inside an item or a trigger, dimmer than the text beside it. */
+.nebula-menu__icon {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    color: var(--nebula-text-muted);
+}
+
+.nebula-menu__icon--sm {
+    width: 0.75rem;
+    height: 0.75rem;
+}
+
+/* The disclosure chevron on a menu item that opens a sublist. Rotation is driven
+   by the state class the template already toggles, not by a swapped utility. */
+.nebula-menu__chevron {
+    flex: none;
+    width: 0.75rem;
+    height: 0.75rem;
+    color: var(--nebula-text-muted);
+    transition: transform var(--nebula-transition-speed);
+}
+
+.nebula-menu__chevron.is-open {
+    transform: rotate(90deg);
+}
+
+/* ------------------------------------------------------------------ triggers */
+
+/*
+ * The button that opens a menu and reads as a control: the store scope switcher
+ * and the footer ShopInfo button are the same bordered pill.
+ */
+.nebula-menu-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--nebula-spacing-sm);
+    padding: 0.375rem var(--nebula-spacing-md);
+    border: 1px solid var(--nebula-input-border);
+    border-radius: var(--nebula-radius-lg);
+    background: var(--nebula-bg-primary);
+    box-shadow: var(--nebula-shadow-sm);
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 500;
+    color: var(--nebula-text-secondary);
+    cursor: pointer;
+    transition: background-color var(--nebula-transition-speed);
+}
+
+.nebula-menu-trigger:hover,
+.nebula-menu-trigger:focus-visible {
+    background: var(--nebula-bg-hover);
+    color: var(--nebula-text-primary);
+}
+
+.nebula-menu-trigger--xs {
+    padding: 0.25rem var(--nebula-spacing-md);
+    border-radius: var(--nebula-radius-md);
+    font-size: var(--nebula-font-size-xs);
+}
+
+/* ------------------------------------------------------- store scope switcher */
+
+.nebula-scope-switcher {
+    position: relative;
+}
+
+/* The value the switcher is reporting, as opposed to the "Scope:" label. */
+.nebula-scope-current {
+    font-weight: 500;
+    color: var(--nebula-link);
+}
+
+.dark .nebula-scope-current {
+    color: var(--color-nebula-200);
+}
+
+/* ---------------------------------------------------------------- shop info */
+
+.nebula-shopinfo {
+    position: relative;
+}
+
+.nebula-shopinfo__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--nebula-spacing-md);
+    padding: var(--nebula-spacing-sm) var(--nebula-spacing-lg);
+}
+
+.nebula-shopinfo__row + .nebula-shopinfo__row {
+    border-top: 1px solid var(--nebula-border-light);
+}
+
+.nebula-shopinfo__term {
+    margin: 0;
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-shopinfo__value {
+    margin: 0;
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 500;
+    color: var(--nebula-text-primary);
+}
+
+/* ------------------------------------------------------- edition badge (Free / Pro)
+
+   Which tier this admin is, beside the sidebar wordmark and in the ShopInfo popover.
+
+   Its own class rather than a `.nebula-chip` tone, because the chip tones resolve through
+   `--nebula-primary` and a skin may remap it: measured 2026-08-20, the active skin resolves
+   that token to `#475569`, so `--accent-solid` drew a slate pill on the dark navy sidebar —
+   legible, but reading as a disabled control rather than as the Pro marker, and near enough
+   to `--muted` that Free and Pro were hard to tell apart. A badge whose only job is to be
+   distinguishable cannot depend on a value a skin is free to change.
+
+   The brand scale is used directly for that reason. Pro is indigo, the colour already in the
+   logo mark; Free is deliberately quiet, so the two differ in fill and not merely in wording. */
+
+.nebula-edition-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: .02em;
+    white-space: nowrap;
+}
+
+.nebula-edition-badge--pro {
+    background: var(--color-nebula-500);
+    color: #fff;
+}
+
+.nebula-edition-badge--free {
+    background: transparent;
+    border-color: var(--nebula-border);
+    color: var(--nebula-text-tertiary);
+}
+
+/* The sidebar is dark in every theme mode, so the values above — which follow the page, not the
+   sidebar — are wrong here in both directions: the Free badge would be dark-on-dark, and the Pro
+   badge sat at 4.76:1 in a mid tone that read as washed out against dark navy.
+
+   The fix is to take the LIGHT end of the scale rather than a fixed hue. Measured 2026-08-20, the
+   active skin remaps the whole `--color-nebula-*` ramp to slate (`500` is `#64748b`, not the
+   indigo `#6366f1` the token file declares), so pinning a colour would either fight the skin or
+   go grey with it. Reading `200` instead keeps the badge the skin's own hue AND puts a light fill
+   on a dark surface, which is what makes it read. */
+.nebula-sidebar-logo .nebula-edition-badge--pro {
+    background: var(--color-nebula-200);
+    color: var(--color-nebula-900, #0f172a);
+}
+
+.nebula-sidebar-logo .nebula-edition-badge--free {
+    border-color: rgb(255 255 255 / .28);
+    color: rgb(255 255 255 / .72);
+}

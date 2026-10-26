@@ -1,0 +1,82 @@
+/*
+ * Lightbox for the vendor Image element's preview link.
+ *
+ * `Magento\Framework\Data\Form\Element\Image` emits an <a previewlinkid> whose
+ * onclick calls `imagePreview()` from mage/adminhtml/browser, which Nebula does
+ * not load — so ts/components/image-preview.ts replaces the behaviour. It also
+ * used to supply all the presentation, as ~30 lines of `style.cssText` plus two
+ * mouseenter/mouseleave listeners standing in for a :hover rule. That is the D29
+ * blind spot; the styles are here now.
+ *
+ * Unlike the save overlay, this one was not *wrong* in dark mode — a lightbox is
+ * a dark scrim around an image in either theme, which is why it survived. It is
+ * converted anyway. "It happens to look right" is not the same as reachable, and
+ * leaving the one instance that looks fine is how a fix ends up landing in some
+ * copies and not others.
+ *
+ * Still a positioned div rather than a <dialog>, which the theme's rules would
+ * prefer. Deliberate and scoped: it boots before Alpine on any page carrying a
+ * vendor Image element, and moving it to the top layer changes focus and Esc
+ * handling it currently does by hand. That belongs with the other <dialog>
+ * migrations, not inside a styling sweep.
+ */
+.nebula-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    background: rgb(0 0 0 / 0.75);
+    backdrop-filter: blur(4px);
+}
+
+/* Open state, so showing it is a class change rather than a style assignment —
+   `display` then stays this file's decision, not the component's. */
+.nebula-lightbox.is-open {
+    display: flex;
+}
+
+.nebula-lightbox__panel {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: min(90vw, 1200px);
+    max-height: 90vh;
+}
+
+.nebula-lightbox__img {
+    display: block;
+    max-width: 100%;
+    max-height: 90vh;
+    border-radius: var(--nebula-radius-lg);
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.5);
+}
+
+/* Sits on the image, not on a surface, so it keeps its own dark disc in both
+   themes rather than using .nebula-modal__close. */
+.nebula-lightbox__close {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border: 0;
+    border-radius: var(--nebula-radius-full);
+    background: rgb(0 0 0 / 0.55);
+    color: #fff;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.nebula-lightbox__close:hover,
+.nebula-lightbox__close:focus-visible {
+    background: rgb(0 0 0 / 0.8);
+}

@@ -1,0 +1,534 @@
+/**
+ * Tree — a hierarchy you can expand, select from and (sometimes) reorder.
+ *
+ * Phase 4. The admin renders five of these: the category navigation tree beside
+ * product and category edit, the category picker, the stores tree, the design-config
+ * tree and the ACL resource tree. They were five sets of hand-rolled utilities for the
+ * same four parts — a row, a disclosure toggle, a label with a selected and a disabled
+ * state, and an indented children container. Naming them once is what keeps the fifth
+ * from inventing a sixth look.
+ *
+ * States are modifiers on the element that owns them (`.is-draggable` on the handle,
+ * `--current` / `--inactive` on the label), not utility pairs swapped by Alpine.
+ */
+
+/* Section label above a tree ("Category Tree"). */
+.nebula-tree__heading {
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--nebula-text-tertiary);
+}
+
+/* ---------------------------------------------------------------- row */
+
+.nebula-tree__row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 1px 0;
+}
+
+.nebula-tree__row--indented {
+    padding-left: calc(var(--nebula-tree-depth) * 16px);
+}
+
+/* The drag handle only exists in reorder mode. It keeps its space when hidden, so
+   turning reorder on does not shift every label sideways. */
+/* 24px, the WCAG 2.5.8 floor, out of a 14px glyph — the same trade `.nebula-tree__toggle`
+   makes below. It measured 18 by 18 with 2px of padding, which is a pointer target under
+   the minimum on every tree that has a handle. The row is already 24px tall because of the
+   disclosure beside it, so only the width moves. */
+.nebula-tree__handle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--nebula-radius-sm);
+    background: none;
+    color: var(--nebula-border-strong);
+    opacity: 0;
+    /* `visibility`, not `opacity` alone. `opacity: 0` hides a control from eyes and
+       from the pointer and from nothing else: the button stays in the tab order and
+       stays in the accessibility tree, so the category tree put 294 unreachable,
+       identically-named tab stops in front of the tree (#91). `visibility: hidden`
+       keeps the reserved space, which is the whole reason the handle is hidden
+       rather than removed, and takes the control out of both. It is also why no
+       template needs a `:tabindex` binding of its own — a component whose point is
+       "hidden until a mode turns on" owns being unreachable while hidden.
+       Transitioning it keeps the fade: visibility interpolates as a step, so it
+       turns visible at the start of the fade in and hidden at the end of the fade out. */
+    visibility: hidden;
+    pointer-events: none;
+    cursor: default;
+    transition:
+        opacity var(--nebula-transition-speed),
+        visibility var(--nebula-transition-speed);
+}
+
+.nebula-tree__handle.is-draggable {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    cursor: grab;
+}
+
+.nebula-tree__handle.is-draggable:hover {
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-tree__handle.is-draggable:active {
+    cursor: grabbing;
+}
+
+/* Navigation rows use the label's reserved action space, leaving the leading
+   column for the branch/leaf marker even when reorder mode is enabled. */
+.nebula-tree__handle--trailing {
+    position: absolute;
+    inset-inline-end: 0;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+/* Disclosure caret. Rotation comes from aria-expanded, which the button needs anyway. */
+/* 1.5rem, which is the WCAG 2.5.8 target-size floor of 24px, not the 1rem this
+   was. The GLYPH stays 0.75rem — the hit area grew, the chevron did not, so the
+   tree looks the same and can be hit. Shared with the attribute-set editor's
+   group headers, which is where it was reported (#40). */
+.nebula-tree__toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--nebula-text-tertiary);
+    cursor: pointer;
+}
+
+/* The chevron had no container of any kind, so it read as an indent marker
+   rather than as something you click — which is what #10 reported, and raising
+   its contrast and its hit area did not answer. A surface on hover and on
+   keyboard focus says it is a control without changing what the glyph means. */
+.nebula-tree__toggle {
+    border-radius: var(--nebula-radius-md);
+    transition: background var(--nebula-transition-speed),
+        color var(--nebula-transition-speed);
+}
+
+.nebula-tree__toggle:hover {
+    color: var(--nebula-text-secondary);
+    background: var(--nebula-bg-hover);
+}
+
+.nebula-tree__toggle:focus-visible {
+    outline: none;
+    color: var(--nebula-text-secondary);
+    background: var(--nebula-bg-hover);
+    box-shadow: 0 0 0 2px var(--nebula-input-focus-ring);
+}
+
+.nebula-tree__toggle-icon {
+    width: 0.75rem;
+    height: 0.75rem;
+    transition: transform var(--nebula-transition-speed);
+}
+
+.nebula-tree__toggle[aria-expanded="true"] .nebula-tree__toggle-icon {
+    transform: rotate(90deg);
+}
+
+/* A leaf occupies the same column as a disclosure, without being a control. */
+.nebula-tree__leaf {
+    @apply inline-flex size-6 shrink-0 items-center justify-center;
+    color: var(--nebula-text-tertiary);
+}
+
+/* The node itself — an <a> for a node you can go to, a <span> for the one you are on.
+   The right padding leaves room for the row's delete button to appear over it. */
+.nebula-tree__label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0.125rem 1.5rem 0.125rem 0.5rem;
+    border-radius: var(--nebula-radius-sm);
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-secondary);
+    transition: background-color var(--nebula-transition-speed);
+}
+
+a.nebula-tree__label:hover {
+    background-color: var(--nebula-bg-hover);
+}
+
+/* The category being edited. */
+.nebula-tree__label--current {
+    font-weight: 600;
+    color: var(--nebula-link);
+    background-color: color-mix(in srgb, var(--nebula-primary) 14%, transparent);
+}
+
+/* Disabled in the storefront: struck through, so "not active" is legible without
+   depending on colour alone. */
+.nebula-tree__label--inactive {
+    color: var(--nebula-text-tertiary);
+    text-decoration: line-through;
+}
+
+/* Row action (delete), revealed on hover of its row. */
+.nebula-tree__action {
+    position: absolute;
+    right: 0;
+    padding: 2px;
+    border: 0;
+    border-radius: var(--nebula-radius-sm);
+    background: none;
+    color: var(--nebula-border-strong);
+    opacity: 0;
+    cursor: pointer;
+    transition: opacity var(--nebula-transition-speed), color var(--nebula-transition-speed);
+}
+
+.nebula-tree__row:hover .nebula-tree__action {
+    opacity: 1;
+}
+
+.nebula-tree__action:focus-visible {
+    opacity: 1;
+}
+
+.nebula-tree__action:hover {
+    color: var(--nebula-ink-error);
+}
+
+/* A node's name where the row's click target is a checkbox rather than the name
+   itself (the category picker). */
+.nebula-tree__name {
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-primary);
+}
+
+.nebula-tree__name--inactive {
+    color: var(--nebula-text-tertiary);
+    text-decoration: line-through;
+}
+
+/* "(disabled)" beside a node name. */
+.nebula-tree__note {
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-tertiary);
+}
+
+/* Elbow connectors drawn per node in the picker: a vertical run down the gutter and
+   a short horizontal stub into the row. */
+.nebula-tree__line-v,
+.nebula-tree__line-h {
+    position: absolute;
+    background: var(--nebula-border-light);
+}
+
+.nebula-tree__line-v {
+    left: 0;
+    top: 0;
+    width: 1px;
+}
+
+.nebula-tree__line-h {
+    left: 0;
+    top: 0.875rem;
+    width: 0.75rem;
+    height: 1px;
+}
+
+/* Children of an expanded node: the rule is the hierarchy, the indent is the depth. */
+.nebula-tree__children {
+    @apply ms-4 border-s;
+    border-color: var(--nebula-border-default);
+}
+
+/* ---------------------------------------------------------------- delete preview */
+
+/* The "these will be deleted too" list in the category delete dialog. It inherits its
+   colour from the .nebula-alert--error it sits in; only weight and the struck-through
+   state differ per row. */
+.nebula-tree__doomed {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.125rem 0;
+    font-size: var(--nebula-font-size-sm);
+}
+
+.nebula-tree__doomed--root {
+    font-weight: 600;
+}
+
+.nebula-tree__doomed--inactive {
+    opacity: 0.65;
+    text-decoration: line-through;
+}
+
+/* ---------------------------------------------------------------- node tree */
+
+/*
+ * The other shape a tree takes in this admin: not a compact picker but a list of
+ * records you can open, each row with its own actions (stores, design config scopes).
+ * Rows are taller, the hierarchy is expressed by indent and a tinted band rather than
+ * by a rule, and the row's actions appear on hover.
+ *
+ * These three trees each hand-maintained their own `dark:` variants for every colour.
+ * Tokens make that unnecessary: one declaration serves both themes.
+ */
+.nebula-tree__node {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.625rem 1rem;
+    transition: background-color var(--nebula-transition-speed);
+}
+
+.nebula-tree__node--depth-2 {
+    padding-left: calc(var(--spacing) * 24);
+}
+
+.nebula-tree__node:hover {
+    background-color: var(--nebula-bg-hover);
+}
+
+/* The band behind a node's children, one level in. */
+.nebula-tree__nested {
+    background-color: var(--nebula-bg-secondary);
+}
+
+/* Separator between top-level branches. */
+.nebula-tree__node--divided {
+    border-top: 1px solid var(--nebula-border-default);
+}
+
+/* Disclosure at record scale, next to the compact .nebula-tree__toggle. */
+.nebula-tree__toggle--lg {
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: var(--nebula-radius-sm);
+}
+
+.nebula-tree__toggle--lg:hover {
+    background-color: var(--nebula-bg-hover);
+}
+
+.nebula-tree__toggle--lg .nebula-tree__toggle-icon {
+    width: 1rem;
+    height: 1rem;
+}
+
+/* The entity glyph (globe, storefront, window) before the name. */
+.nebula-tree__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+    color: var(--nebula-link);
+}
+
+.nebula-tree__link {
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 600;
+    color: var(--nebula-text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.nebula-tree__link:hover {
+    color: var(--nebula-link);
+}
+
+/* One level down: still a link, one step quieter. */
+.nebula-tree__link--sub {
+    font-weight: 500;
+    color: var(--nebula-text-secondary);
+}
+
+/* The machine-readable code beside a name. */
+.nebula-tree__code {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.375rem;
+    border-radius: var(--nebula-radius-sm);
+    background-color: var(--nebula-bg-secondary);
+    color: var(--nebula-text-tertiary);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 500;
+}
+
+.nebula-tree__id {
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Active / inactive store view. */
+.nebula-tree__dot {
+    display: inline-flex;
+    width: 0.5rem;
+    height: 0.5rem;
+    flex-shrink: 0;
+    border-radius: var(--nebula-radius-full);
+    background-color: var(--nebula-color-success);
+}
+
+.nebula-tree__dot--off {
+    background-color: var(--nebula-color-error);
+}
+
+/* "Add store", "Add view": present for every row, shown on the row you are pointing at,
+   so the tree does not read as a wall of buttons. */
+.nebula-tree__quick {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-md);
+    background-color: var(--nebula-bg-primary);
+    color: var(--nebula-text-secondary);
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity var(--nebula-transition-speed),
+                background-color var(--nebula-transition-speed);
+}
+
+.nebula-tree__node:hover .nebula-tree__quick,
+.nebula-tree__quick:focus-visible {
+    opacity: 1;
+}
+
+.nebula-tree__quick:hover {
+    background-color: var(--nebula-bg-hover);
+    color: var(--nebula-text-primary);
+}
+
+/* The always-present root row of the design-config tree (Global scope), tinted so it
+   reads as the default every other scope inherits from. */
+.nebula-tree__scope-default {
+    background-color: color-mix(in srgb, var(--nebula-primary) 6%, transparent);
+    border-bottom: 1px solid var(--nebula-border-default);
+}
+
+.nebula-tree__scope-default:hover {
+    background-color: color-mix(in srgb, var(--nebula-primary) 10%, transparent);
+}
+
+/* The filled glyph tile on that row. */
+.nebula-tree__badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex-shrink: 0;
+    border-radius: var(--nebula-radius-lg);
+    background-color: var(--nebula-primary);
+    color: var(--nebula-on-primary);
+}
+
+/* The "go to" caret at the end of a whole-row link. */
+.nebula-tree__chevron {
+    width: 1rem;
+    height: 1rem;
+    color: var(--nebula-text-tertiary);
+}
+
+/* A grouping strip inside the nested band: not a record of its own, a heading for the
+   rows under it. */
+.nebula-tree__group-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 1rem;
+    background-color: var(--nebula-bg-tertiary);
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--nebula-text-tertiary);
+}
+
+/* ------------------------------------------------------------ ACL topic panel
+ *
+ * The ACL picker is thirteen top-level topics, each several levels deep. As one
+ * list it is a wall expanded and opaque collapsed, so each topic becomes a panel
+ * that reports what it grants and whether it differs from what is saved.
+ *
+ * `.is-changed` is the whole point of the layout: on a permissions screen the
+ * question is not only what is granted but what you just changed, so a touched
+ * panel is tinted and marked down its leading edge rather than merely badged.
+ */
+.nebula-acl-panel {
+    background: var(--nebula-bg-primary);
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-lg);
+    overflow: hidden;
+    transition: border-color var(--nebula-transition-speed),
+                background-color var(--nebula-transition-speed);
+}
+
+.nebula-acl-panel.is-changed {
+    border-color: color-mix(in srgb, var(--nebula-color-warning) 45%, var(--nebula-border-default));
+    box-shadow: inset 3px 0 0 0 var(--nebula-color-warning);
+}
+
+.nebula-acl-panel__head {
+    display: flex;
+    align-items: center;
+    gap: var(--nebula-spacing-md);
+    padding: var(--nebula-spacing-sm) var(--nebula-spacing-md);
+    background: var(--nebula-bg-secondary);
+    border-bottom: 1px solid transparent;
+}
+
+/* Only draw the divider when the body is showing, so a closed panel reads as a
+   single bar rather than an empty box with a line under its title. */
+.nebula-acl-panel__head:has(+ .nebula-acl-panel__body:not([style*="display: none"])) {
+    border-bottom-color: var(--nebula-border-default);
+}
+
+.nebula-acl-panel__title {
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 600;
+    color: var(--nebula-text-primary);
+}
+
+/* Granted-of-total. Tabular so the column does not jitter as boxes are ticked. */
+.nebula-acl-panel__count {
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-tertiary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.nebula-acl-panel__body {
+    max-height: 22rem;
+    overflow-y: auto;
+    padding: var(--nebula-spacing-sm) var(--nebula-spacing-md);
+}
+
+/* The panel chevron points down when open, matching every other disclosure. */
+.nebula-acl-panel__head .nebula-tree__toggle-icon.is-open {
+    transform: rotate(90deg);
+}

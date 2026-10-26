@@ -1,0 +1,276 @@
+/* --- Shared main area --- */
+.nebula-main {
+  @apply flex flex-col min-h-screen;
+  /* Grid child of .nebula-admin-layout (sidebar 1fr). Without min-width:0 the
+     item keeps its automatic min-content width, so a wide grid table widens the
+     1fr track and blows the whole page past the viewport instead of letting the
+     table's own overflow-x-auto scroll. */
+  min-width: 0;
+  background: var(--nebula-page-bg);
+}
+.nebula-main-full {
+  @apply flex flex-col flex-1;
+  min-width: 0;
+  background: var(--nebula-page-bg);
+}
+.nebula-header {
+  @apply flex items-center justify-end border-b relative;
+  border-color: var(--nebula-border-default);
+  background: var(--nebula-header-bg);
+  gap: var(--nebula-spacing-sm);
+  padding: var(--nebula-spacing-md) var(--nebula-spacing-xs);
+}
+
+/* Centered date pill in the admin header — absolutely positioned so it sits
+   at the geometric centre of the bar without disrupting the flex layout
+   (sidebar toggle on the left, notifications + dark mode + user on the right). */
+.nebula-header-date {
+  @apply absolute left-1/2 -translate-x-1/2 hidden md:flex items-center gap-2 text-sm pointer-events-none select-none;
+  color: var(--nebula-text-tertiary);
+}
+.nebula-header-date__day {
+  font-weight: 600;
+  color: var(--nebula-text-secondary);
+}
+.nebula-header-date__sep {
+  color: var(--nebula-text-muted);
+}
+.nebula-content {
+  @apply flex-1;
+  padding: var(--nebula-spacing-xl);
+  min-width: 0;
+  max-width: 100%;
+}
+/* Phones: trim the content gutter so grids and cards use the full width. */
+@media (max-width: 640px) {
+  .nebula-content {
+    padding: var(--nebula-spacing-md);
+  }
+}
+.nebula-form-header {
+  /* Pull sticky header to container edges (counteracts container padding). */
+  /* Overridden to 0 on zero-padding pages via body-class rules below. */
+  margin-left: calc(-1 * var(--nebula-spacing-xl));
+  margin-right: calc(-1 * var(--nebula-spacing-xl));
+}
+.nebula-form-actions-bar {
+  @apply border-b;
+  border-color: var(--nebula-border-default);
+  background: color-mix(in srgb, var(--nebula-header-bg) 92%, transparent);
+  padding: var(--nebula-spacing-md) var(--nebula-spacing-xl);
+}
+/* Phones: match the trimmed .nebula-content gutter above. The bar bleeds out to
+   the container edge with a negative margin, so a padding that no longer matches
+   that gutter puts the bar's own text out of line with the cards under it. */
+@media (max-width: 640px) {
+  .nebula-form-actions-bar {
+    padding-inline: var(--nebula-spacing-md);
+  }
+}
+.nebula-form-actions-right {
+  @apply flex shrink-0 items-center;
+  gap: var(--nebula-spacing-sm);
+}
+.nebula-form-actions-divider {
+  width: 1px;
+  height: 1.5rem;
+  background: var(--nebula-border-default);
+}
+.nebula-form-actions-bar .nebula-scope-switcher {
+  @apply shrink-0;
+}
+.nebula-form-actions-bar .nebula-scope-switcher > button {
+  min-height: 2.5rem;
+  border-color: var(--nebula-border-strong);
+  background: var(--nebula-bg-primary);
+  color: var(--nebula-text-secondary);
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.nebula-form-actions-bar .nebula-scope-switcher > button:hover,
+.nebula-form-actions-bar .nebula-scope-switcher > button:focus-visible {
+  border-color: var(--nebula-border-strong);
+  background: var(--nebula-bg-hover);
+  color: var(--nebula-text-primary);
+  outline: none;
+}
+/* The switcher's own icons, dimmed to match this bar rather than the page.
+   This used to key on the raw `text-gray-400` utility in the template — a CSS
+   rule depending on a class name the template was free to rename, which is the
+   same trap as the `preg_replace` on button markup and the ACL tree's
+   `querySelector('span.text-gray-800')`. It now keys on the component class. */
+.nebula-form-actions-bar .nebula-scope-switcher .nebula-menu__icon {
+  color: var(--nebula-text-muted);
+}
+.nebula-section-card {
+  @apply rounded-lg border shadow-sm mb-6;
+  background: var(--nebula-bg-primary);
+  border-color: var(--nebula-border-default);
+}
+.nebula-footer {
+  @apply border-t text-xs;
+  border-color: var(--nebula-border-default);
+  color: var(--nebula-text-muted);
+  padding: var(--nebula-spacing-md) var(--nebula-spacing-xl);
+}
+.nebula-footer .footer-legal {
+  @apply flex items-center justify-between;
+}
+.nebula-footer .copyright {
+  @apply m-0;
+}
+
+/* --- Page actions (sticky toolbar) --- */
+.nebula-page-actions {
+  @apply sticky top-0 z-30 flex flex-wrap items-center border-b;
+  border-color: var(--nebula-border-default);
+  background: var(--nebula-header-bg);
+  gap: var(--nebula-spacing-sm) var(--nebula-spacing-lg);
+  padding: var(--nebula-spacing-md) var(--nebula-spacing-xl);
+}
+/* Phones: let the title/scope/actions wrap onto their own lines instead of
+   overflowing off the content, and trim the gutter to match the content. */
+@media (max-width: 640px) {
+  .nebula-page-actions {
+    padding: var(--nebula-spacing-md);
+  }
+}
+.nebula-page-actions:empty {
+  @apply hidden;
+}
+.nebula-page-actions .store-switcher,
+.nebula-page-actions .nebula-scope-switcher {
+  @apply shrink-0;
+  margin-right: 0;
+}
+.nebula-page-actions .page-actions-buttons {
+  @apply flex items-center ml-auto;
+  gap: var(--nebula-spacing-sm);
+}
+/* EAV form pages: form-shell spacing (toolbar is removed at layout level via nebula_eav_form handle) */
+body.nebula-eav-form .nebula-content {
+  padding: calc(var(--nebula-spacing-unit) * 5) var(--nebula-spacing-xl)
+    var(--nebula-spacing-xl);
+}
+body.nebula-eav-form .nebula-form-header {
+  margin-left: 0;
+  margin-right: 0;
+}
+body.nebula-eav-form .nebula-section-card {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+/* Ensure title/scope alignment wins against legacy action-bar rules on all admin pages */
+.nebula-page-actions,
+.page-main-actions {
+  justify-content: flex-start !important;
+}
+.page-main-actions > .page-title-wrapper {
+  flex: 0 0 auto !important;
+  min-width: 0;
+}
+/* On a bar that emits its buttons as bare children, the title claims the free
+   space so the actions land at the right of the bar with every other page's.
+   Create Order is the page that does this (#16): its Back, Cancel and Submit
+   are direct children with no `.page-actions-buttons` wrapper, so they hung off
+   the end of the title.
+
+   One rule on the title rather than an auto margin on the first action, because
+   "the first action" is whichever of the three is not `display: none` on this
+   step of the flow, and CSS cannot select that.
+
+   Two exclusions, both measured rather than assumed. A bar that HAS
+   `.page-actions-buttons` already right-aligns through that wrapper's own
+   `margin-left: auto`. And a bar with a scope switcher is left alone on
+   purpose: the switcher says which store this page is showing, which is context
+   that reads beside the title, not an action — growing the title moved the
+   dashboard's switcher to the far right next to Refresh Statistics, which is a
+   different page than the one anybody asked to change. */
+.nebula-page-actions:not(:has(> .page-actions-buttons)):not(:has(> .nebula-scope-switcher))
+  > .page-title-wrapper {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.nebula-page-actions .page-title-wrapper,
+.page-main-actions .page-title-wrapper {
+  color: var(--nebula-text-primary);
+}
+.nebula-page-actions .page-title,
+.nebula-page-actions .page-title span,
+.page-main-actions .page-title,
+.page-main-actions .page-title span {
+  color: var(--nebula-text-primary) !important;
+}
+.nebula-page-actions .page-subtitle,
+.page-main-actions .page-subtitle {
+  color: var(--nebula-text-tertiary) !important;
+}
+.breadcrumbs,
+.breadcrumbs li,
+.breadcrumbs a,
+.page-title-breadcrumbs,
+.page-title-breadcrumbs a {
+  color: var(--nebula-text-tertiary);
+}
+.breadcrumbs strong,
+.page-title-breadcrumbs strong {
+  color: var(--nebula-text-primary);
+}
+.nebula-page-actions > .nebula-scope-switcher,
+.page-main-actions > .nebula-scope-switcher {
+  flex: 0 0 auto !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+.nebula-page-actions .page-actions-buttons,
+.page-main-actions .page-actions-buttons {
+  margin-left: auto !important;
+}
+.nebula-page-actions > .nebula-dashboard-refresh,
+.page-main-actions > .nebula-dashboard-refresh {
+  margin-left: auto !important;
+}
+
+.nebula-page-actions .nebula-dashboard-refresh.action-secondary,
+.page-main-actions .nebula-dashboard-refresh.action-secondary {
+  color: var(--nebula-text-primary);
+  border-color: var(--nebula-border-default);
+  background: var(--nebula-bg-secondary);
+}
+
+.nebula-page-actions .nebula-dashboard-refresh.action-secondary:hover,
+.nebula-page-actions .nebula-dashboard-refresh.action-secondary:focus-visible,
+.page-main-actions .nebula-dashboard-refresh.action-secondary:hover,
+.page-main-actions .nebula-dashboard-refresh.action-secondary:focus-visible {
+  color: var(--nebula-text-primary);
+  border-color: var(--nebula-border-strong);
+  background: var(--nebula-bg-hover);
+  outline: none;
+}
+
+/* Primary button hover in the page actions bar — skin-aware color-mix replaces
+   the static bg-nebula-500 from vendor/buttons.css */
+.nebula-page-actions .action-primary:hover,
+.nebula-page-actions button.primary:hover,
+.nebula-page-actions button.action-primary:hover,
+.page-main-actions .action-primary:hover,
+.page-main-actions button.primary:hover,
+.page-main-actions button.action-primary:hover {
+  background-color: color-mix(in srgb, var(--nebula-button-primary-bg) 82%, var(--color-nebula-900));
+  color: var(--color-white);
+}
+
+.dark .nebula-page-actions .action-primary:hover,
+.dark .nebula-page-actions button.primary:hover,
+.dark .nebula-page-actions button.action-primary:hover,
+.dark .page-main-actions .action-primary:hover,
+.dark .page-main-actions button.primary:hover,
+.dark .page-main-actions button.action-primary:hover {
+  background-color: color-mix(in srgb, var(--nebula-button-primary-bg) 76%, var(--color-nebula-900));
+  color: var(--color-white);
+}
+
+.nebula-messages {
+  margin-bottom: var(--nebula-spacing-lg);
+}

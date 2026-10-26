@@ -1,0 +1,118 @@
+/* --- Buttons (rendered by Magento\Backend\Block\Widget\Button) --- */
+/* `.action-default` belongs in this list because it is already in the SURFACE
+   list below, and a control that gets the colours of a button and none of its
+   geometry is worse than one that gets neither: it reads as a bordered box of
+   bare text. That is what the Create Order back link was — `padding: 0`,
+   `border-radius: 0`, 38 by 26 — because Nebula's button.phtml renders a button
+   whose only onclick is a bare `setLocation()` as an `<a>`, and every selector
+   here named a tag rather than the class the widget actually emits (#16). It is
+   the only such link on this install: 40 admin routes were swept and Create
+   Order was the one hit. The rule is written for the mechanism rather than for
+   the page, because the next `setLocation()` button lands in the same hole. */
+.nebula-page-actions button,
+.nebula-page-actions .action-default,
+.nebula-page-actions a.action-secondary,
+.nebula-page-actions a.action-primary,
+.nebula-page-actions .action-primary,
+.nebula-page-actions [class*="save"] {
+  @apply inline-flex items-center text-sm font-semibold transition cursor-pointer;
+  gap: var(--nebula-spacing-sm);
+  padding: var(--nebula-spacing-sm) var(--nebula-spacing-lg);
+  border-radius: var(--nebula-radius-lg);
+  text-decoration: none;
+  line-height: 1.1;
+}
+
+.action-primary,
+button.primary,
+button.action-primary {
+  /* Public API: set --btn-primary-surface to reskin without touching this rule */
+  --_btn-primary-surface: var(--btn-primary-surface, var(--nebula-button-primary-bg));
+  --_btn-primary-surface-hover: var(--btn-primary-surface-hover,
+    color-mix(in srgb, var(--_btn-primary-surface), white 18%));
+
+  @apply border-none;
+  background: var(--_btn-primary-surface);
+  color: white; /* fallback */
+  color: contrast-color(var(--_btn-primary-surface));
+  box-shadow: var(--nebula-shadow-sm);
+  border-radius: var(--nebula-radius-lg);
+}
+.action-primary:hover,
+button.primary:hover,
+button.action-primary:hover {
+  background: var(--_btn-primary-surface-hover);
+  color: white; /* fallback */
+  color: contrast-color(var(--_btn-primary-surface-hover));
+  box-shadow: var(--nebula-shadow-md);
+}
+
+.action-secondary,
+button.secondary {
+  /* Public API: set --btn-secondary-surface to reskin without touching this rule */
+  --_btn-secondary-surface: var(--btn-secondary-surface, var(--nebula-button-bg));
+  --_btn-secondary-surface-hover: var(--btn-secondary-surface-hover,
+    color-mix(in srgb, var(--_btn-secondary-surface), var(--nebula-neutral-mix) 8%));
+
+  @apply border border-gray-200;
+  background: var(--_btn-secondary-surface);
+  color: #374151; /* fallback */
+  color: contrast-color(var(--_btn-secondary-surface));
+  border-radius: var(--nebula-radius-lg);
+}
+.action-secondary:hover,
+button.secondary:hover {
+  background: var(--_btn-secondary-surface-hover);
+  color: #374151; /* fallback */
+  color: contrast-color(var(--_btn-secondary-surface-hover));
+}
+
+.page-actions-buttons {
+  @apply flex gap-2;
+}
+
+/* --- Legacy page-header action buttons: default + delete surfaces ---------
+   Magento\Backend\Block\Widget\Button renders `action-default` on every button
+   plus a semantic class (action-back, reset, preview, delete, save-as,
+   save primary, convert, return, …). The rules above only give a surface to
+   primary/secondary, so the rest render as bare text on legacy edit pages
+   (Newsletter Template/Queue, and every other Widget\Button header). Give every
+   page-actions button a default secondary surface; primary keeps its own via
+   the rules above (excluded here), and delete reads as danger. Scoped to the
+   page-actions bar so grid and toolbar buttons are never touched. */
+.nebula-page-actions button:not(.primary):not(.action-primary),
+.nebula-page-actions .action-default:not(.primary):not(.action-primary),
+.page-main-actions button:not(.primary):not(.action-primary),
+.page-main-actions .action-default:not(.primary):not(.action-primary) {
+  color: var(--nebula-text-primary);
+  background: var(--nebula-bg-secondary);
+  border: 1px solid var(--nebula-border-default);
+  box-shadow: var(--nebula-shadow-sm);
+}
+.nebula-page-actions button:not(.primary):not(.action-primary):hover,
+.nebula-page-actions button:not(.primary):not(.action-primary):focus-visible,
+.nebula-page-actions .action-default:not(.primary):not(.action-primary):hover,
+.page-main-actions button:not(.primary):not(.action-primary):hover,
+.page-main-actions .action-default:not(.primary):not(.action-primary):hover {
+  background: var(--nebula-bg-hover);
+  border-color: var(--nebula-border-strong);
+  outline: none;
+}
+
+/* Delete / danger: red text and border on the default surface, dark-mode safe
+   via color-mix against the surface token. */
+.nebula-page-actions button.delete,
+.nebula-page-actions .action-delete,
+.page-main-actions button.delete,
+.page-main-actions .action-delete {
+  color: #dc2626;
+  border-color: color-mix(in srgb, #dc2626 35%, var(--nebula-border-default));
+}
+.nebula-page-actions button.delete:hover,
+.nebula-page-actions .action-delete:hover,
+.page-main-actions button.delete:hover,
+.page-main-actions .action-delete:hover {
+  color: #b91c1c;
+  border-color: #dc2626;
+  background: color-mix(in srgb, #dc2626 8%, var(--nebula-bg-secondary));
+}

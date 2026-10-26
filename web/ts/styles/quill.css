@@ -1,0 +1,268 @@
+/* Same layer as the theme's component partials, below Tailwind's utilities. The order
+   statement pins that order even when this sheet loads before app.css. */
+@layer theme, base, components, utilities;
+@import "quill/dist/quill.snow.css" layer(components);
+
+@layer components {
+    /*
+     * Normal flow, not a flex column.
+     *
+     * The wrapper used to be `display: flex` with a 0.75rem gap, and the gap applied between EVERY
+     * child — including the toolbar and the editor container, which are drawn to be joined: the
+     * toolbar has no bottom border and no bottom radius, the container has no top radius. The gap
+     * pulled them apart and the seam showed as two floating boxes.
+     *
+     * The actions row is the only child that wants separating, and it sits above the editor, so it
+     * owns its own margin.
+     */
+    .nebula-quill-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .nebula-quill-toggle,
+    .nebula-quill-source-button {
+        border: 0;
+        border-radius: 9999px;
+        padding: 0.75rem 1.25rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        line-height: 1;
+        cursor: pointer;
+        transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .nebula-quill-toggle {
+        background: var(--nebula-primary);
+        color: var(--nebula-text-inverted);
+    }
+
+    .nebula-quill-toggle:hover {
+        background: var(--nebula-primary-hover);
+    }
+
+    /*
+     * Shown when the stored HTML contains markup Quill cannot reproduce. Deliberately
+     * a notice rather than an error: nothing is wrong, and nothing is lost until the
+     * admin edits here instead of in the HTML view.
+     */
+    .nebula-quill-lossy {
+        margin: 0.5rem 0 0;
+        padding: 0.5rem 0.75rem;
+        border-left: 3px solid #f59e0b;
+        border-radius: 0.25rem;
+        background: light-dark(rgb(245 158 11 / 0.08), rgb(245 158 11 / 0.12));
+        color: light-dark(#92400e, #fcd34d);
+        font-size: 0.8125rem;
+        line-height: 1.4;
+    }
+
+    /* Same shape, calmer colour: this one explains a safe default rather than warning. */
+    .nebula-quill-lossy--info {
+        border-left-color: #6366f1;
+        background: light-dark(rgb(99 102 241 / 0.08), rgb(99 102 241 / 0.14));
+        color: light-dark(#3730a3, #c7d2fe);
+    }
+
+    .nebula-quill-source-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+
+    .nebula-quill-source-button {
+        background: var(--nebula-bg-tertiary);
+        color: var(--nebula-text-primary);
+    }
+
+    .nebula-quill-source-button:hover {
+        background: var(--nebula-bg-hover);
+    }
+
+    .nebula-quill-source {
+        min-height: 14rem;
+    }
+
+    /*
+     * The editor is an input, so it reads from the input tokens the rest of the form uses. Quill's
+     * snow theme paints the chrome, the icons and the dropdowns in fixed greys, which is why the
+     * overrides below reach into `.ql-*` rather than stopping at the container: a themed box with
+     * #444 icons inside it is the same bug one level down.
+     */
+    .nebula-quill-field .ql-toolbar.ql-snow {
+        border: 1px solid var(--nebula-input-border);
+        border-bottom: 0;
+        border-radius: var(--nebula-input-radius) var(--nebula-input-radius) 0 0;
+        background: var(--nebula-bg-secondary);
+    }
+
+    .nebula-quill-field .ql-container.ql-snow {
+        min-height: 14rem;
+        border: 1px solid var(--nebula-input-border);
+        border-radius: 0 0 var(--nebula-input-radius) var(--nebula-input-radius);
+        background: var(--nebula-input-bg);
+        font-size: var(--nebula-font-size-sm);
+        color: var(--nebula-text-primary);
+    }
+
+    /* Toolbar icons and pickers. */
+    .nebula-quill-field .ql-snow .ql-stroke,
+    .nebula-quill-field .ql-snow .ql-stroke-miter {
+        stroke: var(--nebula-text-secondary);
+    }
+
+    .nebula-quill-field .ql-snow .ql-fill,
+    .nebula-quill-field .ql-snow .ql-stroke.ql-fill {
+        fill: var(--nebula-text-secondary);
+    }
+
+    .nebula-quill-field .ql-snow .ql-picker {
+        color: var(--nebula-text-secondary);
+    }
+
+    .nebula-quill-field .ql-snow .ql-picker-options {
+        background: var(--nebula-bg-primary);
+        border-color: var(--nebula-border-default);
+    }
+
+    .nebula-quill-field .ql-snow .ql-picker-label {
+        border-color: transparent;
+    }
+
+    .nebula-quill-field .ql-snow .ql-picker.ql-expanded .ql-picker-label,
+    .nebula-quill-field .ql-snow .ql-picker.ql-expanded .ql-picker-options {
+        border-color: var(--nebula-border-default);
+    }
+
+    .nebula-quill-field .ql-snow button:hover .ql-stroke,
+    .nebula-quill-field .ql-snow button.ql-active .ql-stroke,
+    .nebula-quill-field .ql-snow .ql-picker-item:hover {
+        stroke: var(--nebula-primary);
+        color: var(--nebula-primary);
+    }
+
+    .nebula-quill-field .ql-snow button:hover .ql-fill,
+    .nebula-quill-field .ql-snow button.ql-active .ql-fill {
+        fill: var(--nebula-primary);
+    }
+
+    /* The link tooltip is appended inside the container, so it needs the same treatment. */
+    .nebula-quill-field .ql-snow .ql-tooltip {
+        background: var(--nebula-bg-primary);
+        border-color: var(--nebula-border-default);
+        box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+        color: var(--nebula-text-primary);
+    }
+
+    .nebula-quill-field .ql-snow .ql-tooltip input[type="text"] {
+        background: var(--nebula-input-bg);
+        border-color: var(--nebula-input-border);
+        color: var(--nebula-text-primary);
+    }
+
+    .nebula-quill-field .ql-editor.ql-blank::before {
+        color: var(--nebula-text-muted);
+    }
+
+    .nebula-quill-field .ql-editor {
+        min-height: 14rem;
+    }
+
+    .nebula-quill-field .ql-editor .nebula-quill-directive {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        max-width: 100%;
+        margin: 0.25rem 0;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid light-dark(#bfdbfe, rgb(191 219 254 / 0.24));
+        border-radius: 0.75rem;
+        background: light-dark(#eff6ff, rgb(59 130 246 / 0.16));
+        color: light-dark(#1e3a8a, #bfdbfe);
+        vertical-align: middle;
+        user-select: none;
+    }
+
+    .nebula-quill-field .ql-editor .nebula-quill-directive--widget {
+        border-color: light-dark(#c7d2fe, rgb(199 210 254 / 0.24));
+        background: light-dark(#eef2ff, rgb(99 102 241 / 0.18));
+        color: light-dark(#3730a3, #c7d2fe);
+    }
+
+    .nebula-quill-field .ql-editor .nebula-quill-directive__preview {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.5rem;
+        min-width: 2.5rem;
+        height: 2.5rem;
+        overflow: hidden;
+        border-radius: 0.5rem;
+        background: light-dark(#ffffff, var(--nebula-bg-tertiary));
+        box-shadow: inset 0 0 0 1px rgb(148 163 184 / 0.25);
+    }
+
+    .nebula-quill-field .ql-editor .nebula-quill-directive__preview img {
+        display: block;
+        max-width: 100%;
+        max-height: 100%;
+    }
+
+    .nebula-quill-field .ql-editor .nebula-quill-directive__badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.375rem 0.625rem;
+        border-radius: 9999px;
+        background: light-dark(rgb(255 255 255 / 0.8), rgb(15 23 42 / 0.45));
+        font-size: 0.6875rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .nebula-quill-field .ql-editor .nebula-quill-directive__content {
+        display: inline-flex;
+        min-width: 0;
+        flex-direction: column;
+    }
+
+    .nebula-quill-field .ql-editor .nebula-quill-directive__label,
+    .nebula-quill-field .ql-editor .nebula-quill-directive__subtitle {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .nebula-quill-field .ql-editor .nebula-quill-directive__label {
+        font-weight: 700;
+    }
+
+    .nebula-quill-field .ql-editor .nebula-quill-directive__subtitle {
+        color: var(--nebula-text-tertiary);
+        font-size: 0.75rem;
+    }
+
+    .nebula-quill-field .ql-container.nebula-field-error {
+        border-color: var(--nebula-color-error);
+    }
+
+    .nebula-quill-field .nebula-field-error-msg {
+        margin-top: 0.25rem;
+        font-size: 0.75rem;
+        color: var(--nebula-color-error);
+    }
+
+    .nebula-quill-field:focus-within .ql-toolbar.ql-snow,
+    .nebula-quill-field:focus-within .ql-container.ql-snow {
+        border-color: var(--nebula-input-focus-border);
+    }
+
+    .nebula-quill-field:focus-within .ql-container.ql-snow {
+        box-shadow: 0 0 0 2px var(--nebula-input-focus-ring);
+    }
+}

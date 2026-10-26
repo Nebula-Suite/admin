@@ -1,0 +1,188 @@
+/**
+ * Button primitives.
+ *
+ * These started life in components/order-create.css because the order-create dialog
+ * footer needed them first. They are now the admin's buttons — grids, record-manager
+ * dialogs, confirm dialogs, toolbars — so phase 3 moved them somewhere that says so.
+ * No rules changed in the move; the modifiers at the bottom are new.
+ */
+
+/* --- Buttons (shared primitives for the dialog footer, etc.) --- */
+.nebula-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: var(--nebula-input-radius);
+    border: 1px solid transparent;
+    font: inherit;
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+
+    /* A label wraps to two lines inside a 38px box, so the text spills out of its own
+       border. Buttons here sit opposite a label column in a flex row, and it is the
+       prose that should reflow, not the control: nowrap plus no shrink hands the width
+       back to the column that has sentences in it. */
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* On the base, not per modifier. It lived on --primary and --soft only, so every ghost
+   and danger button in the admin rendered a disabled control that looked live and had a
+   pointer cursor: nothing on screen said why the click did nothing. */
+.nebula-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.nebula-btn--primary {
+    background: var(--nebula-primary);
+    color: var(--nebula-on-primary);
+}
+
+.nebula-btn--primary:hover {
+    background: var(--nebula-primary-hover, var(--nebula-primary));
+}
+
+.nebula-btn--ghost {
+    background: transparent;
+    border-color: var(--nebula-border-default);
+    color: var(--nebula-text-secondary);
+}
+
+/* Destructive action (cancel an order, delete). A tint rather than a solid fill: it
+   should read as dangerous without competing with the page's primary action. */
+.nebula-btn--danger {
+    background: color-mix(in srgb, var(--nebula-color-error) 12%, transparent);
+    border-color: color-mix(in srgb, var(--nebula-color-error) 40%, transparent);
+    color: var(--nebula-ink-error);
+}
+
+.nebula-btn--danger:hover {
+    background: color-mix(in srgb, var(--nebula-color-error) 20%, transparent);
+}
+
+.nebula-btn--ghost:hover {
+    background: var(--nebula-bg-hover);
+}
+
+/* Compact: filter popovers and grid toolbars, where a 38px control would dominate
+   the row it sits in. */
+.nebula-btn--xs {
+    height: 28px;
+    padding: 0 10px;
+    font-size: var(--nebula-font-size-xs);
+}
+
+/* Fills its column, e.g. the Search button in a grid filter row. */
+.nebula-btn--block {
+    width: 100%;
+}
+
+/* Dashed outline: "add a container", as against "add a thing". The rule editor's
+   Group button next to its Condition button is the case — same size, same tone,
+   and the border says one of them nests. Combine with --ghost, which supplies the
+   border colour. */
+.nebula-btn--dashed {
+    border-style: dashed;
+}
+
+/* Solid destructive. The tinted .nebula-btn--danger is right for a button sitting
+   among others (a toolbar, a form footer); when the destructive action IS the
+   dialog's primary action, it should carry the weight of one. */
+.nebula-btn--danger-solid {
+    background: var(--nebula-color-error);
+    color: #fff;
+}
+
+.nebula-btn--danger-solid:hover {
+    background: color-mix(in srgb, var(--nebula-color-error) 85%, #000);
+}
+
+/* Soft: a tinted brand button for secondary-but-affirmative actions (add an option,
+   choose a file). Lighter than --primary, more present than --ghost. */
+.nebula-btn--soft {
+    background: color-mix(in srgb, var(--nebula-primary) 12%, transparent);
+    color: var(--nebula-link);
+}
+
+.nebula-btn--soft:hover {
+    background: color-mix(in srgb, var(--nebula-primary) 20%, transparent);
+}
+
+/* --- Segmented control --- */
+
+/* Two or three mutually exclusive modes shown as one joined control (Custom / All on
+   the ACL role form). It is a radio group wearing buttons, so the selected one is a
+   state, not a different component. */
+.nebula-segment {
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--nebula-radius-md);
+    border: 1px solid var(--nebula-border-default);
+    background: var(--nebula-bg-primary);
+    color: var(--nebula-text-secondary);
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--nebula-transition-speed),
+                color var(--nebula-transition-speed);
+}
+
+.nebula-segment:hover {
+    background: var(--nebula-bg-hover);
+}
+
+.nebula-segment.is-selected {
+    background: var(--nebula-primary);
+    border-color: var(--nebula-primary);
+    color: var(--nebula-on-primary);
+}
+
+/* Joined variants square the inner edge; a segment used on its own in a gapped row
+   keeps the base radius. */
+.nebula-segment--first {
+    border-radius: var(--nebula-radius-md) 0 0 var(--nebula-radius-md);
+}
+
+.nebula-segment--last {
+    margin-left: -1px;
+    border-radius: 0 var(--nebula-radius-md) var(--nebula-radius-md) 0;
+}
+
+/* A hairline between groups of toolbar buttons. */
+.nebula-toolbar-sep {
+    width: 1px;
+    height: 1rem;
+    margin: 0 0.25rem;
+    background: var(--nebula-border-default);
+}
+
+/*
+ * A toggle that is a button: crop mode, the aspect presets, flip, focal-point picking.
+ * `.nebula-btn--ghost` supplies the resting state and `is-on` / `is-on-solid` the chosen one, so
+ * "chosen" is one visual idea rather than a colour pair picked per feature.
+ *
+ * THE THIRD CLASS IS NOT DECORATION. `.nebula-btn--ghost:hover` and a two-class `.nebula-btn.is-on`
+ * have the same specificity, so which wins depends on which stylesheet the browser saw last. With
+ * the pointer still resting on a button that had just been clicked, hover won and the toggle read
+ * as un-toggled. Naming the toggle takes the selector to three classes and settles it by
+ * specificity instead of by stylesheet order.
+ *
+ * Promoted here from module-nebula-image on 2026-08-12. It was a Pro-owned workaround for a gap in
+ * the design system, which is the definition of a primitive that belongs in the design system: the
+ * media surface and the editor now both need it, and they are in different packages.
+ */
+.nebula-btn.nebula-media-toggle.is-on {
+    border-color: var(--nebula-primary);
+    color: var(--nebula-link);
+}
+
+.nebula-btn.nebula-media-toggle.is-on-solid {
+    border-color: var(--nebula-primary);
+    background: var(--nebula-primary);
+    color: var(--nebula-on-primary);
+}

@@ -1,0 +1,395 @@
+/*
+ * Native <dialog> modal — Nebula admin overlay primitive.
+ *
+ * Opened with showModal(), so the browser provides the top layer (no z-index),
+ * the ::backdrop scrim, Esc-to-close, focus into the dialog and an inert
+ * background. This replaces the old Alpine `x-show` + `fixed inset-0` scrim +
+ * hand-rolled z-index / Esc handler / JS focus-trap pattern.
+ *
+ * The <dialog> element IS the panel — panel look (rounded/bg/shadow/width) comes
+ * from utility classes on the element; this file only resets the UA chrome,
+ * paints the backdrop, centers the panel, and fades it in.
+ *
+ * Centering has to be restated here. A UA modal dialog does center itself, via
+ * `inset: 0` plus `margin: auto`, but the global `*, ::before, ::after { margin: 0 }`
+ * reset in the base layer is an author rule and so beats the UA one. The dialog
+ * then keeps `inset: 0` with no auto margins and, as soon as a utility class gives
+ * it a definite width, collapses into the top-left corner of the viewport. Every
+ * .nebula-modal was affected, not just wide ones, because the UA `width: fit-content`
+ * also loses to a `w-full`-style utility. Restoring `margin: auto` re-centers on
+ * both axes and keeps working with the `max-h-*` / `max-w-*` utilities.
+ */
+.nebula-modal {
+  padding: 0;
+  border: 0;
+  margin: auto;
+  /* The UA sheet paints `background-color: canvas` on every <dialog>, and this
+     element is a bare wrapper around a rounded panel. Left opaque it draws a
+     square behind the panel, so the corners show as four hard tabs outside the
+     radius. Every panel class in this file paints its own background, so the
+     wrapper must not. */
+  background: transparent;
+  /* Height/overflow are left to per-modal utility classes (e.g. max-h-[90vh],
+   * overflow-hidden) so a flex-column panel with its own scrolling body isn't
+   * overridden by a component rule that loads after Tailwind's utilities. */
+}
+
+/* The scrim. The blur is small on purpose: enough to push the page behind the
+   panel out of focus, not enough to make a grid underneath unreadable while a
+   confirm dialog is asking about a row in it. .nebula-scrim carries the same
+   pair for overlays that are not a <dialog>; the two are meant to be identical
+   and were not, because only .nebula-scrim had the filter. */
+.nebula-modal::backdrop {
+  background-color: rgb(17 24 39 / 0.4); /* gray-900 / 40% */
+  backdrop-filter: blur(2px);
+}
+
+/*
+ * Panel vocabulary (phase 3).
+ *
+ * The comment above says the panel look comes from utility classes on the element.
+ * That held while there was one dialog; with the confirm dialog, the mass-action
+ * dialog and the record managers it meant every dialog hand-rolling
+ * `rounded-lg bg-white p-6 shadow-xl` — light-only values that survive dark mode
+ * only through the bridge. These classes are the panel look, token-driven. Sizing
+ * (max-w-*, max-h-*) is still the caller's business.
+ */
+.nebula-modal--sheet {
+  width: 100%;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  background: var(--nebula-bg-primary);
+  border: 1px solid var(--nebula-border-default);
+  border-radius: var(--nebula-radius-lg);
+  box-shadow: var(--nebula-shadow-lg);
+}
+
+/* The same panel look for an overlay that is not a <dialog> and manages its own
+   height — a flex column with a scrolling body between a fixed head and foot. It
+   deliberately sets no height or overflow: those belong to the caller's utilities,
+   for the reason given at the top of this file. */
+.nebula-modal--frame {
+  background: var(--nebula-bg-primary);
+  border: 1px solid var(--nebula-border-default);
+  border-radius: var(--nebula-radius-xl);
+  box-shadow: var(--nebula-shadow-lg);
+}
+
+.nebula-modal__body {
+  padding: var(--nebula-spacing-lg);
+}
+
+/* Fixed head above a scrolling body. Not flex — a head often stacks a title row and
+   a search field; the row inside it does its own layout. */
+.nebula-modal__head {
+  padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
+  border-bottom: 1px solid var(--nebula-border-default);
+}
+
+/* The × that closes a modal from its own head. Three pickers hand-rolled the same
+   `p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600` string; the hover
+   surface is the one that has to be a token, since the gray tints are only
+   readable in dark mode by way of the bridge. */
+.nebula-modal__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: var(--nebula-radius-md);
+  background: none;
+  color: var(--nebula-text-tertiary);
+  cursor: pointer;
+  transition: background-color var(--nebula-transition-speed),
+              color var(--nebula-transition-speed);
+}
+
+.nebula-modal__close:hover {
+  background: var(--nebula-bg-hover);
+  color: var(--nebula-text-primary);
+}
+
+/* Icon beside the copy, not above it. */
+.nebula-modal__row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--nebula-spacing-md);
+}
+
+.nebula-modal__copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.nebula-modal__title {
+  font-size: var(--nebula-font-size-lg);
+  font-weight: 600;
+  color: var(--nebula-text-primary);
+}
+
+/*
+ * The qualifier beside a modal's title — the rule editor names the option being
+ * picked here. Secondary weight and colour, so the title still reads as the
+ * heading and this reads as its context.
+ */
+.nebula-modal__subtitle {
+    display: block;
+    margin-top: 0.125rem;
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 400;
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-modal__text {
+  margin-top: var(--nebula-spacing-sm);
+  font-size: var(--nebula-font-size-sm);
+  color: var(--nebula-text-secondary);
+}
+
+/* Emphasis inside a sentence: the record count, the action name. */
+.nebula-modal__strong {
+  font-weight: 500;
+  color: var(--nebula-text-primary);
+}
+
+/* A stack of fields inside a dialog body. */
+.nebula-modal__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nebula-spacing-md);
+  margin-top: var(--nebula-spacing-lg);
+}
+
+/* Footer sits on a tinted band so the actions read as separate from the message. */
+.nebula-modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--nebula-spacing-md);
+  padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
+  background: var(--nebula-bg-secondary);
+  border-top: 1px solid var(--nebula-border-default);
+  border-radius: 0 0 var(--nebula-radius-lg) var(--nebula-radius-lg);
+}
+
+/* The icon disc in the confirm dialog: a tint of the semantic colour, so danger
+   and info differ by token rather than by two sets of utilities. */
+.nebula-modal__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  border-radius: var(--nebula-radius-full);
+  background: color-mix(in srgb, var(--nebula-primary) 15%, transparent);
+  color: var(--nebula-link);
+}
+
+.nebula-modal__icon--danger {
+  background: color-mix(in srgb, var(--nebula-color-error) 15%, transparent);
+  color: var(--nebula-ink-error);
+}
+
+.nebula-modal__icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* ---------------------------------------------------------------- drawer */
+
+/*
+ * Side drawer — the category tree on the two EAV form shells (form-with-drawer and
+ * form-with-sidebar-tabbed render the same drawer, so it is named once here rather
+ * than twice in markup).
+ *
+ * It is not a <dialog>: it slides from the right edge, is toggled by a persistent
+ * button, and its open state survives a reload in localStorage, none of which the
+ * top layer gives us. Sizing, position and the x-transition classes stay in the
+ * templates; this file owns surface and scrim.
+ */
+
+/* The dim behind any overlay that is not a <dialog> (which gets ::backdrop instead).
+   Same value as .nebula-modal::backdrop, so the two look identical. */
+.nebula-scrim {
+    background-color: rgb(17 24 39 / 0.4);
+    backdrop-filter: blur(2px);
+}
+
+/*
+ * The quick-edit drawer: a <dialog> pinned to the right edge instead of centred.
+ *
+ * It stays a <dialog> rather than becoming a positioned div because everything
+ * that makes an overlay correct comes free from the element — top layer (so no
+ * z-index race with the grid's sticky header), ::backdrop, Esc, an inert
+ * background, focus into the panel and focus return on close. Only the geometry
+ * differs from a modal, so only the geometry is written here.
+ */
+.nebula-drawer--dialog {
+    margin: 0 0 0 auto;
+    max-width: min(32rem, 100vw);
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    border-radius: 0;
+}
+
+.nebula-drawer__panel--full {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border-left: 0;
+}
+
+.nebula-drawer__title {
+    margin: 0;
+    font-size: var(--nebula-font-size-lg);
+    font-weight: 600;
+    color: var(--nebula-text-primary);
+}
+
+/* The body scrolls; head and foot stay put, so Save is always reachable
+   however many fields the grid declares. */
+.nebula-drawer__body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: var(--nebula-spacing-lg);
+}
+
+.nebula-drawer__foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--nebula-spacing-sm);
+    padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
+    border-top: 1px solid var(--nebula-border-default);
+}
+
+.nebula-drawer__status {
+    margin: 0 0 var(--nebula-spacing-md);
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-drawer__status--error {
+    color: var(--nebula-danger, #ef4444);
+}
+
+.nebula-drawer__panel {
+    background: var(--nebula-bg-primary);
+    border-left: 1px solid var(--nebula-border-default);
+    box-shadow: var(--nebula-shadow-lg);
+}
+
+.nebula-drawer__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--nebula-spacing-md);
+    padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
+    border-bottom: 1px solid var(--nebula-border-default);
+}
+
+/* Progressive fade — browsers without overlay/allow-discrete just snap open. */
+@media (prefers-reduced-motion: no-preference) {
+  .nebula-modal,
+  .nebula-modal::backdrop {
+    opacity: 0;
+    transition:
+      opacity 0.15s ease,
+      overlay 0.15s ease allow-discrete,
+      display 0.15s ease allow-discrete;
+  }
+  .nebula-modal[open],
+  .nebula-modal[open]::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    .nebula-modal[open],
+    .nebula-modal[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}
+
+
+/* ---------------------------------------------------------------- preview */
+
+/*
+ * The newsletter template preview. Core's layout strips the admin chrome and
+ * drops this straight into <body>, so it has no page padding of its own and the
+ * theme's dark background sits behind an email that is almost always light.
+ */
+.nebula-preview {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.nebula-preview__toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--nebula-spacing-md);
+    padding: var(--nebula-spacing-md);
+    background: var(--nebula-bg-primary);
+    border-bottom: 1px solid var(--nebula-border-default);
+}
+
+.nebula-preview__status {
+    margin: 0;
+    padding: var(--nebula-spacing-md);
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-secondary);
+}
+
+/* White, because an email is authored against white and the admin is not. */
+.nebula-preview__frame {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 400px;
+    background: #ffffff;
+    border: 0;
+}
+
+
+/* ------------------------------------------------------ form preview modal */
+
+/*
+ * A form's preview, posted into an iframe in a dialog rather than a new page.
+ * Wide and tall on purpose: the thing being previewed is a rendered email or
+ * page, and a cramped frame tells you nothing useful about either.
+ */
+.nebula-form-preview {
+    width: min(64rem, 92vw);
+    max-width: none;
+    height: min(46rem, 88vh);
+    max-height: none;
+}
+
+.nebula-form-preview__panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.nebula-form-preview__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--nebula-spacing-md);
+    padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
+    border-bottom: 1px solid var(--nebula-border-default);
+}
+
+.nebula-form-preview__title {
+    margin: 0;
+    font-size: var(--nebula-font-size-lg);
+    font-weight: 600;
+    color: var(--nebula-text-primary);
+}
+
+/* White, because what is being previewed is authored against white. */
+.nebula-form-preview__frame {
+    flex: 1 1 auto;
+    width: 100%;
+    border: 0;
+    background: #ffffff;
+}

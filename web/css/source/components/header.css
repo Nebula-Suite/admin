@@ -1,0 +1,80 @@
+/* Header accent color utilities — driven by --nebula-button-primary-bg (skinnable) */
+
+.nebula-header .nebula-accent-fg {
+    color: var(--nebula-button-primary-bg);
+}
+
+.nebula-header .nebula-accent-soft {
+    color: color-mix(in srgb, var(--nebula-button-primary-bg) 72%, var(--color-nebula-100));
+}
+
+.dark .nebula-header .nebula-accent-soft {
+    color: color-mix(in srgb, var(--nebula-button-primary-bg) 84%, var(--color-nebula-200));
+}
+
+.nebula-header .nebula-accent-badge {
+    background: color-mix(in srgb, var(--nebula-button-primary-bg) 26%, transparent);
+    color: var(--nebula-button-primary-bg);
+    border: 1px solid color-mix(in srgb, var(--nebula-button-primary-bg) 48%, transparent);
+}
+
+.dark .nebula-header .nebula-accent-badge {
+    background: color-mix(in srgb, var(--nebula-button-primary-bg) 22%, var(--color-nebula-950));
+    color: var(--color-nebula-100);
+    border-color: color-mix(in srgb, var(--nebula-button-primary-bg) 52%, transparent);
+}
+
+.nebula-header-icon-trigger:hover,
+.nebula-header-icon-trigger:focus-visible {
+    background: color-mix(in srgb, var(--nebula-button-primary-bg) 16%, var(--color-nebula-50));
+    color: var(--nebula-button-primary-bg);
+    outline: none;
+}
+
+.dark .nebula-header-icon-trigger:hover,
+.dark .nebula-header-icon-trigger:focus-visible {
+    background: color-mix(in srgb, var(--nebula-button-primary-bg) 24%, var(--color-nebula-950));
+    color: var(--color-white);
+}
+
+/* The signed-in admin's initials, beside their name in the header trigger.
+   Skinnable like the rest of the header accents rather than a fixed hue pair. */
+.nebula-header-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--nebula-radius-full);
+      background: color-mix(in srgb, var(--nebula-button-primary-bg) 18%, var(--color-nebula-50));
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 600;
+    /* The brand colour on an 18% tint of itself measures 4.32:1 — under AA for
+       12px text by a margin too small to see and too small to keep. Mixing the
+       ink 15% toward black leaves the tint alone and reads 5.42. */
+    color: color-mix(in srgb, var(--nebula-button-primary-bg), black 15%);
+}
+
+.dark .nebula-header-avatar {
+    background: color-mix(in srgb, var(--nebula-button-primary-bg) 26%, var(--color-nebula-950));
+    color: var(--color-nebula-100);
+}
+
+/* The header sets no text colour of its own, so the trigger states one rather
+   than inheriting from body — it used to carry `text-gray-700` inline. */
+.nebula-user-trigger {
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-user-trigger:hover,
+.nebula-user-trigger:focus-visible {
+    background: color-mix(in srgb, var(--nebula-button-primary-bg) 14%, var(--color-nebula-50));
+    color: var(--nebula-button-primary-bg);
+    outline: none;
+}
+
+.dark .nebula-user-trigger:hover,
+.dark .nebula-user-trigger:focus-visible {
+    background: color-mix(in srgb, var(--nebula-button-primary-bg) 22%, var(--color-nebula-950));
+    color: var(--color-nebula-100);
+}

@@ -1,0 +1,12 @@
+/**
+ * Cookie consent policy history page (Pro). One reading column: the intro, the publish
+ * form and the published versions share a width so the form does not stretch across the
+ * whole admin canvas.
+ */
+
+.nebula-consent-history {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    max-width: 48rem;
+}

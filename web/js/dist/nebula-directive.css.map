@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../ts/styles/directive.css"],
+  "sourcesContent": ["/* Same layer as the theme's component partials, below Tailwind's utilities. The order\n   statement pins that order even when this sheet loads before app.css. */\n@layer theme, base, components, utilities;\n\n@layer components {\n    .nebula-directive-picker [x-cloak] {\n        display: none !important;\n    }\n}\n"],
+  "mappings": "AAEA,uCAEA,kBACI,CAAC,wBAAwB,CAAC,SACtB,QAAS,cACb,CACJ",
+  "names": []
+}

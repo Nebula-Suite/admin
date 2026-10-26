@@ -1,0 +1,328 @@
+/*
+ * Nebula — Design Tokens
+ *
+ * Tailwind 4 @theme: values become both CSS variables AND utility classes.
+ * Change --color-nebula-* to re-skin the entire admin.
+ * All utilities like bg-nebula-600, text-nebula-300, border-nebula-200 auto-generate.
+ */
+
+/*
+ * Open Sans — bundled purely so a skin CAN opt into it (the "Magento Classic"
+ * skin sets --nebula-font-family to Open Sans; see base/reset.css, where body
+ * font-family reads that token). The default indigo skin keeps the system font
+ * stack, so NO skin that leaves --nebula-font-family alone triggers a download:
+ * a browser only fetches a @font-face whose family is actually referenced.
+ *
+ * The files are Magento's own, under lib/web/fonts/opensans; they resolve here
+ * through the admin static fallback chain (theme fonts/ → lib/web/fonts/). Paths
+ * are written relative to the BUILD OUTPUT (css/dist/app.css), which is where
+ * these rules land after the Tailwind CLI inlines this @import.
+ */
+@font-face {
+  font-family: "Open Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src:
+    url("../../fonts/opensans/regular/opensans-400.woff2") format("woff2"),
+    url("../../fonts/opensans/regular/opensans-400.woff") format("woff");
+}
+@font-face {
+  font-family: "Open Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src:
+    url("../../fonts/opensans/semibold/opensans-600.woff2") format("woff2"),
+    url("../../fonts/opensans/semibold/opensans-600.woff") format("woff");
+}
+@font-face {
+  font-family: "Open Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src:
+    url("../../fonts/opensans/bold/opensans-700.woff2") format("woff2"),
+    url("../../fonts/opensans/bold/opensans-700.woff") format("woff");
+}
+
+@theme {
+  --color-nebula-50: #eef2ff;
+  --color-nebula-100: #e0e7ff;
+  --color-nebula-200: #c7d2fe;
+  --color-nebula-300: #a5b4fc;
+  --color-nebula-400: #818cf8;
+  --color-nebula-500: #6366f1;
+  --color-nebula-600: #4f46e5;
+  --color-nebula-700: #4338ca;
+  --color-nebula-800: #3730a3;
+  --color-nebula-900: #312e81;
+  --color-nebula-950: #1e1b4b;
+}
+
+/*
+ * Semantic tokens (CSS variables only — for Magento-generated HTML we can't add classes to).
+ * Templates should use Tailwind classes directly (bg-nebula-600, etc.)
+ *
+ * light-dark() tokens: the browser resolves to the correct value based on color-scheme.
+ * The JS toggle sets html.style.colorScheme = 'dark'|'light' for explicit preference;
+ * when no preference is stored, color-scheme: light dark below auto-follows the OS.
+ */
+:root {
+  color-scheme: light dark;
+  /* === PRIMARY ACTION === */
+  /*
+   * Falls back through the button token, because ramp step 600 is the wrong step
+   * to paint a surface with (#121).
+   *
+   * A skin does supply the ramp — Slate's dark set carries all ten --color-nebula-*
+   * steps — so this was never "the skin is ignored". It is that a skin pitches 600
+   * as a DARK step: Slate's is #475569, and on the dark panel #1e293b that is
+   * 1.93:1. The switch track vanished into the panel behind it. The button token is
+   * the value a skin picked per mode for exactly this job (#64748b in Slate's dark
+   * set, 3.07:1 against the same panel), and all nineteen skins declare it in both
+   * sets where one declares --nebula-primary.
+   *
+   * The white knob on that track goes 7.58:1 to 4.76:1, which is the trade: the
+   * boundary that had disappeared is the one that had to come back.
+   *
+   * --nebula-primary-hover keeps the gap. No skin declares a hover value, so there
+   * is nothing to fall back to, and deriving one here would move its seven
+   * consumers, two of which use it as text rather than as a surface. A hover
+   * therefore still leaves the skin's chosen value for ramp step 500. That wants
+   * the brand-surface split, not another fallback.
+   */
+  --nebula-primary: var(--nebula-button-primary-bg, var(--color-nebula-600));
+  --nebula-primary-hover: var(--color-nebula-500);
+
+  /*
+   * What goes ON that fill. White until a skin is active, because the base ramp's 600 is
+   * `#4f46e5` and white reads at 6.29:1 on it — but white is only right for half the estate, so
+   * the value a skin gets is computed from the fill it chose rather than assumed here. See
+   * `Nebula\Skin\Model\Contrast`, which SkinLoader calls as it emits the palette.
+   *
+   * Eleven stylesheets used to write `#fff` directly and were wrong on eighteen of the
+   * thirty-six skin-and-mode pairs (#124): `high-contrast` at 1.91:1 on its own primary,
+   * `siteation` at 1.92:1 in dark. A literal is not a token, so nothing checked it.
+   */
+  --nebula-on-primary: #ffffff;
+
+  /*
+   * The primary colour as *text*, which is a different problem from the primary
+   * colour as a fill. A mid-ramp accent that reads well on white is too dark to
+   * read on a near-black page: measured across the nineteen skins, fourteen of
+   * them fell below 4.5:1 in dark mode, the worst at 1.69:1. Taking the accent
+   * two steps lighter in dark clears every skin, the tightest at 4.96:1.
+   *
+   * Light deliberately resolves to --nebula-primary rather than to the ramp, so a
+   * skin that sets its accent directly (magento-classic) keeps it, and light mode
+   * is byte-for-byte what it was.
+   */
+  --nebula-link: light-dark(var(--nebula-primary), var(--color-nebula-300));
+
+  /*
+   * The semantic colours as *text*, for the same reason. Not one skin overrides
+   * `--nebula-color-success` and friends in its dark block, so every one of them
+   * is a colour picked against white being read on a near-black card: fourteen of
+   * the nineteen fall below 4.5:1, the worst at 1.76:1.
+   *
+   * Lifting toward white rather than substituting a lighter hue keeps green
+   * reading as green, which is the whole point of a semantic colour. 50% clears
+   * all sixty-three skin-and-role combinations with the tightest at 5.41:1.
+   */
+  --nebula-ink-success: light-dark(
+    var(--nebula-color-success),
+    color-mix(in srgb, var(--nebula-color-success), white 50%)
+  );
+  --nebula-ink-error: light-dark(
+    var(--nebula-color-error),
+    color-mix(in srgb, var(--nebula-color-error), white 50%)
+  );
+  --nebula-ink-warning: light-dark(
+    var(--nebula-color-warning),
+    color-mix(in srgb, var(--nebula-color-warning), white 50%)
+  );
+  --nebula-ink-info: light-dark(
+    var(--nebula-color-info),
+    color-mix(in srgb, var(--nebula-color-info), white 50%)
+  );
+
+  /* === TYPOGRAPHY === */
+  --nebula-font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --nebula-font-size-xs: 0.75rem;
+  --nebula-font-size-sm: 0.875rem;
+  --nebula-font-size-base: 1rem;
+  --nebula-font-size-lg: 1.125rem;
+  --nebula-font-size-xl: 1.25rem;
+  --nebula-font-size-2xl: 1.5rem;
+
+  /* === SPACING (base unit — everything scales from this) === */
+  --nebula-spacing-unit: 0.25rem;
+  --nebula-spacing-xs: calc(var(--nebula-spacing-unit) * 1);
+  --nebula-spacing-sm: calc(var(--nebula-spacing-unit) * 2);
+  --nebula-spacing-md: calc(var(--nebula-spacing-unit) * 3);
+  --nebula-spacing-lg: calc(var(--nebula-spacing-unit) * 4);
+  --nebula-spacing-xl: calc(var(--nebula-spacing-unit) * 6);
+
+  /* === BORDER RADIUS === */
+  --nebula-radius-sm: 0.25rem;
+  --nebula-radius-md: 0.375rem;
+  --nebula-radius-lg: 0.5rem;
+  --nebula-radius-xl: 0.75rem;
+  --nebula-radius-2xl: 1rem;
+  --nebula-radius-full: 9999px;
+
+  /* === SHADOWS === */
+  /* light-dark() only handles <color> values; shadow shorthand uses a .dark override below */
+  --nebula-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --nebula-shadow-md:
+    0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --nebula-shadow-lg:
+    0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+
+  /* === SIDEBAR === */
+  --nebula-sidebar-width: 18rem;
+  --nebula-sidebar-collapsed-width: 4rem;
+
+  /* === TRANSITIONS === */
+  --nebula-transition-speed: 200ms;
+
+  /* === FORM INPUTS === */
+  /* bg: white in light, gray-700 in dark — intentionally darker than page bg for contrast */
+  --nebula-input-bg: light-dark(#ffffff, #374151);
+  /* dark border strengthened (#4b5563 → #6b7280) so fields read as crisp,
+     bounded inputs instead of edgeless gray blocks (modal + all dark inputs) */
+  --nebula-input-border: light-dark(#d1d5db, #6b7280);
+  --nebula-input-focus-border: var(--color-nebula-500);
+  --nebula-input-focus-ring: color-mix(
+    in oklab,
+    var(--color-nebula-500) 20%,
+    transparent
+  );
+  --nebula-input-radius: var(--nebula-radius-lg);
+
+  /* === SIDEBAR === */
+  --nebula-sidebar-from: var(--color-nebula-950);
+  --nebula-sidebar-via: var(--color-nebula-900);
+  --nebula-sidebar-to: var(--color-nebula-900);
+  --nebula-sidebar-border: var(--color-nebula-800);
+  --nebula-sidebar-text: var(--color-nebula-300);
+  --nebula-sidebar-text-muted: var(--color-nebula-400);
+  --nebula-sidebar-tree-line: color-mix(in srgb, var(--nebula-sidebar-text-muted) 40%, transparent);
+  --nebula-sidebar-text-active: #ffffff;
+  --nebula-sidebar-active-bg: rgba(255, 255, 255, 0.15);
+  --nebula-sidebar-hover-bg: rgba(255, 255, 255, 0.08);
+
+  /* === MAGENTO RAIL (menu_position = "magento") ===
+     Dimensions of the native-style icon-above-label rail. Colours are NOT here —
+     the rail reuses --nebula-sidebar-* so it follows the active skin. A skin can
+     override any of these to retune the rail without touching CSS. */
+  --nebula-rail-width: 8.8rem;
+  --nebula-rail-icon-size: 1.5rem;
+  /* 0.75rem, not the 0.6875rem it was: 11px is the smallest text the admin had
+     and the rail label is the one piece of text a collapsed sidebar shows. */
+  --nebula-rail-label-size: 0.75rem;
+  --nebula-rail-item-py: 1rem;
+  --nebula-rail-flyout-width: 14rem;
+
+  /* === BACKGROUNDS (light-dark() — resolves via color-scheme) === */
+  --nebula-header-bg: light-dark(#ffffff, #1f2937);
+  --nebula-fieldset-header-bg: light-dark(rgba(249, 250, 251, 0.8), #1f2937);
+  --nebula-button-bg: light-dark(#ffffff, #374151);
+  --nebula-button-primary-bg: var(--color-nebula-600);
+  --nebula-page-bg: light-dark(#f9fafb, #111827);
+
+  /* === SEMANTIC COLORS (light-dark() — resolves via color-scheme) === */
+  --nebula-bg-primary: light-dark(#ffffff, #1f2937);
+  --nebula-bg-secondary: light-dark(#f9fafb, #111827);
+  --nebula-bg-tertiary: light-dark(#f3f4f6, #374151);
+  --nebula-bg-hover: light-dark(#f9fafb, #374151);
+  --nebula-text-primary: light-dark(#111827, #f3f4f6);
+  --nebula-text-secondary: light-dark(#374151, #d1d5db);
+  /*
+   * Measured 2026-09-02 against the three surfaces above, both themes.
+   *
+   * tertiary was #6b7280 / #9ca3af, which clears 4.5:1 on bg-primary and
+   * bg-secondary but lands on 4.39 (light) and 4.06 (dark) against
+   * bg-tertiary — the grid's own header and filter row, where most of its 125
+   * uses actually sit. The values here clear 4.9 on all three.
+   *
+   * muted was #9ca3af / #6b7280, a fourth step further from the text colour,
+   * and it failed everywhere: 2.54 / 2.43 / 2.31 in light and 3.04 / 3.67 /
+   * 2.13 in dark, across 42 uses. It is an alias here because THIS palette's
+   * tertiary already sits near the AA floor, and a fourth step lighter than a
+   * value that is itself only just readable cannot be readable. A skin whose
+   * tertiary is darker has room for a real fourth step and states one — see
+   * Nebula_Skin, where all nineteen carry their own pair and all
+   * nineteen are checked against their own three surfaces.
+   *
+   * Which matters more than it looks: a skin's palette is emitted inline and
+   * overrides this file entirely, so these values are the fallback for an
+   * install with no skin selected, not what a merchant sees.
+   */
+  --nebula-text-tertiary: light-dark(#636a77, #adb4bd);
+  --nebula-text-muted: var(--nebula-text-tertiary);
+  --nebula-text-inverted: #ffffff;
+  --nebula-border-light: light-dark(#f3f4f6, #374151);
+  --nebula-border-default: light-dark(#e5e7eb, #4b5563);
+  --nebula-border-strong: light-dark(#d1d5db, #6b7280);
+
+  /* === ADAPTIVE NEUTRAL (for color-mix hover derivation in Phase B/C) === */
+  --nebula-neutral-mix: light-dark(#171717, #f5f5f5);
+
+  /* Grid presentation. Skins can tune each surface and its paired label. */
+  --nebula-grid-row-alt-bg: color-mix(in srgb, var(--nebula-bg-primary), var(--nebula-text-primary) 5%);
+  --nebula-boolean-yes-bg: color-mix(in srgb, var(--nebula-bg-primary), var(--nebula-color-success) 14%);
+  --nebula-boolean-yes-color: color-mix(in srgb, var(--nebula-color-success), var(--nebula-text-primary) 75%);
+  --nebula-boolean-no-bg: color-mix(in srgb, var(--nebula-bg-primary), var(--nebula-text-primary) 10%);
+  --nebula-boolean-no-color: var(--nebula-text-secondary);
+
+  /* === CHART === */
+  --nebula-chart-line: var(--color-nebula-500);
+  --nebula-chart-fill: var(--color-nebula-500);
+  --nebula-chart-1: #4f46e5;
+  --nebula-chart-2: #0284c7;
+  --nebula-chart-3: #059669;
+  --nebula-chart-4: #d97706;
+  --nebula-chart-5: #db2777;
+  --nebula-chart-6: #7c3aed;
+  --nebula-chart-grid: rgba(15, 23, 42, 0.1);
+  --nebula-chart-text: #64748b;
+  --nebula-chart-tooltip-bg: #1f2937;
+  --nebula-chart-tooltip-text: #ffffff;
+  --nebula-chart-point-border: #ffffff;
+
+  /* === STATUS COLORS === */
+  --nebula-color-success: #10b981;
+  --nebula-color-success-light: #ecfdf5;
+  --nebula-color-warning: #f59e0b;
+  --nebula-color-warning-light: #fffbeb;
+  --nebula-color-error: #ef4444;
+  --nebula-color-error-light: #fef2f2;
+  --nebula-color-info: #3b82f6;
+  --nebula-color-info-light: #eff6ff;
+}
+
+/*
+ * Shadows add visual noise in dark mode. light-dark() cannot handle box-shadow
+ * shorthand (it only resolves <color> values), so these stay class-driven.
+ */
+.dark {
+  --nebula-shadow-sm: none;
+  --nebula-shadow-md: none;
+  --nebula-shadow-lg: none;
+
+  /* Chart.js reads these through getComputedStyle(), which cannot resolve light-dark(). */
+  --nebula-chart-1: #818cf8;
+  --nebula-chart-2: #38bdf8;
+  --nebula-chart-3: #34d399;
+  --nebula-chart-4: #fbbf24;
+  --nebula-chart-5: #f472b6;
+  --nebula-chart-6: #a78bfa;
+  --nebula-chart-grid: rgba(226, 232, 240, 0.14);
+  --nebula-chart-text: #94a3b8;
+  --nebula-chart-tooltip-bg: #f3f4f6;
+  --nebula-chart-tooltip-text: #111827;
+  --nebula-chart-point-border: #1f2937;
+}

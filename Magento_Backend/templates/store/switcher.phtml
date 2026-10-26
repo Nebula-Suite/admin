@@ -1,0 +1,129 @@
+<?php
+/**
+ * Nebula — Store Switcher
+ * No RequireJS, no data-mage-init — pure Alpine.js
+ *
+ * @var \Magento\Backend\Block\Store\Switcher $block
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
+ */
+
+$websites = $block->getWebsites();
+if (!$websites) {
+    return;
+}
+
+$switchUrl = $block->getSwitchUrl();
+$currentName = $block->getCurrentSelectionName();
+$defaultName = $block->getDefaultSelectionName();
+$storeId = (int) $block->getStoreId();
+$storeVarName = $block->getStoreVarName();
+$groupVarName = $block->getStoreGroupVarName();
+$websiteVarName = $block->getWebsiteVarName();
+?>
+<div x-data="nebulaScopeSwitcher()" class="nebula-scope-switcher">
+    <button @click="open = !open" :aria-expanded="open"
+            @click.outside="open = false"
+            type="button"
+            class="nebula-menu-trigger">
+        <svg class="nebula-menu__icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 21v-7.5a.75.75 0 0 1 .75-.75h3a.75.75 0 0 1 .75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349M3.75 21V9.349m0 0a3.001 3.001 0 0 0 3.75-.615A2.993 2.993 0 0 0 9.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 0 0 2.25 1.016c.896 0 1.7-.393 2.25-1.015a3.001 3.001 0 0 0 3.75.614m-16.5 0a3.004 3.004 0 0 1-.621-4.72l1.189-1.19A1.5 1.5 0 0 1 5.378 3h13.243a1.5 1.5 0 0 1 1.06.44l1.19 1.189a3 3 0 0 1-.621 4.72M6.75 18h3.75a.75.75 0 0 0 .75-.75V13.5a.75.75 0 0 0-.75-.75H6.75a.75.75 0 0 0-.75.75v3.75c0 .414.336.75.75.75Z"/>
+        </svg>
+        <span><?= $block->escapeHtml(__('Scope:')) ?></span>
+        <span class="nebula-scope-current"><?= $block->escapeHtml($currentName) ?></span>
+        <svg class="nebula-menu__icon nebula-menu__icon--sm" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/>
+        </svg>
+    </button>
+
+    <div x-show="open"
+         x-cloak
+         x-transition
+         class="nebula-menu nebula-menu--left nebula-menu--lg">
+        <div class="nebula-menu__list nebula-menu__list--scroll">
+            <?php if ($block->hasDefaultOption()): ?>
+                <?php if ($defaultName !== $currentName): ?>
+                    <button type="button" @click="switchScope('<?= $block->escapeJs($storeVarName) ?>', '', '<?= $block->escapeJs($switchUrl) ?>')"
+                       class="nebula-menu__item nebula-menu__item--strong">
+                        <?= $block->escapeHtml($defaultName) ?>
+                    </button>
+                <?php else: ?>
+                    <div class="nebula-menu__item nebula-menu__item--strong is-selected">
+                        <?= $block->escapeHtml($defaultName) ?>
+                    </div>
+                <?php endif; ?>
+            <?php endif; ?>
+
+            <?php foreach ($websites as $website): ?>
+                <?php $showWebsite = false; ?>
+                <?php foreach ($website->getGroups() as $group): ?>
+                    <?php $showGroup = false; ?>
+                    <?php foreach ($block->getStores($group) as $store): ?>
+                        <?php if (!$showWebsite): ?>
+                            <?php $showWebsite = true; ?>
+                            <?php if ($block->isWebsiteSwitchEnabled() && !$block->isWebsiteSelected($website)): ?>
+                                <button type="button" @click="switchScope('<?= $block->escapeJs($websiteVarName) ?>', '<?= $block->escapeJs($website->getId()) ?>', '<?= $block->escapeJs($switchUrl) ?>')"
+                                   class="nebula-menu__item nebula-menu__item--strong">
+                                    <?= $block->escapeHtml($website->getName()) ?>
+                                </button>
+                            <?php else: ?>
+                                <div class="nebula-menu__item nebula-menu__item--strong <?= $block->isWebsiteSelected($website) ? 'is-selected' : 'nebula-menu__item--muted' ?>">
+                                    <?= $block->escapeHtml($website->getName()) ?>
+                                </div>
+                            <?php endif; ?>
+                        <?php endif; ?>
+
+                        <?php if (!$showGroup): ?>
+                            <?php $showGroup = true; ?>
+                            <?php if ($block->isStoreGroupSwitchEnabled() && !$block->isStoreGroupSelected($group)): ?>
+                                <button type="button" @click="switchScope('<?= $block->escapeJs($groupVarName) ?>', '<?= $block->escapeJs($group->getId()) ?>', '<?= $block->escapeJs($switchUrl) ?>')"
+                                   class="nebula-menu__item nebula-menu__item--d1">
+                                    <?= $block->escapeHtml($group->getName()) ?>
+                                </button>
+                            <?php else: ?>
+                                <div class="nebula-menu__item nebula-menu__item--d1 <?= $block->isStoreGroupSelected($group) ? 'is-selected' : 'nebula-menu__item--muted' ?>">
+                                    <?= $block->escapeHtml($group->getName()) ?>
+                                </div>
+                            <?php endif; ?>
+                        <?php endif; ?>
+
+                        <?php if ($block->isStoreSwitchEnabled() && !$block->isStoreSelected($store)): ?>
+                            <button type="button" @click="switchScope('<?= $block->escapeJs($storeVarName) ?>', '<?= $block->escapeJs($store->getId()) ?>', '<?= $block->escapeJs($switchUrl) ?>')"
+                               class="nebula-menu__item nebula-menu__item--d2">
+                                <?= $block->escapeHtml($store->getName()) ?>
+                            </button>
+                        <?php else: ?>
+                            <div class="nebula-menu__item nebula-menu__item--d2 <?= $block->isStoreSelected($store) ? 'is-selected' : 'nebula-menu__item--muted' ?>">
+                                <?= $block->escapeHtml($store->getName()) ?>
+                            </div>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                <?php endforeach; ?>
+            <?php endforeach; ?>
+        </div>
+
+        <?php if ($block->getShowManageStoresLink() && $block->getAuthorization()->isAllowed('Magento_Backend::store')): ?>
+            <div class="nebula-menu__footer">
+                <a href="<?= /* @noEscape */ $block->getUrl('*/system_store') ?>"
+                   class="nebula-menu__link">
+                    <?= $block->escapeHtml(__('Manage Stores')) ?>
+                </a>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+
+<?php
+$scopeSwitcherScript = <<<'SCRIPT'
+    function nebulaScopeSwitcher() {
+        return {
+            open: false,
+            switchScope(param, value, baseUrl) {
+                const url = new URL(baseUrl);
+                url.searchParams.set(param, value);
+                window.location.href = url.toString();
+            }
+        }
+    }
+SCRIPT;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $scopeSwitcherScript, false) ?>

@@ -1,0 +1,70 @@
+<?php
+/**
+ * Nebula — order-create shipping method (Phase C).
+ *
+ * Native rate cards from the quote's collected shipping rates. Selecting a card
+ * POSTs to the setShippingMethod PRG controller (via nebulaOrderMethod); "Get /
+ * Refresh rates" posts to collectShippingRates. Replaces the legacy radio list +
+ * order.setShippingMethod()/loadShippingRates() AJAX. A hidden
+ * order[shipping_method] carries the selection into the final order submit.
+ *
+ * @var \Magento\Sales\Block\Adminhtml\Order\Create\Shipping\Method\Form $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$rateGroups = $block->getShippingRates();
+$selectedMethod = (string) $block->getShippingMethod();
+$collectUrl = $block->getUrl('nebula/orderCreate/collectShippingRates');
+$config = $escaper->escapeHtmlAttr(json_encode(
+    ['url' => $block->getUrl('nebula/orderCreate/setShippingMethod')],
+    JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR
+));
+?>
+<div class="nebula-method" x-data="nebulaOrderMethod(<?= /* @noEscape */ $config ?>)">
+    <?php if (empty($rateGroups)) : ?>
+        <div class="nebula-method__empty">
+            <p><?= $escaper->escapeHtml(__('No shipping rates yet. Fetch them once the products and address are set.')) ?></p>
+            <button type="button" class="nebula-method__btn" @click="postTo('<?= $escaper->escapeJs($collectUrl) ?>')">
+                <?= $escaper->escapeHtml(__('Get shipping rates')) ?>
+            </button>
+        </div>
+    <?php else : ?>
+        <div class="nebula-method__list">
+            <?php foreach ($rateGroups as $carrierCode => $rates) : ?>
+                <?php foreach ($rates as $rate) : ?>
+                    <?php if ($rate->getErrorMessage()) : ?>
+                        <div class="nebula-method__error">
+                            <strong><?= $escaper->escapeHtml($block->getCarrierName($carrierCode)) ?>:</strong>
+                            <?= $escaper->escapeHtml($rate->getErrorMessage()) ?>
+                        </div>
+                        <?php continue; ?>
+                    <?php endif; ?>
+                    <?php
+                    $code = (string) $rate->getCode();
+                    $title = $rate->getMethodTitle() ?: $rate->getMethodDescription();
+                    $isSel = $block->isMethodActive($code);
+                    ?>
+                    <button type="button" class="nebula-method__opt<?= $isSel ? ' is-sel' : '' ?>"
+                            @click="choose('<?= $escaper->escapeJs($code) ?>')">
+                        <span class="nebula-method__radio" aria-hidden="true"></span>
+                        <span class="nebula-method__body">
+                            <span class="nebula-method__name">
+                                <?= $escaper->escapeHtml($block->getCarrierName($carrierCode)) ?>
+                                <span class="nebula-method__sub">&middot; <?= $escaper->escapeHtml((string) $title) ?></span>
+                            </span>
+                        </span>
+                        <span class="nebula-method__price num"><?= /* @noEscape */ $block->getShippingPrice($rate->getPrice(), false) ?></span>
+                    </button>
+                <?php endforeach; ?>
+            <?php endforeach; ?>
+        </div>
+        <div class="nebula-method__foot">
+            <button type="button" class="nebula-method__link" @click="postTo('<?= $escaper->escapeJs($collectUrl) ?>')">
+                <?= $escaper->escapeHtml(__('Refresh rates')) ?>
+            </button>
+        </div>
+        <?php if ($selectedMethod !== '') : ?>
+            <input type="hidden" name="order[shipping_method]" value="<?= $escaper->escapeHtmlAttr($selectedMethod) ?>">
+        <?php endif; ?>
+    <?php endif; ?>
+</div>

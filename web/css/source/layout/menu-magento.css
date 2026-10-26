@@ -1,0 +1,190 @@
+/*
+ * Magento rail menu — menu_position = "magento".
+ *
+ * A native-style icon-above-label left column with flyout submenus. It lives in
+ * the existing .nebula-sidebar shell (gradient background + border reused) and
+ * takes ALL its colours from --nebula-sidebar-*, so the rail follows the active
+ * skin with no per-skin CSS. Only the dimensions are its own (--nebula-rail-*).
+ *
+ * The ancestor rules key on :has(.nebula-rail) — the presence of the rail
+ * template in the DOM — rather than a body class. That keeps the mode entirely
+ * self-contained (the block swaps in menu_magento.phtml; the CSS reacts to it)
+ * and independent of any body-class wiring. Sidebar/top modes never contain
+ * .nebula-rail, so they are untouched.
+ *
+ * Flyouts are position:fixed and positioned by nebulaMenuMagento (JS): the
+ * .nebula-sidebar scroll container clips horizontal overflow, so a panel drawn
+ * beside a rail item with position:absolute would be cut off.
+ */
+
+.nebula-admin-layout:has(.nebula-rail) {
+  grid-template-columns: var(--nebula-rail-width) 1fr;
+}
+
+/* Flyouts are position:fixed but live inside .nebula-sidebar, which is
+   position:sticky and therefore its own stacking context — so a flyout's
+   z-index (60) only competes WITHIN the sidebar, and page chrome painted later
+   (the config section-nav at z-40, main content) covers it. Lift the whole rail
+   context above that chrome. Native <dialog> modals use the browser top layer
+   and still win; app overlays at z-9999+ keep their own higher contexts. */
+.nebula-admin-layout:has(.nebula-rail) .nebula-sidebar {
+  z-index: 55;
+}
+
+/* Logo: icon only, centered — no room for the wordmark in a rail. */
+.nebula-sidebar:has(.nebula-rail) .nebula-sidebar-logo {
+  justify-content: center;
+}
+.nebula-sidebar:has(.nebula-rail) .nebula-sidebar-logo .nebula-menu-text {
+  display: none;
+}
+
+/* A fixed-width rail has no expanded form, so the collapse control is a no-op.
+   The toggle lives in the header, a sibling of the sidebar under the layout. */
+.nebula-admin-layout:has(.nebula-rail) .nebula-header-sidebar-toggle {
+  display: none;
+}
+
+/* --- Rail list --- */
+.nebula-rail {
+  width: 100%;
+}
+.nebula-rail__list {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem 0;
+}
+.nebula-rail__item {
+  position: relative;
+}
+
+.nebula-rail__link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  width: 100%;
+  padding: var(--nebula-rail-item-py) 0.25rem;
+  border: 0;
+  background: transparent;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  /* Colour, hover and active states come from sidebar.css:
+     .nebula-sidebar .nebula-menu-item / -active, shared with the sidebar mode. */
+}
+
+.nebula-rail__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--nebula-rail-icon-size);
+  height: var(--nebula-rail-icon-size);
+  font-size: var(--nebula-rail-icon-size);
+  line-height: 1;
+}
+.nebula-rail__icon svg {
+  width: 1em;
+  height: 1em;
+}
+
+.nebula-rail__label {
+  font-size: var(--nebula-rail-label-size);
+  font-weight: 600;
+  line-height: 1.15;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  /* Two-line clamp — a long section name must never widen the rail. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.nebula-rail__badge {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.9rem;
+  padding: 0 0.3rem;
+  font-size: var(--nebula-font-size-xs);
+  font-weight: 700;
+  line-height: 1.4;
+  border-radius: 999px;
+}
+
+/* --- Flyout panel (position:fixed, JS-positioned) --- */
+.nebula-rail__flyout {
+  position: fixed;
+  z-index: 60;
+  width: var(--nebula-rail-flyout-width);
+  /* A submenu taller than the viewport scrolls rather than overflowing; the JS
+     that positions the panel relies on this cap to keep it fully on screen. */
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 0 0 0.35rem;
+  background: var(--nebula-sidebar-via);
+  border: 1px solid var(--nebula-sidebar-border);
+  border-radius: var(--nebula-radius-md);
+  box-shadow: var(--nebula-shadow-lg);
+}
+
+.nebula-rail__flyout-title {
+  margin: 0;
+  padding: 0.6rem 1rem 0.5rem;
+  font-size: var(--nebula-font-size-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--nebula-sidebar-text-active);
+  border-bottom: 1px solid var(--nebula-sidebar-border);
+}
+
+.nebula-rail__flyout-list,
+.nebula-rail__flyout-sublist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.nebula-rail__flyout-list {
+  padding-top: 0.35rem;
+}
+
+.nebula-rail__flyout-group-title {
+  margin: 0;
+  padding: 0.5rem 1rem 0.2rem;
+  font-size: var(--nebula-font-size-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--nebula-sidebar-text-muted);
+}
+
+.nebula-rail__flyout-link {
+  display: block;
+  padding: 0.4rem 1rem;
+  font-size: var(--nebula-font-size-sm);
+  color: var(--nebula-sidebar-text);
+  text-decoration: none;
+  transition:
+    color var(--nebula-transition-speed) ease,
+    background var(--nebula-transition-speed) ease;
+}
+.nebula-rail__flyout-link:hover {
+  color: var(--nebula-sidebar-text-active);
+  background: var(--nebula-sidebar-hover-bg);
+}
+.nebula-rail__flyout-link.is-active {
+  color: var(--nebula-sidebar-text-active);
+  background: var(--nebula-sidebar-active-bg);
+}
+
+/* --- Mobile: reuse the overlay drawer from sidebar.css. This must out-specify
+   the desktop grid rule above, which media queries alone do not, so it is
+   repeated here at equal weight. --- */
+@media (max-width: 1023px) {
+  .nebula-admin-layout:has(.nebula-rail) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

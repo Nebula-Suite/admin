@@ -1,0 +1,111 @@
+/*
+ * Command Center — the Cmd-K palette.
+ *
+ * A <dialog>, so the backdrop, top layer, Esc and focus handling all come from
+ * .nebula-modal in components/dialog.css and none of it is written here. What is
+ * local is the shape: near the top of the viewport rather than centred, because
+ * a launcher you type into should not move your eye to the middle of the screen
+ * and then back.
+ */
+
+.nebula-palette {
+    width: min(40rem, calc(100vw - 2rem));
+    max-width: none;
+    /* Overrides .nebula-modal's `margin: auto`, which centres vertically. */
+    margin: 10vh auto auto;
+    flex-direction: column;
+    max-height: min(28rem, 70vh);
+    overflow: hidden;
+}
+/*
+ * `display` ONLY when open, which is the whole fix.
+ *
+ * It was unconditional, and an author `display` on a <dialog> beats the UA's
+ * `dialog:not([open]) { display: none }`. The palette renders on every admin page, so every page
+ * laid out a closed 448px dialog at document offset 3020px — measured 2026-08-25: document height
+ * 3468px against a 1045px viewport, i.e. 2423px of empty scroll below the footer, everywhere.
+ *
+ * Scoping it to `[open]` rather than adding a global `.nebula-modal:not([open])` guard: the guard
+ * was redundant (the UA rule already does it for every dialog that does not override display) and
+ * it broke the fade block in dialog.css when it was inserted. The component that overrode display
+ * is the component that fixes it.
+ */
+.nebula-palette[open] {
+    display: flex;
+}
+
+/* The search row. Reuses .nebula-modal__head for the divider and padding; the
+   flex is local because the magnifier sits inline with the field rather than
+   floating over it as it does in the pickers. */
+.nebula-palette__head {
+    display: flex;
+    align-items: center;
+    gap: var(--nebula-spacing-sm);
+}
+
+/*
+ * Borderless on purpose. A dialog that IS a search field does not need a box
+ * drawn around the field inside it — the dialog is the box.
+ */
+.nebula-palette__input,
+.nebula-palette__input:focus {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    padding-left: 0;
+    font-size: var(--nebula-font-size-lg);
+}
+
+.nebula-palette__list {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    margin: 0;
+    padding: var(--nebula-spacing-sm);
+    list-style: none;
+}
+
+/* Rows are .nebula-picker-row, so a palette result and a product picker result
+   are the same thing. Only the full-width button reset is local. */
+.nebula-palette__item {
+    width: 100%;
+    border: 0;
+    background: none;
+    text-align: left;
+}
+
+/*
+ * Keyboard selection is a STATE class, not :hover.
+ *
+ * The active row moves with the arrow keys, and :hover would fight it: the
+ * pointer sits wherever it was last left, so a hovered row stays lit while the
+ * keyboard selection moves somewhere else and two rows look chosen at once.
+ * Pointer movement sets `active` instead, which keeps exactly one.
+ */
+.nebula-palette__item.is-active {
+    background: color-mix(in srgb, var(--nebula-primary) 14%, transparent);
+}
+
+.nebula-palette__foot {
+    display: flex;
+    gap: var(--nebula-spacing-md);
+    padding: var(--nebula-spacing-sm) var(--nebula-spacing-lg);
+    border-top: 1px solid var(--nebula-border-default);
+    background: var(--nebula-bg-secondary);
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-tertiary);
+}
+
+/* A key cap. Small enough to read as a hint rather than a control. */
+.nebula-kbd {
+    display: inline-block;
+    min-width: 1.25rem;
+    padding: 1px 4px;
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-sm);
+    background: var(--nebula-bg-primary);
+    font-family: inherit;
+    font-size: var(--nebula-font-size-xs);
+    line-height: 1.4;
+    text-align: center;
+    color: var(--nebula-text-secondary);
+}

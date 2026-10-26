@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!--
+    Nebula: Magento rail menu position — native-style icon-above-label column
+    with flyout submenus. The rail is a LEFT column like the sidebar (no page
+    layout swap, unlike nebula_menu_top), so it reuses admin-1column /
+    admin-2columns-left; only the menu block template changes. Width, layout and
+    flyouts are driven by CSS scoped to body.nebula-menu-magento (added by
+    Plugin\AddMenuPositionBodyClass). This handle is added automatically by
+    Observer\AddMenuLayoutHandle for menu_position = "magento".
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="menu">
+            <action method="setTemplate">
+                <argument name="template" xsi:type="string">Magento_Backend::menu_magento.phtml</argument>
+            </action>
+        </referenceBlock>
+    </body>
+</page>

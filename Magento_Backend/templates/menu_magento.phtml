@@ -1,0 +1,115 @@
+<?php
+/**
+ * Nebula — Magento-style icon rail navigation.
+ *
+ * A narrow (~8.8rem) left column: each top-level section is a centered icon
+ * above a small uppercase label, and its children appear in a flyout panel.
+ * Used when menu_position = "magento" (see nebula_menu_magento.xml, which swaps
+ * this template in for the default sidebar menu.phtml). Colours come from the
+ * active skin's --nebula-sidebar-* tokens, so the rail is themed for free.
+ *
+ * The flyout is position:fixed and JS-positioned (nebulaMenuMagento): the
+ * .nebula-sidebar scroll container clips horizontal overflow, so an absolutely
+ * positioned panel beside a rail item would be cut off.
+ *
+ * @var \Nebula\Core\Block\Menu $block
+ */
+
+$data = $block->getNebulaMenuData();
+$items = $data['items'];
+
+/**
+ * Render the contents of a flyout panel: the section's children as links, with
+ * any grandchild groups rendered as a labelled sublist (matches native's
+ * grouped submenu column). Closure so it can recurse one level for groups.
+ */
+$renderFlyoutChildren = function (array $children) use ($block): string {
+    $html = '<ul class="nebula-rail__flyout-list">';
+
+    foreach ($children as $child) {
+        $childTitle = $block->escapeHtml($child['title']);
+
+        if (!empty($child['hasChildren'])) {
+            $html .= '<li class="nebula-rail__flyout-group">'
+                . '<p class="nebula-rail__flyout-group-title">' . $childTitle . '</p>'
+                . '<ul class="nebula-rail__flyout-sublist">';
+            foreach ($child['children'] as $grandChild) {
+                $gcActive = !empty($grandChild['isActive']) ? ' is-active' : '';
+                $html .= '<li>'
+                    . '<a role="menuitem" class="nebula-rail__flyout-link' . $gcActive . '" '
+                    . 'href="' . $block->escapeHtmlAttr($grandChild['url']) . '">'
+                    . $block->escapeHtml($grandChild['title'])
+                    . '</a></li>';
+            }
+            $html .= '</ul></li>';
+        } else {
+            $childActive = !empty($child['isActive']) ? ' is-active' : '';
+            $html .= '<li>'
+                . '<a role="menuitem" class="nebula-rail__flyout-link' . $childActive . '" '
+                . 'href="' . $block->escapeHtmlAttr($child['url']) . '">'
+                . $childTitle
+                . '</a></li>';
+        }
+    }
+
+    return $html . '</ul>';
+};
+?>
+<div x-data="nebulaMenuMagento()"
+     class="nebula-rail"
+     @keydown.escape.window="closeAll()"
+     @click.outside="closeAll()"
+     role="navigation"
+     aria-label="<?= $block->escapeHtmlAttr(__('Main menu')) ?>">
+    <ul class="nebula-rail__list">
+        <?php foreach ($items as $item): ?>
+            <?php
+            $id = $block->escapeHtmlAttr($item['id']);
+            $title = $block->escapeHtml($item['title']);
+            $isActive = !empty($item['isActive']) || !empty($item['isActiveParent']);
+            $activeClass = $isActive ? ' nebula-menu-item-active' : ' nebula-menu-item';
+            $badge = (int) ($item['badge'] ?? 0);
+            $badgeHtml = $badge > 0
+                ? '<span class="nebula-rail__badge nebula-accent-badge">'
+                    . ($badge > 99 ? '99+' : $badge) . '</span>'
+                : '';
+            ?>
+            <?php if (!empty($item['hasChildren'])): ?>
+                <li class="nebula-rail__item"
+                    @mouseenter="open('<?= $id ?>', $event)"
+                    @mouseleave="scheduleClose()">
+                    <button type="button"
+                            class="nebula-rail__link<?= $activeClass ?>"
+                            @focus="open('<?= $id ?>', $event)"
+                            @click="open('<?= $id ?>', $event)"
+                            aria-haspopup="true"
+                            :aria-expanded="isOpen('<?= $id ?>') ? 'true' : 'false'">
+                        <span class="nebula-rail__icon"><?= /* @noEscape */ $block->renderIcon($item['id']) ?></span>
+                        <span class="nebula-rail__label"><?= /* @noEscape */ $title ?></span>
+                        <?= /* @noEscape */ $badgeHtml ?>
+                    </button>
+                    <div class="nebula-rail__flyout"
+                         x-ref="flyout_<?= $id ?>"
+                         x-show="isOpen('<?= $id ?>')"
+                         x-cloak
+                         @mouseenter="cancelClose()"
+                         @mouseleave="scheduleClose()"
+                         role="menu"
+                         aria-label="<?= /* @noEscape */ $block->escapeHtmlAttr($item['title']) ?>">
+                        <p class="nebula-rail__flyout-title"><?= /* @noEscape */ $title ?></p>
+                        <?= /* @noEscape */ $renderFlyoutChildren($item['children']) ?>
+                    </div>
+                </li>
+            <?php else: ?>
+                <li class="nebula-rail__item">
+                    <a class="nebula-rail__link<?= $activeClass ?>"
+                       href="<?= $block->escapeHtmlAttr($item['url']) ?>">
+                        <span class="nebula-rail__icon"><?= /* @noEscape */ $block->renderIcon($item['id']) ?></span>
+                        <span class="nebula-rail__label"><?= /* @noEscape */ $title ?></span>
+                        <?= /* @noEscape */ $badgeHtml ?>
+                    </a>
+                </li>
+            <?php endif; ?>
+        <?php endforeach; ?>
+    </ul>
+</div>

@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * The generic admin form container, without the RequireJS validation binding.
+ *
+ * `Magento_Backend::widget/form/container.phtml` is the default template for every
+ * `Widget\Form\Container` in the admin, and it ends in
+ * `require(['jquery', 'mage/mage'])` binding `$('#edit_form').mage('form').mage('validation')`.
+ * Nebula has no RequireJS, so that call reached `root.phtml`'s shim and did nothing. Every screen
+ * still using this template has been submitting without client-side validation, silently.
+ *
+ * Found 2026-08-22 (phase 7) by making the shim warn and sweeping 33 admin screens: it accounted
+ * for the `jquery, mage/mage` warning on the order view and on Create Order, and it is the widest
+ * of the findings because one template serves many screens.
+ *
+ * The sales document screens hit this first and got a per-screen answer in phase 3
+ * (`invoice/create/container.phtml`, `creditmemo/create/container.phtml`, and
+ * `shipment/create/container.phtml` in phase 5). This is the same answer applied once, at the
+ * template every other container falls back to.
+ *
+ * WHAT IS CARRIED OVER. Core passed a `highlight` callback that opens the `<details>` holding an
+ * invalid field, because without it validation fails, focus moves into a collapsed section, and
+ * the user sees a form that refuses to submit and will not say why. That behaviour lives in
+ * `components/legacy-form-validate.ts`, which this template opts into with the wrapper below.
+ *
+ * WHAT IS DELIBERATELY DROPPED. The same call passed a `validationUrl`.
+ * `Widget\Form\Container` does not define `getValidationUrl`, so on every screen that does not add
+ * one the magic getter returns null and the attribute renders empty: the remote check has never
+ * run. Same finding as phase 3 recorded for the credit memo, now confirmed at the shared template.
+ *
+ * The attribute is on a wrapper rather than the form because core's `Widget\Form\Container` emits
+ * the `<form>` through `Framework\Data\Form`, which renders a fixed attribute list (id, action,
+ * method, enctype, class, onsubmit, target). There is no supported way to put a data attribute on
+ * it from a template.
+ *
+ * `getFormInitScripts()` and `getFormScripts()` stay. They are empty on the sales screens, which is
+ * why those overrides dropped them, but this template serves every container in the admin and
+ * `module-review` does write to both.
+ *
+ * @var \Magento\Backend\Block\Widget\Form\Container $block
+ */
+?>
+<?= /* @noEscape */ $block->getFormInitScripts() ?>
+<?php if ($block->getButtonsHtml('header')) : ?>
+    <div class="page-form-actions" <?= /* @noEscape */ $block->getUiId('content-header') ?>>
+        <?= $block->getButtonsHtml('header') ?>
+    </div>
+<?php endif; ?>
+<?php if ($block->getButtonsHtml('toolbar')) : ?>
+    <div class="page-main-actions">
+        <div class="page-actions">
+            <div class="page-actions-buttons">
+                <?= $block->getButtonsHtml('toolbar') ?>
+            </div>
+        </div>
+    </div>
+<?php endif; ?>
+<div data-nebula-legacy-validate>
+    <?= $block->getFormHtml() ?>
+</div>
+<?php if ($block->hasFooterButtons()) : ?>
+    <div class="content-footer">
+        <p class="form-buttons"><?= $block->getButtonsHtml('footer') ?></p>
+    </div>
+<?php endif; ?>
+<?= /* @noEscape */ $block->getFormScripts() ?>

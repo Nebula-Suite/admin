@@ -1,0 +1,38 @@
+<?php
+
+/**
+ * Nebula — access denied, rendered inside the sign-in panel.
+ *
+ * Reached from the two-factor flow when an administrator holds no permission to configure it, so it
+ * is a sign-in screen rather than an admin page and is styled as one.
+ *
+ * @var \Magento\Backend\Block\Denied $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+declare(strict_types=1);
+
+?>
+<div class="flex min-h-full flex-col justify-center px-8 py-12 lg:px-16">
+    <div class="w-full max-w-sm mx-auto text-center">
+        <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-amber-100">
+            <svg width="32" height="32" class="text-amber-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"/>
+            </svg>
+        </div>
+
+        <h2 class="text-2xl font-bold tracking-tight text-gray-900">
+            <?= $escaper->escapeHtml(__('You cannot go there')) ?>
+        </h2>
+        <p class="mt-2 text-sm text-gray-500">
+            <?= $escaper->escapeHtml(__('Your account does not have permission for this. Ask an administrator who does.')) ?>
+        </p>
+
+        <div class="mt-6">
+            <a href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/auth/logout')) ?>"
+               class="text-sm text-gray-400 hover:text-gray-600 transition">
+                <?= $escaper->escapeHtml(__('Logout')) ?>
+            </a>
+        </div>
+    </div>
+</div>

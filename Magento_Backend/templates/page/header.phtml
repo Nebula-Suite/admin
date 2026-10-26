@@ -1,0 +1,76 @@
+<?php
+/**
+ * Nebula — Admin Header
+ * Replaces legacy header with Alpine.js dropdown
+ *
+ * @var \Magento\Backend\Block\Page\Header $block
+ */
+
+$part = $block->getShowPart();
+?>
+<?php if ($part === 'user'): ?>
+    <?php $user = $block->getUser(); ?>
+    <div class="flex items-center gap-2">
+        <!-- Dark Mode Toggle -->
+        <button @click="$store.nebula.toggleDark()"
+                class="nebula-header-icon-trigger nebula-accent-fg flex items-center justify-center h-9 w-9 rounded-lg transition cursor-pointer"
+                title="Toggle dark mode">
+            <i class="fa-solid text-sm" :class="$store.nebula.darkMode ? 'fa-sun' : 'fa-moon'"></i>
+        </button>
+
+        <div x-data="{ open: false }" class="relative">
+            <button @click="open = !open" :aria-expanded="open"
+                    @click.outside="open = false"
+                    class="nebula-user-trigger flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition">
+                <div class="nebula-header-avatar">
+                    <?= $block->escapeHtml(mb_strtoupper(mb_substr($user->getFirstName(), 0, 1) . mb_substr($user->getLastName(), 0, 1))) ?>
+                </div>
+                <span class="font-medium"><?= $block->escapeHtml($user->getUserName()) ?></span>
+                <svg width="16" height="16" class="nebula-accent-fg" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/>
+                </svg>
+            </button>
+
+            <div x-show="open"
+                 x-cloak
+                 x-transition:enter="transition ease-out duration-100"
+                 x-transition:enter-start="opacity-0 scale-95"
+                 x-transition:enter-end="opacity-100 scale-100"
+                 x-transition:leave="transition ease-in duration-75"
+                 x-transition:leave-start="opacity-100 scale-100"
+                 x-transition:leave-end="opacity-0 scale-95"
+                 class="nebula-menu nebula-menu--right">
+                <div class="nebula-menu__section">
+                    <p class="nebula-menu__name"><?= $block->escapeHtml($user->getFirstName() . ' ' . $user->getLastName()) ?></p>
+                    <p class="nebula-menu__meta"><?= $block->escapeHtml($user->getEmail()) ?></p>
+                </div>
+                <div class="nebula-menu__list">
+                    <?php if ($block->getAuthorization()->isAllowed('Magento_Backend::myaccount')): ?>
+                        <a href="<?= $block->escapeUrl($block->getUrl('adminhtml/system_account/index')) ?>"
+                           class="nebula-menu__item">
+                            <?= $block->escapeHtml(__('Account Settings')) ?>
+                        </a>
+                    <?php endif; ?>
+                    <a href="<?= $block->escapeUrl($block->getBaseUrl()) ?>"
+                       target="_blank"
+                       class="nebula-menu__item nebula-menu__item--row">
+                        <?= $block->escapeHtml(__('View Storefront')) ?>
+                        <svg class="nebula-menu__icon nebula-menu__icon--sm" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/>
+                        </svg>
+                    </a>
+                </div>
+                <div class="nebula-menu__list">
+                    <a href="<?= $block->escapeUrl($block->getLogoutLink()) ?>"
+                       class="nebula-menu__item nebula-menu__item--danger">
+                        <?= $block->escapeHtml(__('Sign Out')) ?>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+<?php elseif ($part === 'logo'): ?>
+    <?php // Logo is handled by sidebar_logo.phtml in Nebula?>
+<?php elseif ($part === 'other'): ?>
+    <?= $block->getChildHtml() ?>
+<?php endif; ?>

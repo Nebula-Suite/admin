@@ -1,0 +1,48 @@
+/*
+ * Containment for vendor SVGs the system config form renders unsized.
+ *
+ * A module that styles its admin UI the Magento way ships LESS under
+ * view/adminhtml/web/css/source/_module.less, and Magento/backend compiles it into
+ * the theme stylesheet. Nebula is standalone with no parent and builds with
+ * Tailwind, so it compiles nobody's _module.less: a vendor's admin CSS never
+ * reaches the page. Their markup still does, and the two were written to work
+ * together.
+ *
+ * An inline <svg> carrying a viewBox and no width/height has no intrinsic size, so
+ * it takes the CSS default for a replaced element and grows from there. Magmodules'
+ * config header ships two of them inside <i> wrappers and sizes them
+ * `svg { width: 20px; height: 20px }` in the LESS that does not compile here. The
+ * WebwinkelKeur section rendered as a single full-screen question mark with the
+ * settings form pushed off the page.
+ *
+ * This styles nobody's module and fixes nobody's markup. It stops an unsized
+ * graphic from taking a settings screen away from the merchant, which is the part
+ * that is ours to own.
+ *
+ * Two exemptions, both deliberate:
+ *   - an svg that states its own width/height is asking for a size and gets it
+ *   - `nebula-` prefixed classes are ours; we size our own icons and must not be
+ *     caught by a rule aimed at markup we did not write
+ *
+ * Scoped to the config form. The section nav lives outside it in .nebula-2col-left,
+ * which is why `.nebula-config-nav__rail-chevron` — our one unsized config svg — is
+ * out of reach here rather than exempted by name.
+ */
+
+.nebula-config-sections svg:not([width]):not([height]):not([class*="nebula-"]) {
+  max-width: 100%;
+  max-height: 12rem;
+}
+
+/*
+ * An svg alone in an inline wrapper is an icon, whatever the vendor meant. Size it
+ * to the text it sits beside rather than to the cap above, which would still be a
+ * 12rem icon next to a 14px label.
+ */
+.nebula-config-sections
+  :is(i, a, button, label, span)
+  > svg:not([width]):not([height]):not([class*="nebula-"]) {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}

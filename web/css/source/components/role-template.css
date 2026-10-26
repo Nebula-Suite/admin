@@ -1,0 +1,66 @@
+/*
+ * Role template picker (NebulaRoles snippet/role_template_picker.phtml).
+ *
+ * A card per ready-made role, above the resource panels. Everything else it
+ * needs — chips, buttons, the subpanel, the inline controls — already exists, so
+ * this file is only the card.
+ */
+
+.nebula-template-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: var(--nebula-spacing-md);
+    text-align: left;
+    background: var(--nebula-bg-primary);
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-lg);
+    cursor: pointer;
+    transition: border-color var(--nebula-transition-speed),
+                background-color var(--nebula-transition-speed);
+}
+
+.nebula-template-card:hover {
+    border-color: color-mix(in srgb, var(--nebula-primary) 45%, transparent);
+    background: color-mix(in srgb, var(--nebula-primary) 4%, var(--nebula-bg-primary));
+}
+
+/* Selected reads as a tint plus a border, not a border alone: at three cards per
+   row a 1px colour change is easy to miss. */
+.nebula-template-card.is-selected {
+    border-color: var(--nebula-primary);
+    background: color-mix(in srgb, var(--nebula-primary) 10%, transparent);
+}
+
+.nebula-template-card__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--nebula-spacing-sm);
+}
+
+.nebula-template-card__label {
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 600;
+    color: var(--nebula-text-primary);
+}
+
+/*
+ * The description is the honest part of the card and it is long on purpose —
+ * every template has to say what it does not enforce, because Magento ACL has no
+ * field-level permission, no approval workflow, no store scoping and no monetary
+ * limit. So it wraps rather than truncating: a clamped "…this role can also
+ * change prices" is worse than no warning at all.
+ */
+.nebula-template-card__desc {
+    font-size: var(--nebula-font-size-xs);
+    line-height: 1.45;
+    color: var(--nebula-text-secondary);
+}
+
+/* Drift, at the point of choice. */
+.nebula-template-card__missing {
+    margin-top: 0.25rem;
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-ink-warning);
+}

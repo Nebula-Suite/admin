@@ -1,0 +1,184 @@
+/**
+ * Config section menu — placement.
+ *
+ * Three placements of one menu, chosen by the merchant in
+ * `nebula/theme/config_nav_position` and published as a body class by
+ * `Nebula\Core\Block\Adminhtml\System\Config\NavTrigger`:
+ *
+ *   nebula-config-nav-sidebar   a fixed left column on desktop.
+ *   nebula-config-nav-rail      the same column, collapsible to a strip.
+ *   nebula-config-nav-toolbar   no column; a dropdown under a toolbar button.
+ *
+ * `data-config-nav-open` on the root carries the state, which is the one part
+ * the client owns: in rail mode it means expanded, in toolbar mode it means the
+ * dropdown is showing. Server for the placement, client for the state — so a
+ * page never loads with the wrong layout and then corrects itself.
+ *
+ * The card being restyled is `.nebula-2col-left`, which the page layout emits
+ * (layout/two-col.css). Restyling it rather than building a second container is
+ * what keeps the menu markup to one copy across all three placements.
+ */
+
+.nebula-config-nav .nebula-config-nav__rail {
+  display: none;
+}
+
+.nebula-config-nav__mobile-toggle {
+  display: none;
+}
+
+/*
+ * The trigger takes its surface from `vendor/buttons.css`, which gives every
+ * button in the toolbar the same treatment — the right look for a control
+ * sitting between the scope picker and Save, so it carries no button class of
+ * its own. Only the height is set here, to match the scope picker's 34px. The
+ * selector is long on purpose: that rule is
+ * `.nebula-page-actions button:not(.primary):not(.action-primary)`, two classes,
+ * a type and two negations, so a shorter selector here would lose. This file is
+ * imported after it, so equal weight wins.
+ */
+.nebula-page-actions .nebula-config-nav-actions button.nebula-config-nav-trigger {
+  height: 34px;
+  padding: 0 12px;
+}
+
+/* --- Rail --- */
+.nebula-config-nav-rail .nebula-config-nav .nebula-config-nav__rail {
+  @apply flex items-center;
+  gap: var(--nebula-spacing-sm);
+  margin-bottom: var(--nebula-spacing-md);
+}
+.nebula-config-nav__rail-toggle {
+  @apply inline-flex shrink-0 items-center justify-center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--nebula-radius-md);
+  border: 1px solid var(--nebula-border-default);
+  color: var(--nebula-text-tertiary);
+  background: var(--nebula-bg-secondary);
+  cursor: pointer;
+}
+.nebula-config-nav__rail-toggle:hover {
+  background: var(--nebula-bg-hover);
+  color: var(--nebula-text-primary);
+}
+.nebula-config-nav__rail-chevron {
+  width: 0.875rem;
+  height: 0.875rem;
+  transition: transform var(--nebula-transition-speed) ease;
+}
+.nebula-config-nav__rail-label {
+  color: var(--nebula-text-tertiary);
+  font-size: var(--nebula-font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Expanded: the chevron points back at the strip it would collapse into, and
+   the label is redundant because the menu itself says where you are. */
+.nebula-config-nav-rail[data-config-nav-open='true'] .nebula-config-nav__rail-chevron {
+  transform: rotate(180deg);
+}
+.nebula-config-nav-rail[data-config-nav-open='true'] .nebula-config-nav__rail-label {
+  display: none;
+}
+
+.nebula-config-nav-rail[data-config-nav-open='false'] .nebula-2col-container {
+  grid-template-columns: 3rem 1fr;
+}
+.nebula-config-nav-rail[data-config-nav-open='false'] .nebula-2col-left {
+  padding: var(--nebula-spacing-sm);
+  overflow: hidden;
+}
+.nebula-config-nav-rail[data-config-nav-open='false'] .nebula-config-nav__body {
+  display: none;
+}
+/* Collapsed, the strip is 3rem wide, so the section name only fits sideways. */
+.nebula-config-nav-rail[data-config-nav-open='false'] .nebula-config-nav .nebula-config-nav__rail {
+  @apply flex-col;
+  margin-bottom: 0;
+}
+.nebula-config-nav-rail[data-config-nav-open='false'] .nebula-config-nav__rail-label {
+  writing-mode: vertical-rl;
+  max-height: 14rem;
+  margin-top: var(--nebula-spacing-sm);
+}
+
+/* --- Toolbar --- */
+.nebula-config-nav-toolbar .nebula-2col-container {
+  grid-template-columns: 1fr;
+}
+/*
+ * `display: contents` rather than `display: none`: the menu has to stay in the
+ * DOM (it is the dropdown), but the column must not claim a grid row, or the
+ * form sits below an empty gap. The menu inside is `position: fixed`, so
+ * nothing in-flow is left behind either way.
+ */
+.nebula-config-nav-toolbar .nebula-2col-left {
+  display: contents;
+}
+.nebula-config-nav-toolbar .nebula-config-nav {
+  position: fixed;
+  top: var(--nebula-config-nav-top, 6rem);
+  left: var(--nebula-config-nav-left, 1.5rem);
+  z-index: 40;
+  display: none;
+  width: 18rem;
+  max-width: calc(100vw - 2rem);
+  max-height: min(70vh, 34rem);
+  overflow-y: auto;
+  padding: var(--nebula-spacing-lg);
+  border: 1px solid var(--nebula-border-default);
+  border-radius: var(--nebula-radius-xl);
+  background: var(--nebula-bg-primary);
+  box-shadow: var(--nebula-shadow-lg);
+}
+.nebula-config-nav-toolbar[data-config-nav-open='true'] .nebula-config-nav {
+  display: block;
+}
+/* Dark mode drops shadows to none (base/tokens.css), so the panel needs an edge
+   that separates it from the page behind it. */
+.dark .nebula-config-nav-toolbar .nebula-config-nav {
+  border-color: var(--color-nebula-700);
+}
+
+/* Sidebar and rail become a compact disclosure on phones. The mobile state
+   is independent of the persisted desktop rail state; toolbar mode already
+   has its own dropdown and keeps that trigger. */
+@media (max-width: 767px) {
+  .nebula-config-nav-rail[data-config-nav-open='false'] .nebula-2col-container {
+    grid-template-columns: 1fr;
+  }
+  :is(.nebula-config-nav-sidebar, .nebula-config-nav-rail) .nebula-2col-left {
+    padding: var(--nebula-spacing-sm) var(--nebula-spacing-md);
+  }
+  .nebula-config-nav-rail[data-config-nav-open='false'] .nebula-2col-left {
+    padding: var(--nebula-spacing-sm) var(--nebula-spacing-md);
+  }
+  :is(.nebula-config-nav-sidebar, .nebula-config-nav-rail) .nebula-config-nav .nebula-config-nav__rail {
+    display: none;
+  }
+  :is(.nebula-config-nav-sidebar, .nebula-config-nav-rail) .nebula-config-nav__mobile-toggle {
+    @apply flex w-full items-center justify-between gap-3 text-start text-sm font-semibold;
+    min-height: 2.75rem;
+    color: var(--nebula-text-primary);
+    cursor: pointer;
+  }
+  .nebula-config-nav__mobile-toggle:focus-visible {
+    outline: 2px solid var(--nebula-primary);
+    outline-offset: 2px;
+    border-radius: var(--nebula-radius-sm);
+  }
+  :is(.nebula-config-nav-sidebar, .nebula-config-nav-rail) .nebula-config-nav:not([data-mobile-open='true']) .nebula-config-nav__body {
+    display: none;
+  }
+  :is(.nebula-config-nav-sidebar, .nebula-config-nav-rail) .nebula-config-nav[data-mobile-open='true'] .nebula-config-nav__body {
+    display: block;
+    max-height: min(60vh, 28rem);
+    overflow-y: auto;
+    margin-top: var(--nebula-spacing-sm);
+  }
+}

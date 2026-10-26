@@ -1,0 +1,28 @@
+<?php
+/**
+ * Nebula — Config section-menu trigger, in the page toolbar.
+ *
+ * Renders a button only when the menu is a toolbar dropdown; in the other two
+ * placements the menu is a column and opens itself. The wrapper is always
+ * emitted, because it carries the placement for the Alpine store.
+ *
+ * @var \Nebula\Core\Block\Adminhtml\System\Config\NavTrigger $block
+ */
+?>
+<div class="nebula-config-nav-actions"
+     data-nebula-config-nav-mode="<?= $block->escapeHtmlAttr($block->getMode()) ?>">
+    <?php if ($block->isToolbarMode()) : ?>
+        <button type="button"
+                class="nebula-config-nav-trigger"
+                data-nebula-config-nav-trigger
+                x-data
+                @click="$store.configNav.toggle()"
+                :aria-expanded="$store.configNav.open ? 'true' : 'false'"
+                aria-controls="nebula-config-nav-body">
+            <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/>
+            </svg>
+            <span><?= $block->escapeHtml(__('Sections')) ?></span>
+        </button>
+    <?php endif; ?>
+</div>

@@ -1,0 +1,63 @@
+<?php
+
+/**
+ * Nebula — pick which configured second factor to be challenged by.
+ *
+ * @var \Magento\Backend\Block\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+declare(strict_types=1);
+
+/** @var \Magento\TwoFactorAuth\ViewModel\ProviderSelection $viewModel */
+$viewModel = $block->getViewModel();
+$list = $viewModel->getProvidersList();
+?>
+<div class="flex min-h-full flex-col justify-center px-8 py-12 lg:px-16">
+    <div class="w-full max-w-sm mx-auto">
+        <div class="text-center mb-8">
+            <h2 class="text-2xl font-bold tracking-tight text-gray-900">
+                <?= $escaper->escapeHtml(__('How do you want to confirm it is you?')) ?>
+            </h2>
+        </div>
+
+        <?php if ($list) : ?>
+            <ul class="space-y-3">
+                <?php foreach ($list as $providerData) : ?>
+                    <li>
+                        <a href="<?= $escaper->escapeUrl($providerData['url']) ?>"
+                           class="group flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition hover:border-nebula-400 hover:bg-nebula-50 focus:outline-none focus:ring-2 focus:ring-nebula-500 focus:ring-offset-2">
+                            <?php if (!empty($providerData['icon'])) : ?>
+                                <img src="<?= $escaper->escapeUrl($providerData['icon']) ?>" alt="" class="h-8 w-8 shrink-0"/>
+                            <?php endif; ?>
+                            <span class="min-w-0 flex-1 text-sm font-semibold text-gray-900">
+                                <?= $escaper->escapeHtml($providerData['name']) ?>
+                            </span>
+                            <svg width="20" height="20" class="shrink-0 text-gray-300 transition group-hover:text-nebula-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/>
+                            </svg>
+                        </a>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+
+            <div class="my-5 flex items-center gap-3">
+                <span class="h-px flex-1 bg-gray-200"></span>
+                <span class="text-xs uppercase tracking-wide text-gray-400"><?= $escaper->escapeHtml(__('or')) ?></span>
+                <span class="h-px flex-1 bg-gray-200"></span>
+            </div>
+        <?php endif; ?>
+
+        <a href="<?= $escaper->escapeUrl($viewModel->getActionUrl()) ?>"
+           class="flex w-full justify-center items-center rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-nebula-500 focus:ring-offset-2 transition">
+            <?= $escaper->escapeHtml(__('Send me a link by email')) ?>
+        </a>
+
+        <div class="mt-6 text-center">
+            <a href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/auth/logout')) ?>"
+               class="text-sm text-gray-400 hover:text-gray-600 transition">
+                <?= $escaper->escapeHtml(__('Logout')) ?>
+            </a>
+        </div>
+    </div>
+</div>

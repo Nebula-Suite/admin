@@ -1,0 +1,56 @@
+/* --- Status badges (cache grid, order grid, etc.) --- */
+
+/*
+ * Public API per severity:
+ *   --badge-notice-surface   (default: green-100)
+ *   --badge-critical-surface (default: red-100)
+ *   --badge-minor-surface    (default: amber-100)
+ *
+ * Text is derived via color-mix(in oklch) toward black — preserves
+ * the hue so green badges stay green-tinted, red badges red-tinted, etc.
+ */
+
+.grid-severity-notice,
+.grid-severity-notice span {
+  --_badge-surface: var(--badge-notice-surface, #dcfce7);
+  @apply inline-flex items-center text-xs font-semibold;
+  background: var(--_badge-surface);
+  color: color-mix(in oklch, var(--_badge-surface), black 62%);
+  padding: var(--nebula-spacing-xs) var(--nebula-spacing-md);
+  border-radius: var(--nebula-radius-full);
+}
+
+.grid-severity-critical,
+.grid-severity-critical span {
+  --_badge-surface: var(--badge-critical-surface, #fee2e2);
+  @apply inline-flex items-center text-xs font-semibold;
+  background: var(--_badge-surface);
+  color: color-mix(in oklch, var(--_badge-surface), black 62%);
+  padding: var(--nebula-spacing-xs) var(--nebula-spacing-md);
+  border-radius: var(--nebula-radius-full);
+}
+
+.grid-severity-minor,
+.grid-severity-minor span {
+  --_badge-surface: var(--badge-minor-surface, #fef3c7);
+  @apply inline-flex items-center text-xs font-semibold;
+  background: var(--_badge-surface);
+  color: color-mix(in oklch, var(--_badge-surface), black 62%);
+  padding: var(--nebula-spacing-xs) var(--nebula-spacing-md);
+  border-radius: var(--nebula-radius-full);
+}
+
+/* Remove the double span nesting — only style the outer */
+.grid-severity-notice > span,
+.grid-severity-critical > span,
+.grid-severity-minor > span {
+  @apply bg-transparent p-0;
+}
+
+/* Highlight entire row when cache is invalidated */
+tr:has(.grid-severity-minor) {
+  @apply bg-amber-50;
+}
+tr:has(.grid-severity-minor):hover {
+  @apply bg-amber-100/50;
+}

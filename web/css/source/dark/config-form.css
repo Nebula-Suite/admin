@@ -1,0 +1,60 @@
+/* Dark mode specifics that can't be pure variables */
+
+/*
+ * The open config panel keeps all four sides.
+ *
+ * This was `border-left: 0`, which is the shorthand — it zeroes the width AND
+ * sets the style to `none`, so the card lost its left edge outright rather than
+ * just its accent, and an opened section on the Configuration page read as
+ * hanging off the left of its own box. Presumably the intent was that
+ * `--color-nebula-500` is too loud against a dark surface; the fix for that is
+ * a quieter tone, not no border.
+ */
+.dark .nebula-fieldset-card[open] {
+  border-left-color: var(--color-nebula-400);
+}
+/*
+ * One rule decides the open header's background. `config/fieldset.css` also
+ * declares this selector with a nebula-tinted mix, and this file is imported
+ * after it, so that one has never applied. Kept here, where it wins, rather
+ * than left as two rules where only reading the import order tells you which
+ * colour you are actually looking at.
+ */
+.dark .nebula-fieldset-card[open] .nebula-fieldset-header {
+  background: var(--nebula-bg-tertiary);
+}
+.dark .nebula-fieldset-toggle {
+  color: var(--nebula-text-primary);
+}
+.dark .nebula-fieldset-toggle:hover {
+  color: var(--color-nebula-300);
+}
+.dark .nebula-fieldset-title {
+  color: var(--nebula-text-primary);
+}
+.dark .nebula-config-label [data-config-scope] {
+  color: var(--nebula-text-primary);
+}
+.dark .nebula-config-label [data-config-scope]::after {
+  color: var(--nebula-text-muted);
+}
+.dark .nebula-config-note {
+  color: var(--nebula-text-secondary);
+}
+.dark .nebula-config-note small,
+.dark .nebula-config-note code,
+.dark .addafter,
+.dark .addafter small,
+.dark .addafter code {
+  color: var(--nebula-text-secondary);
+}
+.dark .nebula-inherit-label {
+  color: var(--nebula-text-primary) !important;
+}
+.dark .nebula-config-value small,
+.dark .nebula-config-value small code,
+.dark .nebula-config-value .addafter,
+.dark .nebula-config-value .addafter small,
+.dark .nebula-config-value .addafter code {
+  color: var(--nebula-text-secondary) !important;
+}

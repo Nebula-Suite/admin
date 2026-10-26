@@ -1,0 +1,1094 @@
+/*
+ * The media surface: the three-pane shell, the folder tree, the thumbnail grid, the detail panel.
+ *
+ * WHERE THIS CAME FROM, AND WHY IT MOVED THE WAY IT DID.
+ *
+ * These ~850 lines were `module-nebula-image/.../web/css/image.css` until 2026-08-12, styling the
+ * Pro-only Media Manager page. Free's own media stylesheet was 97 lines, styling a simpler picker
+ * with a `.nebula-media-picker__*` vocabulary of its own. When the two pages merged into one, one
+ * of the two vocabularies had to lose.
+ *
+ * Pro's won, and the direction is deliberate: after the merge the page belongs to the free package,
+ * so its appearance belongs to the free package too. This vocabulary also describes the merged
+ * widget better (it has a sidebar, a pager and a detail panel; the picker's did not) and it is what
+ * the Playwright suite already asserts against.
+ *
+ * That reads as a partial inversion of D37, which moved presentation OUT of the free package and
+ * into the Pro package that owned it. It is consistent with D37 rather than against it: the rule is
+ * that a package styles what it renders. D37 applied it when Pro's markup was in free's stylesheet;
+ * this applies the same rule now that the markup is free's. What stays in Pro is exactly what Pro
+ * still renders: `.nebula-image-editor__*` and the toggle.
+ *
+ * Plain CSS over the `--nebula-*` design tokens, BEM, states as `.is-*`. No Tailwind at-rules here.
+ *
+ * A media library is mostly furniture, which is why there is a lot of this. None of it is shared
+ * with anything else in the admin, so it lives in one component file rather than being spread
+ * across the primitives.
+ */
+
+/*
+ * Nebula Image, admin stylesheet.
+ *
+ * Plain CSS over the free theme's `--nebula-*` design tokens. No Tailwind at-rules and no build
+ * step, the same shape as module-nebula-dashboard, nebula-menu-manager and module-nebula-translate.
+ *
+ * WHY THIS FILE EXISTS (D37)
+ *
+ * Until 2026-08-07 this package had no stylesheet. Its two admin templates were built entirely from
+ * raw Tailwind utilities and rendered only because the free package's `app.css` carried an
+ * `@source` line pointing back into this repo. That line made the open-source package responsible
+ * for generating a paid module's appearance. It is gone.
+ *
+ * What the theme already covered, and is now used directly: `.nebula-btn` and its variants,
+ * `.nebula-control`, `.nebula-modal` and its head/title/close/footer parts, and `.nebula-chip` for
+ * the two "coming soon" markers and the edit-history mode badge.
+ *
+ * What is here is this feature's own furniture, and there is a lot of it, because a media library
+ * is mostly furniture: a three-pane shell, a folder tree, a thumbnail grid with hover affordances,
+ * a detail panel, and an image editor with a crop overlay. None of that is shared with anything
+ * else in the admin.
+ *
+ * A note on the editor's crop surface. Its geometry is set inline from Alpine (`cropStyle()`,
+ * `previewTransform()`), because it is per-drag state and cannot be a class. Only the parts that do
+ * not move are here.
+ */
+
+/* ============================================================================ the manager shell */
+
+/*
+ * Three panes: folders, library, details. A fixed viewport-relative height rather than page flow,
+ * because each pane scrolls independently and the page itself must not.
+ */
+.nebula-media-manager {
+    display: flex;
+    width: 100%;
+    height: calc(100vh - 10rem);
+    overflow: hidden;
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-xl);
+    background-color: var(--nebula-bg-primary);
+    box-shadow: var(--nebula-shadow-sm);
+}
+
+.nebula-media-sidebar {
+    display: flex;
+    width: 18rem;
+    flex-direction: column;
+    flex-shrink: 0;
+    border-right: 1px solid var(--nebula-border-default);
+    background-color: var(--nebula-bg-secondary);
+}
+
+.nebula-media-sidebar__head {
+    padding: 1rem;
+    border-bottom: 1px solid var(--nebula-border-default);
+}
+
+.nebula-media-sidebar__body {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+}
+
+.nebula-media-sidebar__foot {
+    padding: 0.5rem;
+    border-top: 1px solid var(--nebula-border-default);
+}
+
+/* ------------------------------------------------------------------------------- the folder tree */
+
+.nebula-media-tree__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1rem 0.5rem;
+}
+
+.nebula-media__eyebrow {
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--nebula-text-muted);
+}
+
+.nebula-media-tree__new {
+    padding: 0 1rem 0.5rem;
+}
+
+/* An input and its confirm button on one line: the new-folder form, the rename form, the URL
+   field, the filename field. Four copies of the same shape before D37. */
+.nebula-media__inline-form {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.nebula-media__inline-form .nebula-control {
+    min-width: 0;
+    flex: 1;
+}
+
+.nebula-media-tree {
+    min-height: 0;
+    flex: 1;
+    overflow: auto;
+    padding: 0 0.5rem 0.75rem;
+}
+
+.nebula-media-tree__row {
+    display: flex;
+    align-items: center;
+}
+
+/* The disclosure arrow keeps its slot on a leaf, so every row's folder icon lines up. */
+.nebula-media-tree__twisty {
+    display: inline-flex;
+    height: 1.75rem;
+    width: 1.25rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: none;
+    color: var(--nebula-text-muted);
+    cursor: pointer;
+}
+
+.nebula-media-tree__twisty:hover {
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-media-tree__twisty.is-leaf {
+    visibility: hidden;
+}
+
+.nebula-media-tree__label {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0.5rem;
+    border: 0;
+    border-radius: var(--nebula-radius-lg);
+    background: none;
+    text-align: left;
+    font: inherit;
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-secondary);
+    cursor: pointer;
+    transition: background-color var(--nebula-transition-speed);
+}
+
+.nebula-media-tree__label:hover {
+    background-color: var(--nebula-bg-primary);
+}
+
+.nebula-media-tree__label.is-active {
+    background-color: color-mix(in srgb, var(--nebula-primary) 12%, transparent);
+    font-weight: 500;
+    color: var(--nebula-link);
+}
+
+.nebula-media-tree__folder-icon {
+    color: var(--nebula-ink-warning);
+}
+
+.nebula-media-tree__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Rename and delete appear on hover, so a tree of thirty folders is not thirty pairs of buttons.
+   Focus reveals them too: a keyboard user never triggers `:hover`. */
+.nebula-media-tree__actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    margin-left: 0.25rem;
+    opacity: 0;
+    transition: opacity var(--nebula-transition-speed);
+}
+
+.nebula-media-tree__row:hover .nebula-media-tree__actions,
+.nebula-media-tree__actions:focus-within {
+    opacity: 1;
+}
+
+.nebula-media__icon-btn {
+    display: inline-flex;
+    height: 1.5rem;
+    width: 1.5rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: var(--nebula-radius-md);
+    background: none;
+    color: var(--nebula-text-muted);
+    cursor: pointer;
+    transition: background-color var(--nebula-transition-speed), color var(--nebula-transition-speed);
+}
+
+.nebula-media__icon-btn:hover {
+    background-color: var(--nebula-bg-primary);
+    color: var(--nebula-link);
+}
+
+.nebula-media__icon-btn--danger:hover {
+    color: var(--nebula-ink-error);
+}
+
+.nebula-media__icon-btn.is-on {
+    color: var(--nebula-link);
+}
+
+.nebula-media-tree__rename {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: center;
+    gap: 0.25rem;
+    padding-block: 0.125rem;
+}
+
+.nebula-media-tree__empty {
+    padding: 0.5rem 0.75rem;
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-muted);
+}
+
+/* The AI pane's nav entry, which is a tree row that is not in the tree. */
+.nebula-media-nav {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 0;
+    border-radius: var(--nebula-radius-lg);
+    background: none;
+    text-align: left;
+    font: inherit;
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-secondary);
+    cursor: pointer;
+    transition: background-color var(--nebula-transition-speed);
+}
+
+.nebula-media-nav:hover {
+    background-color: var(--nebula-bg-primary);
+}
+
+.nebula-media-nav.is-active {
+    background-color: color-mix(in srgb, var(--nebula-primary) 12%, transparent);
+    font-weight: 500;
+    color: var(--nebula-link);
+}
+
+.nebula-media-nav__badge {
+    margin-left: auto;
+}
+
+/* ================================================================================= the main pane */
+
+.nebula-media-main {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex: 1;
+}
+
+.nebula-media-library {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+}
+
+.nebula-media-library__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 1.25rem;
+    border-bottom: 1px solid var(--nebula-border-default);
+}
+
+.nebula-media-crumbs {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-media-crumbs__icon {
+    margin-right: 0.25rem;
+    color: var(--nebula-text-muted);
+}
+
+.nebula-media-crumbs__item {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.nebula-media-crumbs__link {
+    padding-inline: 0.25rem;
+    border: 0;
+    border-radius: var(--nebula-radius-md);
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.nebula-media-crumbs__link:hover {
+    color: var(--nebula-link);
+}
+
+/* The last crumb is where you are, not somewhere to go. */
+.nebula-media-crumbs__link.is-current {
+    font-weight: 500;
+    color: var(--nebula-text-primary);
+}
+
+.nebula-media-crumbs__sep {
+    color: var(--nebula-border-strong);
+}
+
+/*
+ * Search, Upload, and whatever a capability contributes into `toolbar_extra`.
+ *
+ * Wraps, and its children may shrink. It held exactly two controls when it was Nebula Pro's own
+ * page and was sized for them; the contribution slot means it now holds an unknown number, and a
+ * third one pushed the row wide enough to sit under the detail panel at 1280px. A toolbar that
+ * accepts contributions cannot assume its own width.
+ */
+.nebula-media-library__tools {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+.nebula-media-library__tools > * {
+    min-width: 0;
+}
+
+/* A search field with its magnifier inside the box rather than beside it. */
+.nebula-media-search {
+    position: relative;
+    min-width: 0;
+    flex: 1 1 12rem;
+}
+
+.nebula-media-search__icon {
+    position: absolute;
+    left: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-muted);
+}
+
+.nebula-media-search .nebula-control {
+    width: 12rem;
+    padding-left: 2rem;
+}
+
+/* The upload control is a <label> wrapping a hidden file input, so it wears the button rather than
+   being one. */
+.nebula-media-upload {
+    cursor: pointer;
+}
+
+.nebula-media-upload__input {
+    display: none;
+}
+
+/* ------------------------------------------------------------------------ the selection toolbar */
+
+.nebula-media-selection {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 1.25rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--nebula-primary) 25%, transparent);
+    background-color: color-mix(in srgb, var(--nebula-primary) 10%, transparent);
+    font-size: var(--nebula-font-size-sm);
+}
+
+.nebula-media-selection__count {
+    font-weight: 500;
+    color: var(--nebula-link);
+}
+
+.nebula-media-selection__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.nebula-media-selection__move {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.nebula-media-selection__move-label {
+    color: var(--nebula-text-muted);
+}
+
+.nebula-media-detail__stored-alt {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding-bottom: 0.75rem;
+}
+
+.nebula-media-detail__stored-alt-row {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.nebula-media-detail__stored-alt-row .nebula-control {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* -------------------------------------------------------------------------- move drop targets */
+
+/*
+    One rule, two very different elements. A tree row and a breadcrumb share nothing structurally,
+    but as drop targets they answer the same question — "will letting go here do something?" — so
+    they answer it the same way. Two bespoke highlights would read as two different affordances.
+
+    Outline rather than border: a border changes the box and makes the tree twitch by a pixel as
+    the cursor crosses each row, which reads as the UI being unsure.
+*/
+.nebula-media-tree__row.is-drop-target,
+.nebula-media-crumbs__item.is-drop-target {
+    border-radius: var(--nebula-radius-sm);
+    outline: 2px dashed var(--nebula-primary);
+    outline-offset: -2px;
+    background-color: color-mix(in srgb, var(--nebula-primary) 12%, transparent);
+}
+
+/*
+    The tile being dragged, faded so the merchant can see it left. `:active` is not enough — a
+    drag is not a click, and the state has to survive the pointer leaving the tile entirely.
+*/
+.nebula-media-tile[draggable='true']:hover {
+    cursor: grab;
+}
+
+/* ---------------------------------------------------------------------------------- the grid */
+
+.nebula-media-grid-wrap {
+    position: relative;
+    min-height: 0;
+    flex: 1;
+    overflow: auto;
+    padding: 1.25rem;
+}
+
+/* Shown while a file is dragged over the pane. Inset rather than edge to edge, so the pane's own
+   border stays visible and the overlay reads as "into here". */
+.nebula-media-dropzone {
+    position: absolute;
+    inset: 0.75rem;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    border: 2px dashed var(--nebula-primary);
+    border-radius: var(--nebula-radius-xl);
+    background-color: color-mix(in srgb, var(--nebula-primary) 12%, var(--nebula-bg-primary));
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 600;
+    color: var(--nebula-link);
+}
+
+.nebula-media__error {
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--nebula-radius-lg);
+    background-color: color-mix(in srgb, var(--nebula-color-error) 12%, transparent);
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-ink-error);
+}
+
+.nebula-media__loading {
+    margin-bottom: 0.75rem;
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-link);
+}
+
+.nebula-media__empty {
+    padding: 4rem 1.5rem;
+    border: 1px dashed var(--nebula-border-strong);
+    border-radius: var(--nebula-radius-xl);
+    background-color: var(--nebula-bg-secondary);
+    text-align: center;
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-secondary);
+}
+
+/* `auto-fill` rather than a column count: the pane's width changes when the detail panel opens, and
+   the tiles should reflow rather than squash. */
+.nebula-media-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+}
+
+.nebula-media-tile {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-lg);
+    background-color: var(--nebula-bg-primary);
+    text-align: left;
+    cursor: pointer;
+    transition: transform var(--nebula-transition-speed), box-shadow var(--nebula-transition-speed),
+                border-color var(--nebula-transition-speed);
+}
+
+.nebula-media-tile:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--nebula-primary) 40%, transparent);
+    box-shadow: var(--nebula-shadow-md);
+}
+
+/* Selected, or open in the detail panel. One state, because both mean "this is the one you mean". */
+.nebula-media-tile.is-selected {
+    border-color: var(--nebula-primary);
+    box-shadow: 0 0 0 1px var(--nebula-primary);
+}
+
+.nebula-media-tile__frame {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background-color: var(--nebula-bg-secondary);
+}
+
+.nebula-media-tile__img {
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+}
+
+.nebula-media-tile__icon {
+    display: grid;
+    place-items: center;
+    font-size: 2.5rem;
+    color: var(--nebula-text-secondary);
+}
+
+/* The multi-select tick. Invisible until the tile is hovered or the file is already selected,
+   because a grid of forty permanent checkboxes reads as a form rather than a library. */
+.nebula-media-tile__check {
+    position: absolute;
+    left: 0.5rem;
+    top: 0.5rem;
+    display: inline-flex;
+    height: 1.5rem;
+    width: 1.5rem;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--nebula-border-strong);
+    border-radius: var(--nebula-radius-md);
+    background-color: var(--nebula-bg-primary);
+    font-size: var(--nebula-font-size-xs);
+    color: transparent;
+    box-shadow: var(--nebula-shadow-sm);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity var(--nebula-transition-speed), background-color var(--nebula-transition-speed),
+                border-color var(--nebula-transition-speed), color var(--nebula-transition-speed);
+}
+
+.nebula-media-tile:hover .nebula-media-tile__check,
+.nebula-media-tile__check:focus-visible {
+    opacity: 1;
+    color: var(--nebula-text-muted);
+}
+
+.nebula-media-tile__check.is-on {
+    opacity: 1;
+    border-color: var(--nebula-primary);
+    background-color: var(--nebula-primary);
+    color: var(--nebula-on-primary);
+}
+
+.nebula-media-tile__edit {
+    position: absolute;
+    right: 0.5rem;
+    top: 0.5rem;
+    display: inline-flex;
+    height: 1.75rem;
+    width: 1.75rem;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: var(--nebula-radius-full);
+    background-color: color-mix(in srgb, var(--nebula-bg-primary) 80%, transparent);
+    color: var(--nebula-text-secondary);
+    backdrop-filter: blur(4px);
+    box-shadow: var(--nebula-shadow-sm);
+    cursor: pointer;
+    transition: color var(--nebula-transition-speed), background-color var(--nebula-transition-speed);
+}
+
+.nebula-media-tile:hover .nebula-media-tile__edit {
+    background-color: var(--nebula-bg-primary);
+}
+
+.nebula-media-tile__edit:hover {
+    color: var(--nebula-link);
+}
+
+/*
+ * Delete, top-left of the thumbnail well.
+ *
+ * MUST be positioned. It is a child of `.nebula-media-tile__frame`, which sizes itself with
+ * `aspect-ratio: 4 / 3`, and an in-flow child taller than that ratio wins: leaving this static
+ * added its 24px to the frame and every thumbnail rendered at 1.16 instead of 1.33. The Playwright
+ * tile test measures that ratio, which is how it was caught.
+ */
+.nebula-media-tile__delete {
+    position: absolute;
+    /*
+     * TOP-RIGHT, because top-left is the multi-select checkbox and this sat exactly on top of it
+     * with a z-index, so the checkbox was unclickable. The corner is free because the quick-edit
+     * button that used to live here moved into the toolbar with the rest of the editor launch.
+     */
+    right: 0.5rem;
+    top: 0.5rem;
+    z-index: 2;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+.nebula-media-tile:hover .nebula-media-tile__delete,
+.nebula-media-tile:focus-within .nebula-media-tile__delete {
+    opacity: 1;
+}
+
+.nebula-media-tile__caption {
+    padding: 0.375rem 0.5rem;
+}
+
+.nebula-media-tile__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-secondary);
+}
+
+/* ------------------------------------------------------------------------------- the pagination */
+
+.nebula-media-pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.625rem 1.25rem;
+    border-top: 1px solid var(--nebula-border-default);
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-media-pager__controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.nebula-media-pager__position {
+    color: var(--nebula-text-muted);
+}
+
+/* ============================================================================ the detail panel */
+
+.nebula-media-detail {
+    display: flex;
+    width: 20rem;
+    flex-shrink: 0;
+    flex-direction: column;
+    border-left: 1px solid var(--nebula-border-default);
+    background-color: var(--nebula-bg-secondary);
+}
+
+.nebula-media-detail__inner {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+}
+
+.nebula-media-detail__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--nebula-border-default);
+}
+
+.nebula-media-detail__title {
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 600;
+    color: var(--nebula-text-primary);
+}
+
+.nebula-media-detail__body {
+    min-height: 0;
+    flex: 1;
+    overflow: auto;
+    padding: 1rem;
+}
+
+.nebula-media-detail__foot {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border-top: 1px solid var(--nebula-border-default);
+}
+
+.nebula-media-detail__foot .nebula-btn--primary {
+    flex: 1;
+}
+
+/* The preview, and the focal-point marker that lives on top of it. */
+.nebula-media-preview {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-lg);
+    background-color: var(--nebula-bg-secondary);
+}
+
+.nebula-media-preview__img {
+    display: block;
+    width: 100%;
+    max-height: 18rem;
+    object-fit: contain;
+}
+
+.nebula-media-preview__file {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1.5rem 1rem;
+    overflow-wrap: anywhere;
+    color: var(--nebula-text-primary);
+}
+
+.nebula-media-preview__file .fa-file-pdf {
+    font-size: 2rem;
+}
+
+.nebula-media-preview__img.is-picking {
+    cursor: crosshair;
+}
+
+/* Centred on the point it marks, hence the half-size translate. */
+.nebula-media-preview__focal {
+    position: absolute;
+    z-index: 10;
+    height: 1.25rem;
+    width: 1.25rem;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    border: 2px solid #fff;
+    border-radius: var(--nebula-radius-full);
+    background-color: var(--nebula-primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--nebula-primary) 40%, transparent),
+                var(--nebula-shadow-sm);
+}
+
+.nebula-media-preview__hint {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    padding: 0.25rem 0.5rem;
+    pointer-events: none;
+    background-color: color-mix(in srgb, var(--nebula-primary) 80%, transparent);
+    text-align: center;
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 500;
+    color: #fff;
+}
+
+.nebula-media-detail__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.nebula-media-detail__row-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.nebula-media-detail__note {
+    margin-top: 0.25rem;
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-muted);
+}
+
+.nebula-media-detail__label {
+    display: block;
+    margin-top: 1rem;
+}
+
+.nebula-media-detail__form {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin-top: 0.25rem;
+}
+
+.nebula-media-detail__form .nebula-control {
+    min-width: 0;
+    flex: 1;
+}
+
+.nebula-media-detail__ext {
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-muted);
+}
+
+.nebula-media-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    font-size: var(--nebula-font-size-sm);
+}
+
+.nebula-media-meta__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.nebula-media-meta__key {
+    color: var(--nebula-text-muted);
+}
+
+.nebula-media-meta__value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--nebula-text-primary);
+}
+
+/* ---------------------------------------------------------------------------- the edit history */
+
+.nebula-media-history {
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--nebula-border-default);
+}
+
+.nebula-media-history__toggle {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    border: 0;
+    background: none;
+    padding: 0;
+    font: inherit;
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--nebula-text-muted);
+    cursor: pointer;
+}
+
+.nebula-media-history__toggle:hover {
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-media-history__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    margin-top: 0.5rem;
+}
+
+.nebula-media-history__empty {
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-muted);
+}
+
+.nebula-media-history__entry {
+    padding: 0.375rem 0.625rem;
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-lg);
+}
+
+.nebula-media-history__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.nebula-media-history__summary {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 500;
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-media-history__when {
+    overflow: hidden;
+    margin-top: 0.125rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-muted);
+}
+
+/*
+ * Folder cards in the grid.
+ *
+ * A separate block from `.nebula-media-tile` on purpose. They looked similar enough to share it
+ * and briefly did, which made `.nebula-media-tile` ambiguous: it is the selector for "an image in
+ * this folder" everywhere else, so a folder answering to it meant "the first tile" was a folder
+ * on any page with subfolders. Similar appearance is not a reason to share a name.
+ */
+.nebula-media-folder {
+    display: inline-flex;
+    max-width: 16rem;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4375rem 0.75rem;
+    text-align: left;
+    border: 1px solid var(--nebula-border);
+    border-radius: var(--nebula-radius-lg, 0.75rem);
+    background: var(--nebula-surface);
+    color: var(--nebula-text);
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.nebula-media-folder:hover {
+    border-color: var(--nebula-primary);
+    background: var(--nebula-surface-hover, var(--nebula-surface));
+}
+
+.nebula-media-folder__frame {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+}
+
+.nebula-media-folder__icon {
+    color: var(--nebula-warning, #d08700);
+    font-size: 0.875rem;
+}
+
+.nebula-media-folder__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 500;
+    font-size: var(--nebula-font-size-sm, 0.8125rem);
+}
+
+/*
+ * Folders sit above the images, and they must not out-weigh them.
+ *
+ * At `minmax(180px, 1fr)` a folder with nine subfolders filled a whole band across the top and
+ * pushed the actual images below the fold, which inverts the point of the page: the tree in the
+ * sidebar is the primary way to navigate folders, and these are a convenience. Sized to content
+ * with a cap instead, so nine folders wrap into a line or two of chips.
+ */
+.nebula-media-grid--folders {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+}
+
+/*
+ * The picker's insertion fields.
+ *
+ * Rendered only in the picker modal (`isPicker`), because they describe one usage of an image and
+ * are handed back to whatever opened it. Undefined until 2026-08-12: the corrected class gate
+ * found them, which is the second thing it caught in this component on the day it started
+ * matching BEM elements properly.
+ */
+.nebula-media-detail__insert {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--nebula-border-default);
+}
+
+.nebula-media-detail__alignment {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.375rem;
+}
+
+.nebula-media-detail__size {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+/*
+ * The index's own state.
+ *
+ * A notice, not a toast: whether the listing you are reading is fresh is a standing fact about
+ * the page, not an event that happened. The empty-index case is the load-bearing one — the grid
+ * renders a never-indexed library and a genuinely empty folder identically, so without this the
+ * only difference is a merchant's confidence.
+ */
+.nebula-media__notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.375rem;
+    margin-bottom: 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--nebula-warning, #d08700);
+    border-radius: var(--nebula-radius-md, 0.5rem);
+    background: var(--nebula-bg-secondary);
+    font-size: var(--nebula-font-size-sm);
+}
+
+.nebula-media__indexed-at {
+    padding: 0.5rem 1.25rem 0;
+    color: var(--nebula-text-secondary);
+    font-size: var(--nebula-font-size-xs);
+}

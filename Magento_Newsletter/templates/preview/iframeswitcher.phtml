@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Newsletter template preview.
+ *
+ * Core's copy of this template ends in
+ * `require(['jquery', 'loadingPopup', 'prototype'], …)`, and that callback is
+ * what points the form at the iframe and submits it. Under this theme neither
+ * `jquery` nor `prototype` ever resolves — RequireJS core is present but the
+ * shims are not — so the callback never ran, the form was never submitted, and
+ * the iframe rendered empty at its default 150px. What the admin saw was a
+ * store switcher above a blank page. Exactly the failure
+ * `components/inline-form-manager.ts` documents for the variable form.
+ *
+ * **Why this is not Alpine.** It would be, but Alpine is not on this page.
+ * Core's `newsletter_template_preview` handle removes `backend.page`, and the
+ * theme's bundle goes with it — measured: `_x_dataStack` is absent and an
+ * `x-data` here never initialises. Pulling `nebula-core.js` (137K, Alpine plus
+ * the whole component registry) into a bare preview wrapper to submit one form
+ * would cost more than it saves, so this stays native, which is also what the
+ * house rule asks for first. No jQuery, no RequireJS, no Knockout.
+ *
+ * @var \Magento\Backend\Block\Page $block
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
+ * @var \Magento\Framework\Escaper $escaper
+ */
+?>
+<div id="preview" class="cms-revision-preview nebula-preview">
+    <?php if (!$block->isSingleStoreMode()) : ?>
+        <div class="nebula-preview__toolbar">
+            <?= $block->getChildHtml('store_switcher') ?>
+        </div>
+    <?php endif; ?>
+    <iframe
+        name="preview_iframe"
+        id="preview_iframe"
+        class="preview_iframe nebula-preview__frame"
+        frameborder="0"
+        title="<?= $escaper->escapeHtmlAttr((string) __('Preview')) ?>"
+        width="100%"
+        sandbox="allow-pointer-lock allow-same-origin"
+    >
+    </iframe>
+    <?= $block->getChildHtml('preview_form') ?>
+</div>
+
+<?php
+$scriptString = <<<'SCRIPT'
+(function () {
+    var form = document.getElementById('preview_form');
+    var frame = document.getElementById('preview_iframe');
+
+    if (!form || !frame) {
+        return;
+    }
+
+    // Grow to the rendered email rather than sitting at the iframe default.
+    // Same-origin, so the document is readable; guarded anyway, because a
+    // template rendering a cross-origin asset would otherwise throw here and
+    // leave the preview blank for a reason nobody would guess from looking.
+    function fit() {
+        try {
+            var doc = frame.contentDocument;
+            if (doc && doc.body) {
+                frame.style.height = Math.max(doc.body.scrollHeight, 400) + 'px';
+            }
+        } catch (e) {
+            frame.style.height = '600px';
+        }
+    }
+
+    frame.addEventListener('load', fit);
+
+    form.setAttribute('target', 'preview_iframe');
+    form.submit();
+})();
+SCRIPT;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $scriptString, false) ?>

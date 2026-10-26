@@ -1,0 +1,78 @@
+<?php
+
+/**
+ * Nebula — the install-wide 2FA provider list.
+ *
+ * Core renders this as bare checkboxes with no stylesheet Nebula ships, which put unstyled markup
+ * beside the styled sign-in panel. Same block, same form, same field names; only the presentation
+ * differs, so the controller on the other end is untouched.
+ *
+ * @var \Magento\TwoFactorAuth\Block\Configure $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+declare(strict_types=1);
+
+$list = $block->getProvidersList();
+?>
+<div class="flex min-h-full flex-col justify-center px-8 py-12 lg:px-16">
+    <div class="w-full max-w-sm mx-auto">
+        <div class="text-center mb-8">
+            <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-nebula-100">
+                <svg width="32" height="32" class="text-nebula-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 0 1-1.043 3.296 3.745 3.745 0 0 1-3.296 1.043A3.745 3.745 0 0 1 12 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 0 1-3.296-1.043 3.745 3.745 0 0 1-1.043-3.296A3.745 3.745 0 0 1 3 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 0 1 1.043-3.296 3.746 3.746 0 0 1 3.296-1.043A3.746 3.746 0 0 1 12 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 0 1 3.296 1.043 3.746 3.746 0 0 1 1.043 3.296A3.745 3.745 0 0 1 21 12Z"/>
+                </svg>
+            </div>
+
+            <h2 class="text-2xl font-bold tracking-tight text-gray-900">
+                <?= $escaper->escapeHtml(__('Two-factor authentication')) ?>
+            </h2>
+            <p class="mt-2 text-sm text-gray-500">
+                <?= $escaper->escapeHtml(__('Choose which methods administrators on this install may use.')) ?>
+            </p>
+        </div>
+
+        <?php if (!$list) : ?>
+            <div class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                <?= $escaper->escapeHtml(__('No providers are available to select. Configure the required 2FA provider settings on the server via CLI.')) ?>
+            </div>
+        <?php else : ?>
+            <form method="post" action="<?= $escaper->escapeUrl($block->getActionUrl()) ?>" class="space-y-5">
+                <ul class="space-y-3">
+                    <?php foreach ($list as $providerData) : ?>
+                        <?php $id = '2fa_checkbox-' . $providerData['code']; ?>
+                        <li>
+                            <label for="<?= $escaper->escapeHtmlAttr($id) ?>"
+                                   class="flex cursor-pointer items-center gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition hover:border-nebula-400 hover:bg-nebula-50 has-checked:border-nebula-500 has-checked:bg-nebula-50">
+                                <input type="checkbox"
+                                       name="tfa_selected[<?= $escaper->escapeHtmlAttr($providerData['code']) ?>]"
+                                       id="<?= $escaper->escapeHtmlAttr($id) ?>"
+                                       class="nebula-checkbox shrink-0"/>
+                                <?php if (!empty($providerData['icon'])) : ?>
+                                    <img src="<?= $escaper->escapeUrl($providerData['icon']) ?>" alt="" class="h-8 w-8 shrink-0"/>
+                                <?php endif; ?>
+                                <span class="min-w-0 flex-1 text-sm font-semibold text-gray-900">
+                                    <?= $escaper->escapeHtml($providerData['name']) ?>
+                                </span>
+                            </label>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+
+                <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
+
+                <button type="submit"
+                        class="flex w-full justify-center items-center rounded-lg bg-nebula-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-nebula-500 focus:outline-none focus:ring-2 focus:ring-nebula-500 focus:ring-offset-2 transition">
+                    <?= $escaper->escapeHtml(__('Apply')) ?>
+                </button>
+            </form>
+        <?php endif; ?>
+
+        <div class="mt-6 text-center">
+            <a href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/auth/logout')) ?>"
+               class="text-sm text-gray-400 hover:text-gray-600 transition">
+                <?= $escaper->escapeHtml(__('Logout')) ?>
+            </a>
+        </div>
+    </div>
+</div>

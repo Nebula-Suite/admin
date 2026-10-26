@@ -1,0 +1,172 @@
+@import "tailwindcss" source(none);
+@variant dark (&:where(.dark, .dark *));
+
+/* Component partials sit in `components`, below Tailwind's `utilities`, so a utility
+   on a nebula-* element wins. Tokens and the gray bridge stay unlayered: @theme must
+   be top level, and the bridge's !important remaps must keep their current strength. */
+/* Existing component partials — keep at top to match pre-split cascade order. */
+@import "./components/buttons.css" layer(components);
+@import "./components/product-options.css" layer(components);
+@import "./components/bundle-builder.css" layer(components);
+@import "./components/grid.css" layer(components);
+@import "./components/forms.css" layer(components);
+@import "./components/widget.css" layer(components);
+@import "./components/dialog.css" layer(components);
+@import "./components/palette.css" layer(components);
+@import "./components/dashboard-widgets.css" layer(components);
+@import "./overrides/routes.css" layer(components);
+
+/* Scan theme templates AND module code for Tailwind classes. `source(none)` above
+   turns Tailwind's automatic source detection OFF, so these globs are the whole
+   list: nothing in web/ is read because it happens to sit in the working
+   directory — not build-css.mjs (whose docblock once put two example classes
+   into the shipped stylesheet), not package.json, not this directory. */
+@source "../../../**/*.{phtml,xml,js,json}";
+@source "../../ts/**/*.ts";
+@source not "../../ts/__tests__/**";
+@import "./safelist.css";
+@source "../../../../../../../code/Nebula/**/*.{phtml,php,js,json}";
+/* The code/ scan above is an ADMIN scan, so bound it to admin surfaces.
+   Class tokens live in PHP outside view/ (Block/Config/Form/*, menu renderers,
+   AppendLegacyMenuSwitcher's px-3), so the includes must stay module-wide and
+   the boundary is drawn by exclusion instead — the same idiom the NFT theme
+   uses for its retired hand safelist. Measured 2026-09-12 by token diff of the
+   built stylesheet: view/frontend and view/base drop one token, a block-axis
+   margin one-off in NebulaPasskey's storefront login form (storefront modules
+   style themselves via view/frontend/web/css/module.css, so this scan was
+   never load-bearing for them on any surface); its sibling flex sizing token
+   stays compiled either way, because ordinary English prose in scanned PHP
+   comments carries the same word — the extractor reads comment prose as
+   candidates, the trap build-css.mjs documents on itself. Test/** drops no
+   token today, but stops the scan reading NebulaCrudGenerator's golden
+   fixtures, whose _files hold whole view/adminhtml template trees
+   indistinguishable from live markup. The dropped name is deliberately not
+   written here, in any spelling, for the same prose reason; it is in the pull
+   request that added these exclusions. */
+@source not "../../../../../../../code/Nebula/**/view/frontend/**";
+@source not "../../../../../../../code/Nebula/**/view/base/**";
+@source not "../../../../../../../code/Nebula/**/Test/**";
+/* Scanning STOPS at this package. Third-party modules, app/code and a merchant
+   child theme are compiled by `npm run build:css:project`, which writes to a
+   child theme instead of here — see build-css.mjs for why they cannot simply be
+   @source lines in this file.
+
+   The `code/Nebula/**` line above is load-bearing in THIS repository and must
+   stay. Five adminhtml templates under it use utilities this stylesheet has to
+   generate — AdminNebulaThemeSwitcher's two sidebar variants and NebulaPasskey's
+   three two-factor screens (tfa/auth, tfa/configure, tfa/select) — measured
+   2026-09-12: flex, text-sm, rounded-lg, px-4, py-2, font-semibold,
+   text-gray-*, text-red-600. Dropping the line unstyles the admin's
+   two-factor login flow, and nothing errors when it does. */
+/* THERE ARE NO PRO @source LINES HERE, AND THERE SHOULD NEVER BE ANOTHER.
+
+   This block used to scan four sibling Pro packages so that Tailwind would generate the utilities
+   their templates used. That scan was the coupling D37 exists to remove: it made the open-source
+   package responsible for generating a paid module's appearance, and it meant a Pro module's look
+   changed when somebody edited a glob in a repo that does not ship it.
+
+   They came off one at a time as each package took ownership of its own stylesheet over plain CSS
+   on the `--nebula-*` tokens: dashboard 2026-08-04, translate 2026-08-06, image and cms 2026-08-07.
+   `scripts/check_pro_utilities.py` is the gate that keeps it that way; it reports zero raw admin
+   classes across every Pro package.
+
+   A Pro package that needs a line here is leaning on the theme's utility layer instead of its
+   tokens. Give it a stylesheet rather than a scan. */
+
+/* Grid column responsive-priority classes are emitted from PHP (Block\Grid::
+   getColumnResponsiveClass), which the scanner does not always pick up; keep
+   them explicitly. */
+@source inline("hidden sm:table-cell md:table-cell lg:table-cell xl:table-cell");
+/* Grid card/table swap: visibility toggles built in PHP (Block\Grid), so the
+   Tailwind scanner never sees them in the templates. */
+@source inline("hidden sm:block md:block lg:block sm:hidden md:hidden lg:hidden");
+
+.nebula-array-drag-handle {
+    cursor: grab;
+}
+
+.nebula-array-drag-handle:active {
+    cursor: grabbing;
+}
+
+/* === Base layer === */
+@import "./base/tokens.css";
+@import "./base/reset.css" layer(components);
+@import "./base/tailwind-bridge.css";
+@import "./base/tailwind-bridge-hues.css";
+
+/* === Layout === */
+@import "./layout/login.css" layer(components);
+@import "./layout/sidebar.css" layer(components);
+@import "./layout/menu-magento.css" layer(components);
+@import "./layout/topbar.css" layer(components);
+@import "./layout/main.css" layer(components);
+@import "./layout/two-col.css" layer(components);
+
+@layer components {
+    body.nebula-menu-top {
+        overflow-x: hidden;
+    }
+}
+
+/* === Components === */
+@import "./components/header.css" layer(components);
+/* after layout/main.css: the form-actions bar contextually restyles the scope
+   switcher's trigger, and that override is more specific than the component. */
+@import "./components/menu.css" layer(components);
+@import "./components/notifications.css" layer(components);
+@import "./components/media-gallery.css" layer(components);
+/* The merged media surface. ~850 lines that were module-nebula-image's until 2026-08-12, when the
+   Pro Media Manager page and the free Media Gallery became one page that the free package owns.
+   See the file header for why the vocabulary moved in this direction rather than the other. */
+@import "./components/media-manager.css" layer(components);
+@import "./components/image-preview.css" layer(components);
+@import "./components/tree.css" layer(components);
+@import "./components/metric.css" layer(components);
+@import "./components/role-resources.css" layer(components);
+@import "./components/role-template.css" layer(components);
+/* picker after menu.css: menu.css groups .nebula-picker__dropdown into the shared
+   popover shell, and picker.css only adds the anchor. */
+@import "./components/picker.css" layer(components);
+@import "./components/rule-editor.css" layer(components);
+@import "./components/legacy-hidden.css" layer(components);
+/* sales-doc before order-create: it owns the shared .nebula-panel shell that
+   .nebula-order-products is grouped into, and order-create.css then layers its
+   own spacing on top. */
+@import "./components/sales-doc.css" layer(components);
+@import "./components/order-create.css" layer(components);
+@import "./components/stepper.css" layer(components);
+@import "./components/consent-history.css" layer(components);
+@import "./components/merchandiser-tab.css" layer(components);
+@import "./components/email-canvas.css" layer(components);
+@import "./components/unsupported-node.css" layer(components);
+
+/* === Magento-generated HTML chrome (selectors we can't change at the template) === */
+@import "./vendor/badges.css" layer(components);
+@import "./vendor/messages.css" layer(components);
+@import "./vendor/buttons.css" layer(components);
+@import "./vendor/form.css" layer(components);
+@import "./vendor/system-account.css" layer(components);
+@import "./vendor/tabs.css" layer(components);
+@import "./vendor/tables.css" layer(components);
+@import "./vendor/react-spectrum.css" layer(components);
+
+/* === System Config form (nebula-owned chrome) === */
+@import "./config/array-field.css" layer(components);
+@import "./config/fieldset.css" layer(components);
+@import "./config/field.css" layer(components);
+@import "./config/inherited.css" layer(components);
+@import "./config/file-input.css" layer(components);
+@import "./config/buttons.css" layer(components);
+@import "./config/notice.css" layer(components);
+@import "./config/inline-controls.css" layer(components);
+@import "./config/notes.css" layer(components);
+@import "./config/inherit-toggle.css" layer(components);
+@import "./config/nav.css" layer(components);
+@import "./config/vendor-svg.css" layer(components);
+
+/* === Dark mode === */
+@import "./dark/config-form.css" layer(components);
+@import "./dark/admin-bridge.css" layer(components);
+@import "./dark/reports.css" layer(components);
+@import "./dark/inputs.css" layer(components);

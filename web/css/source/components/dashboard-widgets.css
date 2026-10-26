@@ -1,0 +1,536 @@
+/**
+ * Dashboard styles for the FREE package's own restyled stock Magento dashboard
+ * (Magento_Backend/templates/dashboard/*.phtml) — the welcome row, stats cards, panels,
+ * quicklinks, chart and table.
+ *
+ * On 2026-08-04 this file was split (OPEN-WAVES.md D37). Everything belonging to Nebula Pro's
+ * GridStack dashboard — the draggable card chrome, the widget picker, the option modals and the
+ * quick-action editor — moved to qoliber/module-nebula-dashboard, which now owns its whole front
+ * end. components/dashboard-modal.css went with it in full, as did the vendored GridStack CSS.
+ *
+ * `.nebula-dashboard-summary-card*` deliberately stays here: it is a generic KPI tile that this
+ * package's own totalbar.phtml renders. Pro reuses it, which is a dependency on
+ * the theme's component vocabulary, not shared ownership.
+ */
+
+.nebula-dashboard-summary-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  border: 1px solid var(--nebula-border-default);
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--nebula-bg-secondary) 56%, transparent);
+  padding: 1rem 1.1rem;
+  min-height: 5.35rem;
+}
+.nebula-dashboard-summary-card__icon {
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--nebula-border-default);
+  background: var(--nebula-bg-primary);
+  color: var(--nebula-text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.nebula-dashboard-summary-card__icon-svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.nebula-dashboard-summary-card__icon--revenue {
+  color: var(--nebula-ink-info);
+}
+.nebula-dashboard-summary-card__icon--orders,
+.nebula-dashboard-summary-card__icon--shipping {
+  color: var(--nebula-ink-success);
+}
+.nebula-dashboard-summary-card__icon--tax,
+.nebula-dashboard-summary-card__icon--quantity {
+  color: var(--nebula-ink-warning);
+}
+/* Phones: trim the card and its value so the amount fits a narrow card. Viewport-level; the
+   @container rules at the end of this file still win when the CARD itself is made narrow. */
+@media (max-width: 640px) {
+  .nebula-dashboard-summary-card {
+    padding: 0.75rem 0.85rem;
+    gap: 0.65rem;
+  }
+
+  .nebula-dashboard-summary-card__value {
+    font-size: 1.45rem;
+  }
+
+  .nebula-dashboard-summary-card__decimals {
+    font-size: 1rem;
+  }
+
+  .nebula-dashboard-summary-card__icon {
+    width: 1.9rem;
+    height: 1.9rem;
+  }
+}
+.nebula-dashboard-summary-card__content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+}
+.nebula-dashboard-summary-card__label {
+  margin: 0;
+  font-size: var(--nebula-font-size-xs);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--nebula-text-tertiary);
+}
+.nebula-dashboard-summary-card__value {
+  margin: 0;
+  color: var(--nebula-text-primary);
+  font-size: 2.05rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.nebula-dashboard-summary-card__decimals {
+  margin-left: 0.08rem;
+  color: var(--nebula-text-secondary);
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1;
+}
+@media (max-width: 1280px) {
+  .nebula-dashboard-summary-card {
+    padding: 0.85rem 0.95rem;
+  }
+
+  .nebula-dashboard-summary-card__value {
+    font-size: 1.72rem;
+  }
+
+  .nebula-dashboard-summary-card__decimals {
+    font-size: 1.12rem;
+  }
+}
+/* ============================================================
+ * Dashboard skin-aware primitives (skin/dark-mode compatible)
+ * Replaces hardcoded text-nebula-50/100/200/300, bg-nebula-900/950,
+ * border-nebula-700/800 utility chains in dashboard/index.phtml,
+ * grid.phtml, chart.phtml, chart/period.phtml.
+ * Every color resolves through skin CSS variables so light + dark
+ * skins both render correctly.
+ * ============================================================ */
+
+.nebula-dashboard-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  color: var(--nebula-text-primary);
+}
+.nebula-dashboard-welcome {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: stretch;
+  gap: 1rem;
+}
+@media (min-width: 768px) {
+  /* Greeting takes 40%, Lifetime Sales feature card takes 60%. */
+  .nebula-dashboard-welcome { grid-template-columns: 2fr 3fr; }
+}
+.nebula-dashboard-welcome__intro {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.nebula-dashboard-welcome__greeting {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--nebula-text-primary);
+}
+.nebula-dashboard-welcome__sub {
+  margin-top: 0.125rem;
+  font-size: 0.875rem;
+  color: var(--nebula-text-tertiary);
+}
+/* Feature Lifetime Sales card — big, brand-coloured, sits next to greeting. */
+.nebula-dashboard-lifetime-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 1.25rem 1.5rem;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-nebula-600) 92%, var(--color-nebula-800)),
+    var(--color-nebula-700)
+  );
+  color: #fff;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+.nebula-dashboard-lifetime-card__label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: color-mix(in srgb, #fff 75%, transparent);
+}
+.nebula-dashboard-lifetime-card__value {
+  margin-top: 0.25rem;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+@media (min-width: 1280px) {
+  .nebula-dashboard-lifetime-card__value { font-size: 2.5rem; }
+}
+.nebula-dashboard-lifetime-card__decimals {
+  font-size: 0.6em;
+  font-weight: 700;
+  margin-left: 0.15em;
+  color: color-mix(in srgb, #fff 70%, transparent);
+}
+.nebula-dashboard-stats-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+@media (min-width: 768px) {
+  .nebula-dashboard-stats-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1280px) {
+  /* 5 cards now (Lifetime Sales moved to welcome row). */
+  .nebula-dashboard-stats-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+/* Very small phones: two columns leave no room for the value, so stack to one. */
+@media (max-width: 360px) {
+  .nebula-dashboard-stats-row { grid-template-columns: minmax(0, 1fr); }
+}
+/* Card primitive (extends existing .nebula-dashboard-card) */
+.nebula-dashboard-panel {
+  overflow: hidden;
+  border-radius: 0.75rem;
+  border: 1px solid var(--nebula-border-default);
+  background: var(--nebula-bg-primary);
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+.nebula-dashboard-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--nebula-border-default);
+  background: var(--nebula-bg-secondary);
+  padding: 1rem 1.25rem;
+}
+.nebula-dashboard-panel__heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.nebula-dashboard-panel__icon {
+  display: inline-flex;
+  height: 1.75rem;
+  width: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  border: 1px solid var(--nebula-border-default);
+  background: var(--nebula-bg-tertiary);
+  color: var(--nebula-text-secondary);
+  flex-shrink: 0;
+}
+.nebula-dashboard-panel__icon svg {
+  height: 1rem;
+  width: 1rem;
+}
+.nebula-dashboard-panel__title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--nebula-text-primary);
+  margin: 0;
+}
+.nebula-dashboard-panel__view-all {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--nebula-text-tertiary);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+.nebula-dashboard-panel__view-all:hover { color: var(--nebula-text-primary); }
+.nebula-dashboard-panel__body { padding: 1.25rem; }
+.nebula-dashboard-panel__section-header {
+  display: block;
+  background: var(--nebula-bg-tertiary);
+  padding: 0.625rem 1.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--nebula-text-secondary);
+  border-bottom: 1px solid var(--nebula-border-light);
+}
+/* Quick links list (right column "Search Intelligence", etc.) */
+.nebula-dashboard-quicklinks { padding: 0.5rem; }
+.nebula-dashboard-quicklink {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  font-size: 0.875rem;
+  color: var(--nebula-text-secondary);
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+}
+.nebula-dashboard-quicklink:hover {
+  background: var(--nebula-bg-hover);
+  color: var(--nebula-text-primary);
+}
+.nebula-dashboard-quicklink__icon {
+  display: inline-flex;
+  height: 2rem;
+  width: 2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  border: 1px solid var(--nebula-border-default);
+  background: var(--nebula-bg-tertiary);
+  color: var(--nebula-text-secondary);
+  flex-shrink: 0;
+}
+.nebula-dashboard-quicklink__icon svg { height: 1rem; width: 1rem; }
+.nebula-dashboard-quicklink__title { font-weight: 500; }
+.nebula-dashboard-quicklink__desc {
+  font-size: 0.75rem;
+  color: var(--nebula-text-muted);
+}
+/* Dashboard grid (table) - replaces hardcoded utilities in dashboard/grid.phtml */
+.nebula-dashboard-table {
+  width: 100%;
+  font-size: 0.875rem;
+  border-collapse: collapse;
+}
+.nebula-dashboard-table thead tr {
+  border-bottom: 1px solid var(--nebula-border-default);
+  background: var(--nebula-bg-secondary);
+}
+.nebula-dashboard-table th {
+  background: var(--nebula-bg-secondary);
+  padding: 0.625rem 1.25rem;
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--nebula-text-tertiary);
+}
+/* Body rows share the grid stripe and hover rules in grid.css. */
+.nebula-dashboard-table td {
+  padding: 0.625rem 1.25rem;
+  color: var(--nebula-text-secondary);
+}
+.nebula-dashboard-table-empty {
+  padding: 2.5rem 1.25rem;
+  text-align: center;
+}
+.nebula-dashboard-table-empty__icon {
+  margin: 0 auto 0.75rem;
+  height: 2rem;
+  width: 2rem;
+  color: var(--nebula-text-muted);
+}
+.nebula-dashboard-table-empty__text {
+  font-size: 0.875rem;
+  color: var(--nebula-text-tertiary);
+}
+.nebula-dashboard-table-empty__hint {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--nebula-text-muted);
+}
+/* Chart - replaces hardcoded utilities in dashboard/chart.phtml */
+.nebula-dashboard-chart { position: relative; }
+.nebula-dashboard-chart__loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--nebula-bg-primary) 80%, transparent);
+}
+.nebula-dashboard-chart__spinner {
+  height: 1.5rem;
+  width: 1.5rem;
+  color: var(--color-nebula-500);
+  animation: spin 1s linear infinite;
+}
+.nebula-dashboard-chart__empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.nebula-dashboard-chart__empty-icon {
+  margin: 0 auto 0.5rem;
+  height: 2rem;
+  width: 2rem;
+  color: var(--nebula-text-muted);
+}
+.nebula-dashboard-chart__empty-text {
+  font-size: 0.875rem;
+  color: var(--nebula-text-muted);
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+/* Chart period selector */
+.nebula-dashboard-chart-period {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.nebula-dashboard-chart-period__label {
+  font-size: 0.75rem;
+  color: var(--nebula-text-muted);
+}
+.nebula-dashboard-chart-period__select {
+  border-radius: 0.5rem;
+  border: 1px solid var(--nebula-border-default);
+  background: var(--nebula-bg-secondary);
+  padding: 0.375rem 0.75rem;
+  font-size: 0.75rem;
+  color: var(--nebula-text-primary);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.nebula-dashboard-chart-period__select:focus {
+  outline: none;
+  border-color: var(--color-nebula-500);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-nebula-500) 20%, transparent);
+}
+/* Dashboard panel description (under panel header / standalone) */
+.nebula-dashboard-panel__description {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--nebula-text-tertiary);
+  line-height: 1.5;
+}
+/* Standalone CTA button inside a panel */
+.nebula-dashboard-panel__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-shrink: 0;
+  border-radius: 0.5rem;
+  border: 1px solid var(--nebula-border-default);
+  background: var(--nebula-bg-secondary);
+  padding: 0.5rem 1rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--nebula-text-primary);
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.nebula-dashboard-panel__cta:hover {
+  background: var(--nebula-bg-hover);
+  border-color: var(--nebula-border-strong);
+}
+.nebula-dashboard-panel__cta svg { height: 0.75rem; width: 0.75rem; }
+/* Variant: panel laid out as a single row banner (used by Advanced Reporting) */
+.nebula-dashboard-panel--banner {
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+  grid-column: 1 / -1;
+}
+.nebula-dashboard-panel--banner > .nebula-dashboard-panel__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+/* Phones: stack the banner text above its button instead of squeezing the
+   text into a narrow column beside the button. */
+@media (max-width: 640px) {
+  .nebula-dashboard-panel--banner > .nebula-dashboard-panel__row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+@container (max-width: 300px) {
+  .nebula-dashboard-summary-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .nebula-dashboard-summary-card__value {
+    font-size: 1.5rem;
+  }
+
+  .nebula-dashboard-summary-card__decimals {
+    font-size: 1rem;
+  }
+}
+/* Attention card: the "N things need you" row above the dashboard widgets. Warning
+   tone throughout, because the whole card is the warning, not a badge inside it. */
+.nebula-attention-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--nebula-color-warning) 35%, transparent);
+  border-radius: var(--nebula-radius-lg);
+  background: color-mix(in srgb, var(--nebula-color-warning) 10%, transparent);
+  transition: background-color var(--nebula-transition-speed);
+}
+.nebula-attention-card:hover {
+  background: color-mix(in srgb, var(--nebula-color-warning) 18%, transparent);
+}
+.nebula-attention-card__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  padding: 0 0.5rem;
+  border-radius: var(--nebula-radius-full);
+  background: var(--nebula-color-warning);
+  color: #fff;
+  font-size: var(--nebula-font-size-sm);
+  font-weight: 700;
+}
+.nebula-attention-card__label {
+  display: block;
+  font-size: var(--nebula-font-size-sm);
+  font-weight: 600;
+  color: var(--nebula-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nebula-attention-card__note {
+  display: block;
+  font-size: var(--nebula-font-size-xs);
+  color: var(--nebula-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nebula-attention-card__chevron {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  color: var(--nebula-ink-warning);
+}
+/* Scrim over a widget while it reloads. */
+.nebula-widget-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--nebula-radius-md);
+  background: color-mix(in srgb, var(--nebula-bg-primary) 70%, transparent);
+  backdrop-filter: blur(1px);
+}

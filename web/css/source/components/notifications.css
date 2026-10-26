@@ -1,0 +1,184 @@
+/* Notification bell component — header icon + dropdown */
+
+/* ---------------------------------------------------------------- toast */
+
+/*
+ * The admin's toasts, which had no stylesheet at all until 2026-08-03.
+ *
+ * ts/toast.ts built every pixel of them as inline `style="…"` on elements that
+ * carried `.nebula-toast*` classes purely as querySelector hooks. That is the
+ * D29 blind spot in its worst form: inline styles beat every author rule, so
+ * these were not merely uncounted by the axis-B inventory — they were beyond
+ * the reach of any fix. `tailwind-bridge.css` could not remap them either,
+ * which is how four hard-coded hexes survived every pass over dark mode.
+ *
+ * The four tones are the semantic tokens now, not #16a34a / #dc2626 / #d97706 /
+ * #2563eb. Those hexes were a second, older palette living beside
+ * --nebula-color-success/error/warning/info and drifting from it freely: the
+ * toast's green was emerald-600 while the token is emerald-500, so a success
+ * toast and a success chip on the same page were different greens.
+ */
+.nebula-toast-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 2147483647;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+}
+
+.nebula-toast {
+    pointer-events: auto;
+    width: 100%;
+    max-width: 600px;
+    margin-top: var(--nebula-spacing-sm);
+    transform: translateY(-100%);
+    opacity: 0;
+    transition: transform 300ms ease-out, opacity 300ms ease-out;
+}
+
+/* Slide-in is a state class rather than a style assignment, so the animation
+   belongs to the stylesheet like everything else here. */
+.nebula-toast.is-visible {
+    transform: translateY(0);
+    opacity: 1;
+}
+
+/*
+ * The coloured card. `color` is set once here and inherited by the message, the
+ * icon and both buttons — it used to be repeated as `#f8fafc !important` on
+ * three separate elements.
+ *
+ * It stays a light foreground on a saturated fill in both themes on purpose: a
+ * toast is an interruption and reads as one because it does not match the page.
+ */
+.nebula-toast__card {
+    border-radius: var(--nebula-radius-lg);
+    overflow: hidden;
+    color: #f8fafc;
+    background: var(--nebula-color-info);
+    box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.2), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+}
+
+.nebula-toast--success .nebula-toast__card { background: var(--nebula-color-success); }
+.nebula-toast--error   .nebula-toast__card { background: var(--nebula-color-error); }
+.nebula-toast--warning .nebula-toast__card { background: var(--nebula-color-warning); }
+.nebula-toast--notice  .nebula-toast__card { background: var(--nebula-color-info); }
+
+.nebula-toast__row {
+    display: flex;
+    align-items: center;
+    gap: var(--nebula-spacing-md);
+    padding: 14px var(--nebula-spacing-md);
+}
+
+.nebula-toast__icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
+
+.nebula-toast-message {
+    flex: 1;
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+/*
+ * Pause and close. The hover was two `mouseover` / `mouseout` listeners setting
+ * `btn.style.color` from JavaScript — a :hover rule written in the wrong
+ * language, and one that could not be overridden because it landed inline.
+ */
+.nebula-toast__btn {
+    display: flex;
+    flex-shrink: 0;
+    padding: 2px;
+    border: 0;
+    background: none;
+    color: inherit;
+    opacity: 0.7;
+    cursor: pointer;
+    transition: opacity 0.15s;
+}
+
+.nebula-toast__btn:hover,
+.nebula-toast__btn:focus-visible {
+    opacity: 1;
+}
+
+.nebula-toast__btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* Time remaining before auto-dismiss. The bar's width is animated from JS
+   because its duration is the toast's, but the look is here. */
+.nebula-toast-timer {
+    height: 3px;
+    background: rgb(255 255 255 / 0.4);
+}
+
+.nebula-toast-timer-bar {
+    height: 100%;
+    width: 100%;
+    background: rgb(255 255 255 / 0.8);
+    transition: width linear;
+}
+
+.nebula-notification-counter {
+    background: var(--nebula-button-primary-bg);
+    color: white; /* fallback for browsers without contrast-color() */
+    color: contrast-color(var(--nebula-button-primary-bg));
+    box-shadow: 0 0 0 2px light-dark(var(--color-nebula-100), var(--color-nebula-900));
+}
+
+.nebula-notification-pill {
+    background: color-mix(in srgb, var(--nebula-button-primary-bg) 18%, var(--color-nebula-50));
+    color: color-mix(in srgb, var(--nebula-button-primary-bg) 88%, var(--color-nebula-900));
+}
+
+.dark .nebula-notification-pill {
+    background: color-mix(in srgb, var(--nebula-button-primary-bg) 24%, var(--color-nebula-950));
+    color: var(--color-nebula-200);
+}
+
+.nebula-notification-trigger:hover,
+.nebula-notification-trigger:focus-visible {
+    background: color-mix(in srgb, var(--nebula-button-primary-bg) 16%, var(--color-nebula-50));
+    color: var(--nebula-button-primary-bg);
+    outline: none;
+}
+
+.dark .nebula-notification-trigger:hover,
+.dark .nebula-notification-trigger:focus-visible {
+    background: color-mix(in srgb, var(--nebula-button-primary-bg) 24%, var(--color-nebula-950));
+    color: var(--color-white);
+}
+
+/* Developer-mode pill for legacy calls the root template's shims swallowed
+   (components/inert-notice.ts). Fixed bottom-left so it never covers the page
+   actions; a button because clicking it prints the ledger with console.table. */
+.nebula-dev-notice {
+  position: fixed;
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 60;
+  max-width: 28rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--nebula-color-warning);
+  border-radius: var(--nebula-radius-full);
+  background: var(--nebula-color-warning-light);
+  color: #7c2d12;
+  font: 500 0.75rem/1.4 var(--nebula-font-family);
+  text-align: left;
+  box-shadow: var(--nebula-shadow-md);
+  cursor: pointer;
+}
+
+.nebula-dev-notice:hover {
+  filter: brightness(0.97);
+}

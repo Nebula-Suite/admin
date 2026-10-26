@@ -1,0 +1,1299 @@
+/*
+ * Order-create rebuild (admin sales/order_create).
+ * Phase 2: the store selector. Legacy radio + AJAX picker replaced by Nebula
+ * store cards that navigate to index/store_id/<id>. Tokens flip light/dark via
+ * light-dark(), so no separate dark block is needed.
+ * See docs-repo:nebula-admin/modernization/order-create-rebuild.md.
+ */
+
+.nebula-store-select {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nebula-spacing-xl);
+    max-width: 640px;
+}
+
+.nebula-store-select__website-title {
+    margin: 0 0 var(--nebula-spacing-md);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--nebula-text-primary);
+}
+
+.nebula-store-select__group + .nebula-store-select__group {
+    margin-top: var(--nebula-spacing-lg);
+}
+
+.nebula-store-select__group-title {
+    margin: 0 0 var(--nebula-spacing-sm);
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-medium);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-store-select__stores {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nebula-spacing-sm);
+}
+
+.nebula-store-select__store {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--nebula-spacing-md);
+    padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-lg);
+    background: var(--nebula-bg-primary);
+    color: var(--nebula-text-primary);
+    text-decoration: none;
+    transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.nebula-store-select__store:hover,
+.nebula-store-select__store:focus-visible {
+    border-color: var(--nebula-primary);
+    background: var(--nebula-bg-hover);
+    color: var(--nebula-text-primary);
+    outline: none;
+}
+
+.nebula-store-select__store-name {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+}
+
+.nebula-store-select__store-go {
+    font-size: var(--text-lg);
+    line-height: 1;
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-store-select__store:hover .nebula-store-select__store-go,
+.nebula-store-select__store:focus-visible .nebula-store-select__store-go {
+    color: var(--nebula-link);
+}
+
+/* ===========================================================================
+ * Phase A — products section: native cart + picker in a Nebula panel.
+ * Tokens flip light/dark via light-dark(); no separate dark block.
+ * ======================================================================== */
+
+/* The panel shell itself lives in components/sales-doc.css, grouped with
+   .nebula-panel so the create-order products panel and the invoice/shipment
+   panels cannot drift apart. Only the create-order-specific spacing is here. */
+.nebula-order-products {
+    margin-bottom: var(--nebula-spacing-xl);
+}
+
+.nebula-order-products__head {
+    display: flex;
+    align-items: center;
+    gap: var(--nebula-spacing-md);
+    padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
+    border-bottom: 1px solid var(--nebula-border-default);
+}
+
+.nebula-order-products__title {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--nebula-text-primary);
+}
+
+.nebula-order-products__body {
+    padding: var(--nebula-spacing-lg);
+}
+
+.nebula-order-products__add {
+    margin-top: var(--nebula-spacing-lg);
+    padding-top: var(--nebula-spacing-lg);
+    border-top: 1px solid var(--nebula-border-default);
+}
+
+/* --- Cart table --- */
+.nebula-cart__empty {
+    padding: var(--nebula-spacing-xl);
+    text-align: center;
+    font-size: var(--text-sm);
+    color: var(--nebula-text-tertiary);
+    border: 1.5px dashed var(--nebula-border-default);
+    border-radius: var(--nebula-radius-md);
+}
+
+.nebula-cart__scroll {
+    overflow-x: auto;
+}
+
+.nebula-cart__table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.nebula-cart__table th {
+    text-align: left;
+    font-size: var(--text-xs);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-weight: var(--font-weight-medium);
+    color: var(--nebula-text-tertiary);
+    padding: 0 var(--nebula-spacing-sm) var(--nebula-spacing-sm);
+    border-bottom: 1px solid var(--nebula-border-default);
+    white-space: nowrap;
+}
+
+.nebula-cart__table th.r,
+.nebula-cart__table td.r {
+    text-align: right;
+}
+
+.nebula-cart__table th.c,
+.nebula-cart__table td.c {
+    text-align: center;
+}
+
+.nebula-cart__table td {
+    padding: var(--nebula-spacing-md) var(--nebula-spacing-sm);
+    border-bottom: 1px solid var(--nebula-border-light);
+    vertical-align: middle;
+    font-size: var(--text-sm);
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-cart__table tr:last-child td {
+    border-bottom: none;
+}
+
+.nebula-cart__prod {
+    display: flex;
+    align-items: center;
+    gap: var(--nebula-spacing-md);
+}
+
+.nebula-cart__thumb {
+    width: 42px;
+    height: 42px;
+    border-radius: var(--nebula-radius-sm);
+    flex-shrink: 0;
+    object-fit: cover;
+    background: var(--nebula-bg-tertiary);
+    border: 1px solid var(--nebula-border-default);
+}
+
+.nebula-cart__thumb--empty {
+    display: grid;
+    place-items: center;
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-cart__thumb--empty svg {
+    width: 20px;
+    height: 20px;
+}
+
+.nebula-cart__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.nebula-cart__name {
+    font-weight: var(--font-weight-medium);
+    color: var(--nebula-text-primary);
+}
+
+.nebula-cart__sku {
+    font-size: var(--text-xs);
+    color: var(--nebula-text-tertiary);
+    font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+.nebula-cart__remove {
+    width: 30px;
+    height: 30px;
+    display: inline-grid;
+    place-items: center;
+    border: none;
+    border-radius: var(--nebula-radius-sm);
+    background: transparent;
+    color: var(--nebula-text-tertiary);
+    cursor: pointer;
+}
+
+.nebula-cart__remove:hover {
+    background: var(--nebula-color-error-light, rgb(239 68 68 / 12%));
+    color: var(--nebula-color-error, #ef4444);
+}
+
+.nebula-cart__remove svg {
+    width: 16px;
+    height: 16px;
+}
+
+.num {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ===========================================================================
+ * Phase A — two-column data-step shell + Order Summary rail.
+ * ======================================================================== */
+
+.nebula-order-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: var(--nebula-spacing-xl);
+    align-items: start;
+}
+
+.nebula-order-main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nebula-spacing-xl);
+    min-width: 0;
+}
+
+.nebula-order-main > .admin__page-section {
+    margin: 0;
+}
+
+.nebula-order-rail {
+    position: sticky;
+    top: var(--nebula-spacing-lg);
+    display: flex;
+    flex-direction: column;
+    gap: var(--nebula-spacing-lg);
+    min-width: 0;
+}
+
+@media (max-width: 1024px) {
+    .nebula-order-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .nebula-order-rail {
+        position: static;
+    }
+}
+
+/* --- Order Summary --- */
+.nebula-order-summary {
+    background: var(--nebula-bg-primary);
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-lg);
+    box-shadow: 0 1px 2px rgb(16 24 40 / 6%);
+    overflow: hidden;
+}
+
+.nebula-order-summary__head {
+    padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
+    border-bottom: 1px solid var(--nebula-border-default);
+}
+
+.nebula-order-summary__title {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--nebula-text-primary);
+}
+
+.nebula-order-summary__body {
+    padding: var(--nebula-spacing-lg);
+}
+
+.nebula-order-summary__rows {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nebula-spacing-sm);
+}
+
+.nebula-order-summary__row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: var(--text-sm);
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-order-summary__row .lbl {
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-order-summary__row.is-discount .val {
+    color: var(--nebula-color-success, #059669);
+}
+
+.nebula-order-summary__divider {
+    height: 1px;
+    background: var(--nebula-border-default);
+    margin: var(--nebula-spacing-xs) 0;
+}
+
+.nebula-order-summary__grand {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-top: var(--nebula-spacing-xs);
+}
+
+.nebula-order-summary__grand .lbl {
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-bold);
+    color: var(--nebula-text-primary);
+}
+
+.nebula-order-summary__grand .val {
+    font-size: var(--text-xl);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: -0.02em;
+    color: var(--nebula-text-primary);
+}
+
+.nebula-order-summary__foot {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nebula-spacing-md);
+    margin-top: var(--nebula-spacing-lg);
+}
+
+.nebula-order-summary__check {
+    display: flex;
+    align-items: center;
+    gap: var(--nebula-spacing-sm);
+    font-size: var(--text-sm);
+    color: var(--nebula-text-secondary);
+    cursor: pointer;
+}
+
+.nebula-order-summary__check input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--nebula-primary);
+}
+
+.nebula-order-summary__submit {
+    width: 100%;
+    height: 40px;
+    border: none;
+    border-radius: var(--nebula-radius-sm);
+    background: var(--nebula-primary);
+    color: var(--nebula-on-primary);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+    transition: background 0.12s ease;
+}
+
+.nebula-order-summary__submit:hover {
+    background: var(--nebula-primary-hover);
+}
+
+.nebula-order-summary__note {
+    margin: 0;
+    text-align: center;
+    font-size: var(--text-xs);
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-order-currency {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nebula-spacing-xs);
+    padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
+    background: var(--nebula-bg-primary);
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-lg);
+}
+
+.nebula-order-currency label {
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-medium);
+    color: var(--nebula-text-tertiary);
+}
+
+/* ===========================================================================
+ * Phase C — shipping / payment method cards.
+ * ======================================================================== */
+
+.nebula-method {
+    margin-top: var(--nebula-spacing-sm);
+}
+
+.nebula-method__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nebula-spacing-sm);
+}
+
+.nebula-method__opt {
+    display: flex;
+    align-items: center;
+    gap: var(--nebula-spacing-md);
+    width: 100%;
+    padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-sm);
+    background: var(--nebula-bg-primary);
+    color: var(--nebula-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.nebula-method__opt:hover {
+    border-color: var(--nebula-border-strong);
+    background: var(--nebula-bg-hover);
+}
+
+.nebula-method__opt.is-sel {
+    border-color: var(--nebula-primary);
+    background: color-mix(in srgb, var(--nebula-primary) 10%, transparent);
+}
+
+.nebula-method__radio {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    border: 2px solid var(--nebula-border-strong);
+    position: relative;
+}
+
+.nebula-method__opt.is-sel .nebula-method__radio {
+    border-color: var(--nebula-primary);
+}
+
+.nebula-method__opt.is-sel .nebula-method__radio::after {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    background: var(--nebula-primary);
+}
+
+.nebula-method__body {
+    flex: 1;
+    min-width: 0;
+}
+
+.nebula-method__name {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+}
+
+.nebula-method__sub {
+    color: var(--nebula-text-tertiary);
+    font-weight: var(--font-weight-normal);
+}
+
+.nebula-method__price {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+.nebula-method__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--nebula-spacing-md);
+    padding: var(--nebula-spacing-md) 0;
+}
+
+.nebula-method__empty p {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-method__btn {
+    height: 36px;
+    padding: 0 var(--nebula-spacing-lg);
+    border: none;
+    border-radius: var(--nebula-radius-sm);
+    background: var(--nebula-primary);
+    color: var(--nebula-on-primary);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+}
+
+.nebula-method__btn:hover {
+    background: var(--nebula-primary-hover);
+}
+
+.nebula-method__foot {
+    margin-top: var(--nebula-spacing-sm);
+}
+
+.nebula-method__link {
+    border: none;
+    background: none;
+    padding: 0;
+    font: inherit;
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-medium);
+    color: var(--nebula-link);
+    cursor: pointer;
+}
+
+.nebula-method__link:hover {
+    text-decoration: underline;
+}
+
+.nebula-method__error {
+    padding: var(--nebula-spacing-sm) var(--nebula-spacing-md);
+    font-size: var(--text-xs);
+    color: var(--nebula-color-error, #ef4444);
+    background: var(--nebula-color-error-light, rgb(239 68 68 / 10%));
+    border-radius: var(--nebula-radius-sm);
+}
+
+.nebula-method__fields {
+    margin-top: var(--nebula-spacing-md);
+    padding-top: var(--nebula-spacing-md);
+    border-top: 1px solid var(--nebula-border-default);
+}
+
+/* ===========================================================================
+ * Phase B — present the still-legacy account / address / methods sections as
+ * Nebula panels (matching the Products / Order Summary cards). Scoped to
+ * .nebula-order-page so no other admin form is touched; the field logic and the
+ * order[account]/order[*_address] names are untouched — this is styling only.
+ * ======================================================================== */
+
+.nebula-order-page .order-account-information,
+.nebula-order-page .order-addresses,
+.nebula-order-page .order-methods {
+    background: var(--nebula-bg-primary);
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-lg);
+    box-shadow: 0 1px 2px rgb(16 24 40 / 6%);
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+}
+
+/* Section heading → panel header band */
+.nebula-order-page .order-account-information > .admin__page-section-title,
+.nebula-order-page .order-addresses > .admin__page-section-title,
+.nebula-order-page .order-methods > .admin__page-section-title {
+    margin: 0;
+    padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
+    border-bottom: 1px solid var(--nebula-border-default);
+    background: transparent;
+}
+
+.nebula-order-page .order-account-information > .admin__page-section-title .title,
+.nebula-order-page .order-addresses > .admin__page-section-title .title,
+.nebula-order-page .order-methods > .admin__page-section-title .title,
+.nebula-order-page .order-account-information > .admin__page-section-title > span,
+.nebula-order-page .order-addresses > .admin__page-section-title > span,
+.nebula-order-page .order-methods > .admin__page-section-title > span {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--nebula-text-primary);
+}
+
+/* Panel body padding */
+.nebula-order-page #customer_account_fields,
+.nebula-order-page .order-addresses > .admin__page-section-content,
+.nebula-order-page .order-methods > .admin__page-section-content {
+    padding: var(--nebula-spacing-lg);
+}
+
+/* Billing / shipping sub-blocks stack with breathing room */
+.nebula-order-page #order-billing_address,
+.nebula-order-page #order-shipping_address {
+    padding: 0;
+}
+
+.nebula-order-page #order-shipping_address {
+    margin-top: var(--nebula-spacing-xl);
+    padding-top: var(--nebula-spacing-xl);
+    border-top: 1px solid var(--nebula-border-light);
+}
+
+/* Field rhythm inside the panels */
+.nebula-order-page .admin__field {
+    margin-bottom: var(--nebula-spacing-md);
+}
+
+.nebula-order-page .admin__field:last-child {
+    margin-bottom: 0;
+}
+
+.nebula-order-page .admin__field-label {
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-medium);
+    color: var(--nebula-text-secondary);
+}
+
+/* ===========================================================================
+ * Mockup-parity P1 — collapsible section panels (native <details>), matching
+ * the Products / Order Summary cards. Legacy field content still renders inside;
+ * its own heading is hidden so the <summary> is the single panel title.
+ * ======================================================================== */
+
+.nebula-osec {
+    background: var(--nebula-bg-primary);
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-lg);
+    box-shadow: 0 1px 2px rgb(16 24 40 / 6%);
+    overflow: hidden;
+}
+
+.nebula-osec > summary.nebula-osec__head {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--nebula-spacing-md);
+    padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
+    cursor: pointer;
+    user-select: none;
+}
+
+.nebula-osec > summary::-webkit-details-marker { display: none; }
+.nebula-osec > summary:hover { background: var(--nebula-bg-hover); }
+
+.nebula-osec__title {
+    display: flex;
+    align-items: center;
+    gap: var(--nebula-spacing-sm);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--nebula-text-primary);
+}
+
+.nebula-osec__hint {
+    display: flex;
+    align-items: center;
+    gap: var(--nebula-spacing-xs);
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-medium);
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-osec__chevron { width: 18px; height: 18px; transition: transform 0.18s ease; }
+.nebula-osec[open] .nebula-osec__chevron { transform: rotate(180deg); }
+.nebula-osec__label-open { display: none; }
+.nebula-osec[open] .nebula-osec__label-closed { display: none; }
+.nebula-osec[open] .nebula-osec__label-open { display: inline; }
+
+.nebula-osec__body {
+    padding: var(--nebula-spacing-lg);
+    border-top: 1px solid var(--nebula-border-default);
+}
+
+/* The panel <summary> replaces the legacy inner section heading. */
+.nebula-osec .admin__page-section-title { display: none; }
+
+/* Products header count chip (mockup parity). */
+.nebula-order-products__chip {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 999px;
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-medium);
+    color: var(--nebula-text-tertiary);
+    background: var(--nebula-bg-tertiary);
+    margin-left: var(--nebula-spacing-sm);
+}
+
+/* ===========================================================================
+ * Mockup-parity — address/account panels: 2-column native-looking layout over
+ * the legacy EAV fields. Hides the attributes the mockup omits and the
+ * redundant inner <legend>; field names/logic are untouched (submit-safe).
+ * ======================================================================== */
+
+/* Redundant inner heading (the <summary> is the title) */
+.nebula-osec .admin__legend { display: none; }
+
+/* Attributes the mockup omits (!important beats the .admin__field flex rule below) */
+.nebula-osec .field-prefix,
+.nebula-osec .field-middlename,
+.nebula-osec .field-suffix,
+.nebula-osec .field-company,
+.nebula-osec .field-fax,
+.nebula-osec .order-save-in-address-book,
+.nebula-osec .field-vat-number span:not([class]) { display: none !important; }
+
+/* 2-column field grid */
+.nebula-osec .admin__fieldset {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--nebula-spacing-md) var(--nebula-spacing-lg);
+    border: 0;
+    padding: 0;
+    margin: 0;
+}
+
+.nebula-osec .admin__fieldset > .admin__field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nebula-spacing-xs);
+    margin: 0;
+}
+
+/* Full-width rows: address-book select + street */
+.nebula-osec .field-street,
+.nebula-osec .admin__fieldset > .admin__field:has(select[name$="[customer_address_id]"]) {
+    grid-column: 1 / -1;
+}
+
+/* Field label + control → Nebula look */
+.nebula-osec .admin__field-label {
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-medium);
+    color: var(--nebula-text-secondary);
+    text-align: left;
+    float: none;
+    width: auto;
+    padding: 0;
+}
+
+.nebula-osec .admin__field-control {
+    width: 100%;
+    margin: 0;
+}
+
+.nebula-osec .admin__control-text,
+.nebula-osec .admin__control-select,
+.nebula-osec select.admin__control-select,
+.nebula-osec .admin__control-textarea {
+    width: 100%;
+    height: 38px;
+    padding: 0 11px;
+    background: var(--nebula-input-bg);
+    border: 1px solid var(--nebula-input-border);
+    border-radius: var(--nebula-radius-sm);
+    color: var(--nebula-text-primary);
+    font-size: var(--text-sm);
+    box-sizing: border-box;
+}
+
+.nebula-osec .admin__control-textarea { height: auto; min-height: 78px; padding: 9px 11px; }
+
+/* Products panel: declutter the picker's staging chrome to match the mockup
+   (keep the Add Products + Add to Order buttons; drop the "Products to add"
+   label and the picker's own empty state — the cart shows the empty message). */
+.nebula-order-add-products h3 { display: none; }
+.nebula-order-add-products .border-dashed { display: none; }
+.nebula-order-products__add { margin-top: var(--nebula-spacing-md); padding-top: var(--nebula-spacing-md); }
+
+/* Shipping Address: when "Same As Billing" is checked, collapse the fields
+   (reactive via :has(:checked), no JS). The checkbox itself stays to toggle. */
+.nebula-osec:has(input[name="shipping_same_as_billing"]:checked)
+    .order-shipping-address .admin__field:not(.admin__field-shipping-same-as-billing) {
+    display: none !important;
+}
+.nebula-osec:has(input[name="shipping_same_as_billing"]:checked)
+    .order-shipping-address .admin__fieldset { display: block; }
+
+/* ===========================================================================
+ * Native form primitives (create-order rebuild, R1)
+ *
+ * Reusable field, control, grid, chip, and address-quick classes that the
+ * native Account / Billing / Shipping partials (and the add-address dialog)
+ * render into. They mirror the approved mockup's .field/.control/.grid2/.chip
+ * primitives, mapped onto Nebula tokens so a re-skin flows through. These are
+ * theme-wide primitives (not scoped to .nebula-order-page) so other surfaces
+ * can reuse them. The legacy `.nebula-osec .admin__*` overrides above become
+ * dead once each panel is swapped to the native partials (removed at cleanup).
+ * ======================================================================== */
+
+/* Hide Alpine-conditional bits (region select/text, status chips) until the
+ * component boots, so nothing flashes both states on first paint. */
+.nebula-order-page [x-cloak] {
+    display: none !important;
+}
+
+/* --- Field + control primitives: moved to components/forms.css in phase 3
+   (the NebulaForm engine renders every admin form with them). --- */
+
+.nebula-grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 14px;
+}
+
+.nebula-grid3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px 14px;
+}
+
+.nebula-field--full {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 520px) {
+    .nebula-grid2,
+    .nebula-grid3 {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* --- Chips (panel-title status badges) --- */
+/* Shared primitive, despite living in this file: the invoice and shipment panels
+   (sales-doc.css templates) and the nebulaSelection picker's "Add" chip use it too.
+   Do not remove it along with anything order-create specific. */
+.nebula-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    /*
+     * min-height, not height, and nowrap.
+     *
+     * A fixed height with inline-flex meant any label long enough to wrap
+     * spilled its text straight out of the pill — visible on the product grid,
+     * where "Not Visible Individually" broke out of its background at narrow
+     * widths. nowrap keeps a badge on one line so the column widens (the grid
+     * already scrolls horizontally) instead of the pill breaking, and
+     * min-height means a badge that does wrap still contains its text.
+     */
+    min-height: 21px;
+    white-space: nowrap;
+    padding: 2px 8px;
+    border-radius: var(--nebula-radius-full);
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+
+    /*
+     * Keep the label's hue, but derive its contrast from the skin's readable
+     * text colour. A fixed black/white mix based on colour-scheme fails skins
+     * with dark surfaces in light mode and warmer dark-mode hover surfaces.
+     * This mix clears 4.5:1 for all four status tones across all 19 shipped
+     * skins, both modes, and normal, striped and hovered grid rows.
+     */
+    --_chip-surface: color-mix(in srgb, var(--_chip-tone) 14%, transparent);
+    --_chip-ink: color-mix(in srgb, var(--_chip-tone) 20%, var(--nebula-text-primary));
+}
+
+/* A wrapping row of chips: the staged SKUs on a rule condition, the selected
+   options on a searchable multiselect. Beside .nebula-chip for the same reason
+   that primitive lives here — it is shared, and this is where the shared half is. */
+.nebula-chip-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+
+/* The × on a chip that stands for a selection rather than a status: the
+   multiselect field's chips mode, and the per-state unassign on the order
+   status grid, which still writes this out as a utility string. Inherits the
+   chip's tone so one modifier colours both. */
+.nebula-chip__remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 15px;
+    width: 15px;
+    border-radius: var(--nebula-radius-full);
+    color: inherit;
+    opacity: 0.65;
+    cursor: pointer;
+    transition: opacity var(--nebula-transition-speed) ease,
+                background-color var(--nebula-transition-speed) ease;
+}
+
+.nebula-chip__remove:hover {
+    opacity: 1;
+    background: color-mix(in srgb, currentcolor 18%, transparent);
+}
+
+/* Secondary text inside a chip — the website/group path that tells two store
+   views with the same name apart. Quieter than the label it qualifies. */
+.nebula-chip__meta {
+    font-weight: 500;
+    opacity: 0.62;
+}
+
+.nebula-chip--ok {
+    --_chip-tone: var(--nebula-color-success);
+    color: var(--_chip-ink);
+    background: var(--_chip-surface);
+}
+
+.nebula-chip--accent {
+    --_chip-tone: var(--nebula-primary);
+    color: var(--_chip-ink);
+    background: var(--_chip-surface);
+}
+
+.nebula-chip--muted {
+    color: var(--nebula-text-tertiary);
+    background: var(--nebula-bg-tertiary);
+}
+
+/* Added in phase 3: the EAV form's enabled/disabled pill needs a negative state, which
+   previously came from `bg-red-100 text-red-800 ring-red-600/20` inline. */
+.nebula-chip--error {
+    --_chip-tone: var(--nebula-color-error);
+    color: var(--_chip-ink);
+    background: var(--_chip-surface);
+}
+
+/* Grid badges use the same chip, one modifier per canonical tone (see
+   NebulaGrid\Renderer\Column\BadgeRenderer::BADGE_CLASS_MAP). */
+.nebula-chip--warning {
+    --_chip-tone: var(--nebula-color-warning);
+    color: var(--_chip-ink);
+    background: var(--_chip-surface);
+}
+
+.nebula-chip--info {
+    --_chip-tone: var(--nebula-color-info);
+    color: var(--_chip-ink);
+    background: var(--_chip-surface);
+}
+
+/* Filled rather than tinted, for the one chip in a row that states the answer the row
+   exists to give: the active theme on a design-config scope. Used sparingly, or the
+   tinted chips stop reading as chips. */
+.nebula-chip--accent-solid {
+    color: var(--nebula-on-primary);
+    background: var(--nebula-primary);
+}
+
+/* --- Address-book quick bar (Billing/Shipping panel header row) --- */
+.nebula-address-quick {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 12px;
+    margin-bottom: 14px;
+    background: var(--nebula-bg-secondary);
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-input-radius);
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-address-quick .nebula-control {
+    flex: 1;
+    height: 34px;
+}
+
+/* Keeps "+ New" against the right edge in both states: with an address book the
+   flexed select already pushes it there, and with no saved addresses (guest or
+   new customer) the button is the bar's only child. */
+/* Sits against the right edge in both states: with an address book the flexed
+   select pushes it there, and with no saved addresses it is the bar's only child.
+   Slightly shorter than the default .nebula-btn so it does not dominate the bar,
+   but still a full button-sized hit area. */
+.nebula-address-quick__new {
+    margin-inline-start: auto;
+    white-space: nowrap;
+}
+
+/* --- Fieldset wrapper for the shipping grid (no native chrome) so a single
+ *     :disabled on it removes every shipping control from submission and HTML5
+ *     validation when "same as billing" is on. --- */
+.nebula-address-fieldset {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+
+/* --- Read-only address preview (shipping "same as billing") --- */
+.nebula-address-preview {
+    margin-top: 12px;
+    padding: 11px 12px;
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-input-radius);
+    background: var(--nebula-bg-secondary);
+    color: var(--nebula-text-secondary);
+    font-size: var(--nebula-font-size-sm);
+    line-height: 1.5;
+}
+
+.nebula-address-preview:empty::before {
+    content: attr(data-empty);
+    color: var(--nebula-text-tertiary);
+}
+
+/* --- Inline checkbox row (Same as billing, Email confirmation) --- */
+.nebula-checkline {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-secondary);
+    cursor: pointer;
+}
+
+.nebula-checkline input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--nebula-primary);
+}
+
+/* --- In-place mutation busy state ---
+ * Set while a mutation is in flight (ts/util/order-create-ajax.ts). The update is
+ * a swap of a few regions rather than a page load, so without a cue there is no
+ * sign anything is happening. Pointer events off doubles as double-submit
+ * protection; the transition delay keeps a fast response from flashing. */
+.nebula-order-busy {
+    pointer-events: none;
+    opacity: 0.6;
+    transition: opacity 0.12s ease 0.08s;
+}
+
+/* --- Buttons: moved to components/buttons.css in phase 3 (used admin-wide now). --- */
+
+/* --- Add-address dialog (native <dialog class="nebula-modal">) --- */
+.nebula-address-dialog {
+    width: 100%;
+    max-width: 640px;
+}
+
+.nebula-address-dialog__panel {
+    background: var(--nebula-panel-bg, var(--nebula-bg-primary));
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-lg, 12px);
+    box-shadow: 0 20px 50px rgb(17 24 39 / 0.25);
+    overflow: hidden;
+}
+
+.nebula-address-dialog__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--nebula-border-default);
+}
+
+.nebula-address-dialog__head h2 {
+    margin: 0;
+    font-size: var(--nebula-font-size-md);
+    font-weight: 600;
+    color: var(--nebula-text-primary);
+}
+
+.nebula-address-dialog__close {
+    background: none;
+    border: 0;
+    font-size: 22px;
+    line-height: 1;
+    color: var(--nebula-text-tertiary);
+    cursor: pointer;
+}
+
+.nebula-address-dialog__close:hover {
+    color: var(--nebula-text-primary);
+}
+
+.nebula-address-dialog__body {
+    padding: 20px;
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+.nebula-address-dialog__foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 20px;
+    border-top: 1px solid var(--nebula-border-default);
+    background: var(--nebula-bg-secondary);
+}
+
+.nebula-cart__options {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0 var(--nebula-spacing-sm);
+    margin: var(--nebula-spacing-xs) 0 0;
+    font-size: var(--text-xs);
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-cart__options dt {
+    font-weight: 600;
+}
+
+.nebula-cart__options dd {
+    margin: 0;
+}
+
+/* Configure dialog: what a product needs before it goes on the order. */
+.nebula-configure {
+    max-width: 40rem;
+}
+
+.nebula-configure__panel {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 2rem);
+}
+
+.nebula-configure__head,
+.nebula-configure__foot {
+    padding: var(--nebula-spacing-lg);
+}
+
+.nebula-configure__head {
+    border-bottom: 1px solid var(--nebula-border-default);
+}
+
+.nebula-configure__step {
+    margin: 0 0 var(--nebula-spacing-xs);
+    font-size: var(--text-xs);
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-configure__title {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    color: var(--nebula-text-primary);
+}
+
+.nebula-configure__sku {
+    display: block;
+    font-size: var(--text-xs);
+    color: var(--nebula-text-tertiary);
+    font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+.nebula-configure__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nebula-spacing-lg);
+    padding: var(--nebula-spacing-lg);
+    overflow-y: auto;
+}
+
+.nebula-configure__section,
+.nebula-configure__group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nebula-spacing-md);
+}
+
+.nebula-configure__field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nebula-spacing-xs);
+}
+
+.nebula-configure__fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nebula-spacing-xs);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+
+.nebula-configure__label {
+    display: flex;
+    gap: var(--nebula-spacing-xs);
+    align-items: baseline;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--nebula-text-primary);
+}
+
+.nebula-configure__required {
+    color: var(--nebula-color-error);
+}
+
+.nebula-configure__choice {
+    display: flex;
+    gap: var(--nebula-spacing-sm);
+    align-items: center;
+    padding: var(--nebula-spacing-xs) var(--nebula-spacing-sm);
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-sm);
+    font-size: var(--text-sm);
+    cursor: pointer;
+}
+
+.nebula-configure__choice:has(input:checked) {
+    border-color: var(--nebula-primary);
+}
+
+.nebula-configure__choice.is-disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.nebula-configure__choice-name {
+    flex: 1;
+    min-width: 0;
+}
+
+.nebula-configure__price {
+    font-variant-numeric: tabular-nums;
+    color: var(--nebula-text-secondary);
+    font-weight: 400;
+}
+
+.nebula-configure__stock {
+    font-size: var(--text-xs);
+    color: var(--nebula-color-error);
+}
+
+.nebula-configure__qty {
+    display: flex;
+    gap: var(--nebula-spacing-sm);
+    align-items: center;
+    font-size: var(--text-sm);
+}
+
+.nebula-configure__qty input,
+.nebula-configure__qty-input {
+    width: 6rem;
+}
+
+.nebula-configure__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+}
+
+.nebula-configure__table th,
+.nebula-configure__table td {
+    padding: var(--nebula-spacing-xs) var(--nebula-spacing-sm);
+    border-bottom: 1px solid var(--nebula-border-default);
+    text-align: left;
+    vertical-align: middle;
+}
+
+.nebula-configure__table .r {
+    text-align: right;
+}
+
+.nebula-configure__note {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-configure__errors {
+    margin: 0;
+    padding: var(--nebula-spacing-sm) var(--nebula-spacing-md);
+    list-style: none;
+    border-radius: var(--nebula-radius-sm);
+    border: 1px solid var(--nebula-color-error);
+    color: var(--nebula-color-error);
+    font-size: var(--text-sm);
+}
+
+.nebula-configure__foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--nebula-spacing-sm);
+    border-top: 1px solid var(--nebula-border-default);
+}

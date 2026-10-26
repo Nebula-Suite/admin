@@ -1,0 +1,1516 @@
+/**
+ * Form primitives and the NebulaForm row.
+ *
+ * The field/control primitives below arrived here in phase 3 from
+ * components/order-create.css, where they were written for that page's dialog. The
+ * NebulaForm engine renders every JSON-driven form in the admin, and its field
+ * templates each carried the same 200-character utility string per control
+ * (`block w-full rounded-lg border border-gray-300 py-2 px-3 text-sm text-gray-900
+ * shadow-sm placeholder:text-gray-400 focus:...`), repeated across text, textarea,
+ * select, number, date and datetime. One control class replaces all of it.
+ */
+
+.nebula-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.nebula-field > label {
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 600;
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-req {
+    color: var(--nebula-ink-error);
+    margin-left: 2px;
+}
+
+.nebula-control {
+    width: 100%;
+    height: 38px;
+    padding: 0 11px;
+    border-radius: var(--nebula-input-radius);
+    background: var(--nebula-input-bg);
+    border: 1px solid var(--nebula-input-border);
+    color: var(--nebula-text-primary);
+    font: inherit;
+    font-size: var(--nebula-font-size-sm);
+    box-sizing: border-box;
+}
+
+.nebula-control:focus {
+    outline: none;
+    border-color: var(--nebula-input-focus-border);
+    box-shadow: 0 0 0 3px var(--nebula-input-focus-ring);
+}
+
+textarea.nebula-control {
+    height: auto;
+    min-height: 78px;
+    padding: 9px 11px;
+    resize: vertical;
+}
+
+select.nebula-control {
+    appearance: none;
+    padding-right: 32px;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2.2'><path d='M6 9l6 6 6-6'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+}
+
+/* ---------------------------------------------------------------- NebulaForm row */
+
+/*
+ * The engine's row is label-left / control-right at sm and up, stacking on phones.
+ * This is a different shape from .nebula-field (label above control), which is what
+ * hand-built forms like order create use; both are kept because both are right in
+ * their place.
+ */
+.nebula-form-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--nebula-spacing-md);
+    padding: var(--nebula-spacing-md) 0;
+}
+
+@media (min-width: 640px) {
+    .nebula-form-row {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .nebula-form-row__label {
+        padding-top: 0.5rem;
+    }
+
+    .nebula-form-row__body {
+        grid-column: span 2 / span 2;
+    }
+}
+
+/*
+ * ...and the same rule again, measured on the box the row is actually in.
+ *
+ * The media query above asks the viewport, but a form row is rarely as wide as
+ * the viewport: an EAV form with a sidebar, a record-manager dialog, a form in
+ * the two-column config layout and a panel on a tabbed product page are all
+ * narrower, sometimes by half. At a 1200px viewport with a 480px form column the
+ * media query still gives three tracks, so the label takes a third of 480px and
+ * the control is squeezed — the desktop version of the phone bug fixed in
+ * config/field.css.
+ *
+ * This is additive on purpose, and the order matters: the rule above is left
+ * alone so a row with no query container behaves exactly as it does today, and
+ * this one only ever fires when there *is* a container, correcting the case the
+ * viewport gets wrong. `.nebula-form-row` is written in eight hand-built
+ * templates besides the engine's own `_row.phtml`, so "no container" is a real
+ * state and it has to keep working rather than silently stack forever.
+ */
+@container (max-width: 40rem) {
+    .nebula-form-row {
+        grid-template-columns: 1fr;
+    }
+
+    .nebula-form-row__label {
+        padding-top: 0;
+    }
+
+    .nebula-form-row__body {
+        grid-column: auto;
+    }
+}
+
+/* A full-width field (WYSIWYG, repeater) keeps its label above: at three columns
+   the control would be squeezed into two thirds. */
+.nebula-form-row--full {
+    grid-template-columns: 1fr;
+    gap: var(--nebula-spacing-sm);
+}
+
+@media (min-width: 640px) {
+    .nebula-form-row--full {
+        grid-template-columns: 1fr;
+    }
+
+    .nebula-form-row--full .nebula-form-row__label {
+        padding-top: 0;
+    }
+
+    .nebula-form-row--full .nebula-form-row__body {
+        grid-column: auto;
+    }
+}
+
+.nebula-form-row__label {
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 500;
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-form-row__scope {
+    display: block;
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 400;
+    color: var(--nebula-text-tertiary);
+}
+
+/* A caption under the control, not a line stuck to it. 4px read as attached at
+   this size, which the long notes on the landing-page form made obvious; the
+   config note beside it had already settled on more room and a looser leading. */
+.nebula-form-row__note {
+    margin-top: var(--nebula-spacing-sm);
+    font-size: var(--nebula-font-size-xs);
+    line-height: 1.625;
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-form-row__note--inset {
+    padding: 0 var(--nebula-spacing-lg);
+}
+
+/* Opt-in rule between rows, for a hand-built list of settings where each row is a
+   separate decision. The engine's rows stay unruled — a rendered form already has its
+   fieldsets to group by, and a rule in every one of them reads as a table. */
+.nebula-form-row--ruled + .nebula-form-row--ruled {
+    border-top: 1px solid var(--nebula-border-light);
+}
+
+/* Controls read as unavailable rather than merely empty. */
+.nebula-control:disabled,
+.nebula-control[readonly] {
+    background: var(--nebula-bg-secondary);
+    color: var(--nebula-text-tertiary);
+    cursor: not-allowed;
+}
+
+.nebula-control::placeholder {
+    color: var(--nebula-text-tertiary);
+}
+
+/* A control inside a table row, where the standard 38px would set the row height.
+   Same look, one size down. */
+.nebula-control--sm {
+    height: 30px;
+    padding: 0 8px;
+    font-size: var(--nebula-font-size-xs);
+}
+
+select.nebula-control--sm {
+    padding-right: 26px;
+    background-position: right 6px center;
+}
+
+/* A control that sits in a sentence rather than in a field: the attribute, operator
+   and value pickers on a rule condition. .nebula-control is `width: 100%` because
+   it is normally the only thing on its row; here four of them share one line and
+   each has to size to its own content. */
+.nebula-control--inline {
+    width: auto;
+    max-width: 100%;
+}
+
+/*
+ * Multi-line and multi-select controls size to their content, not to 38px.
+ *
+ * `height: auto` only lets the control keep the height its `rows` asked for; it does not follow
+ * what is actually in the field, so a long value sat in a four-row box and scrolled. `field-sizing`
+ * is what makes the modifier's name true. It needs both bounds to be usable: without a floor an
+ * empty field collapses to one line and stops reading as a place to type, and without a ceiling a
+ * long value pushes everything below it off the panel.
+ *
+ * The ceiling is in `lh`, one line box of this control's own font and line height. A text field's
+ * limit is counted in lines, and `lh` says that directly: 24 lines stays 24 lines in the small
+ * variant, in the monospace variant, and if the admin font scale changes. A px or rem ceiling
+ * would quietly mean a different number of lines in each of those.
+ *
+ * The floor stays 38px, because that is the height of every other control on the form and an
+ * empty one has to line up with them rather than with its own line box.
+ *
+ * Browsers without `field-sizing` (Firefox, older Safari) keep the `rows` height, which is what
+ * they did before. Nothing regresses; they just do not gain the growth.
+ */
+.nebula-control--auto-height {
+    field-sizing: content;
+    height: auto;
+    min-height: 38px;
+    max-height: 24lh;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+}
+
+/* ---------------------------------------------------------------- disclosure */
+
+/*
+ * "Advanced Inventory", "Show more" — a text trigger that opens a section in place.
+ * It is not a button (no surface) and not .nebula-link-action (that one is muted and
+ * reads as a secondary verb); this one is the accent, because the thing it reveals is
+ * part of the form. The chevron rotates from the open state, so the template does not
+ * carry a swapped utility pair.
+ */
+.nebula-disclosure {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 600;
+    color: var(--nebula-link);
+    cursor: pointer;
+}
+
+.nebula-disclosure:hover {
+    color: var(--nebula-primary-hover);
+}
+
+.nebula-disclosure__icon {
+    width: 1rem;
+    height: 1rem;
+    transition: transform 0.2s ease;
+}
+
+.nebula-disclosure[aria-expanded="true"] .nebula-disclosure__icon {
+    transform: rotate(90deg);
+}
+
+/* A recessed surface inside a panel: the body a disclosure reveals, a nested group.
+   Secondary background rather than a second border, so panels do not nest visually. */
+.nebula-subpanel {
+    padding: var(--nebula-spacing-lg);
+    border: 1px solid var(--nebula-border-light);
+    border-radius: var(--nebula-radius-lg);
+    background: var(--nebula-bg-secondary);
+}
+
+/* ---------------------------------------------------------------- config row */
+
+/*
+ * A settings row of the "value, and a Use Config escape hatch" shape that Magento
+ * uses throughout inventory and system config: label, control, and the checkbox that
+ * hands the value back to the store default. Three columns on desktop, stacked on a
+ * phone. Distinct from .nebula-form-row, which has no third column.
+ */
+.nebula-config-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--nebula-spacing-md);
+    align-items: center;
+    padding: var(--nebula-spacing-md) 0;
+}
+
+@media (min-width: 640px) {
+    .nebula-config-row {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.nebula-config-row + .nebula-config-row {
+    border-top: 1px solid var(--nebula-border-light);
+}
+
+.nebula-config-row__label {
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 500;
+    color: var(--nebula-text-secondary);
+}
+
+/* The "Use Config" checkbox and its label, clickable as one target. */
+.nebula-config-row__use {
+    display: flex;
+    align-items: center;
+    gap: var(--nebula-spacing-sm);
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-tertiary);
+    cursor: pointer;
+}
+
+/* The store default shown beside it, e.g. "(Yes)". */
+.nebula-config-row__default {
+    color: var(--nebula-text-muted);
+}
+
+/*
+ * A row that describes something and offers one button for it — "Flush Catalog
+ * Images Cache … [Flush]". Distinct from .nebula-config-row, which edits a
+ * value; this one fires an action and has nothing to save.
+ */
+.nebula-action-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--nebula-spacing-lg);
+    padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
+}
+
+.nebula-action-row + .nebula-action-row {
+    border-top: 1px solid var(--nebula-border-light);
+}
+
+.nebula-action-row__label {
+    margin: 0;
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 500;
+    color: var(--nebula-text-secondary);
+}
+
+/*
+ * The controls end of an action row, for the rows that carry more than one.
+ * `flex-wrap` because the category tab puts a picker and a link out here and a
+ * narrow form column is where they would otherwise collide.
+ */
+.nebula-action-row__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--nebula-spacing-sm);
+}
+
+.nebula-action-row__note {
+    margin: 0.125rem 0 0;
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-tertiary);
+}
+
+/* ---------------------------------------------------------------- switch */
+
+/* Yes/No switch. The track is the control, the knob is its ::after — there is no
+   inner element to remember, so a switch is one tag wherever it is written, and a
+   template that forgets the knob cannot render a track with nothing in it.
+   State comes from `aria-checked`, which the switch must set for assistive tech anyway,
+   so there is one source of truth rather than an extra modifier class to keep in sync.
+   Colours use the background-color longhand: transitioning the `background` shorthand
+   with a var() value is unreliable.
+
+   ONE SIZE. The track is 1.5rem tall, which is the WCAG 2.2 target-size floor of 24px,
+   and 2.75rem wide. Callers that want a different scale set the two public custom
+   properties rather than adding a modifier class; nothing in the estate does today. */
+.nebula-switch {
+    --_switch-height: var(--nebula-switch-height, 1.5rem);
+    --_switch-width: var(--nebula-switch-width, 2.75rem);
+    --_switch-pad: 2px;
+
+    position: relative;
+    display: inline-flex;
+    height: var(--_switch-height);
+    width: var(--_switch-width);
+    flex-shrink: 0;
+    padding: var(--_switch-pad);
+    border: 0;
+    border-radius: var(--nebula-radius-full);
+    background-color: var(--nebula-border-strong);
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.nebula-switch::after {
+    content: "";
+    pointer-events: none;
+    display: inline-block;
+    height: calc(var(--_switch-height) - var(--_switch-pad) * 2);
+    width: calc(var(--_switch-height) - var(--_switch-pad) * 2);
+    border-radius: var(--nebula-radius-full);
+    background: #fff;
+    box-shadow: var(--nebula-shadow-sm);
+    transition: translate 0.2s ease;
+}
+
+.nebula-switch[aria-checked="true"] {
+    background-color: var(--nebula-primary);
+}
+
+/* The knob is white on the OFF track, which is a neutral, and takes the computed
+   foreground only once the track becomes the primary fill. One value for both
+   states would be wrong in one of them: a skin whose primary wants dark ink
+   would put that ink on the neutral off-track, where it reads far worse than
+   white does. */
+.nebula-switch[aria-checked="true"]::after {
+    translate: calc(var(--_switch-width) - var(--_switch-height));
+    background: var(--nebula-on-primary);
+}
+
+.nebula-switch:focus-visible {
+    outline: 2px solid var(--nebula-primary);
+    outline-offset: 2px;
+}
+
+.nebula-switch:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* The Yes/No text beside the switch. */
+.nebula-switch-label {
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 600;
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-switch-label--on {
+    color: var(--nebula-link);
+}
+
+/* ---------------------------------------------------------------- checkbox */
+
+.nebula-checkbox {
+    width: 1rem;
+    height: 1rem;
+    accent-color: var(--nebula-primary);
+    cursor: pointer;
+}
+
+/*
+ * A control plus its inline label (checkbox, switch), and toolbar controls that
+ * put their label beside the field rather than above it.
+ *
+ * No `padding-top`. It carried 0.5rem, which is a nudge that only lines a
+ * control up against whatever happened to sit next to it: put one beside a
+ * plain button and the row is half a step out, which is what the merchandiser
+ * toolbar looked like. A row aligns its own children; a control does not get to
+ * guess at the height of its neighbours.
+ */
+.nebula-inline-control {
+    display: flex;
+    align-items: center;
+    gap: var(--nebula-spacing-sm);
+}
+
+/*
+ * `nowrap` because the label wraps onto a second line otherwise, and a two-line
+ * label inside a one-line row drags every sibling out of alignment. "Order by"
+ * was doing exactly that.
+ */
+.nebula-inline-control__label {
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-secondary);
+    white-space: nowrap;
+}
+
+/* A control alone on its row may wrap, or a long label overflows a narrow column. */
+.nebula-inline-control--wrap {
+    align-items: flex-start;
+}
+
+.nebula-inline-control--wrap .nebula-inline-control__label {
+    white-space: normal;
+}
+
+/* Nebula admin form component dark-mode defaults. */
+
+/* Field validation error highlight */
+.nebula-field-error,
+.nebula-field-error:focus {
+  border-color: #dc2626 !important;
+  border-width: 2px !important;
+  background-color: #fef2f2 !important;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18) !important;
+  outline: none !important;
+}
+
+.dark .nebula-field-error,
+.dark .nebula-field-error:focus {
+  background-color: rgba(127, 29, 29, 0.25) !important;
+  border-color: #f87171 !important;
+}
+
+.nebula-field-error-msg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background-color: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
+  font-weight: 500;
+  border-left: 3px solid #dc2626;
+}
+
+.nebula-field-error-msg::before {
+  content: "⚠";
+  font-size: 14px;
+  line-height: 1;
+}
+
+.dark .nebula-field-error-msg {
+  background-color: rgba(127, 29, 29, 0.3);
+  color: #fca5a5;
+  border-left-color: #f87171;
+}
+
+
+body.dark .nebula-page-actions,
+.dark .nebula-page-actions {
+  background-color: #242933 !important;
+  border-color: #4b5563 !important;
+  color: #e2e8f0 !important;
+}
+
+/* Not the primary button. Magento's Save carries `action-default scalable save
+   primary` — both classes — so a rule that colours `.action-default span` also
+   colours the one button on the page that has a coloured surface of its own.
+   vendor/buttons.css hands that button `contrast-color()`, and this !important
+   was beating it: slate-200 on the indigo surface measured 3.62:1, on the
+   primary action of every legacy edit screen in dark mode. */
+body.dark .nebula-page-actions a,
+body.dark .nebula-page-actions a span,
+body.dark .nebula-page-actions .action-default:not(.primary):not(.action-primary),
+body.dark .nebula-page-actions .action-default:not(.primary):not(.action-primary) span,
+body.dark .nebula-page-actions .back,
+body.dark .nebula-page-actions .back span,
+.dark .nebula-page-actions a,
+.dark .nebula-page-actions a span,
+.dark .nebula-page-actions .action-default:not(.primary):not(.action-primary),
+.dark .nebula-page-actions .action-default:not(.primary):not(.action-primary) span,
+.dark .nebula-page-actions .back,
+.dark .nebula-page-actions .back span {
+  color: #e2e8f0 !important;
+}
+
+body.dark .nebula-page-actions a:not(.action-primary):hover,
+body.dark .nebula-page-actions a:not(.action-primary):hover span,
+.dark .nebula-page-actions a:not(.action-primary):hover,
+.dark .nebula-page-actions a:not(.action-primary):hover span {
+  color: #f8fafc !important;
+}
+
+body.dark .nebula-page-actions .text-gray-500,
+body.dark .nebula-page-actions .text-gray-400,
+.dark .nebula-page-actions .text-gray-500,
+.dark .nebula-page-actions .text-gray-400 {
+  color: #cbd5e1 !important;
+}
+
+.nebula-action-delete {
+  color: var(--nebula-button-primary-bg);
+  background: color-mix(
+    in srgb,
+    var(--nebula-button-primary-bg) 18%,
+    transparent
+  );
+  border: 1px solid
+    color-mix(in srgb, var(--nebula-button-primary-bg) 52%, transparent);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.nebula-action-delete:hover,
+.nebula-action-delete:focus-visible {
+  color: var(--color-white);
+  background: color-mix(
+    in srgb,
+    var(--nebula-button-primary-bg) 86%,
+    var(--color-nebula-900)
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--nebula-button-primary-bg) 76%,
+    var(--color-nebula-900)
+  );
+  outline: none;
+}
+
+.dark .nebula-action-delete {
+  color: var(--nebula-button-primary-bg);
+  background: color-mix(
+    in srgb,
+    var(--nebula-button-primary-bg) 20%,
+    var(--color-nebula-950)
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--nebula-button-primary-bg) 58%,
+    transparent
+  );
+}
+
+.dark .nebula-action-delete:hover,
+.dark .nebula-action-delete:focus-visible {
+  color: var(--color-white);
+  background: color-mix(
+    in srgb,
+    var(--nebula-button-primary-bg) 84%,
+    var(--color-nebula-900)
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--nebula-button-primary-bg) 72%,
+    var(--color-nebula-900)
+  );
+}
+
+/*
+ * Collapsible form panel — the canonical Nebula admin disclosure widget.
+ *
+ * A native <details>/<summary> card with NO JavaScript: the browser handles
+ * open/close, keyboard (Enter/Space) and accessibility (announced as a
+ * disclosure). Used by every titled form section — the EAV renderer
+ * (Nebula\Form\Model\Form\LayoutTreeRenderer) and the SimpleForm
+ * template (NebulaForm form.phtml). Fields inside a closed panel stay in the
+ * DOM and still submit (closed <details> content is hidden, not disabled).
+ *
+ * The default disclosure triangle is removed; a chevron in the <summary>
+ * rotates on [open], and the "Edit"/"Close" hint swaps via CSS — all driven by
+ * the native [open] attribute, no Alpine.
+ */
+.nebula-panel > summary {
+  list-style: none;
+}
+.nebula-panel > summary::-webkit-details-marker {
+  display: none;
+}
+.nebula-panel > summary::marker {
+  content: "";
+}
+.nebula-panel[open] > summary {
+  border-bottom: 1px solid var(--nebula-border-default);
+}
+.nebula-panel__chevron {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--nebula-text-tertiary);
+  transition: transform 0.2s ease;
+}
+.nebula-panel[open] .nebula-panel__chevron {
+  transform: rotate(180deg);
+}
+.nebula-panel__label-open {
+  display: none;
+}
+.nebula-panel[open] .nebula-panel__label-closed {
+  display: none;
+}
+.nebula-panel[open] .nebula-panel__label-open {
+  display: inline;
+}
+
+/* ---------------------------------------------------------------- option lists */
+
+/* A checkable option inside a multiselect panel. */
+.nebula-option-row {
+    display: flex;
+    align-items: center;
+    gap: var(--nebula-spacing-sm);
+    padding: 0.25rem;
+    margin: 0 -0.25rem;
+    border-radius: var(--nebula-radius-sm);
+    cursor: pointer;
+}
+
+.nebula-option-row:hover {
+    background: var(--nebula-bg-hover);
+}
+
+/* Branch heading in a hierarchical option list (website / store group). */
+.nebula-option-group {
+    margin-top: 0.375rem;
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-option-group--sub {
+    margin-top: 0.25rem;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: normal;
+    color: var(--nebula-text-secondary);
+}
+
+/* Search + select-all strip above a multiselect's options. */
+.nebula-option-toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--nebula-spacing-sm);
+    padding: var(--nebula-spacing-sm) 0.75rem;
+    border-bottom: 1px solid var(--nebula-border-light);
+}
+
+/* The "N selected" counter beside the add-list's search. `nebula-form-row__note`
+   was doing this job and carries a `margin-top` written for a note under a
+   field, which pushed the count off the search box's baseline. */
+.nebula-option-toolbar__count {
+    margin-left: auto;
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-tertiary);
+    white-space: nowrap;
+}
+
+/* A bordered surface with no header — the multiselect box, an image preview frame. */
+.nebula-panel-plain {
+    background: var(--nebula-bg-primary);
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-lg);
+    box-shadow: var(--nebula-shadow-sm);
+}
+
+/* A textual control that reads as a link: "Select all", "Remove". */
+.nebula-link-action {
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-tertiary);
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+}
+
+.nebula-link-action:hover {
+    color: var(--nebula-text-primary);
+}
+
+.nebula-link-action--danger:hover {
+    color: var(--nebula-ink-error);
+}
+
+.nebula-text-error {
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-ink-error);
+}
+
+/* An icon sitting inside a control (the magnifier in a filter field). Positioning is
+   the template's business; this is only its colour and its transparency to clicks. */
+.nebula-input-icon {
+    color: var(--nebula-text-tertiary);
+    pointer-events: none;
+}
+
+/* A field that shares a wrapper with a .nebula-input-icon reserves room for the glyph
+   at the inline end, so no search field has to remember a padding utility. */
+:has(> .nebula-input-icon) > .nebula-control {
+    padding-inline-end: 2.25rem;
+}
+
+:has(> .nebula-input-icon) > .nebula-control--sm {
+    padding-inline-end: 1.75rem;
+}
+
+/* An icon carrying the brand tint rather than a text tone — the custom-option
+   type glyphs in the wizard's list. Not .nebula-spinner, which is the busy
+   indicator below and happens to be the same colour; a static icon and a
+   spinner sharing a class would be a name that means two things. */
+.nebula-icon-accent {
+    color: var(--nebula-link);
+}
+
+/* The busy indicator inside a control while a request is in flight. Grouped with
+   the grid's, which is the same thing under a grid-scoped name and was already
+   being borrowed by the bundle wizard's picker with `h-4 w-4` cancelling its size.
+   Colour is shared so the two cannot drift; the grid keeps its own dimensions.
+
+   NOTE: ts/components/loading.ts documents a DIFFERENT `.nebula-spinner` — a
+   self-contained <span> with `--sm`/`--md`/`--lg` size modifiers — and says its
+   chrome "lives in app.css". It never did; no such rule has ever existed, and
+   `nebulaLoading` is registered into the bundle but used by no template. So the
+   name is claimed here by the spinner that actually ships. If that component is
+   ever finished, it needs its own name or this one needs the modifiers; do not
+   let both meanings exist at once. See D30. */
+.nebula-spinner,
+.nebula-grid__spinner {
+    color: var(--nebula-link);
+}
+
+/*
+ * The full-screen "Saving…" overlay, shown by window.Nebula.showSaveLoader() on
+ * every Nebula form save, the record-manager dialogs and the review modal.
+ *
+ * It was built entirely from inline `style="…"` in ts/form.ts, which made it the
+ * worst case of the D29 blind spot: `background: rgba(255,255,255,0.8)` and
+ * `color:#374151` are light-mode values, inline styles beat every author rule,
+ * and tailwind-bridge.css cannot remap what it cannot select. So every save in a
+ * dark admin flashed a white sheet with dark grey text on it, and no stylesheet
+ * anywhere could have fixed it. The label was hardcoded English for the same
+ * reason — it was never in a file i18n:collect-phrases or t() could reach.
+ */
+.nebula-save-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--nebula-bg-primary) 80%, transparent);
+    backdrop-filter: blur(2px);
+}
+
+.nebula-save-overlay__box {
+    text-align: center;
+    color: var(--nebula-link);
+}
+
+.nebula-save-overlay__spinner {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto var(--nebula-spacing-md);
+    animation: nebula-spin 1s linear infinite;
+}
+
+.nebula-save-overlay__track {
+    opacity: 0.25;
+}
+
+.nebula-save-overlay__arc {
+    opacity: 0.75;
+}
+
+.nebula-save-overlay__label {
+    margin: 0;
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 500;
+    color: var(--nebula-text-secondary);
+}
+
+/* Was injected as a <style> tag from JavaScript on first save. A keyframe is
+   a stylesheet's job. */
+@keyframes nebula-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* The unit that belongs to the control beside it: "kgs", "%", "days". */
+.nebula-unit {
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 500;
+    color: var(--nebula-text-tertiary);
+}
+
+/* A note that carries a consequence rather than a failure: "price type cannot be
+   changed after the product is saved". */
+.nebula-text-warning {
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-ink-warning);
+}
+
+/* ---------------------------------------------------------------- file + image */
+
+/* The browse button is the ::file-selector-button, styled to match .nebula-btn--soft
+   so an upload field does not introduce a fourth button look. */
+.nebula-file-input {
+    display: block;
+    width: 100%;
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-file-input::file-selector-button {
+    margin-right: var(--nebula-spacing-md);
+    padding: 0.5rem 1rem;
+    font: inherit;
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 600;
+    color: var(--nebula-link);
+    background: color-mix(in srgb, var(--nebula-primary) 12%, transparent);
+    border: 0;
+    border-radius: var(--nebula-radius-md);
+    cursor: pointer;
+}
+
+.nebula-file-input::file-selector-button:hover {
+    background: color-mix(in srgb, var(--nebula-primary) 20%, transparent);
+}
+
+.nebula-image-thumb {
+    height: 5rem;
+    object-fit: contain;
+    background: var(--nebula-bg-primary);
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-md);
+    box-shadow: var(--nebula-shadow-sm);
+}
+
+/* The thumb's larger sibling, for a page whose subject *is* the image — the
+   theme preview. Bounded rather than fixed, so a portrait screenshot and a
+   landscape one both stay inside the panel. */
+.nebula-image-preview {
+    max-width: 100%;
+    width: 24rem;
+    height: auto;
+    object-fit: contain;
+    background: var(--nebula-bg-primary);
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-lg);
+    box-shadow: var(--nebula-shadow-sm);
+}
+
+/* ---------------------------------------------------------------- form page chrome */
+
+/* Detail-view page title. 1rem on phones, where a 1.25rem title ate a third of the
+   sticky action bar and pushed the buttons onto a second row, and 1.125rem from the
+   small breakpoint up. The weight, not the size, is what makes it read as a title. */
+.nebula-page-title {
+    font-size: var(--nebula-font-size-base);
+    font-weight: 700;
+    color: var(--nebula-text-primary);
+}
+
+@media (min-width: 640px) {
+    .nebula-page-title {
+        font-size: var(--nebula-font-size-lg);
+    }
+}
+
+.nebula-page-subtitle {
+    margin-top: 0.125rem;
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-tertiary);
+}
+
+/* Rules between the fields of a fieldset. The rows own their own padding, so the
+   separator belongs to the stack, not to the row. */
+/*
+ * The query container for `.nebula-form-row` (see the @container block above).
+ *
+ * Deliberately this wrapper and not a bigger one. `container-type` implies
+ * layout containment, which makes the element the containing block for every
+ * `position: fixed` descendant — so putting it on `.nebula-content`, or even on
+ * `.nebula-panel__body`, would re-anchor things that are fixed precisely to
+ * escape their wrapper: the grid filter popover (grid/filter-popover.phtml, on a
+ * scoped grid inside a panel), the config section-menu dropdown, dialogs. This
+ * wrapper exists to hold form fields and nothing else, which is what makes it
+ * safe to contain.
+ *
+ * Two templates put this class on a `<tbody>` (order view, custom options).
+ * `contain` does not apply to internal table elements, so the declaration is
+ * ignored there — harmless, since neither holds a `.nebula-form-row`.
+ */
+.nebula-form-fields {
+    container-type: inline-size;
+}
+
+.nebula-form-fields > * + * {
+    border-top: 1px solid var(--nebula-border-light);
+}
+
+/* A collapsible fieldset's <summary>: the whole bar is the click target. */
+.nebula-panel__summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--nebula-spacing-md);
+    padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
+    cursor: pointer;
+    transition: background-color var(--nebula-transition-speed);
+}
+
+.nebula-panel__summary:hover {
+    background: var(--nebula-bg-hover);
+}
+
+/* Secondary text in a panel header: "3 of 5 set", a count, a hint. */
+.nebula-panel__meta {
+    display: flex;
+    align-items: center;
+    gap: var(--nebula-spacing-xs);
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 500;
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-divider-b {
+    border-bottom: 1px solid var(--nebula-border-default);
+}
+
+/* The same rule above a block: a sub-section appended to a field group (special
+   price under price, tier prices under that). */
+.nebula-divider-t {
+    border-top: 1px solid var(--nebula-border-default);
+}
+
+/* ---------------------------------------------------------------- notices */
+
+/* A fieldset or tab with nothing in it yet. Dashed, so it reads as a placeholder
+   rather than as a card that failed to load. */
+.nebula-empty-hint {
+    padding: 2rem 1rem;
+    text-align: center;
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-tertiary);
+    border: 1px dashed var(--nebula-border-default);
+    border-radius: var(--nebula-radius-lg);
+}
+
+/* Form-level notice (a render error, a blocked save). Semantic tints, so the same
+   markup serves every severity. */
+.nebula-alert {
+    padding: var(--nebula-spacing-md);
+    font-size: var(--nebula-font-size-sm);
+    border: 1px solid transparent;
+    border-radius: var(--nebula-radius-lg);
+}
+
+.nebula-alert--error {
+    color: var(--nebula-ink-error);
+    background: color-mix(in srgb, var(--nebula-color-error) 10%, transparent);
+    border-color: color-mix(in srgb, var(--nebula-color-error) 35%, transparent);
+}
+
+.nebula-alert--warning {
+    color: var(--nebula-ink-warning);
+    background: color-mix(in srgb, var(--nebula-color-warning) 10%, transparent);
+    border-color: color-mix(in srgb, var(--nebula-color-warning) 35%, transparent);
+}
+
+.nebula-alert--success {
+    color: var(--nebula-ink-success);
+    background: color-mix(in srgb, var(--nebula-color-success) 10%, transparent);
+    border-color: color-mix(in srgb, var(--nebula-color-success) 35%, transparent);
+}
+
+/* ---------------------------------------------------------------- SERP preview */
+
+/*
+ * The "how this looks in Google" card under the SEO fields. Still NOT on the admin's
+ * tokens, and now not pinned to white either: every value is a `light-dark()` pair of
+ * GOOGLE's own two palettes. Google renders dark for a user in dark mode, so the card
+ * can follow the admin into dark and still be an honest preview of what a searcher
+ * sees — which is the only reason it was pinned in the first place. A Nebula-coloured
+ * panel with SEO fields in it would not be (#30).
+ *
+ * The light half is byte-identical to what was here before, by construction: each
+ * `light-dark()` takes the previous value as its first argument. So this changes dark
+ * mode and nothing else, and that claim is checkable by reading the first argument.
+ *
+ * Dark values are Google's: surface #202124, link #8ab4f8, URL #bdc1c6, snippet
+ * #9aa0a6, and the rating stars stay amber because Google's do.
+ *
+ */
+.nebula-serp {
+    padding: var(--nebula-spacing-lg);
+    background: light-dark(#ffffff, #202124);
+    border: 1px solid light-dark(#dadce0, #3c4043);
+    border-radius: var(--nebula-radius-lg);
+}
+
+.nebula-serp__title {
+    font-size: var(--nebula-font-size-lg);
+    line-height: 1.3;
+    color: light-dark(#1a0dab, #8ab4f8);
+    cursor: pointer;
+}
+
+.nebula-serp__title:hover {
+    text-decoration: underline;
+}
+
+.nebula-serp__url {
+    margin-top: 0.25rem;
+    font-size: var(--nebula-font-size-sm);
+    color: light-dark(#006621, #bdc1c6);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.nebula-serp__desc {
+    margin-top: 0.25rem;
+    font-size: var(--nebula-font-size-sm);
+    line-height: 1.6;
+    color: light-dark(#4d5156, #9aa0a6);
+}
+
+.nebula-serp__star {
+    width: 0.875rem;
+    height: 0.875rem;
+    color: #fbbc04;
+}
+
+.nebula-serp__star--empty {
+    color: light-dark(#dadce0, #5f6368);
+}
+
+.nebula-serp__meta {
+    font-size: var(--nebula-font-size-xs);
+    color: light-dark(#70757a, #9aa0a6);
+}
+
+/* Caption above and below the card, this one in the admin's own voice. */
+.nebula-serp-note {
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-tertiary);
+}
+
+/* ---------------------------------------------------------------- misc primitives */
+
+/* A section heading inside a wizard column, in the accent: "Step 2. Storefront". */
+.nebula-section-heading {
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--nebula-link);
+}
+
+/* A recessed block that is invalid: the widget wizard's page-group row when its
+   required field is empty. Border only, so the row still reads as a form. */
+.nebula-subpanel.is-invalid {
+    border-color: var(--nebula-color-warning);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--nebula-color-warning) 40%, transparent);
+}
+
+/* Search-match highlight inside a label. */
+.nebula-mark {
+    padding: 0 0.25rem;
+    border-radius: var(--nebula-radius-sm);
+    background: color-mix(in srgb, var(--nebula-color-warning) 25%, transparent);
+    color: inherit;
+}
+
+/* Inline "yes, this is on" text, the counterpart to .nebula-text-error. */
+.nebula-text-ok {
+    color: var(--nebula-ink-success);
+}
+
+/* Native colour swatch. Left as the browser's control, given a Nebula frame. */
+.nebula-control--color {
+    width: 3.5rem;
+    height: 2.25rem;
+    padding: 2px;
+    cursor: pointer;
+}
+
+/* A field holding source, not prose: a snippet in a config field, HTML in an editor's
+   source view. Deliberately dark in both themes, the way an editor is, so it does not
+   read as a place to type a sentence. */
+.nebula-code-input {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--nebula-input-radius);
+    border: 1px solid var(--nebula-input-border);
+    background: #0f172a;
+    color: #86efac;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: var(--nebula-font-size-xs);
+    line-height: 1.6;
+}
+
+.nebula-code-input:focus {
+    outline: none;
+    border-color: var(--nebula-input-focus-border);
+    box-shadow: 0 0 0 3px var(--nebula-input-focus-ring);
+}
+
+/* ---------------------------------------------------------------- rate matrix */
+
+/*
+ * Currency rates are a matrix: currencies down the side, currencies across the top, a
+ * rate in every cell. Both headers stick, so the two axes stay readable while the grid
+ * scrolls in either direction.
+ */
+.nebula-rate-table__corner,
+.nebula-rate-table__row-head {
+    position: sticky;
+    left: 0;
+    z-index: 10;
+    padding: 0.75rem 1rem;
+    text-align: left;
+    border-right: 1px solid var(--nebula-border-default);
+}
+
+.nebula-rate-table__corner {
+    background: var(--nebula-bg-secondary);
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-rate-table__row-head {
+    background: var(--nebula-bg-primary);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 600;
+    color: var(--nebula-link);
+}
+
+/* A rate against itself is always 1 and is not editable. */
+.nebula-rate-input {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+}
+
+/* A switch driven by a sibling checkbox rather than by Alpine state: the input is
+   visually hidden and CSS reads :checked. Same look and the same one size as
+   .nebula-switch, different mechanism, used where the form posts the checkbox
+   directly. The knob is ::after here too, so neither switch needs an inner span. */
+.nebula-peer-switch {
+    --_switch-height: var(--nebula-switch-height, 1.5rem);
+    --_switch-width: var(--nebula-switch-width, 2.75rem);
+    --_switch-pad: 2px;
+
+    display: inline-flex;
+    align-items: center;
+    height: var(--_switch-height);
+    width: var(--_switch-width);
+    flex-shrink: 0;
+    padding: var(--_switch-pad);
+    border-radius: var(--nebula-radius-full);
+    background-color: var(--nebula-border-strong);
+    transition: background-color var(--nebula-transition-speed);
+}
+
+.nebula-peer-switch::after {
+    content: "";
+    display: inline-block;
+    height: calc(var(--_switch-height) - var(--_switch-pad) * 2);
+    width: calc(var(--_switch-height) - var(--_switch-pad) * 2);
+    border-radius: var(--nebula-radius-full);
+    background: #fff;
+    box-shadow: var(--nebula-shadow-sm);
+    transition: translate var(--nebula-transition-speed);
+}
+
+.peer:checked ~ .nebula-peer-switch {
+    background-color: var(--nebula-primary);
+}
+
+.peer:checked ~ .nebula-peer-switch::after {
+    translate: calc(var(--_switch-width) - var(--_switch-height));
+    background: var(--nebula-on-primary);
+}
+
+/* Where a field lands on the storefront: a schematic page shown on hover or focus. */
+.nebula-placement {
+    position: relative;
+    display: inline-block;
+    margin-top: var(--nebula-spacing-sm);
+}
+
+.nebula-placement__toggle {
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-primary);
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+    cursor: help;
+}
+
+.nebula-placement__toggle[popovertarget] {
+    cursor: pointer;
+}
+
+.nebula-placement__tip {
+    position: fixed;
+    z-index: 30;
+    display: none;
+    width: 220px;
+    padding: 12px;
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-md);
+    background: var(--nebula-bg-primary);
+    box-shadow: var(--nebula-shadow-lg);
+}
+
+.nebula-placement__tip.is-open {
+    display: block;
+}
+
+/* Bridges the gap to the toggle on either side, so moving the pointer onto the tip keeps it open. */
+.nebula-placement__tip::before {
+    content: "";
+    position: absolute;
+    inset: -8px -1px;
+    z-index: -1;
+}
+
+.nebula-placement__page {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 8px;
+    border-radius: var(--nebula-radius-sm);
+    background: var(--nebula-bg-secondary);
+}
+
+.nebula-placement__heading,
+.nebula-placement__band,
+.nebula-placement__media,
+.nebula-placement__tiles,
+.nebula-placement__cards > span {
+    border-radius: 2px;
+    background: var(--nebula-border-default);
+}
+
+.nebula-placement__heading {
+    width: 45%;
+    height: 6px;
+}
+
+.nebula-placement__band {
+    height: 18px;
+}
+
+.nebula-placement__media {
+    height: 44px;
+    background: linear-gradient(to right, var(--nebula-border-default) 55%, transparent 55%, transparent 60%, var(--nebula-border-light) 60%);
+}
+
+.nebula-placement__tiles {
+    height: 14px;
+    background: repeating-linear-gradient(to right, var(--nebula-border-default) 0 14%, transparent 14% 17%);
+}
+
+.nebula-placement__cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+}
+
+.nebula-placement__cards > span {
+    height: 24px;
+}
+
+/* Text colour rather than primary: a monochrome skin's primary is as grey as the unmarked slots. */
+:is(.nebula-placement, .nebula-placement-figure) .is-marked,
+.nebula-page-overview__slot.is-marked .nebula-page-overview__row > :not(.nebula-placement__cards),
+.nebula-page-overview__slot.is-marked .nebula-placement__cards > span {
+    background: var(--nebula-text-primary);
+    outline: 2px solid color-mix(in srgb, var(--nebula-text-primary) 30%, transparent);
+    outline-offset: 1px;
+}
+
+.nebula-placement__tiles.is-marked {
+    background: repeating-linear-gradient(to right, var(--nebula-text-primary) 0 14%, transparent 14% 17%);
+}
+
+.nebula-placement__caption {
+    margin-top: 8px;
+    font-size: var(--nebula-font-size-xs);
+    line-height: 1.5;
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-placements {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.nebula-placement-figure figcaption {
+    margin-top: 8px;
+    font-size: var(--nebula-font-size-xs);
+    line-height: 1.5;
+}
+
+.nebula-placement__title {
+    display: block;
+    font-weight: 600;
+    color: var(--nebula-text-primary);
+}
+
+.nebula-placement-figure .nebula-placement__caption {
+    display: block;
+    margin-top: 0;
+}
+
+.nebula-page-overview {
+    position: fixed;
+    inset: auto;
+    width: min(760px, calc(100vw - 32px));
+    max-height: calc(100vh - 32px);
+    margin: 0;
+    padding: 20px 24px 24px;
+    overflow: auto;
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-md);
+    background: var(--nebula-bg-primary);
+    color: var(--nebula-text-primary);
+    box-shadow: var(--nebula-shadow-lg);
+}
+
+.nebula-page-overview__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+}
+
+.nebula-page-overview__title {
+    margin: 0;
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 600;
+    color: var(--nebula-text-primary);
+}
+
+.nebula-page-overview__close {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--nebula-radius-sm);
+    font-size: 20px;
+    line-height: 1;
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-page-overview__close:hover {
+    background: var(--nebula-bg-secondary);
+    color: var(--nebula-text-primary);
+}
+
+.nebula-page-overview__pages {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 24px 40px;
+}
+
+.nebula-page-overview__heading {
+    margin: 0 0 8px;
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 600;
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-page-overview__slots {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.nebula-page-overview__slot {
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    align-items: center;
+    gap: 16px;
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-page-overview__row {
+    display: grid;
+}
+
+.nebula-page-overview .nebula-placement__heading {
+    height: 10px;
+}
+
+.nebula-page-overview .nebula-placement__band {
+    height: 28px;
+}
+
+.nebula-page-overview .nebula-placement__media {
+    height: 72px;
+}
+
+.nebula-page-overview .nebula-placement__tiles {
+    height: 22px;
+}
+
+.nebula-page-overview .nebula-placement__cards {
+    gap: 6px;
+}
+
+.nebula-page-overview .nebula-placement__cards > span {
+    height: 40px;
+}
+
+.nebula-page-overview__slot.is-marked .nebula-page-overview__label {
+    font-weight: 600;
+    color: var(--nebula-text-primary);
+}

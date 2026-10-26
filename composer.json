@@ -1,0 +1,60 @@
+{
+    "name": "nebula/theme-adminhtml-backend",
+    "description": "The Nebula adminhtml theme: design tokens, the component stylesheet and the compiled TypeScript bundle. Developed in the Siteation/Nebula-Admin monorepo; this repository is a read-only mirror.",
+    "type": "magento2-theme",
+    "version": "1.3.0",
+    "license": "proprietary",
+    "authors": [
+        {
+            "name": "Qoliber",
+            "homepage": "https://qoliber.com"
+        },
+        {
+            "name": "Siteation",
+            "homepage": "https://siteation.dev"
+        }
+    ],
+    "require": {
+        "magento/framework": "~103.0.9",
+        "php": "~8.3.0 || ~8.4.0 || ~8.5.0"
+    },
+    "autoload": {
+        "files": [
+            "registration.php"
+        ]
+    },
+    "extra": {
+        "nebula-license": {
+            "name": "Nebula Community License",
+            "version": "1.0",
+            "file": "LICENSE.md"
+        },
+        "nebula-release": "1.3.0"
+    },
+    "conflict": {
+        "qoliber/theme-adminhtml-nebula": "*"
+    },
+    "archive": {
+        "exclude": [
+            "/Test",
+            "/tests",
+            "/docs",
+            "/dev",
+            "/node_modules",
+            "/web/node_modules",
+            "/web/coverage",
+            "/web/test-results",
+            "/web/playwright-report",
+            "/web/.vite",
+            "/.github",
+            "/.gitlab-ci.yml",
+            "/phpunit.xml*",
+            "/phpstan*.neon*"
+        ]
+    },
+    "homepage": "https://gitlab.qoliber.dev/nebula/theme-adminhtml-backend",
+    "support": {
+        "source": "https://gitlab.qoliber.dev/nebula/theme-adminhtml-backend",
+        "issues": "https://gitlab.qoliber.dev/nebula/theme-adminhtml-backend/-/issues"
+    }
+}

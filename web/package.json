@@ -1,0 +1,65 @@
+{
+  "name": "nebula",
+  "version": "1.0.0",
+  "description": "Nebula admin framework \u2014 CSS and TypeScript sources.",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "build:css": "node build-css.mjs",
+    "build:css:project": "node build-css.mjs --project",
+    "build:js": "node build.mjs",
+    "build": "npm run build:js && npm run build:css && npm run build:types",
+    "check:assets": "node build-css.mjs --check && node build.mjs --check && node build-types.mjs --check",
+    "watch:css": "node watch-css.mjs",
+    "watch:js": "node build.mjs --watch",
+    "watch": "(trap 'kill 0' SIGINT; npm run watch:css & npm run watch:js & wait)",
+    "test": "vitest run",
+    "test:pro": "vitest run --config vitest.pro.config.ts",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "build:types": "node build-types.mjs",
+    "docs:css": "node css-vocabulary.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://gitlab.qoliber.dev/nebula/theme-adminhtml-backend.git"
+  },
+  "keywords": [],
+  "author": "Qoliber",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "bugs": {
+    "url": "https://gitlab.qoliber.dev/nebula/theme-adminhtml-backend/-/issues"
+  },
+  "homepage": "https://qoliber.com",
+  "dependencies": {
+    "@alpinejs/collapse": "^3.14.0",
+    "@codemirror/commands": "^6.10.4",
+    "@codemirror/lang-css": "^6.3.1",
+    "@codemirror/lang-html": "^6.4.12",
+    "@codemirror/state": "^6.7.1",
+    "@codemirror/view": "^6.43.8",
+    "alpinejs": "^3.14.0",
+    "chart.js": "^4.4.0",
+    "codemirror": "^6.0.2",
+    "quill": "^2.0.3",
+    "sortablejs": "^1.15.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.2.1",
+    "@types/alpinejs": "^3.13.10",
+    "@types/sortablejs": "^1.15.8",
+    "@vitest/coverage-v8": "4.1.12",
+    "esbuild": "0.28.2",
+    "happy-dom": "21.0.4",
+    "tailwindcss": "^4.2.1",
+    "typescript": "^5.5.0",
+    "vitest": "4.1.12",
+    "vite": "7.3.7",
+    "@types/node": "22.15.3"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "types": "types/nebula.d.ts"
+}

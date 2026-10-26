@@ -1,0 +1,91 @@
+<?php
+/**
+ * Nebula — order-create store selector (Phase 2 of the order-create
+ * rebuild, see docs-repo:nebula-admin/modernization/order-create-rebuild.md).
+ *
+ * Replaces the legacy radio + order.setStoreId() AJAX picker with Nebula store
+ * cards that navigate to sales/order_create/index/store_id/<id>. The HttpGet
+ * Index controller reads the store_id param in _initSession() and advances the
+ * quote to the data (products) step — the same GET-nav mechanism Phase 1 used
+ * for customer selection. No legacy loadArea() involved.
+ *
+ * @var \Magento\Sales\Block\Adminhtml\Order\Create\Store\Select $block
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
+ */
+
+// Flatten the website → group → store tree the Switcher exposes into render rows.
+$websites = [];
+$storeCount = 0;
+$onlyStoreUrl = null;
+foreach ($block->getWebsiteCollection() as $website) {
+    $groups = [];
+    foreach ($block->getGroupCollection($website) as $group) {
+        $stores = [];
+        foreach ($block->getStoreCollection($group) as $store) {
+            $storeId = (int) $store->getId();
+            $url = $block->getUrl('sales/order_create/index', ['store_id' => $storeId]);
+            $stores[] = [
+                'id' => $storeId,
+                'name' => (string) $store->getName(),
+                'url' => $url,
+            ];
+            $storeCount++;
+            $onlyStoreUrl = $url;
+        }
+        if ($stores) {
+            $groups[] = ['name' => (string) $group->getName(), 'stores' => $stores];
+        }
+    }
+    if ($groups) {
+        $websites[] = ['name' => (string) $website->getName(), 'groups' => $groups];
+    }
+}
+
+// Auto-skip: with a single store view there is nothing to choose, so advance
+// straight to the products step. Gate strictly on the parent form reporting the
+// store step as the ACTIVE one — this block is also rendered (hidden) on the
+// customer step, and an unguarded redirect there would break customer picking.
+$formBlock = $block->getLayout()->getBlock('order_create_form');
+$storeStepActive = $formBlock && $formBlock->getStoreSelectorDisplay() === 'block';
+if ($storeCount === 1 && $storeStepActive && $onlyStoreUrl !== null):
+    ?>
+    <?= /* @noEscape */ $secureRenderer->renderTag(
+        'script',
+        [],
+        "window.location.replace(" . json_encode($onlyStoreUrl) . ");",
+        false
+    ) ?>
+    <?php
+    return;
+endif;
+?>
+<div class="nebula-store-select">
+    <?php foreach ($websites as $website): ?>
+        <section class="nebula-store-select__website">
+            <?php if (count($websites) > 1): ?>
+                <h3 class="nebula-store-select__website-title">
+                    <?= $block->escapeHtml($website['name']) ?>
+                </h3>
+            <?php endif; ?>
+            <?php foreach ($website['groups'] as $group): ?>
+                <div class="nebula-store-select__group">
+                    <?php if (count($website['groups']) > 1): ?>
+                        <h4 class="nebula-store-select__group-title">
+                            <?= $block->escapeHtml($group['name']) ?>
+                        </h4>
+                    <?php endif; ?>
+                    <div class="nebula-store-select__stores">
+                        <?php foreach ($group['stores'] as $store): ?>
+                            <a class="nebula-store-select__store" href="<?= $block->escapeUrl($store['url']) ?>">
+                                <span class="nebula-store-select__store-name">
+                                    <?= $block->escapeHtml($store['name']) ?>
+                                </span>
+                                <span class="nebula-store-select__store-go" aria-hidden="true">&rsaquo;</span>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </section>
+    <?php endforeach; ?>
+</div>
