@@ -1,0 +1,240 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Nebula\Theme\ViewModel\BundleOptions $viewModel */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\BundleOptions) {
+    throw new \RuntimeException(
+        'Nebula snippet "bundle_options": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\BundleOptions). Check the SnippetViewModelRegistry binding or layout wiring.'
+    );
+}
+
+$entity = $block->getData('entity');
+$formBlock = $block->getData('form_block');
+
+if (!$entity || $entity->getTypeId() !== 'bundle') {
+    return;
+}
+
+$config = json_encode([
+    'existingOptions' => $viewModel->getExistingOptions($entity),
+    'searchUrl' => $formBlock->getUrl('nebula/selection/search'),
+    'formKey' => $formBlock->getFormKey(),
+    'currency' => $viewModel->getCurrencySymbol(),
+    'dynamicPrice' => $viewModel->isDynamicPrice($entity),
+    'labels' => [
+        'optionName' => (string) __('Option %1'),
+        'noTitle' => (string) __('%1 has no title.'),
+        'noProducts' => (string) __('%1 has no products, so it will not be saved.'),
+        'manyDefaults' => (string) __('%1 allows one choice but has %2 defaults.'),
+        'noDefault' => (string) __('%1 is required but has no default.'),
+        'disabled' => (string) __('%1 in %2 is disabled.'),
+        'outOfStock' => (string) __('%1 in %2 is out of stock.'),
+        'overDiscount' => (string) __('%1 in %2 has a discount over 100%.'),
+        'noQty' => (string) __('%1 in %2 has no quantity.'),
+    ],
+], JSON_HEX_APOS | JSON_HEX_QUOT);
+
+$icon = static fn (string $path): string => '<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none"'
+    . ' viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">'
+    . '<path stroke-linecap="round" stroke-linejoin="round" d="' . $path . '"/></svg>';
+$up = $icon('m4.5 15.75 7.5-7.5 7.5 7.5');
+$down = $icon('m19.5 8.25-7.5 7.5-7.5-7.5');
+$remove = $icon('M6 18 18 6M6 6l12 12');
+$grip = static fn (string $attr, string $label): string => '<button type="button" ' . $attr
+    . ' class="nebula-tree__handle is-draggable cursor-grab" aria-label="' . $label . '">'
+    . '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+    . '<circle cx="9" cy="5" r="1.5"/><circle cx="15" cy="5" r="1.5"/><circle cx="9" cy="12" r="1.5"/>'
+    . '<circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="15" cy="19" r="1.5"/></svg></button>';
+?>
+<div class="nebula-bundle-builder" x-data="nebulaBundleOptions(<?= $escaper->escapeHtmlAttr($config) ?>)">
+<div class="nebula-bundle-builder__layout">
+    <div class="nebula-bundle-builder__main">
+        <div class="nebula-bundle-builder__main" x-init="bindOptionDrag($el)">
+        <template x-for="(option, oi) in visibleOptions" :key="option._key">
+            <section class="nebula-option-card" data-sort-row :aria-label="option.title || '<?= $escaper->escapeJs((string) __('New option')) ?>'">
+                <header class="nebula-option-card__head nebula-bundle-option__head">
+                    <div class="nebula-bundle-order">
+                        <button type="button" class="nebula-icon-btn" @click="moveOption(option, -1)" :disabled="oi === 0"
+                                aria-label="<?= $escaper->escapeHtmlAttr((string) __('Move option up')) ?>"><?= /* @noEscape */ $up ?></button>
+                        <?= /* @noEscape */ $grip('data-option-handle', $escaper->escapeHtmlAttr((string) __('Drag to reorder option'))) ?>
+                        <button type="button" class="nebula-icon-btn" @click="moveOption(option, 1)" :disabled="oi === visibleOptions.length - 1"
+                                aria-label="<?= $escaper->escapeHtmlAttr((string) __('Move option down')) ?>"><?= /* @noEscape */ $down ?></button>
+                    </div>
+                    <input type="text" class="nebula-control nebula-control--sm nebula-bundle-option__title" x-model="option.title"
+                           placeholder="<?= $escaper->escapeHtmlAttr((string) __('Option title, for example Stability ball')) ?>"
+                           aria-label="<?= $escaper->escapeHtmlAttr((string) __('Option title')) ?>">
+                    <div class="nebula-seg" role="group" aria-label="<?= $escaper->escapeHtmlAttr((string) __('How the shopper chooses')) ?>">
+                        <template x-for="t in optionTypes" :key="t.value">
+                            <button type="button" class="nebula-seg__item" :aria-pressed="option.type === t.value"
+                                    @click="setType(option, t.value)" x-text="t.label"></button>
+                        </template>
+                    </div>
+                    <label class="nebula-bundle-inline">
+                        <input type="checkbox" class="nebula-checkbox" x-model="option.required">
+                        <?= $escaper->escapeHtml((string) __('Required')) ?>
+                    </label>
+                    <button type="button" class="nebula-icon-btn nebula-icon-btn--danger" @click="removeOption(option)"
+                            aria-label="<?= $escaper->escapeHtmlAttr((string) __('Remove option')) ?>"><?= /* @noEscape */ $remove ?></button>
+                </header>
+
+                <div class="nebula-option-card__body nebula-bundle-option__content">
+                    <div>
+                        <label class="nebula-stack-label" :for="'nebula-bundle-desc-' + option._key"><?= $escaper->escapeHtml((string) __('Description')) ?></label>
+                        <textarea class="nebula-control" rows="2" :id="'nebula-bundle-desc-' + option._key" x-model="option.description"
+                                  :placeholder="option.default_description || '<?= $escaper->escapeJs((string) __('Shown with this option in the shop')) ?>'"></textarea>
+                    </div>
+                    <div class="nebula-bundle-option__picture">
+                        <span class="nebula-stack-label"><?= $escaper->escapeHtml((string) __('Picture')) ?></span>
+                        <div class="nebula-thumb nebula-bundle-row__thumb">
+                            <img x-show="option.image_url" :src="option.image_url" alt="" loading="lazy">
+                        </div>
+                        <button type="button" class="nebula-btn nebula-btn--soft nebula-btn--xs" @click="pickImage(option)"
+                                x-text="option.image_url ? '<?= $escaper->escapeJs((string) __('Replace')) ?>' : '<?= $escaper->escapeJs((string) __('Choose')) ?>'"></button>
+                        <button type="button" class="nebula-icon-btn nebula-icon-btn--danger" x-show="option.image_url" @click="clearImage(option)"
+                                aria-label="<?= $escaper->escapeHtmlAttr((string) __('Remove picture')) ?>"><?= /* @noEscape */ $remove ?></button>
+                    </div>
+                </div>
+
+                <ol class="nebula-bundle-rows" x-init="bindRowDrag($el, option._key)">
+                    <template x-for="(sel, si) in visibleSelections(option)" :key="sel._key">
+                        <li class="nebula-bundle-row" data-sort-row :data-product-id="sel.product_id" :class="(sel.in_stock === false || sel.enabled === false) && 'nebula-bundle-row--muted'">
+                            <div class="nebula-bundle-order">
+                                <button type="button" class="nebula-icon-btn" @click="moveSelection(option, sel, -1)" :disabled="si === 0"
+                                        aria-label="<?= $escaper->escapeHtmlAttr((string) __('Move product up')) ?>"><?= /* @noEscape */ $up ?></button>
+                                <?= /* @noEscape */ $grip('data-row-handle', $escaper->escapeHtmlAttr((string) __('Drag to reorder or move product'))) ?>
+                                <button type="button" class="nebula-icon-btn" @click="moveSelection(option, sel, 1)" :disabled="si === visibleSelections(option).length - 1"
+                                        aria-label="<?= $escaper->escapeHtmlAttr((string) __('Move product down')) ?>"><?= /* @noEscape */ $down ?></button>
+                            </div>
+                            <div class="nebula-thumb nebula-bundle-row__thumb">
+                                <img x-show="sel.thumbnail" :src="sel.thumbnail" alt="" loading="lazy">
+                                <span x-show="!sel.thumbnail" class="nebula-bundle-row__initials" x-text="(sel.name || sel.sku || '?').slice(0, 2)" aria-hidden="true"></span>
+                            </div>
+                            <div class="nebula-bundle-row__product">
+                                <span class="nebula-bundle-row__name" x-text="sel.name"></span>
+                                <span class="nebula-bundle-row__meta">
+                                    <span class="font-mono" x-text="sel.sku"></span>
+                                    <span class="nebula-chip" :class="sel.enabled === false ? 'nebula-chip--muted' : (sel.in_stock === false ? 'nebula-chip--error' : 'nebula-chip--ok')"
+                                          x-show="sel.in_stock !== undefined"
+                                          x-text="sel.enabled === false ? '<?= $escaper->escapeJs((string) __('Disabled')) ?>' : (sel.in_stock === false ? '<?= $escaper->escapeJs((string) __('Out of stock')) ?>' : sel.stock_qty + ' <?= $escaper->escapeJs((string) __('in stock')) ?>')"></span>
+                                    <span x-show="dynamicPrice" x-text="money(Number(sel.catalog_price || 0))"></span>
+                                </span>
+                            </div>
+                            <div class="nebula-bundle-row__controls">
+                            <label class="nebula-bundle-inline" :title="option.type === 'radio' || option.type === 'select' ? '<?= $escaper->escapeJs((string) __('Chosen when the shopper opens the bundle')) ?>' : ''">
+                                <input :type="option.type === 'radio' || option.type === 'select' ? 'radio' : 'checkbox'"
+                                       class="nebula-checkbox" :checked="sel.is_default" @click.prevent="toggleDefault(option, sel)">
+                                <?= $escaper->escapeHtml((string) __('Default')) ?>
+                            </label>
+                            <label class="nebula-bundle-inline">
+                                <span class="sr-only"><?= $escaper->escapeHtml((string) __('Default quantity')) ?></span>
+                                <span aria-hidden="true"><?= $escaper->escapeHtml((string) __('Qty')) ?></span>
+                                <input type="number" min="0" step="any" class="nebula-control nebula-control--sm nebula-bundle-row__qty" x-model="sel.qty">
+                            </label>
+                            <label class="nebula-bundle-inline" x-show="option.type === 'radio' || option.type === 'select'">
+                                <input type="checkbox" class="nebula-checkbox" x-model="sel.can_change_qty">
+                                <?= $escaper->escapeHtml((string) __('Shopper can change qty')) ?>
+                            </label>
+                            <div class="nebula-bundle-inline" x-show="!dynamicPrice">
+                                <input type="number" min="0" step="0.01" class="nebula-control nebula-control--sm nebula-bundle-row__price" x-model="sel.price"
+                                       aria-label="<?= $escaper->escapeHtmlAttr((string) __('Price')) ?>">
+                                <select class="nebula-control nebula-control--sm" x-model="sel.price_type"
+                                        aria-label="<?= $escaper->escapeHtmlAttr((string) __('Price type')) ?>">
+                                    <option value="0" x-text="currency || '<?= $escaper->escapeJs((string) __('Fixed')) ?>'"></option>
+                                    <option value="1">%</option>
+                                </select>
+                            </div>
+                            <select class="nebula-control nebula-control--sm nebula-bundle-row__move" x-show="visibleOptions.length !== 1"
+                                    @change="moveSelectionTo(option, sel, $event.target.value); $event.target.value = ''"
+                                    aria-label="<?= $escaper->escapeHtmlAttr((string) __('Move to another option')) ?>">
+                                <option value=""><?= $escaper->escapeHtml((string) __('Move to…')) ?></option>
+                                <template x-for="(other, ti) in visibleOptions" :key="'to_' + other._key">
+                                    <option :value="other._key" x-show="other !== option" x-text="other.title || '<?= $escaper->escapeJs((string) __('Option')) ?> ' + (ti + 1)"></option>
+                                </template>
+                            </select>
+                            <button type="button" class="nebula-icon-btn nebula-icon-btn--danger" @click="removeSelection(option, sel)"
+                                    aria-label="<?= $escaper->escapeHtmlAttr((string) __('Remove product')) ?>"><?= /* @noEscape */ $remove ?></button>
+                            </div>
+                        </li>
+                    </template>
+                </ol>
+                <div class="nebula-option-card__body">
+                    <button type="button" class="nebula-btn nebula-btn--dashed" @click="openDrawer(option)">
+                        <?= $escaper->escapeHtml((string) __('Add products')) ?>
+                    </button>
+                </div>
+            </section>
+        </template>
+        </div>
+
+        <button type="button" class="nebula-btn nebula-btn--dashed nebula-btn--block" @click="addOption()">
+            <?= $escaper->escapeHtml((string) __('Add option')) ?>
+        </button>
+    </div>
+
+    <aside class="nebula-bundle-builder__rail" aria-label="<?= $escaper->escapeHtmlAttr((string) __('Bundle summary')) ?>">
+        <div class="nebula-option-card nebula-option-card__body">
+            <p class="nebula-option-card__meta"><?= $escaper->escapeHtml((string) __('Price range')) ?></p>
+            <p class="nebula-bundle-price" aria-live="polite"
+               x-text="priceRange.min === priceRange.max ? money(priceRange.min) : money(priceRange.min) + ' – ' + money(priceRange.max)"></p>
+            <p class="nebula-option-card__meta"
+               x-text="dynamicPrice ? '<?= $escaper->escapeJs((string) __('Dynamic price: the sum of the chosen products at their default quantity.')) ?>' : '<?= $escaper->escapeJs((string) __('Fixed price: the bundle price plus each chosen product\'s price.')) ?>'"></p>
+        </div>
+        <div class="nebula-option-card nebula-option-card__body">
+            <p class="nebula-option-card__meta"><?= $escaper->escapeHtml((string) __('Check before saving')) ?></p>
+            <p x-show="problems.length === 0"><span class="nebula-chip nebula-chip--ok"><?= $escaper->escapeHtml((string) __('No problems found')) ?></span></p>
+            <ul class="nebula-bundle-problems">
+                <template x-for="(p, pi) in problems" :key="'p' + pi">
+                    <li><span class="nebula-chip" :class="p.level === 'error' ? 'nebula-chip--error' : 'nebula-chip--warning'"
+                              x-text="p.level === 'error' ? '<?= $escaper->escapeJs((string) __('Fix')) ?>' : '<?= $escaper->escapeJs((string) __('Check')) ?>'"></span>
+                        <span x-text="p.text"></span></li>
+                </template>
+            </ul>
+        </div>
+    </aside>
+</div>
+
+    <div class="nebula-bundle-drawer" x-show="drawer.open" x-cloak role="dialog" aria-modal="true"
+         aria-label="<?= $escaper->escapeHtmlAttr((string) __('Add products')) ?>" @keydown.escape.window="drawer.open = false">
+        <div class="nebula-bundle-drawer__head">
+            <p class="nebula-option-card__title"
+               x-text="'<?= $escaper->escapeJs((string) __('Add products to')) ?> ' + (drawerOption?.title || '<?= $escaper->escapeJs((string) __('this option')) ?>')"></p>
+            <button type="button" class="nebula-icon-btn" @click="drawer.open = false"
+                    aria-label="<?= $escaper->escapeHtmlAttr((string) __('Close')) ?>"><?= /* @noEscape */ $remove ?></button>
+        </div>
+        <input type="search" class="nebula-control" x-model="drawer.query" @input.debounce.300ms="search(false)"
+               placeholder="<?= $escaper->escapeHtmlAttr((string) __('Search simple and virtual products by name or SKU')) ?>"
+               aria-label="<?= $escaper->escapeHtmlAttr((string) __('Search products')) ?>" x-init="$watch('drawer.open', o => o && $nextTick(() => $el.focus()))">
+        <ul class="nebula-bundle-drawer__grid">
+            <template x-for="p in drawer.results" :key="'r' + p.id">
+                <li>
+                    <label class="nebula-bundle-pick" :class="isPicked(p) && 'nebula-bundle-pick--on'">
+                        <input type="checkbox" class="sr-only" :checked="isPicked(p)" @change="togglePick(p)">
+                        <span class="nebula-thumb nebula-bundle-pick__thumb">
+                            <img x-show="p.thumbnail" :src="p.thumbnail" alt="" loading="lazy">
+                            <span x-show="!p.thumbnail" class="nebula-bundle-row__initials" x-text="(p.name || '?').slice(0, 2)" aria-hidden="true"></span>
+                        </span>
+                        <span class="nebula-bundle-row__name" x-text="p.name"></span>
+                        <span class="nebula-bundle-row__meta font-mono" x-text="p.sku"></span>
+                        <span class="nebula-bundle-row__meta" x-text="p.price === null || p.price === undefined ? '' : money(Number(p.price))"></span>
+                    </label>
+                </li>
+            </template>
+        </ul>
+        <p class="nebula-option-card__meta" x-show="!drawer.loading && drawer.results.length === 0">
+            <?= $escaper->escapeHtml((string) __('No simple or virtual products found.')) ?>
+        </p>
+        <button type="button" class="nebula-btn nebula-btn--ghost" x-show="drawer.hasMore" @click="search(true)" :disabled="drawer.loading">
+            <?= $escaper->escapeHtml((string) __('Load more')) ?>
+        </button>
+        <div class="nebula-bundle-drawer__foot">
+            <button type="button" class="nebula-btn nebula-btn--primary" @click="addPicked()" :disabled="drawer.picked.length === 0"
+                    x-text="'<?= $escaper->escapeJs((string) __('Add %1 products')) ?>'.replace('%1', drawer.picked.length)"></button>
+        </div>
+    </div>
+</div>

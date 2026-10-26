@@ -1,0 +1,149 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Snippet: stock_assigned_sources — the Sources fieldset on the stock form.
+ *
+ * Replaces core's dynamic-rows grid plus its "Assign Sources" modal, which puts
+ * a whole source listing inside a dialog to pick a handful of rows from a short
+ * list.
+ *
+ * The rows carry real `name` attributes and post the ordinary way:
+ * `sources[assigned_sources][i][source_code|name|priority]`, which is what
+ * `StockSaveProcessor` reads before handing them to
+ * `StockSourceLinkProcessor`. Priority is the position in the list rather than
+ * a typed number, because that is the order the source selection algorithm
+ * walks and it is what core stores after its own drag-and-drop reorder.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\StockAssignedSources) {
+    throw new \RuntimeException(
+        'Nebula snippet "stock_assigned_sources": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\StockAssignedSources). '
+        . 'Check the SnippetViewModelRegistry binding.'
+    );
+}
+
+$entityData = (array) $block->getData('entity_data');
+$stockId = $entityData['stock_id'] ?? null;
+
+$assigned = [];
+foreach ((array) ($entityData['assigned_sources'] ?? []) as $row) {
+    if (!is_array($row)) {
+        continue;
+    }
+    $assigned[] = [
+        'source_code' => (string) ($row['source_code'] ?? ''),
+        'name' => (string) ($row['name'] ?? ''),
+    ];
+}
+
+$state = json_encode([
+    'assigned' => $assigned,
+    'selectable' => $viewModel->getSelectableSources($stockId),
+    'locked' => $viewModel->isLocked($stockId),
+], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+?>
+<div x-data="nebulaStockSources(JSON.parse($el.dataset.stockSources || '{}'))"
+     data-stock-sources="<?= $escaper->escapeHtmlAttr($state) ?>">
+
+    <div class="nebula-panel-plain">
+        <div class="nebula-option-toolbar">
+            <span class="nebula-form-row__note">
+                <span x-text="assigned.length"></span>
+                <?= $escaper->escapeHtml(__('assigned, highest priority first')) ?>
+            </span>
+        </div>
+
+        <template x-if="assigned.length === 0">
+            <div class="nebula-option-row">
+                <span class="nebula-tree__note">
+                    <?= $escaper->escapeHtml(__('No sources assigned. Stock is only salable through the sources listed here.')) ?>
+                </span>
+            </div>
+        </template>
+
+        <template x-for="(row, index) in assigned" :key="row.source_code">
+            <div class="nebula-option-row">
+                <span class="nebula-chip nebula-chip--muted" x-text="index + 1"></span>
+                <span class="nebula-inline-control__label">
+                    <span x-text="row.name"></span>
+                    <span class="nebula-form-row__note" x-text="'(' + row.source_code + ')'"></span>
+                </span>
+
+                <?php // Position is priority, so the reorder controls are the priority editor.?>
+                <input type="hidden" :name="'sources[assigned_sources][' + index + '][source_code]'" :value="row.source_code">
+                <input type="hidden" :name="'sources[assigned_sources][' + index + '][name]'" :value="row.name">
+                <input type="hidden" :name="'sources[assigned_sources][' + index + '][priority]'" :value="index + 1">
+
+                <span class="nebula-form-row__actions">
+                    <button type="button"
+                            class="nebula-btn nebula-btn--ghost"
+                            :disabled="index === 0"
+                            @click="moveUp(index)"
+                            title="<?= $escaper->escapeHtmlAttr(__('Raise priority')) ?>">&uarr;</button>
+                    <button type="button"
+                            class="nebula-btn nebula-btn--ghost"
+                            :disabled="index === assigned.length - 1"
+                            @click="moveDown(index)"
+                            title="<?= $escaper->escapeHtmlAttr(__('Lower priority')) ?>">&darr;</button>
+                    <button type="button"
+                            class="nebula-btn nebula-btn--ghost"
+                            @click="unassign(index)"><?= $escaper->escapeHtml(__('Unassign')) ?></button>
+                </span>
+            </div>
+        </template>
+    </div>
+
+    <template x-if="!locked">
+        <div class="nebula-panel-plain mt-4">
+            <div class="nebula-option-toolbar">
+                <input type="text"
+                       aria-label="<?= $escaper->escapeHtmlAttr((string) __('Search sources')) ?>"
+                       x-model="search"
+                       placeholder="<?= $escaper->escapeHtmlAttr(__('Search sources...')) ?>"
+                       class="nebula-grid-input">
+                <span class="nebula-form-row__note">
+                    <span x-text="available.length"></span>
+                    <?= $escaper->escapeHtml(__('available')) ?>
+                </span>
+            </div>
+            <div class="max-h-72 overflow-y-auto">
+                <template x-for="source in available" :key="source.code">
+                    <div class="nebula-option-row">
+                        <span class="nebula-inline-control__label">
+                            <span x-text="source.name"></span>
+                            <span class="nebula-form-row__note" x-text="'(' + source.code + ')'"></span>
+                        </span>
+                        <span class="nebula-form-row__actions">
+                            <button type="button"
+                                    class="nebula-btn nebula-btn--ghost"
+                                    @click="assign(source.code)"><?= $escaper->escapeHtml(__('Assign')) ?></button>
+                        </span>
+                    </div>
+                </template>
+                <template x-if="available.length === 0">
+                    <div class="nebula-option-row">
+                        <span class="nebula-tree__note">
+                            <?= $escaper->escapeHtml(__('Every source is already assigned, or none matches the search.')) ?>
+                        </span>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </template>
+
+    <?php // The Default Stock's assignment is fixed; see the ViewModel.?>
+    <template x-if="locked">
+        <p class="nebula-form-row__note">
+            <?= $escaper->escapeHtml(
+                __('The Default Stock keeps the Default Source. Core rejects any other pairing involving either.')
+            ) ?>
+        </p>
+    </template>
+</div>

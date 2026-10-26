@@ -1,0 +1,93 @@
+<?xml version="1.0"?>
+<!--
+    Nebula — admin-wide head cleanup.
+
+    Several core modules add a `js/bootstrap/*.js` file to <head> as a plain
+    <link src>. Each of those files contains nothing but a top-level require([...])
+    call, so it needs the RequireJS bootstrap to have run first. In the stock
+    Magento/backend theme it has, because that theme puts requirejs in the head
+    ahead of them.
+
+    Nebula is standalone with no <parent> (see
+    docs/ai/knowledge/decisions/standalone-theme-no-parent.md), so it re-adds the
+    RequireJS bootstrap itself, per page, in the few layouts that still need core
+    JS. Nebula_Theme sequences after Magento_Sales and Magento_Customer, so
+    its layout merges later and its requirejs <link> lands AFTER their bootstrap
+    links. Those files then executed with `require` undefined and threw
+    "Uncaught TypeError: require is not a function" on page load:
+
+      * order-create-index.js   — sales_order_create_index, sales_order_view
+      * order-post-action.js    — sales_order_view, sales_order_invoice_new
+      * customer-post-action.js — customer_index_edit
+
+    Removing them here fixes the whole class in one place rather than per layout.
+    A <remove> for a src the current page never added is a no-op, so this is safe
+    admin-wide.
+
+    Nothing is lost. The two *-post-action.js files load post-wrapper modules that
+    bind #order-view-{cancel,hold,unhold}-button and #customer-edit-delete-button.
+    Nebula's order-view and customer-edit templates are native and use none of
+    those ids; they drive their own actions through window.Nebula.confirm. The
+    giftmessage module from order-create-index.js IS still wanted on the create
+    page, so data.phtml requires it from an in-body script where require exists.
+
+    When a page genuinely needs one of these modules, require it in the body after
+    the bootstrap. Never rely on head order.
+
+    ADDED 2026-08-22, phase 6. Making root.phtml's require shim warn instead of swallowing
+    silently turned three more of these up in one sweep across 33 admin screens. Same shape,
+    same argument, and now provably dead rather than argued dead: with no RequireJS on the
+    page the callback never runs, so every global these files define is already undefined and
+    removing the <link src> changes only the number of pointless HTTP requests.
+
+      * Magento_Backend::js/bootstrap/editor.js  — five screens (product, category, CMS page,
+        CMS block, newsletter template). require(['Magento_Variable/variables',
+        'mage/adminhtml/browser']) and nothing else. Nebula's WYSIWYG is Quill and its media
+        browser is the Nebula media picker, so neither module has a consumer here.
+      * Magento_Catalog::js/edit-tree.js  — the category screen. Defines window.categoryDelete
+        (deprecated in core in favour of deleteConfirm, which vendor-compat.ts provides) and
+        window.displayLoadingMask. Both are undefined today either way.
+      * PayPal_Braintree::js/system.js  — System Config. 246 lines of Braintree field toggling
+        inside one top-level require, so none of it runs.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <remove src="Magento_Sales::js/bootstrap/order-create-index.js"/>
+        <remove src="Magento_Sales::js/bootstrap/order-post-action.js"/>
+        <remove src="Magento_Customer::js/bootstrap/customer-post-action.js"/>
+        <remove src="Magento_Backend::js/bootstrap/editor.js"/>
+        <remove src="Magento_Catalog::js/edit-tree.js"/>
+        <remove src="PayPal_Braintree::js/system.js"/>
+    </head>
+    <!--
+        NOTE, REVISED 2026-08-22: this block is removed on sales_order_create_index now, and
+        the reasoning below is why it could not be removed before then, not why it cannot be
+        removed at all.
+
+        customer_index_edit removes it too, for the same reason: that screen has no RequireJS, and
+        Nebula's cart and wishlist tabs have no Configure action that would need it. The CSS backstop
+        in components/legacy-hidden.css went with it.
+
+        The original note follows.
+
+        do NOT remove the `after.body.start.product_composite_configure` block.
+
+        An earlier version of this file did, because it rendered as bare
+        "Configure Product / Close / OK" text at the bottom of the page and looked
+        dead. It is not dead. Magento_Sales' order/create/scripts.js declares
+        `Magento_Catalog/catalog/product/composite/configure` as a hard dependency
+        (its line 15), that module ends with `productConfigure = new ProductConfigure()`
+        at module level, and the constructor's _initWindowElements() reads the popup's
+        DOM — `$('product_composite_configure_messages').select(...)`. With the block
+        gone that is null and every order-create page load threw
+        "Uncaught TypeError: Cannot read properties of null (reading 'select')".
+
+        Checking that `scripts.js` only calls productConfigure from user-triggered
+        methods was not enough: the dependency's own constructor runs at load.
+
+        The markup hides itself (an inline script in configure.phtml sets
+        display:none), and components/legacy-hidden.css backs that up in CSS so a
+        failure of that script cannot leak the markup into the page again.
+    -->
+</page>

@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Nebula\Theme\ViewModel\CustomerOrdersLazy $viewModel */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\CustomerOrdersLazy) {
+    throw new \RuntimeException(
+        'Nebula snippet "customer_orders_lazy": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\CustomerOrdersLazy). Check the SnippetViewModelRegistry binding or layout wiring.'
+    );
+}
+
+/*
+ * The id comes from the form block, not from an `entity` object.
+ *
+ * Snippets on this form are handed `form_block` and nothing else — the two tabs that work,
+ * addresses and cart, read everything through it and tolerate a null entity. This one required
+ * `entity` and returned early without it, so the Orders tab rendered nothing at all: no stats, no
+ * grid, not even the empty state (#43). `getEntityId()` is what the form block offers, and the
+ * provider puts the same value in `entity_id`.
+ */
+$formBlock = $block->getData('form_block');
+if (!$formBlock) {
+    return;
+}
+
+$entityId = (int) ($formBlock->getEntityId() ?? 0);
+if ($entityId === 0) {
+    return;
+}
+
+// `order_count`, which is the key CustomerFormProvider::getOrderStats() actually writes. It was
+// read as `total_orders` here, so the card showed 0 for a customer with thousands of orders while
+// the two cards beside it, reading keys that do match, showed the revenue those orders added up to.
+$stats = $formBlock->getFieldValue('_stats') ?? [];
+$totalOrders = (int) ($stats['order_count'] ?? 0);
+
+$lifetimeRevenue = $viewModel->formatCurrency((float) ($stats['lifetime_revenue'] ?? 0));
+$avgOrderValue = $viewModel->formatCurrency((float) ($stats['avg_order_value'] ?? 0));
+
+$gridUrl = $escaper->escapeUrl($formBlock->getUrl('nebula/grid/data'));
+?>
+
+<?php /*
+    An IntersectionObserver of our own rather than `x-intersect`.
+
+    That directive comes from `@alpinejs/intersect`, which this estate has never installed. Alpine
+    treats an unknown directive as a no-op, so the attribute parsed, nothing observed anything, and
+    the panel sat on "Scroll to load orders" forever — which is most of what #43 reported. Adding
+    the plugin was tried first and the directive still never fired, so the panel owns its trigger
+    instead: eleven lines, no plugin, and nothing to keep in step with Alpine's version.
+*/ ?>
+<div x-data="{
+        loaded: false,
+        loading: false,
+        html: '',
+        load() {
+            if (this.loaded || this.loading) {
+                return;
+            }
+            this.loading = true;
+            fetch('<?= /* @noEscape */ $gridUrl ?>?id=customer_orders_grid&customer_id=<?= /* @noEscape */ $entityId ?>')
+                // `nebula/grid/data` answers JSON, `{html: '...'}`. Reading it as text and pouring
+                // that into x-html printed the JSON envelope on the page, braces and escaped
+                // newlines and all.
+                .then(r => r.json())
+                .then(data => { this.html = data.html || ''; this.loaded = true; this.loading = false; })
+                .catch(() => { this.loading = false; });
+        }
+     }"
+     x-init="
+        const observer = new IntersectionObserver((entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+                observer.disconnect();
+                load();
+            }
+        });
+        observer.observe($el);
+     ">
+
+    <!-- Summary stats -->
+    <div class="grid grid-cols-3 gap-4 mb-5">
+        <div class="nebula-subpanel text-center">
+            <div class="nebula-metric__value"><?= $escaper->escapeHtml((string) $totalOrders) ?></div>
+            <div class="nebula-metric__label"><?= $escaper->escapeHtml((string) __('Total Orders')) ?></div>
+        </div>
+        <div class="nebula-subpanel text-center">
+            <div class="nebula-metric__value"><?= $escaper->escapeHtml($lifetimeRevenue) ?></div>
+            <div class="nebula-metric__label"><?= $escaper->escapeHtml((string) __('Lifetime Revenue')) ?></div>
+        </div>
+        <div class="nebula-subpanel text-center">
+            <div class="nebula-metric__value"><?= $escaper->escapeHtml($avgOrderValue) ?></div>
+            <div class="nebula-metric__label"><?= $escaper->escapeHtml((string) __('Avg Order Value')) ?></div>
+        </div>
+    </div>
+
+    <!-- Loading state -->
+    <template x-if="loading">
+        <div class="flex items-center justify-center py-12">
+            <i class="fa-solid fa-spinner fa-spin nebula-upload-status text-xl me-3"></i>
+            <span class="nebula-dropzone__text"><?= $escaper->escapeHtml((string) __('Loading orders...')) ?></span>
+        </div>
+    </template>
+
+    <!-- Loaded content -->
+    <template x-if="loaded">
+        <div x-html="html"></div>
+    </template>
+
+    <!-- Initial empty state (before intersection) -->
+    <template x-if="!loaded && !loading">
+        <div class="nebula-empty-hint">
+            <i class="fa-solid fa-arrow-down me-1"></i>
+            <?= $escaper->escapeHtml((string) __('Scroll to load orders')) ?>
+        </div>
+    </template>
+</div>

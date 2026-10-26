@@ -1,0 +1,4 @@
+{
+  "id": "tier_prices",
+  "template": "Nebula_Theme::eav/snippet/tier_prices.phtml"
+}

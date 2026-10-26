@@ -1,0 +1,23 @@
+<?php
+
+/**
+ * One invoice or credit memo row. The product cell comes from core's name column for the item's
+ * type, so a downloadable row lists its links.
+ */
+
+declare(strict_types=1);
+
+/** @var \Magento\Sales\Block\Adminhtml\Items\Renderer\DefaultRenderer $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$item = $block->getItem();
+$block->setPriceDataObject($item);
+?>
+<tr>
+    <td><?= $block->getColumnHtml($item, 'name') ?></td>
+    <td class="num"><?= $block->getColumnHtml($item, 'price') ?></td>
+    <td class="num"><?= $escaper->escapeHtml((string) ((float) $item->getQty() * 1)) ?></td>
+    <td class="num"><?= $block->getColumnHtml($item, 'subtotal') ?></td>
+    <td class="num"><?= /* @noEscape */ $block->displayPriceAttribute('tax_amount') ?></td>
+    <td class="num"><?= /* @noEscape */ $block->displayPriceAttribute('discount_amount') ?></td>
+    <td class="num nebula-doc-table__name"><?= $block->getColumnHtml($item, 'total') ?></td>
+</tr>

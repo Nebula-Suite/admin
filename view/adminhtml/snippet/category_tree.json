@@ -1,0 +1,4 @@
+{
+  "id": "category_tree",
+  "template": "Nebula_Theme::eav/snippet/category_tree.phtml"
+}

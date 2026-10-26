@@ -1,0 +1,397 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Nebula\Theme\Block\AttributeSetEdit $block */
+
+$isDefault = $block->isDefaultSet();
+$backUrl = $block->getBackUrl();
+
+/*
+ * Everything the component needs, translated here and handed over as one object.
+ *
+ * This template used to carry a second copy of `attributeSetEditor` in an inline
+ * <script> — 230 lines of the same component, existing so its strings could go
+ * through PHP `__()` — and that copy was the one the page ran, because
+ * nebula-catalog-product.js was never loaded on this route. So the compiled
+ * component was dead code on the only screen that renders this markup, and the
+ * two drifted: the inline copy grew `toggleAllGroups()` and the POST-based set
+ * delete, the compiled one still had neither. Same shape, same cause and same
+ * fix as the category tree (see ts/components/catalog/category-nav-tree.ts).
+ */
+$editorConfig = json_encode([
+    'setName' => $block->getAttributeSetName(),
+    'groups' => $block->getGroups(),
+    'unassigned' => $block->getUnassignedAttributes(),
+    'formKey' => $block->getFormKeyValue(),
+    'saveUrl' => $block->getSaveUrl(),
+    'deleteUrl' => $block->getDeleteUrl(),
+    'messages' => [
+        'promptGroup' => (string) __('Add attribute group'),
+        'groupNameLabel' => (string) __('Group name'),
+        'addGroupAction' => (string) __('Add group'),
+        'groupExists' => (string) __('A group with this name already exists.'),
+        'systemAttrsTitle' => (string) __('This group cannot be deleted'),
+        'systemAttrs' => (string) __('This group contains system attributes. Move them to another group first.'),
+        'confirmDeleteGroup' => (string) __('Its attributes will be moved to Unassigned.'),
+        'confirmDeleteGroupTitle' => (string) __('Delete this group?'),
+        'confirmDeleteGroupAction' => (string) __('Delete group'),
+        'confirmDeleteSet' => (string) __('All products using this set will be removed. This cannot be undone.'),
+        'confirmDeleteSetTitle' => (string) __('Delete this attribute set?'),
+        'confirmDeleteSetAction' => (string) __('Delete set'),
+        'saveOk' => (string) __('Saved successfully.'),
+        'saveError' => (string) __('An error occurred while saving.'),
+        'nameRequired' => (string) __('Attribute set name is required.'),
+    ],
+]);
+?>
+
+<div x-data="attributeSetEditor(<?= $escaper->escapeHtmlAttr((string) $editorConfig) ?>)" class="max-w-7xl">
+
+    <!-- Header -->
+    <div class="mb-6 flex items-center justify-between">
+        <div class="flex items-center gap-4">
+            <h1 class="nebula-page-title"><?= $escaper->escapeHtml((string) __('Edit Attribute Set')) ?></h1>
+        </div>
+        <div class="flex items-center gap-3">
+            <?php /* Back sits with the other actions, as it does on every sales document and
+                     every form shell. Beside the title it read as part of the heading. */ ?>
+            <a href="<?= $escaper->escapeUrl($backUrl) ?>"
+               class="nebula-btn nebula-btn--ghost">
+                <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
+                <?= $escaper->escapeHtml((string) __('Back')) ?>
+            </a>
+            <?php if (!$isDefault) : ?>
+            <button type="button"
+                    @click="confirmDelete()"
+                    class="nebula-btn nebula-btn--danger">
+                <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/></svg>
+                <?= $escaper->escapeHtml((string) __('Delete')) ?>
+            </button>
+            <?php endif; ?>
+            <button type="button"
+                    @click="save()"
+                    :disabled="saving"
+                    class="nebula-btn nebula-btn--primary">
+                <svg width="16" height="16" x-show="!saving" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+                <svg width="16" height="16" class="animate-spin" x-show="saving" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+                <span x-text="saving ? '<?= $escaper->escapeJs((string) __('Saving...')) ?>' : '<?= $escaper->escapeJs((string) __('Save')) ?>'"></span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Attribute Set Name -->
+    <div class="nebula-panel-plain mb-6 p-4">
+        <label for="attribute_set_name" class="nebula-form-row__label mb-1 block">
+            <?= $escaper->escapeHtml((string) __('Attribute Set Name')) ?>
+        </label>
+        <input type="text" id="attribute_set_name" x-model="setName"
+               class="nebula-control max-w-md"
+               required />
+    </div>
+
+    <!-- Two-panel layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Left panel: Groups -->
+        <div>
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="nebula-modal__title"><?= $escaper->escapeHtml((string) __('Attribute Groups')) ?></h2>
+                <div class="flex items-center gap-2">
+                <button type="button" @click="toggleAllGroups()"
+                        x-show="!sortMode"
+                        class="nebula-btn nebula-btn--ghost nebula-btn--xs"
+                        x-text="allCollapsed
+                            ? '<?= $escaper->escapeJs((string) __('Expand all')) ?>'
+                            : '<?= $escaper->escapeJs((string) __('Collapse all')) ?>'"></button>
+                <?php /* Reorder is a mode, as it is on the category tree: entering it shuts the
+                         groups so the whole list is draggable without scrolling, and the move
+                         buttons stay put as the single-pointer alternative WCAG 2.5.7 asks for. */ ?>
+                <button type="button" @click="enableSortMode()"
+                        x-show="!sortMode"
+                        title="<?= $escaper->escapeHtmlAttr((string) __('Reorder groups and attributes by dragging')) ?>"
+                        class="nebula-btn nebula-btn--ghost nebula-btn--xs">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="9"  cy="5"  r="1.5"/>
+                        <circle cx="15" cy="5"  r="1.5"/>
+                        <circle cx="9"  cy="12" r="1.5"/>
+                        <circle cx="15" cy="12" r="1.5"/>
+                        <circle cx="9"  cy="19" r="1.5"/>
+                        <circle cx="15" cy="19" r="1.5"/>
+                    </svg>
+                    <?= $escaper->escapeHtml((string) __('Reorder')) ?>
+                </button>
+                <button type="button" @click="disableSortMode()"
+                        x-show="sortMode"
+                        x-cloak
+                        class="nebula-btn nebula-btn--ghost nebula-btn--xs">
+                    <?= $escaper->escapeHtml((string) __('Done reordering')) ?>
+                </button>
+                <button type="button" @click="addGroup()"
+                        x-show="!sortMode"
+                        class="nebula-btn nebula-btn--soft nebula-btn--xs">
+                    <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                    <?= $escaper->escapeHtml((string) __('Add Group')) ?>
+                </button>
+                </div>
+            </div>
+
+            <?php /* Nothing about a drag persists on its own: the editor buffers every change —
+                     renames, assignments, order — until Save, so the hint has to say so. */ ?>
+            <div x-show="sortMode" x-cloak class="nebula-alert nebula-alert--info mb-3 flex items-start gap-2">
+                <svg width="16" height="16" class="mt-0.5 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25h1.5v5.25m-1.5 0h3m-3.75-9h.008v.008H10.5V7.5Zm10.5 4.5a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+                </svg>
+                <span><?= $escaper->escapeHtml((string) __('Drag a group by its handle to reorder it, or open a group and drag its attributes. Click Save to keep the new order.')) ?></span>
+            </div>
+
+            <div class="space-y-3" data-group-sort-container>
+            <template x-for="(group, gIdx) in groups" :key="group.id">
+                <div class="nebula-panel-plain overflow-hidden" :data-group-id="group.id">
+                    <!-- Group header -->
+                    <?php /*
+                        The chevron is the control, not the whole strip.
+
+                        This header used to carry `@click` on the div itself, which made the
+                        collapse a mouse-only action: a div is not in the tab order, so there was
+                        no way to reach it from the keyboard and nothing announced whether the
+                        group was open. It could not simply become a <button> either — it contains
+                        the group-name <input> and a double-click-to-rename span, and interactive
+                        elements do not nest.
+
+                        So it uses the disclosure button this tree already has everywhere else
+                        (`nebula-tree__toggle`, whose CSS rotates the icon from `aria-expanded`).
+                        The rotation is now driven by that attribute rather than by a bound class,
+                        which is the same state expressed once instead of twice.
+                    */ ?>
+                    <div class="nebula-tree__group-head justify-between">
+                        <div class="flex items-center gap-3 flex-1 min-w-0">
+                            <?php /* No :tabindex or :aria-hidden here any more. Outside reorder
+                                     mode `.nebula-tree__handle` is `visibility: hidden`, which takes
+                                     the button out of the tab order and out of the accessibility
+                                     tree by itself (#91). Two mechanisms for one behaviour is how
+                                     the category tree ended up 294 handles out of step with this
+                                     one. The name stays: it says which group this moves. */ ?>
+                            <button type="button"
+                                    data-group-drag-handle
+                                    class="nebula-tree__handle"
+                                    :class="sortMode && 'is-draggable'"
+                                    :aria-label="'<?= $escaper->escapeJs((string) __('Drag to reorder group')) ?> ' + group.name">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                                    <circle cx="9"  cy="5"  r="1.5"/>
+                                    <circle cx="15" cy="5"  r="1.5"/>
+                                    <circle cx="9"  cy="12" r="1.5"/>
+                                    <circle cx="15" cy="12" r="1.5"/>
+                                    <circle cx="9"  cy="19" r="1.5"/>
+                                    <circle cx="15" cy="19" r="1.5"/>
+                                </svg>
+                            </button>
+                            <button type="button"
+                                    @click="group.collapsed = !group.collapsed"
+                                    :aria-expanded="group.collapsed ? 'false' : 'true'"
+                                    :aria-label="'<?= $escaper->escapeJs((string) __('Toggle group')) ?> ' + group.name"
+                                    class="nebula-tree__toggle">
+                                <svg class="nebula-tree__toggle-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+                            </button>
+
+                            <!-- Editable group name -->
+                            <template x-if="group.editing">
+                                <input type="text" x-model="group.name"
+                                   :aria-label="'<?= $escaper->escapeJs((string) __('Group name')) ?>'"
+                                       @click.stop
+                                       @keydown.enter="group.editing = false"
+                                       @keydown.escape="group.editing = false"
+                                       @blur="group.editing = false"
+                                       x-ref="groupNameInput"
+                                       class="nebula-control nebula-control--sm" />
+                            </template>
+                            <template x-if="!group.editing">
+                                <span class="nebula-tree__link" x-text="group.name"
+                                      @dblclick.stop="startEditGroupName(group)"></span>
+                            </template>
+
+                            <span class="nebula-tree__note" x-text="'(' + group.attributes.length + ')'"></span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <?php /* Disabled rather than hidden at the ends of the list, so the
+                                     cluster keeps its width and the icons stay where they were. */ ?>
+                            <button type="button" @click.stop="moveGroup(gIdx, -1)" :disabled="gIdx === 0"
+                                    class="nebula-icon-btn" title="<?= $escaper->escapeHtmlAttr((string) __('Move Up')) ?>">
+                                <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5"/></svg>
+                            </button>
+                            <button type="button" @click.stop="moveGroup(gIdx, 1)" :disabled="gIdx === groups.length - 1"
+                                    class="nebula-icon-btn" title="<?= $escaper->escapeHtmlAttr((string) __('Move Down')) ?>">
+                                <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>
+                            </button>
+                            <!-- Rename -->
+                            <button type="button" @click.stop="startEditGroupName(group)"
+                                    class="nebula-icon-btn" title="<?= $escaper->escapeHtmlAttr((string) __('Rename')) ?>">
+                                <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z"/></svg>
+                            </button>
+                            <!-- Delete group -->
+                            <button type="button" @click.stop="deleteGroup(gIdx)"
+                                    class="nebula-icon-btn nebula-icon-btn--danger" title="<?= $escaper->escapeHtmlAttr((string) __('Delete Group')) ?>">
+                                <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Group attributes -->
+                    <div x-show="!group.collapsed" x-collapse>
+                        <div class="nebula-form-fields" data-attr-sort-container :data-attr-group-id="group.id">
+                            <template x-for="(attr, aIdx) in group.attributes" :key="attr.attribute_id">
+                                <div class="nebula-tree__node justify-between" :data-attr-id="attr.attribute_id">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <button type="button"
+                                                data-attr-drag-handle
+                                                class="nebula-tree__handle"
+                                                :class="sortMode && 'is-draggable'"
+                                                :aria-label="'<?= $escaper->escapeJs((string) __('Drag to reorder attribute')) ?> ' + attr.code">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                                                <circle cx="9"  cy="5"  r="1.5"/>
+                                                <circle cx="15" cy="5"  r="1.5"/>
+                                                <circle cx="9"  cy="12" r="1.5"/>
+                                                <circle cx="15" cy="12" r="1.5"/>
+                                                <circle cx="9"  cy="19" r="1.5"/>
+                                                <circle cx="15" cy="19" r="1.5"/>
+                                            </svg>
+                                        </button>
+                                        <span class="nebula-tree__name" x-text="attr.code"></span>
+                                        <span class="nebula-tree__note" x-show="attr.label !== attr.code" x-text="'(' + attr.label + ')'"></span>
+                                        <span x-show="!attr.is_unassignable"
+                                              class="nebula-chip nebula-chip--warning">
+                                            <?= $escaper->escapeHtml((string) __('System')) ?>
+                                        </span>
+                                    </div>
+                                    <?php /* These two used to sit on the left under
+                                             `opacity-0 group-hover/attr:opacity-100`, and no ancestor
+                                             ever carried `group/attr`, so they were painted at
+                                             opacity 0 on every row in every state — the one control
+                                             that could reorder an attribute was unreachable. They are
+                                             the group header's own cluster now: same class, same
+                                             24px target, same disabled ends. */ ?>
+                                    <div class="flex items-center gap-1">
+                                        <button type="button" @click="moveAttribute(group, aIdx, -1)" :disabled="aIdx === 0"
+                                                class="nebula-icon-btn" title="<?= $escaper->escapeHtmlAttr((string) __('Move Up')) ?>">
+                                            <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5"/></svg>
+                                        </button>
+                                        <button type="button" @click="moveAttribute(group, aIdx, 1)" :disabled="aIdx === group.attributes.length - 1"
+                                                class="nebula-icon-btn" title="<?= $escaper->escapeHtmlAttr((string) __('Move Down')) ?>">
+                                            <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>
+                                        </button>
+                                        <button type="button" @click="unassignAttribute(group, aIdx)"
+                                                x-show="attr.is_unassignable"
+                                                class="nebula-icon-btn nebula-icon-btn--danger"
+                                                title="<?= $escaper->escapeHtmlAttr((string) __('Remove from group')) ?>">
+                                            <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <!-- Empty state -->
+                            <div x-show="group.attributes.length === 0" class="nebula-tree__note px-4 py-3 italic">
+                                <?= $escaper->escapeHtml((string) __('No attributes in this group')) ?>
+                            </div>
+                        </div>
+
+                        <!-- Add attribute to group -->
+                        <div class="nebula-divider-t px-4 py-2">
+                            <div x-show="group.addingAttribute" class="flex items-center gap-2">
+                                <div class="relative flex-1">
+                                    <input type="text" x-model="group.attrSearch" placeholder="<?= $escaper->escapeHtmlAttr((string) __('Search attributes...')) ?>"
+                                       aria-label="<?= $escaper->escapeHtmlAttr((string) __('Search attributes in this group')) ?>"
+                                           @click.outside="group.addingAttribute = false"
+                                           class="nebula-control nebula-control--sm" />
+                                    <div x-show="filteredUnassigned(group.attrSearch).length > 0"
+                                         class="nebula-grid__menu absolute mt-1 max-h-48 overflow-auto">
+                                        <template x-for="attr in filteredUnassigned(group.attrSearch)" :key="attr.attribute_id">
+                                            <button type="button" @click="assignAttribute(group, attr)"
+                                                    class="nebula-grid__menu-item">
+                                                <span x-text="attr.code"></span>
+                                                <span class="nebula-tree__note" x-show="attr.label !== attr.code" x-text="'(' + attr.label + ')'"></span>
+                                            </button>
+                                        </template>
+                                    </div>
+                                </div>
+                                <button type="button" @click="group.addingAttribute = false; group.attrSearch = ''"
+                                        class="nebula-icon-btn">
+                                    <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                                </button>
+                            </div>
+                            <button type="button" x-show="!group.addingAttribute"
+                                    @click="group.addingAttribute = true; group.attrSearch = ''"
+                                    class="nebula-icon-btn">
+                                <svg width="14" height="14" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                                <?= $escaper->escapeHtml((string) __('Add Attribute')) ?>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </template>
+            </div>
+        </div>
+
+        <!-- Right panel: Unassigned Attributes -->
+        <div>
+            <div class="sticky top-4">
+                <h2 class="nebula-modal__title mb-2"><?= $escaper->escapeHtml((string) __('Unassigned Attributes')) ?></h2>
+                <div class="nebula-panel-plain overflow-hidden">
+                    <!-- Search -->
+                    <div class="nebula-divider-b p-3">
+                        <div class="relative">
+                            <svg width="16" height="16" class="nebula-input-icon absolute end-3 top-1/2 -translate-y-1/2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>
+                            <input type="text" x-model="unassignedSearch" placeholder="<?= $escaper->escapeHtmlAttr((string) __('Search...')) ?>"
+                           aria-label="<?= $escaper->escapeHtmlAttr((string) __('Search unassigned attributes')) ?>"
+                                   class="nebula-control" />
+                        </div>
+                    </div>
+
+                    <!-- Attribute list -->
+                    <div class="nebula-form-fields max-h-[600px] overflow-auto">
+                        <template x-for="attr in filteredUnassigned(unassignedSearch)" :key="attr.attribute_id">
+                            <div class="nebula-tree__node justify-between">
+                                <div class="min-w-0">
+                                    <span class="nebula-tree__name" x-text="attr.code"></span>
+                                    <span class="nebula-tree__note block" x-show="attr.label !== attr.code" x-text="attr.label"></span>
+                                </div>
+                                <!-- Assign dropdown -->
+                                <div class="relative" x-data="{ open: false }">
+                                    <button type="button" @click="open = !open" :aria-expanded="open"
+                                            class="nebula-tree__quick"
+                                            title="<?= $escaper->escapeHtmlAttr((string) __('Assign to group')) ?>">
+                                        <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                                    </button>
+                                    <div x-show="open" @click.outside="open = false"
+                                         class="nebula-grid__menu absolute mt-1">
+                                        <template x-for="group in groups" :key="group.id">
+                                            <button type="button" @click="assignAttribute(group, attr); open = false"
+                                                    class="nebula-grid__menu-item"
+                                                    x-text="group.name">
+                                            </button>
+                                        </template>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                        <div x-show="unassigned.length === 0" class="nebula-empty-hint">
+                            <?= $escaper->escapeHtml((string) __('All attributes are assigned')) ?>
+                        </div>
+                        <div x-show="unassigned.length > 0 && filteredUnassigned(unassignedSearch).length === 0" class="nebula-empty-hint">
+                            <?= $escaper->escapeHtml((string) __('No matching attributes')) ?>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Message area -->
+    <div x-show="message" x-transition class="fixed bottom-6 end-6 z-50">
+        <div :class="messageError ? 'nebula-alert nebula-alert--error' : 'nebula-alert nebula-alert--success'"
+             class="rounded-lg border px-4 py-3 shadow-lg text-sm font-medium">
+            <span x-text="message"></span>
+        </div>
+    </div>
+</div>

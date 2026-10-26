@@ -1,0 +1,151 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Nebula\Theme\ViewModel\TierPrices $viewModel */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\TierPrices) {
+    throw new \RuntimeException(
+        'Nebula snippet "tier_prices": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\TierPrices). Check the SnippetViewModelRegistry binding or layout wiring.'
+    );
+}
+
+$entity = $block->getData('entity');
+$tierPrices = $entity ? $entity->getData('tier_price') : [];
+if (!is_array($tierPrices)) {
+    $tierPrices = [];
+}
+
+$tierPricesData = [];
+foreach ($tierPrices as $tp) {
+    // Core stores a percentage row in percentage_value and posts it back under that key, never under price.
+    $isPercent = isset($tp['percentage_value']) && is_numeric($tp['percentage_value']);
+    $tierPricesData[] = [
+        'website_id' => (string)($tp['website_id'] ?? '0'),
+        'cust_group' => (string)($tp['cust_group'] ?? '32000'),
+        'price_qty' => (string)($tp['price_qty'] ?? ''),
+        'price' => (string)($isPercent ? $tp['percentage_value'] : ($tp['price'] ?? '')),
+        'value_type' => $isPercent ? 'percent' : 'fixed',
+    ];
+}
+
+$groups = $viewModel->getCustomerGroups();
+$websites = $viewModel->getWebsites();
+
+?>
+
+<div class="nebula-divider-t pt-4 mt-4">
+    <span class="nebula-form-row__label mb-3 block">
+        <?= $escaper->escapeHtml((string) __('Tier Prices')) ?>
+    </label>
+
+    <div x-data="nebulaTierPrices(<?= $escaper->escapeHtmlAttr(json_encode($tierPricesData)) ?>)">
+        <!-- Table -->
+        <div x-show="rows.length > 0" class="nebula-panel-plain nebula-doc-table__scroll">
+            <table class="nebula-doc-table">
+                <thead>
+                    <tr>
+                        <th><?= $escaper->escapeHtml((string) __('Website')) ?></th>
+                        <th><?= $escaper->escapeHtml((string) __('Customer Group')) ?></th>
+                        <th><?= $escaper->escapeHtml((string) __('Qty')) ?></th>
+                        <th><?= $escaper->escapeHtml((string) __('Price')) ?></th>
+                        <th><?= $escaper->escapeHtml((string) __('Type')) ?></th>
+                        <th class="w-10"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="(row, index) in rows" :key="index">
+                        <tr>
+                            <td>
+                                <select
+                                        :id="'nebula-tier-price-website-id-' + index"
+                                        :aria-label="'<?= $escaper->escapeJs((string) __('Website')) ?>'" :name="'product[tier_price][' + index + '][website_id]'"
+                                        x-model="row.website_id"
+                                        class="nebula-control nebula-control--sm">
+                                    <option value="0"><?= $escaper->escapeHtml((string) __('All Websites')) ?></option>
+                                    <?php foreach ($websites as $website) : ?>
+                                        <option value="<?= $escaper->escapeHtmlAttr((string) $website->getId()) ?>">
+                                            <?= $escaper->escapeHtml($website->getName()) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </td>
+                            <td>
+                                <select
+                                        :id="'nebula-tier-price-cust-group-' + index"
+                                        :aria-label="'<?= $escaper->escapeJs((string) __('Customer group')) ?>'" :name="'product[tier_price][' + index + '][cust_group]'"
+                                        x-model="row.cust_group"
+                                        class="nebula-control nebula-control--sm">
+                                    <option value="32000"><?= $escaper->escapeHtml((string) __('ALL GROUPS')) ?></option>
+                                    <?php foreach ($groups as $group) : ?>
+                                        <option value="<?= $escaper->escapeHtmlAttr((string) $group->getId()) ?>">
+                                            <?= $escaper->escapeHtml($group->getCode()) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </td>
+                            <td>
+                                <input
+                                        :id="'nebula-tier-price-price-qty-' + index"
+                                        :aria-label="'<?= $escaper->escapeJs((string) __('Quantity')) ?>'" type="number"
+                                       :name="'product[tier_price][' + index + '][price_qty]'"
+                                       x-model="row.price_qty"
+                                       min="1" step="1" placeholder="1"
+                                       data-validate="required|number|min:1"
+                                       data-validate-label="<?= $escaper->escapeHtmlAttr((string) __('Quantity')) ?>"
+                                       class="nebula-control nebula-control--sm w-16">
+                            </td>
+                            <td>
+                                <input
+                                        :id="'nebula-tier-price-price-' + index"
+                                        :aria-label="'<?= $escaper->escapeJs((string) __('Price')) ?>'" type="number"
+                                       :name="'product[tier_price][' + index + '][' + (row.value_type === 'percent' ? 'percentage_value' : 'price') + ']'"
+                                       x-model="row.price"
+                                       step="0.01" min="0" :max="row.value_type === 'percent' ? 100 : null" placeholder="0.00"
+                                       data-validate="required|number|min:0.01"
+                                       data-validate-label="<?= $escaper->escapeHtmlAttr((string) __('Price')) ?>"
+                                       class="nebula-control nebula-control--sm w-24">
+                            </td>
+                            <td>
+                                <select
+                                        :id="'nebula-tier-price-value-type-' + index"
+                                        :aria-label="'<?= $escaper->escapeJs((string) __('Price type')) ?>'" :name="'product[tier_price][' + index + '][value_type]'"
+                                        x-model="row.value_type"
+                                        class="nebula-control nebula-control--sm">
+                                    <option value="fixed"><?= $escaper->escapeHtml((string) __('Fixed')) ?></option>
+                                    <option value="percent"><?= $escaper->escapeHtml((string) __('Discount (%)')) ?></option>
+                                </select>
+                            </td>
+                            <td class="text-center">
+                                <button @click="removeRow(index)" type="button"
+                                        class="nebula-icon-btn nebula-icon-btn--danger"
+                                        title="<?= $escaper->escapeHtmlAttr((string) __('Remove')) ?>">
+                                    <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/>
+                                    </svg>
+                                </button>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Empty state -->
+        <div x-show="rows.length === 0" class="nebula-empty-hint">
+            <?= $escaper->escapeHtml((string) __('No tier prices configured.')) ?>
+        </div>
+
+        <!-- Add button -->
+        <button @click="addRow()" type="button"
+                class="nebula-btn nebula-btn--dashed mt-3">
+            <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+            </svg>
+            <?= $escaper->escapeHtml((string) __('Add Tier Price')) ?>
+        </button>
+    </div>
+</div>

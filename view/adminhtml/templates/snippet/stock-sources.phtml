@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Snippet: stock_sources — the Assigned Sources cell on the stocks listing.
+ *
+ * A chip per assigned source, in priority order. Core renders the same thing
+ * client-side from data its Knockout provider attaches to each row; this reads
+ * it server-side from one memoised map (see the ViewModel).
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\StockSources) {
+    throw new \RuntimeException(
+        'Nebula snippet "stock_sources": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\StockSources). '
+        . 'Check the SnippetViewModelRegistry binding.'
+    );
+}
+
+$item = (array) $block->getData('item');
+$names = $viewModel->getSourceNames($item['stock_id'] ?? null);
+
+if ($names === []) :
+    ?>
+    <span class="nebula-tree__note"><?= $escaper->escapeHtml(__('No sources assigned')) ?></span>
+    <?php
+    return;
+endif;
+?>
+<div class="flex flex-wrap items-center gap-2">
+    <?php foreach ($names as $name) : ?>
+        <span class="nebula-chip nebula-chip--muted"><?= $escaper->escapeHtml($name) ?></span>
+    <?php endforeach; ?>
+</div>

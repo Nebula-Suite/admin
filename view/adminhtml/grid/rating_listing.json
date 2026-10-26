@@ -1,0 +1,70 @@
+{
+  "id": "rating_listing",
+  "acl": "Magento_Review::ratings",
+  "dataSource": {
+    "provider": "rating.grid"
+  },
+  "settings": {
+    "pageSize": 20,
+    "pageSizes": [
+      10,
+      20,
+      50
+    ],
+    "defaultSort": {
+      "field": "rating_code",
+      "direction": "asc"
+    },
+    "addButton": {
+      "label": "Add New Rating",
+      "url": "nebula/rating/new"
+    },
+    "massActions": false
+  },
+  "columns": {
+    "rating_id": {
+      "label": "ID",
+      "type": "text",
+      "sortable": true,
+      "filter": false,
+      "position": 10
+    },
+    "rating_code": {
+      "label": "Rating",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "position": 20
+    },
+    "position": {
+      "label": "Sort Order",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "position": 30
+    },
+    "is_active": {
+      "label": "Status",
+      "renderer": "snippet.status_badge",
+      "sortable": true,
+      "filter": "select",
+      "filterOptions": {
+        "1": "Enabled",
+        "0": "Disabled"
+      },
+      "position": 40
+    },
+    "actions": {
+      "label": "Actions",
+      "type": "actions",
+      "actions": [
+        {
+          "label": "Edit",
+          "url": "nebula/rating/edit/id/{{rating_id}}"
+        }
+      ],
+      "position": 999
+    }
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "id": "special_price",
+  "template": "Nebula_Theme::eav/snippet/special_price.phtml"
+}

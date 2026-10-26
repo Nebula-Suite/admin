@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<!--
+    Bulk "Update Attributes" (issue #316): mounts the Nebula form and removes
+    the legacy tabbed screen, whose RequireJS-driven tabs never reveal a field
+    on this admin. Block names verified against
+    vendor/magento/module-catalog/view/adminhtml/layout/catalog_product_action_attribute_edit.xml:
+    `attributes_tabs` (left column) and `attribute` (content). The vendor
+    layout is two-column only to host those tabs, so the page goes back to one
+    column. `store_switcher` moves into the form shell before the shared
+    handle removes its container, the same move catalog_product_edit.xml makes.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="nebula_eav_form"/>
+    <body>
+        <referenceBlock name="page.title" remove="true"/>
+        <referenceBlock name="attributes_tabs" remove="true"/>
+        <referenceBlock name="attribute" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Nebula\Theme\Block\Adminhtml\Product\BulkAttributeForm"
+                   name="nebula.catalog_product_action_attribute"
+                   after="-">
+                <arguments>
+                    <argument name="form_id" xsi:type="string">catalog_product_action_attribute</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+        <move element="store_switcher" destination="nebula.catalog_product_action_attribute" as="scope_switcher"/>
+    </body>
+</page>

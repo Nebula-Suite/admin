@@ -1,0 +1,48 @@
+{
+  "id": "sitemap_edit",
+  "acl": "Magento_Sitemap::sitemap",
+  "route": "adminhtml_sitemap_edit",
+  "dataSource": {
+    "provider": "sitemap.form",
+    "config": {
+      "identifierParam": "sitemap_id"
+    }
+  },
+  "settings": {
+    "title": "Site Map",
+    "identifierField": "sitemap_id",
+    "backUrl": "adminhtml/sitemap/index",
+    "deleteUrl": "adminhtml/sitemap/delete",
+    "saveUrl": "adminhtml/sitemap/save"
+  },
+  "fieldsets": {
+    "general": {
+      "label": "Sitemap",
+      "position": 10,
+      "open": true,
+      "fields": {
+        "sitemap_filename": {
+          "label": "Filename",
+          "type": "text",
+          "required": true,
+          "position": 10,
+          "note": "example: sitemap.xml"
+        },
+        "sitemap_path": {
+          "label": "Path",
+          "type": "text",
+          "required": true,
+          "position": 20,
+          "note": "Path relative to the web root. example: \"/sitemap/\" or \"/\""
+        },
+        "store_id": {
+          "label": "Store View",
+          "type": "select",
+          "required": true,
+          "optionsSource": "nebula.store.view",
+          "position": 30
+        }
+      }
+    }
+  }
+}

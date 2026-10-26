@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <!--
+        Clears the must-change flag the moment the customer chooses their own
+        password. On the API rather than on customer_account_edited, because that
+        event fires for any account edit and this must only clear when the
+        password actually changed, proved by the customer supplying the old one.
+    -->
+    <type name="Magento\Customer\Api\AccountManagementInterface">
+        <plugin name="nebula_clear_must_change_password"
+                type="Nebula\Theme\Plugin\ClearMustChangePasswordOnSelfService"/>
+    </type>
+
+    <type name="Magento\Bundle\Model\ResourceModel\Option\Collection">
+        <plugin name="nebula_bundle_option_content" type="Nebula\Theme\Plugin\Bundle\AddOptionContent"/>
+    </type>
+</config>

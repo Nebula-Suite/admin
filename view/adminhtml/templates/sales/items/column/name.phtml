@@ -1,0 +1,58 @@
+<?php
+
+/**
+ * The product cell of a sales document row: name, SKU, chosen options and, for a downloadable
+ * item, its purchased links. One template for core's `column_name`, `column_name_grouped` and
+ * `column_name_downloadable` blocks on all four view pages.
+ *
+ * `link_counts` (layout argument) says what follows a link title: `used` on the order, as
+ * "used / bought", `bought` on an invoice, nothing on a credit memo. Those are core's three
+ * templates, folded into one.
+ */
+
+declare(strict_types=1);
+
+use Magento\Downloadable\Block\Adminhtml\Sales\Items\Column\Downloadable\Name as DownloadableName;
+
+/** @var \Magento\Sales\Block\Adminhtml\Items\Column\Name $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$item = $block->getItem();
+if (!$item) {
+    return;
+}
+/** @var \Magento\Catalog\Helper\Data|null $catalogHelper */
+$catalogHelper = $block->getData('catalogHelper');
+$sku = $escaper->escapeHtml((string) $block->getSku());
+$skuLines = $catalogHelper ? $catalogHelper->splitSku($sku) : [$sku];
+$options = $block->getOrderOptions();
+$links = $block instanceof DownloadableName ? $block->getLinks()->getPurchasedItems() : [];
+$linkCounts = (string) $block->getData('link_counts');
+?>
+<div class="nebula-doc-table__name" id="order_item_<?= (int) $item->getId() ?>_title">
+    <?= $escaper->escapeHtml($item->getName()) ?>
+</div>
+<div class="nebula-doc-table__sku">
+    <?= $escaper->escapeHtml(__('SKU')) ?>: <?= /* @noEscape */ implode('<br>', $skuLines) ?>
+</div>
+<?php include $block->getTemplateFile('Nebula_Theme::sales/items/options.phtml'); ?>
+<?php if (count($links) > 0) : ?>
+    <dl class="nebula-doc-options">
+        <dt><?= $escaper->escapeHtml($block->getLinksTitle()) ?>:</dt>
+        <?php foreach ($links as $link) : ?>
+            <?php $bought = (int) $link->getNumberOfDownloadsBought(); ?>
+            <dd class="nebula-doc-options__link">
+                <?= $escaper->escapeHtml($link->getLinkTitle()) ?>
+                <?php if ($linkCounts === 'used') : ?>
+                    (<?= $escaper->escapeHtml(
+                        $link->getNumberOfDownloadsUsed() . ' / ' . ($bought ?: __('Unlimited'))
+                    ) ?>)
+                <?php elseif ($linkCounts === 'bought') : ?>
+                    (<?= $escaper->escapeHtml($bought ?: __('Unlimited')) ?>)
+                <?php endif; ?>
+            </dd>
+        <?php endforeach; ?>
+    </dl>
+<?php endif; ?>
+<?php if ($item->getDescription()) : ?>
+    <div class="nebula-doc-table__sku"><?= $escaper->escapeHtml($item->getDescription()) ?></div>
+<?php endif; ?>

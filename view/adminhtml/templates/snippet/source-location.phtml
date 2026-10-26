@@ -1,0 +1,115 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * The country / state-province pair on the inventory source form.
+ *
+ * A snippet rather than two JSON select fields because the pair is a live
+ * dependency: a country with regions gets a select bound to `region_id`, one
+ * without gets a free-text box bound to `region`, and the swap happens as you
+ * use it. Same shape as the tax rate and order address location snippets, and
+ * the same `nebulaCountryRegion` component behind all three.
+ *
+ * The names are built through the form's own FieldNamer, so they carry the
+ * `general` prefix `settings.fieldPrefix` declares and arrive as
+ * `general[country_id]` / `general[region_id]` / `general[region]` — which is
+ * where `SourceHydrator::hydrate()` looks and nowhere else.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\SourceLocation) {
+    throw new \RuntimeException(
+        'Nebula snippet "source_location": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\SourceLocation). '
+        . 'Check the SnippetViewModelRegistry binding.'
+    );
+}
+
+$formBlock = $block->getData('form_block');
+if (!$formBlock instanceof \Nebula\Form\Block\Form) {
+    throw new \RuntimeException(
+        'Nebula snippet "source_location": form_block was not injected. '
+        . 'This snippet must be rendered as a fieldset renderer on a NebulaForm.'
+    );
+}
+
+$namer = $formBlock->getFieldNamer();
+$prefix = $formBlock->getFieldPrefix();
+$entityData = (array) $block->getData('entity_data');
+
+$state = json_encode([
+    'country' => (string) ($entityData['country_id'] ?? ''),
+    'regionId' => (string) ($entityData['region_id'] ?? ''),
+    'region' => (string) ($entityData['region'] ?? ''),
+    'regions' => $viewModel->getRegionMap(),
+], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+
+$selectedCountry = (string) ($entityData['country_id'] ?? '');
+?>
+<div x-data="nebulaCountryRegion(JSON.parse($el.dataset.sourceLocation || '{}'))"
+     data-source-location="<?= $escaper->escapeHtmlAttr($state) ?>">
+
+    <div class="nebula-form-row">
+        <label for="nebula-field-country_id" class="nebula-form-row__label">
+            <?= $escaper->escapeHtml(__('Country')) ?>
+            <span class="nebula-req" aria-hidden="true">*</span>
+        </label>
+        <div class="nebula-form-row__body">
+            <select id="nebula-field-country_id"
+                    name="<?= $escaper->escapeHtmlAttr($namer->name('country_id', $prefix)) ?>"
+                    x-model="country"
+                    @change="onCountryChange()"
+                    class="nebula-control"
+                    required>
+                <?php foreach ($viewModel->getCountryOptions() as $option) : ?>
+                    <option value="<?= $escaper->escapeHtmlAttr((string) $option['value']) ?>"
+                        <?= (string) $option['value'] === $selectedCountry ? 'selected' : '' ?>>
+                        <?= $escaper->escapeHtml((string) $option['label']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+    </div>
+
+    <div class="nebula-form-row">
+        <label for="nebula-field-region_id" class="nebula-form-row__label">
+            <?= $escaper->escapeHtml(__('State/Province')) ?>
+        </label>
+        <div class="nebula-form-row__body">
+            <?php
+            // Both controls always post and only their visibility swaps. A
+            // disabled control is not submitted, so hiding one by disabling it
+            // would leave a stale `region_id` out of the POST while
+            // `populateWithArray` kept the old value on the model.
+            // `SourceRegionDataProcessor` nulls whichever of the two arrives
+            // empty, so exactly one of them survives the save.
+            //
+            // x-model applies before x-for has built the options, so the select
+            // would settle on the first one — reapply on the next tick, the same
+            // fix the tax rate and order address forms needed.
+?>
+            <select id="nebula-field-region_id"
+                    name="<?= $escaper->escapeHtmlAttr($namer->name('region_id', $prefix)) ?>"
+                    x-show="hasRegions"
+                    x-model="regionId"
+                    x-init="$nextTick(() => { $el.value = regionId; })"
+                    class="nebula-control">
+                <option value=""><?= $escaper->escapeHtml(__('Please select a region, state or province.')) ?></option>
+                <template x-for="option in regionOptions" :key="option.value">
+                    <option :value="option.value" x-text="option.label"></option>
+                </template>
+            </select>
+            <input type="text"
+                   id="nebula-field-region"
+                   name="<?= $escaper->escapeHtmlAttr($namer->name('region', $prefix)) ?>"
+                   x-show="!hasRegions"
+                   x-model="region"
+                   class="nebula-control"
+                   x-cloak>
+        </div>
+    </div>
+</div>

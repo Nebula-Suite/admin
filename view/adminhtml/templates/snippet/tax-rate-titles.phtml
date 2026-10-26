@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Per-store titles for a tax rate: one input per store view, posting as
+ * `title[<storeId>]`. A snippet rather than a field list because the number of
+ * inputs follows the store setup. Same shape as the rating form's store titles.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\TaxRateLocation) {
+    throw new \RuntimeException(
+        'Nebula snippet "tax_rate_titles": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\TaxRateLocation). '
+        . 'Check the SnippetViewModelRegistry binding.'
+    );
+}
+
+$entityData = (array) $block->getData('entity_data');
+$titles = (array) ($entityData['titles'] ?? []);
+?>
+<?php if ($viewModel->isSingleStoreMode()) : ?>
+    <p class="nebula-info__empty">
+        <?= $escaper->escapeHtml(__('Per-store titles appear once there is more than one store view.')) ?>
+    </p>
+<?php else : ?>
+    <?php foreach ($viewModel->getStores() as $storeId => $store) : ?>
+        <?php $inputId = 'tax_title_' . $storeId; ?>
+        <div class="nebula-form-row">
+            <label for="<?= $escaper->escapeHtmlAttr($inputId) ?>" class="nebula-form-row__label">
+                <?= $escaper->escapeHtml($store->getName()) ?>
+            </label>
+            <div class="nebula-form-row__body">
+                <input type="text"
+                       id="<?= $escaper->escapeHtmlAttr($inputId) ?>"
+                       name="title[<?= $escaper->escapeHtmlAttr((string) $storeId) ?>]"
+                       value="<?= $escaper->escapeHtmlAttr((string) ($titles[$storeId] ?? '')) ?>"
+                       class="nebula-control">
+            </div>
+        </div>
+    <?php endforeach; ?>
+<?php endif; ?>

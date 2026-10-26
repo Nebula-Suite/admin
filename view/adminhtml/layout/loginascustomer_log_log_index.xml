@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!--
+    Login as Customer Log. Core mounts a Knockout listing, which this theme does
+    not boot, so the page rendered blank.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="login_as_customer_log_listing" remove="true"/>
+        <referenceContainer name="content" htmlTag="div">
+            <block class="Nebula\Grid\Block\Grid"
+                   name="nebula.login_as_customer_log_listing"
+                   after="-">
+                <arguments>
+                    <argument name="grid_id" xsi:type="string">login_as_customer_log_listing</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

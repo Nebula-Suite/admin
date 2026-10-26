@@ -1,0 +1,4 @@
+{
+  "id": "stock_fields",
+  "template": "Nebula_Theme::eav/snippet/stock_fields.phtml"
+}

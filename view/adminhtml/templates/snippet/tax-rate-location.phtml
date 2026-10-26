@@ -1,0 +1,159 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Country, state and postcode for a tax rate.
+ *
+ * Everything here is a live dependency, which is why it is a snippet and not a
+ * field list: State is a select or a text box depending on whether the chosen
+ * country has regions, and the postcode is one field or a from/to pair
+ * depending on the range toggle. Alpine owns both; the region map is inlined as
+ * JSON so changing the country does not cost a request.
+ *
+ * The inputs carry real `name` attributes and post the ordinary way. JSON-driven
+ * fields normally do not, because their values live in Alpine models and reach
+ * the POST through serializeModels(); these have no model behind them.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\TaxRateLocation) {
+    throw new \RuntimeException(
+        'Nebula snippet "tax_rate_location": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\TaxRateLocation). '
+        . 'Check the SnippetViewModelRegistry binding.'
+    );
+}
+
+$entityData = (array) $block->getData('entity_data');
+
+$state = json_encode([
+    'country' => (string) ($entityData['tax_country_id'] ?? ''),
+    'region' => (string) ($entityData['tax_region_id'] ?? ''),
+    'postcode' => (string) ($entityData['tax_postcode'] ?? '*'),
+    'isRange' => ($entityData['zip_is_range'] ?? '0') === '1',
+    'zipFrom' => (string) ($entityData['zip_from'] ?? ''),
+    'zipTo' => (string) ($entityData['zip_to'] ?? ''),
+    'regions' => json_decode($viewModel->getRegionJson(), true) ?: [],
+], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+?>
+<div x-data="nebulaTaxRateLocation(JSON.parse($el.dataset.rateLocation || '{}'))"
+     data-rate-location="<?= $escaper->escapeHtmlAttr($state) ?>">
+
+    <div class="nebula-form-row">
+        <label for="tax_country_id" class="nebula-form-row__label">
+            <?= $escaper->escapeHtml(__('Country')) ?>
+            <span class="nebula-req" aria-hidden="true">*</span>
+        </label>
+        <div class="nebula-form-row__body">
+            <select id="tax_country_id"
+                    name="tax_country_id"
+                    x-model="country"
+                    @change="onCountryChange()"
+                    class="nebula-control"
+                    required>
+                <?php foreach ($viewModel->getCountryOptions() as $option) : ?>
+                    <option value="<?= $escaper->escapeHtmlAttr((string) $option['value']) ?>">
+                        <?= $escaper->escapeHtml((string) $option['label']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+    </div>
+
+    <div class="nebula-form-row">
+        <label for="tax_region_id" class="nebula-form-row__label">
+            <?= $escaper->escapeHtml(__('State')) ?>
+        </label>
+        <div class="nebula-form-row__body">
+            <?php // A country with regions gets the list; anything else gets a free-text box.?>
+            <?php
+            // x-model runs before x-for has created the options, so the select
+            // would fall back to the first one and quietly widen the rate to the
+            // whole country. Reapply on the next tick, once the options exist.
+?>
+            <select id="tax_region_id"
+                    name="tax_region_id"
+                    x-show="hasRegions"
+                    x-model="region"
+                    x-init="$nextTick(() => { $el.value = region; })"
+                    class="nebula-control">
+                <option value="0">*</option>
+                <template x-for="option in regionOptions" :key="option.value">
+                    <option :value="option.value" x-text="option.label"></option>
+                </template>
+            </select>
+            <input type="text"
+                   aria-label="<?= $escaper->escapeHtmlAttr(__('Region, state or province')) ?>"
+                   x-show="!hasRegions"
+                   x-model="region"
+                   name="tax_region_id"
+                   class="nebula-control"
+                   placeholder="*">
+        </div>
+    </div>
+
+    <div class="nebula-form-row">
+        <label for="zip_is_range" class="nebula-form-row__label">
+            <?= $escaper->escapeHtml(__('Zip/Post is Range')) ?>
+        </label>
+        <div class="nebula-form-row__body">
+            <button type="button"
+                    id="zip_is_range"
+                    role="switch"
+                    class="nebula-switch"
+                    :aria-checked="isRange ? 'true' : 'false'"
+                    @click="isRange = !isRange">
+            </button>
+            <input type="hidden" name="zip_is_range" :value="isRange ? '1' : '0'">
+        </div>
+    </div>
+
+    <div class="nebula-form-row" x-show="!isRange">
+        <label for="tax_postcode" class="nebula-form-row__label">
+            <?= $escaper->escapeHtml(__('Zip/Post Code')) ?>
+        </label>
+        <div class="nebula-form-row__body">
+            <input type="text"
+                   id="tax_postcode"
+                   name="tax_postcode"
+                   x-model="postcode"
+                   :disabled="isRange"
+                   class="nebula-control">
+            <p class="nebula-form-row__note">
+                <?= $escaper->escapeHtml(__('Use * to match every postcode.')) ?>
+            </p>
+        </div>
+    </div>
+
+    <div class="nebula-form-row" x-show="isRange" x-cloak>
+        <label for="zip_from" class="nebula-form-row__label">
+            <?= $escaper->escapeHtml(__('Range From')) ?>
+        </label>
+        <div class="nebula-form-row__body">
+            <input type="text"
+                   id="zip_from"
+                   name="zip_from"
+                   x-model="zipFrom"
+                   :disabled="!isRange"
+                   class="nebula-control">
+        </div>
+    </div>
+
+    <div class="nebula-form-row" x-show="isRange" x-cloak>
+        <label for="zip_to" class="nebula-form-row__label">
+            <?= $escaper->escapeHtml(__('Range To')) ?>
+        </label>
+        <div class="nebula-form-row__body">
+            <input type="text"
+                   id="zip_to"
+                   name="zip_to"
+                   x-model="zipTo"
+                   :disabled="!isRange"
+                   class="nebula-control">
+        </div>
+    </div>
+</div>

@@ -1,0 +1,30 @@
+{
+  "id": "sales_order_address_edit",
+  "acl": "Magento_Sales::actions_edit",
+  "route": "sales_order_address",
+  "replaces": "sales_order_address.form.container",
+  "dataSource": {
+    "provider": "sales_order_address.form",
+    "config": {
+      "identifierParam": "address_id"
+    }
+  },
+  "settings": {
+    "title": "Order Address",
+    "titleField": "page_title",
+    "identifierField": "entity_id",
+    "saveUrl": "sales/order/addressSave",
+    "backUrl": "sales/order/view",
+    "backUrlParams": {
+      "order_id": "parent_id"
+    }
+  },
+  "fieldsets": {
+    "address": {
+      "label": "Order Address Information",
+      "position": 10,
+      "open": true,
+      "renderer": "snippet.order_address_fields"
+    }
+  }
+}

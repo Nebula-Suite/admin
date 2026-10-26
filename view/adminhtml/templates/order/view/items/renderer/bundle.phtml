@@ -1,0 +1,93 @@
+<?php
+
+/**
+ * A bundle item and its selections, grouped under the bundle option each belongs to. Which row
+ * carries prices depends on the bundle: fixed price on the parent, dynamic price on each
+ * selection (`canShowPriceInfo()`); shipped-separately bundles show shipped counts per selection.
+ * This is core's order view bundle renderer with Nebula markup.
+ */
+
+declare(strict_types=1);
+
+/** @var \Magento\Bundle\Block\Adminhtml\Sales\Order\View\Items\Renderer $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Magento\Catalog\Helper\Data|null $catalogHelper */
+$catalogHelper = $block->getData('catalogHelper');
+$parent = $block->getItem();
+$rows = array_merge([$parent], $parent->getChildrenItems());
+$previousOptionId = null;
+?>
+<?php foreach ($rows as $item) : ?>
+    <?php
+    $block->setPriceDataObject($item);
+    $isChild = (bool) $item->getParentItem();
+    $showPrice = $block->canShowPriceInfo($item);
+    $attributes = $isChild ? $block->getSelectionAttributes($item) : null;
+    ?>
+    <?php if ($attributes && $attributes['option_id'] !== $previousOptionId) : ?>
+        <?php $previousOptionId = $attributes['option_id']; ?>
+        <tr class="nebula-doc-table__group">
+            <td colspan="8"><?= $escaper->escapeHtml($attributes['option_label']) ?></td>
+        </tr>
+    <?php endif; ?>
+    <tr class="<?= $isChild ? 'nebula-doc-table__child' : 'nebula-doc-table__parent' ?>">
+        <td>
+            <?php if ($isChild) : ?>
+                <?= /* @noEscape */ $block->getValueHtml($item) ?>
+            <?php else : ?>
+                <?php
+                $sku = $escaper->escapeHtml((string) $item->getSku());
+                $options = $block->getOrderOptions();
+                ?>
+                <div class="nebula-doc-table__name" id="order_item_<?= (int) $item->getId() ?>_title">
+                    <?= $escaper->escapeHtml($item->getName()) ?>
+                </div>
+                <div class="nebula-doc-table__sku">
+                    <?= $escaper->escapeHtml(__('SKU')) ?>:
+                    <?= /* @noEscape */ implode('<br>', $catalogHelper ? $catalogHelper->splitSku($sku) : [$sku]) ?>
+                </div>
+                <?php include $block->getTemplateFile('Nebula_Theme::sales/items/options.phtml'); ?>
+            <?php endif; ?>
+        </td>
+        <td>
+            <?php if ($showPrice) : ?>
+                <span class="nebula-chip nebula-chip--muted"><?= $escaper->escapeHtml((string) $item->getStatus()) ?></span>
+            <?php endif; ?>
+        </td>
+        <td class="num">
+            <?php if ($showPrice) : ?>
+                <?= $block->getColumnHtml($item, 'price') ?>
+                <div class="nebula-doc-table__sub">
+                    <?= $escaper->escapeHtml(__('Original')) ?>: <?= /* @noEscape */ $block->displayPriceAttribute('original_price') ?>
+                </div>
+            <?php endif; ?>
+        </td>
+        <td class="num">
+            <?php if ($showPrice) : ?>
+                <?php $qtyRows = [
+                    ['label' => __('Ordered'), 'value' => (float) $item->getQtyOrdered()],
+                    ['label' => __('Invoiced'), 'value' => (float) $item->getQtyInvoiced()],
+                    ['label' => __('Shipped'), 'value' => $block->isShipmentSeparately($item) ? (float) $item->getQtyShipped() : 0.0],
+                    ['label' => __('Refunded'), 'value' => (float) $item->getQtyRefunded()],
+                    ['label' => __('Canceled'), 'value' => (float) $item->getQtyCanceled()],
+                ]; ?>
+                <?php include $block->getTemplateFile('Nebula_Theme::sales/items/qty.phtml'); ?>
+            <?php elseif ($block->isShipmentSeparately($item)) : ?>
+                <?php $qtyRows = [
+                    ['label' => __('Ordered'), 'value' => (float) $item->getQtyOrdered()],
+                    ['label' => __('Shipped'), 'value' => (float) $item->getQtyShipped()],
+                ]; ?>
+                <?php include $block->getTemplateFile('Nebula_Theme::sales/items/qty.phtml'); ?>
+            <?php endif; ?>
+        </td>
+        <td class="num"><?= $showPrice ? $block->getColumnHtml($item, 'subtotal') : '' ?></td>
+        <td class="num">
+            <?php if ($showPrice) : ?>
+                <?= /* @noEscape */ $block->displayPriceAttribute('tax_amount') ?>
+                <span class="nebula-doc-table__nowrap">· <?= /* @noEscape */ $block->displayTaxPercent($item) ?></span>
+            <?php endif; ?>
+        </td>
+        <td class="num"><?= /* @noEscape */ $showPrice ? $block->displayPriceAttribute('discount_amount') : '' ?></td>
+        <td class="num nebula-doc-table__name"><?= $showPrice ? $block->getColumnHtml($item, 'total') : '' ?></td>
+    </tr>
+<?php endforeach; ?>

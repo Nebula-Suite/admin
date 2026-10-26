@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+$entity = $block->getData('entity');
+$viewModel = $block->getData('view_model');
+$formBlock = $block->getData('form_block');
+$fromDate = $entity ? $entity->getData('news_from_date') : null;
+$toDate = $entity ? $entity->getData('news_to_date') : null;
+
+// Format dates for <input type="date">
+$fromValue = '';
+$toValue = '';
+if ($fromDate) {
+    try {
+        $fromValue = (new \DateTimeImmutable((string) $fromDate))->format('Y-m-d');
+    } catch (\Exception) {
+    }
+}
+if ($toDate) {
+    try {
+        $toValue = (new \DateTimeImmutable((string) $toDate))->format('Y-m-d');
+    } catch (\Exception) {
+    }
+}
+
+/*
+ * At a store view each date carries core's "Use Default Value" box. The row is a custom renderer, so the
+ * generic box never reached it, and an untouched save wrote a news_to_date row core does not write.
+ */
+$inherits = static fn (string $code): ?bool =>
+    $viewModel instanceof \Nebula\Theme\ViewModel\NewDates && $formBlock instanceof \Nebula\Form\Block\EavForm
+        ? $viewModel->inheritsDefault($formBlock, $code)
+        : null;
+$dates = [
+    'news_from_date' => ['label' => __('From'), 'value' => $fromValue, 'inherits' => $inherits('news_from_date')],
+    'news_to_date' => ['label' => __('To'), 'value' => $toValue, 'inherits' => $inherits('news_to_date')],
+];
+
+?>
+
+<div class="grid grid-cols-3 gap-4 py-4">
+    <span id="nebula-eav-set-as-new" class="nebula-form-row__label">
+        <?= $escaper->escapeHtml((string) __('Set Product as New')) ?>
+    </span>
+    <div class="col-span-2 grid grid-cols-2 gap-3" role="group" aria-labelledby="nebula-eav-set-as-new">
+        <?php foreach ($dates as $code => $date) : ?>
+            <?php
+            $hasBox = $date['inherits'] !== null;
+            $boxConfig = (string) json_encode(
+                ['fieldName' => 'use_default[' . $code . ']', 'value' => $date['inherits']],
+                JSON_UNESCAPED_SLASHES
+            );
+            $boxAttr = $hasBox ? ' x-data="nebulaField_checkbox(' . $escaper->escapeHtmlAttr($boxConfig) . ')"' : '';
+            $inertAttr = $hasBox ? ' x-effect="$el.inert = value"' : '';
+            ?>
+            <div<?= /* @noEscape */ $boxAttr ?>>
+                <div<?= /* @noEscape */ $inertAttr ?>>
+                    <label for="nebula-eav-<?= $escaper->escapeHtmlAttr($code) ?>" class="nebula-option-card__meta mb-1"><?= $escaper->escapeHtml((string) $date['label']) ?></label>
+                    <input type="date"
+                           id="nebula-eav-<?= $escaper->escapeHtmlAttr($code) ?>"
+                           name="product[<?= $escaper->escapeHtmlAttr($code) ?>]"
+                           value="<?= $escaper->escapeHtmlAttr($date['value']) ?>"
+                           class="nebula-control">
+                </div>
+                <?php if ($hasBox) : ?>
+                    <label class="nebula-inline-control nebula-inline-control--wrap mt-2">
+                        <input type="checkbox" x-model="value" class="nebula-checkbox">
+                        <span class="nebula-inline-control__label"><?= $escaper->escapeHtml((string) __('Use Default Value')) ?></span>
+                    </label>
+                <?php endif; ?>
+            </div>
+        <?php endforeach; ?>
+    </div>
+</div>

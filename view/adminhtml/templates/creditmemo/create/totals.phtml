@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Sales\Block\Adminhtml\Order\Totals $block */
+$totals = $block->getTotals('');
+$footerTotals = $block->getTotals('footer');
+?>
+<?php // order-subtotal-table is a JS selector: items.phtml watches its inputs.?>
+<div class="nebula-doc-totals">
+    <table class="order-subtotal-table nebula-doc-totals__table">
+        <?php if ($totals) : ?>
+            <tbody>
+                <?php foreach ($totals as $code => $total) : ?>
+                    <?php if ($total->getBlockName()) : ?>
+                        <?= $block->getChildHtml($total->getBlockName(), false) ?>
+                    <?php else : ?>
+                        <tr>
+                            <th>
+                                <?php if ($total->getStrong()) : ?>
+                                    <strong><?= $escaper->escapeHtml($total->getLabel()) ?></strong>
+                                <?php else : ?>
+                                    <?= $escaper->escapeHtml($total->getLabel()) ?>
+                                <?php endif; ?>
+                            </th>
+                            <td class="num">
+                                <?php if ($total->getStrong()) : ?>
+                                    <strong><?= /* @noEscape */ $block->formatValue($total) ?></strong>
+                                <?php else : ?>
+                                    <?= /* @noEscape */ $block->formatValue($total) ?>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            </tbody>
+        <?php endif; ?>
+
+        <?php if ($footerTotals) : ?>
+            <tfoot>
+                <?php foreach ($footerTotals as $code => $total) : ?>
+                    <?php if ($total->getBlockName()) : ?>
+                        <?= $block->getChildHtml($total->getBlockName(), false) ?>
+                    <?php else : ?>
+                        <tr>
+                            <th class="grand">
+                                <?= $escaper->escapeHtml($total->getLabel()) ?>
+                            </th>
+                            <td class="num grand">
+                                <?= /* @noEscape */ $block->formatValue($total) ?>
+                            </td>
+                        </tr>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            </tfoot>
+        <?php endif; ?>
+    </table>
+</div>

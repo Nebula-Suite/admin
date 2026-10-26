@@ -1,0 +1,69 @@
+{
+  "id": "inventory_stock_listing",
+  "acl": "Magento_InventoryApi::stock",
+  "dataSource": {
+    "provider": "grid.collection",
+    "config": {
+      "collection": "inventory_stock.collection"
+    }
+  },
+  "settings": {
+    "pageSize": 20,
+    "pageSizes": [10, 20, 50, 100],
+    "defaultSort": {
+      "field": "stock_id",
+      "direction": "asc"
+    },
+    "addButton": {
+      "label": "Add New Stock",
+      "url": "inventory/stock/new",
+      "acl": "Magento_InventoryApi::stock_edit"
+    },
+    "massActionIdField": "stock_id",
+    "massActions": [
+      {
+        "id": "delete",
+        "label": "Delete",
+        "field": "selected",
+        "namespace": "inventory_stock_listing",
+        "url": "inventory/stock/massDelete",
+        "confirm": "Are you sure you want to delete the selected stocks? The Default Stock cannot be deleted, and neither can one that still has a sales channel assigned."
+      }
+    ]
+  },
+  "columns": {
+    "stock_id": {
+      "label": "ID",
+      "type": "text",
+      "sortable": true,
+      "filter": "range",
+      "position": 10
+    },
+    "name": {
+      "label": "Name",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "position": 20
+    },
+    "assigned_sources": {
+      "label": "Assigned Sources",
+      "renderer": "snippet.stock_sources",
+      "sortable": false,
+      "filter": false,
+      "position": 30
+    },
+    "actions": {
+      "label": "",
+      "type": "actions",
+      "actions": [
+        {
+          "label": "Edit",
+          "url": "inventory/stock/edit/stock_id/{{stock_id}}"
+        }
+      ],
+      "position": 999
+    }
+  }
+}

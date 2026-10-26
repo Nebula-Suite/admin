@@ -1,0 +1,139 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Nebula\Theme\Block\ShipmentView $block */
+$shipment = $block->getShipment();
+
+if (!$shipment) {
+    return;
+}
+
+$order = $shipment->getOrder();
+$billing = $order?->getBillingAddress();
+$shipping = $order?->getShippingAddress();
+$tracks = $shipment->getTracks();
+$comments = $shipment->getCommentsCollection();
+?>
+
+<div class="nebula-shipment-view">
+    <!-- Action Bar -->
+    <div class="nebula-form-actions-bar nebula-divider-b sticky top-0 z-30 mb-6 -mx-3 sm:-mx-6 py-3">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div class="flex min-w-0 flex-auto flex-wrap items-center gap-x-3 gap-y-1">
+                <h1 class="nebula-page-title truncate">
+                    <?= $escaper->escapeHtml(__('Shipment #%1', $shipment->getIncrementId())) ?>
+                </h1>
+                <p class="nebula-page-subtitle">
+                    <a href="<?= $escaper->escapeUrl($block->getOrderUrl()) ?>" class="nebula-grid__link">
+                        <?= $escaper->escapeHtml(__('Order #%1', $order?->getIncrementId())) ?>
+                    </a>
+                    &middot; <?= $escaper->escapeHtml($block->formatDate($shipment->getCreatedAt(), \IntlDateFormatter::MEDIUM, true)) ?>
+                </p>
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="<?= $escaper->escapeUrl($block->getBackUrl()) ?>"
+                   class="nebula-btn nebula-btn--ghost">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                    <?= $escaper->escapeHtml(__('Back')) ?>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Section: 2 columns -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <!-- Billing Address -->
+        <div class="nebula-option-card p-5">
+            <h3 class="nebula-tree__heading mb-3 block">
+                <?= $escaper->escapeHtml(__('Billing Address')) ?>
+            </h3>
+            <?php if ($billing) : ?>
+                <div class="nebula-address-lines whitespace-pre-line leading-relaxed">
+                    <?= $escaper->escapeHtml($block->getFormattedAddress($billing)) ?>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <!-- Shipping Address -->
+        <div class="nebula-option-card p-5">
+            <h3 class="nebula-tree__heading mb-3 block">
+                <?= $escaper->escapeHtml(__('Shipping Address')) ?>
+            </h3>
+            <?php if ($shipping) : ?>
+                <div class="nebula-address-lines whitespace-pre-line leading-relaxed">
+                    <?= $escaper->escapeHtml($block->getFormattedAddress($shipping)) ?>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <?php if (!empty($tracks)) : ?>
+    <!-- Tracking -->
+    <div class="nebula-option-card mb-6">
+        <div class="nebula-option-card__head">
+            <h3 class="nebula-option-card__title"><?= $escaper->escapeHtml(__('Tracking Information')) ?></h3>
+        </div>
+        <div class="nebula-doc-table__scroll">
+            <table class="nebula-doc-table">
+                <thead>
+                    <tr>
+                        <th><?= $escaper->escapeHtml(__('Carrier')) ?></th>
+                        <th><?= $escaper->escapeHtml(__('Title')) ?></th>
+                        <th><?= $escaper->escapeHtml(__('Tracking Number')) ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($tracks as $track) : ?>
+                        <tr>
+                            <td><?= $escaper->escapeHtml($track->getCarrierCode()) ?></td>
+                            <td><?= $escaper->escapeHtml($track->getTitle()) ?></td>
+                            <td class="nebula-mini-table__mono"><?= $escaper->escapeHtml($track->getTrackNumber()) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- Items Shipped -->
+    <div class="nebula-option-card mb-6">
+        <div class="nebula-option-card__head">
+            <h3 class="nebula-option-card__title"><?= $escaper->escapeHtml(__('Items Shipped')) ?></h3>
+        </div>
+        <div class="nebula-doc-table__scroll">
+            <?= $block->getChildHtml('items') ?>
+        </div>
+    </div>
+
+    <!-- Comments -->
+    <?php if ($comments && count($comments) > 0) : ?>
+    <div class="nebula-option-card">
+        <div class="nebula-option-card__head">
+            <h3 class="nebula-option-card__title"><?= $escaper->escapeHtml(__('Shipment History')) ?></h3>
+        </div>
+        <div class="px-5 py-4">
+            <div class="space-y-0">
+                <?php foreach ($comments as $comment) : ?>
+                    <div class="nebula-timeline__item">
+                        <div class="nebula-timeline__dot"></div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2 mb-0.5">
+                                <span class="nebula-info__sub">
+                                    <?= $escaper->escapeHtml($block->formatDate($comment->getCreatedAt(), \IntlDateFormatter::MEDIUM, true)) ?>
+                                </span>
+                            </div>
+                            <?php if ($comment->getComment()) : ?>
+                                <p class="nebula-info__value"><?= $escaper->escapeHtml($comment->getComment()) ?></p>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+</div>

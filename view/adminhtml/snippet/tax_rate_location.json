@@ -1,0 +1,4 @@
+{
+  "id": "tax_rate_location",
+  "template": "Nebula_Theme::snippet/tax-rate-location.phtml"
+}

@@ -1,0 +1,62 @@
+<?php
+
+/**
+ * A bundle on a shipment. Every selection of the ordered bundle is listed under its option, and
+ * the shipped qty sits where the bundle ships: on each selection when shipped separately, on the
+ * parent when shipped together. Core's shipment bundle renderer with Nebula markup.
+ */
+
+declare(strict_types=1);
+
+/** @var \Magento\Bundle\Block\Adminhtml\Sales\Order\Items\Renderer $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Magento\Catalog\Helper\Data|null $catalogHelper */
+$catalogHelper = $block->getData('catalogHelper');
+$shipmentItem = $block->getItem();
+$parent = $shipmentItem->getOrderItem();
+$rows = array_merge([$parent], $parent->getChildrenItems());
+$shipped = $block->getChildren($shipmentItem) ?? [];
+$separately = $block->isShipmentSeparately();
+$previousOptionId = null;
+?>
+<?php foreach ($rows as $item) : ?>
+    <?php
+    $isChild = (bool) $item->getParentItem();
+    $attributes = $isChild ? $block->getSelectionAttributes($item) : null;
+    ?>
+    <?php if ($attributes && $attributes['option_id'] !== $previousOptionId) : ?>
+        <?php $previousOptionId = $attributes['option_id']; ?>
+        <tr class="nebula-doc-table__group">
+            <td colspan="2"><?= $escaper->escapeHtml($attributes['option_label']) ?></td>
+        </tr>
+    <?php endif; ?>
+    <tr class="<?= $isChild ? 'nebula-doc-table__child' : 'nebula-doc-table__parent' ?>">
+        <td>
+            <?php if ($isChild) : ?>
+                <?= /* @noEscape */ $block->getValueHtml($item) ?>
+            <?php else : ?>
+                <?php
+                $sku = $escaper->escapeHtml((string) $item->getSku());
+                $options = $block->getOrderOptions();
+                ?>
+                <div class="nebula-doc-table__name"><?= $escaper->escapeHtml($item->getName()) ?></div>
+                <div class="nebula-doc-table__sku">
+                    <?= $escaper->escapeHtml(__('SKU')) ?>:
+                    <?= /* @noEscape */ implode('<br>', $catalogHelper ? $catalogHelper->splitSku($sku) : [$sku]) ?>
+                </div>
+                <?php include $block->getTemplateFile('Nebula_Theme::sales/items/options.phtml'); ?>
+            <?php endif; ?>
+        </td>
+        <td class="num">
+            <?php if ($separately === $isChild) : ?>
+                <?php if (isset($shipped[$item->getId()])) : ?>
+                    <?= $escaper->escapeHtml((string) ((float) $shipped[$item->getId()]->getQty() * 1)) ?>
+                <?php elseif ($item->getIsVirtual()) : ?>
+                    <?= $escaper->escapeHtml(__('N/A')) ?>
+                <?php else : ?>
+                    0
+                <?php endif; ?>
+            <?php endif; ?>
+        </td>
+    </tr>
+<?php endforeach; ?>

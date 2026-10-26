@@ -1,0 +1,23 @@
+<?php
+
+/**
+ * Label/number pairs for a qty cell. Included by the item renderers, which set `$qtyRows` first;
+ * the first row always shows, the rest only when non-zero.
+ */
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var array<int, array{label: \Magento\Framework\Phrase|string, value: float}> $qtyRows */
+?>
+<div class="nebula-doc-qty">
+    <?php foreach ($qtyRows as $index => $qtyRow) : ?>
+        <?php if ($index > 0 && $qtyRow['value'] == 0.0) {
+            continue;
+        } ?>
+        <span class="nebula-doc-qty__row">
+            <span><?= $escaper->escapeHtml($qtyRow['label']) ?></span>
+            <span class="nebula-doc-qty__num"><?= $escaper->escapeHtml((string) ($qtyRow['value'] * 1)) ?></span>
+        </span>
+    <?php endforeach; ?>
+</div>

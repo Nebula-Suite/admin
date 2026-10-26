@@ -1,0 +1,36 @@
+{
+  "id": "catalog_product_set_add",
+  "acl": "Magento_Catalog::sets",
+  "settings": {
+    "title": "Attribute Set",
+    "backUrl": "catalog/product_set/index",
+    "saveUrl": "catalog/product_set/save"
+  },
+  "hiddenFields": {
+    "gotoEdit": "1"
+  },
+  "fieldsets": {
+    "set": {
+      "label": "Attribute Set Information",
+      "position": 10,
+      "open": true,
+      "fields": {
+        "attribute_set_name": {
+          "label": "Name",
+          "type": "text",
+          "required": true,
+          "position": 10,
+          "note": "For internal use."
+        },
+        "skeleton_set": {
+          "label": "Based On",
+          "type": "select",
+          "required": true,
+          "optionsSource": "nebula.attribute.set",
+          "position": 20,
+          "note": "The new set starts as a copy of this one, and can be changed afterwards."
+        }
+      }
+    }
+  }
+}

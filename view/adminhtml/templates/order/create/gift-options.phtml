@@ -1,0 +1,129 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Nebula order-create gift options.
+ *
+ * Core rendered a per-item "Gift Options" link that opened a Prototype tooltip popup over one
+ * shared scratch form, copied values in on open and out on OK, and saved through
+ * `order.loadArea(['items'], ...)`. That was 347 lines of JavaScript across three objects, and the
+ * loadArea path it depended on no longer exists.
+ *
+ * This renders the fields inline, one set per item, in a collapsed Nebula panel. No popup, no
+ * scratch form, no copying, and the only JavaScript is a save that posts through the same
+ * order-create AJAX bridge the cart and method panels use.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+/** @var \Nebula\Theme\ViewModel\OrderCreate\GiftOptions $giftOptions */
+$giftOptions = $block->getData('gift_options_view_model');
+
+if ($giftOptions === null || !$giftOptions->hasAnything()) {
+    return;
+}
+
+$items = $giftOptions->getItems();
+$orderAllowed = $giftOptions->isOrderMessageAllowed();
+$orderMessage = $giftOptions->getOrderMessage();
+
+$config = $escaper->escapeHtmlAttr(json_encode([
+    'saveUrl' => $block->getUrl('nebula/orderCreate/setGiftMessage'),
+], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR));
+?>
+<details class="nebula-osec">
+    <summary class="nebula-osec__head">
+        <span class="nebula-osec__title"><?= $escaper->escapeHtml(__('Gift Options')) ?></span>
+        <span class="nebula-osec__hint">
+            <span class="nebula-osec__label-closed"><?= $escaper->escapeHtml(__('Edit')) ?></span>
+            <span class="nebula-osec__label-open"><?= $escaper->escapeHtml(__('Close')) ?></span>
+            <svg class="nebula-osec__chevron" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+        </span>
+    </summary>
+
+    <div class="nebula-osec__body" x-data="nebulaGiftOptions(<?= /* @noEscape */ $config ?>)">
+        <?php
+        /**
+         * One block per entity. `$entityId` keys the POST, `$type` is `main` for the whole order
+         * and `item` for a line: GiftMessage\Model\Save::getMappedType() maps main => quote and
+         * item => quote_item, and returns NULL for anything else, which _saveOne() then swallows
+         * without a word. Posting type=quote looked right, saved nothing and reported success.
+         */
+        $group = static function (
+            string $title,
+            string $note,
+            int $entityId,
+            string $type,
+            array $values
+        ) use ($escaper): string {
+            $field = static function (
+                string $label,
+                string $suffix,
+                string $value,
+                bool $multiline
+            ) use (
+                $escaper,
+                $entityId
+            ): string {
+                $id = 'gift-' . $entityId . '-' . $suffix;
+                $name = 'giftmessage[' . $entityId . '][' . $suffix . ']';
+                $control = $multiline
+                    ? '<textarea id="' . $escaper->escapeHtmlAttr($id) . '" class="nebula-control" rows="3"'
+                        . ' name="' . $escaper->escapeHtmlAttr($name) . '">'
+                        . $escaper->escapeHtml($value) . '</textarea>'
+                    : '<input type="text" id="' . $escaper->escapeHtmlAttr($id) . '" class="nebula-control"'
+                        . ' name="' . $escaper->escapeHtmlAttr($name) . '"'
+                        . ' value="' . $escaper->escapeHtmlAttr($value) . '"/>';
+
+                return '<div class="nebula-form-row">'
+                    . '<label class="nebula-form-row__label" for="' . $escaper->escapeHtmlAttr($id) . '">'
+                    . $escaper->escapeHtml($label) . '</label>'
+                    . '<div class="nebula-form-row__body">' . $control . '</div>'
+                    . '</div>';
+            };
+
+            return '<div class="nebula-fieldset-card">'
+                . '<div class="nebula-fieldset-header">'
+                . '<span class="nebula-fieldset-title">' . $escaper->escapeHtml($title) . '</span>'
+                . ($note !== '' ? '<span class="nebula-form-row__note">' . $escaper->escapeHtml($note) . '</span>' : '')
+                . '</div>'
+                . '<div class="nebula-fieldset-body">'
+                . '<input type="hidden" name="giftmessage[' . $entityId . '][type]"'
+                . ' value="' . $escaper->escapeHtmlAttr($type) . '"/>'
+                . $field((string) __('From'), 'sender', $values['sender'], false)
+                . $field((string) __('To'), 'recipient', $values['recipient'], false)
+                . $field((string) __('Message'), 'message', $values['message'], true)
+                . '</div></div>';
+        };
+?>
+
+        <?php if ($orderAllowed) : ?>
+            <?= /* @noEscape */ $group(
+                (string) __('Whole order'),
+                '',
+                (int) $orderMessage['id'],
+                'main',
+                $orderMessage
+            ) ?>
+        <?php endif; ?>
+
+        <?php foreach ($items as $item) : ?>
+            <?= /* @noEscape */ $group(
+                $item['name'],
+                $item['sku'],
+                (int) $item['id'],
+                'item',
+                $item
+            ) ?>
+        <?php endforeach; ?>
+
+        <div class="nebula-form-row nebula-form-row--full">
+            <button type="button" class="nebula-btn nebula-btn--primary" @click="save()">
+                <?= $escaper->escapeHtml(__('Save Gift Options')) ?>
+            </button>
+        </div>
+    </div>
+</details>

@@ -1,0 +1,78 @@
+{
+  "id": "search_synonyms_grid",
+  "acl": "Magento_Search::synonyms",
+  "dataSource": {
+    "provider": "grid.collection",
+    "config": {
+      "collection": "search_synonyms.collection"
+    }
+  },
+  "settings": {
+    "rowUrl": true,
+    "pageSize": 20,
+    "pageSizes": [10, 20, 50, 100],
+    "defaultSort": {
+      "field": "group_id",
+      "direction": "asc"
+    },
+    "addButton": {
+      "label": "New Synonym Group",
+      "url": "search/synonyms/new"
+    },
+    "massActionIdField": "group_id",
+    "massActions": [
+      {
+        "id": "delete",
+        "label": "Delete",
+        "field": "selected",
+        "namespace": "search_synonyms_grid",
+        "url": "search/synonyms/massDelete",
+        "confirm": "Are you sure you want to delete the selected synonym groups?"
+      }
+    ]
+  },
+  "columns": {
+    "group_id": {
+      "label": "ID",
+      "type": "text",
+      "sortable": true,
+      "filter": false,
+      "position": 10
+    },
+    "synonyms": {
+      "label": "Synonyms",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "position": 20
+    },
+    "website_id": {
+      "label": "Website",
+      "type": "select",
+      "sortable": true,
+      "filter": "select",
+      "filterOptionsSource": "magento.search.website.options",
+      "position": 30
+    },
+    "store_id": {
+      "label": "Store View",
+      "type": "select",
+      "sortable": true,
+      "filter": "select",
+      "filterOptionsSource": "magento.search.store.options",
+      "position": 40
+    },
+    "actions": {
+      "label": "",
+      "type": "actions",
+      "actions": [
+        {
+          "label": "Edit",
+          "url": "search/synonyms/edit/group_id/{{group_id}}"
+        }
+      ],
+      "position": 999
+    }
+  }
+}

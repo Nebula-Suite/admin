@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Per-store rating titles, plus the hidden star options.
+ *
+ * Both are in one snippet because both are the same kind of thing: form state
+ * whose shape depends on the record rather than on the definition, which is what
+ * a JSON field list cannot express.
+ *
+ * The inputs carry real `name` attributes. JSON-driven fields normally do not,
+ * because their values live in Alpine and reach the POST through
+ * serializeModels(). These are plain inputs with no model behind them, so they
+ * post the ordinary way.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\RatingStoreTitles) {
+    throw new \RuntimeException(
+        'Nebula snippet "rating_store_titles": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\RatingStoreTitles). '
+        . 'Check the SnippetViewModelRegistry binding.'
+    );
+}
+
+$entityData = (array) $block->getData('entity_data');
+$ratingId = (int) ($entityData['id'] ?? 0);
+$currentTitles = (array) ($entityData['rating_codes'] ?? []);
+?>
+<?php if (!$viewModel->isSingleStoreMode()) : ?>
+    <?php foreach ($viewModel->getStores() as $storeId => $store) : ?>
+        <?php $inputId = 'rating_code_' . $storeId; ?>
+        <div class="nebula-form-row">
+            <label for="<?= $escaper->escapeHtmlAttr($inputId) ?>" class="nebula-form-row__label">
+                <?= $escaper->escapeHtml($store->getName()) ?>
+            </label>
+            <div class="nebula-form-row__body">
+                <input type="text"
+                       id="<?= $escaper->escapeHtmlAttr($inputId) ?>"
+                       name="rating_codes[<?= $escaper->escapeHtmlAttr((string) $storeId) ?>]"
+                       value="<?= $escaper->escapeHtmlAttr((string) ($currentTitles[$storeId] ?? '')) ?>"
+                       class="nebula-control">
+                <p class="nebula-form-row__note">
+                    <?= $escaper->escapeHtml(__('Leave empty to use the default value.')) ?>
+                </p>
+            </div>
+        </div>
+    <?php endforeach; ?>
+<?php endif; ?>
+
+<?php foreach ($viewModel->getOptionInputs($ratingId) as $optionKey => $optionValue) : ?>
+    <input type="hidden"
+           name="option_title[<?= $escaper->escapeHtmlAttr((string) $optionKey) ?>]"
+           value="<?= $escaper->escapeHtmlAttr($optionValue) ?>">
+<?php endforeach; ?>

@@ -1,0 +1,156 @@
+{
+  "id": "inventory_source_form",
+  "acl": "Magento_InventoryApi::source_edit",
+  "route": ["inventory_source_new", "inventory_source_edit"],
+  "dataSource": {
+    "provider": "inventory_source.form",
+    "config": {
+      "identifierParam": "source_code"
+    }
+  },
+  "settings": {
+    "title": "Source",
+    "titleField": "name",
+    "identifierField": "general[id_field_name]",
+    "fieldPrefix": "general",
+    "backUrl": "inventory/source/index",
+    "saveUrl": "inventory/source/save"
+  },
+  "fieldsets": {
+    "general": {
+      "label": "General",
+      "position": 10,
+      "open": true,
+      "fields": {
+        "source_code": {
+          "label": "Code",
+          "type": "text",
+          "required": true,
+          "readonlyOnEdit": true,
+          "position": 10,
+          "note": "Letters, digits and underscores, no spaces. It cannot be changed once the source is saved."
+        },
+        "name": {
+          "label": "Name",
+          "type": "text",
+          "required": true,
+          "position": 20
+        },
+        "enabled": {
+          "label": "Is Enabled",
+          "type": "checkbox",
+          "toggleLabel": "Enabled",
+          "default": "1",
+          "position": 30,
+          "note": "The Default Source must stay enabled. A default source is required for single-source merchants and for product migration."
+        },
+        "description": {
+          "label": "Description",
+          "type": "textarea",
+          "rows": 3,
+          "position": 40,
+          "validation": {
+            "maxLength": 1000
+          }
+        },
+        "latitude": {
+          "label": "Latitude",
+          "type": "text",
+          "position": 50,
+          "note": "Cleared automatically whenever the postcode changes, so distance-based source selection re-geocodes the source."
+        },
+        "longitude": {
+          "label": "Longitude",
+          "type": "text",
+          "position": 60
+        },
+        "is_pickup_location_active": {
+          "label": "Use as Pickup Location",
+          "type": "checkbox",
+          "toggleLabel": "Pickup location",
+          "submitName": "general[extension_attributes][is_pickup_location_active]",
+          "default": "0",
+          "position": 70,
+          "note": "The Default Source cannot be used for In-Store Pickup Delivery."
+        }
+      }
+    },
+    "contact_info": {
+      "label": "Contact Info",
+      "position": 20,
+      "open": false,
+      "fields": {
+        "contact_name": {
+          "label": "Contact Name",
+          "type": "text",
+          "position": 10
+        },
+        "email": {
+          "label": "Email",
+          "type": "text",
+          "position": 20,
+          "validation": {
+            "email": true
+          }
+        },
+        "phone": {
+          "label": "Phone",
+          "type": "text",
+          "position": 30,
+          "note": "Required when this source is a pickup location."
+        },
+        "fax": {
+          "label": "Fax",
+          "type": "text",
+          "position": 40
+        }
+      }
+    },
+    "address": {
+      "label": "Address Data",
+      "position": 30,
+      "open": false,
+      "renderer": "snippet.source_location",
+      "fields": {
+        "city": {
+          "label": "City",
+          "type": "text",
+          "position": 40
+        },
+        "street": {
+          "label": "Street",
+          "type": "text",
+          "position": 50
+        },
+        "postcode": {
+          "label": "Postcode",
+          "type": "text",
+          "required": true,
+          "position": 60
+        }
+      }
+    },
+    "pickup_location": {
+      "label": "Pickup Location",
+      "position": 40,
+      "open": false,
+      "fields": {
+        "frontend_name": {
+          "label": "Frontend Name",
+          "type": "text",
+          "submitName": "general[extension_attributes][frontend_name]",
+          "position": 10,
+          "note": "Shown to the customer at checkout. Defaults to the source name when left empty."
+        },
+        "frontend_description": {
+          "label": "Frontend Description",
+          "type": "wysiwyg",
+          "full_width": true,
+          "submitName": "general[extension_attributes][frontend_description]",
+          "position": 20,
+          "note": "Only used when this source is a pickup location."
+        }
+      }
+    }
+  }
+}

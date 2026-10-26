@@ -1,0 +1,67 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Snippet: review_ratings (form fieldset renderer)
+ *
+ * Interactive per-rating star selector. Each rating posts
+ * `ratings[<ratingId>]=<optionId>` to the stock review save controller. Stars
+ * are CSP-safe Alpine (no legacy RequireJS ratingControl widget): clicking a
+ * star sets the row's selected value and checks the matching hidden radio.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var \Nebula\Theme\ViewModel\ReviewRatings $viewModel
+ */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\ReviewRatings) {
+    throw new \RuntimeException(
+        'Nebula snippet "review_ratings": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\ReviewRatings). Check the SnippetViewModelRegistry binding.'
+    );
+}
+
+$formBlock = $block->getData('form_block');
+$reviewId = $formBlock ? (int) $formBlock->getEntityId() : 0;
+$ratings = $viewModel->getRatings($reviewId);
+?>
+<div class="px-6 py-4">
+    <?php if ($ratings === []) : ?>
+        <p class="text-sm text-gray-500"><?= $escaper->escapeHtml(__("Rating isn't available for this review's stores.")) ?></p>
+    <?php else : ?>
+        <div class="space-y-4">
+            <?php foreach ($ratings as $rating) : ?>
+                <?php
+                $selectedValue = 0;
+                foreach ($rating['options'] as $opt) {
+                    if ($opt['selected']) {
+                        $selectedValue = $opt['value'];
+                    }
+                }
+                ?>
+                <div class="flex flex-wrap items-center gap-4" x-data="{ sel: <?= (int) $selectedValue ?> }">
+                    <span class="w-40 shrink-0 text-sm font-medium text-gray-700"><?= $escaper->escapeHtml($rating['code']) ?></span>
+                    <div class="inline-flex items-center gap-0.5">
+                        <?php foreach ($rating['options'] as $opt) : ?>
+                            <label class="cursor-pointer p-0.5" title="<?= (int) $opt['value'] ?>">
+                                <input type="radio"
+                                       name="ratings[<?= (int) $rating['ratingId'] ?>]"
+                                       value="<?= (int) $opt['id'] ?>"
+                                       class="sr-only"
+                                       :checked="sel === <?= (int) $opt['value'] ?>"
+                                       @change="sel = <?= (int) $opt['value'] ?>">
+                                <svg width="24" height="24" class="transition"
+                                     :class="sel >= <?= (int) $opt['value'] ?> ? 'text-amber-400' : 'text-gray-300'"
+                                     viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.958a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.367 2.446a1 1 0 00-.364 1.118l1.287 3.958c.3.922-.755 1.688-1.54 1.118l-3.366-2.446a1 1 0 00-1.176 0l-3.366 2.446c-.784.57-1.838-.196-1.539-1.118l1.286-3.958a1 1 0 00-.363-1.118L2.98 9.385c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 00.951-.69l1.286-3.958z"/>
+                                </svg>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+</div>

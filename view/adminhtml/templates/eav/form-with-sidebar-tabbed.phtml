@@ -1,0 +1,373 @@
+<?php
+
+/**
+ * EAV Form — full-width action bar, two-column body (tree left, tabs right).
+ *
+ * Desktop : category tree always visible beside the form content.
+ * Tablet/Mobile : tree hidden, "Browse Categories" button opens the drawer.
+ *
+ * @var \Nebula\Form\Block\EavForm $block
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
+ */
+
+declare(strict_types=1);
+
+// ---------------------------------------------------------------------------
+// Sidebar snippet
+// ---------------------------------------------------------------------------
+$definition       = $block->getDefinition();
+$sidebarRenderer  = (string) ($definition['settings']['sidebarRenderer'] ?? '');
+$formId           = (string) ($definition['id'] ?? $block->getFormId());
+$drawerStorageKey = 'nebula-category-drawer-' . md5($formId);
+
+// Through renderSidebar(), not a hand-built Template block: SectionRenderer is what
+// injects the snippet's registered ViewModel under `view_model`, and this shell's own
+// sidebar snippet — category_navigation_tree — throws without it. The drawer shell was
+// moved off the manual setup for this reason; this shell was left behind.
+$sidebarHtml = $block->renderSidebar($sidebarRenderer);
+
+$block->setData('_sidebar_rendered', true);
+
+// ---------------------------------------------------------------------------
+// "Browse Categories" button — tablet/mobile only via .nebula-cat-browse-btn
+// ---------------------------------------------------------------------------
+$treeTriggerHtml =
+    '<button'
+    . ' type="button"'
+    . ' @click="toggleDrawer()"'
+    . ' class="nebula-btn nebula-btn--ghost nebula-cat-browse-btn"'
+    . ' :aria-expanded="drawerOpen ? \'true\' : \'false\'"'
+    . ' aria-controls="nebula-category-drawer-panel"'
+    . '>'
+    . '<svg width="16" height="16" class="shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">'
+    . '<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25a2.25 2.25 0 0 1-2.25-2.25v-2.25Z" />'
+    . '</svg>'
+    . '<span x-text="drawerOpen ? \'' . $escaper->escapeJs((string) __('Hide Categories')) . '\' : \'' . $escaper->escapeJs((string) __('Browse Categories')) . '\'"></span>'
+    . '</button>';
+
+$buttonBlock = $block->getLayout()->createBlock(\Magento\Framework\View\Element\Text::class);
+$buttonBlock->setText($treeTriggerHtml);
+$block->setChild('actions_before_back', $buttonBlock);
+
+// ---------------------------------------------------------------------------
+// Variables required by form-shell.phtml (mirrors eav/form.phtml setup)
+// ---------------------------------------------------------------------------
+$entityId    = $block->getEntityId();
+$isNew       = $block->isNewEntity();
+$formKey     = $block->getFormKey();
+$saveUrl     = $block->getSaveUrl();
+$backUrl     = $block->getBackUrl();
+$deleteUrl   = $block->getDeleteUrl();
+$entityType  = (string) ($definition['entity'] ?? '');
+$headerTitle = (string) ($definition['settings']['title'] ?? 'Edit');
+
+if ($entityType === 'catalog_product') {
+    $title       = (string) ($block->getFieldValue('name') ?? (string) __('New Product'));
+    $statusValue = (int) ($block->getFieldValue('status') ?? 1);
+    $statusLabel = (string) ($statusValue === 1 ? __('Enabled') : __('Disabled'));
+    $statusClass = $statusValue === 1 ? 'nebula-chip--ok' : 'nebula-chip--error';
+    $subtitle    = ucfirst((string) ($block->getFieldValue('type_id') ?? 'simple'));
+    if ($entityId) {
+        $subtitle .= ' · SKU: ' . (string) ($block->getFieldValue('sku') ?? '');
+    }
+} elseif ($entityType === 'customer') {
+    $firstName   = (string) ($block->getFieldValue('firstname') ?? '');
+    $lastName    = (string) ($block->getFieldValue('lastname') ?? '');
+    $title       = trim($firstName . ' ' . $lastName) ?: (string) __('New Customer');
+    $statusLabel = null;
+    $statusClass = '';
+    $subtitle    = (string) ($block->getFieldValue('email') ?? $headerTitle);
+} elseif ($entityType === 'catalog_category') {
+    $title       = (string) ($block->getFieldValue('name') ?? (string) __('New Category'));
+    $statusValue = (int) ($block->getFieldValue('is_active') ?? 1);
+    $statusLabel = (string) ($statusValue === 1 ? __('Active') : __('Inactive'));
+    $statusClass = $statusValue === 1 ? 'nebula-chip--ok' : 'nebula-chip--error';
+    // Show the parent path (e.g. "Women / Tops") so you can tell which category you're editing.
+    $pathLabel   = (string) ($block->getFieldValue('_path_label') ?? '');
+    $subtitle    = $pathLabel !== '' ? $pathLabel : $headerTitle;
+} else {
+    $title       = (string) ($block->getFieldValue('name')
+        ?? $block->getFieldValue('title')
+        ?? ($isNew ? __('New %1', $headerTitle) : __('Edit %1', $headerTitle)));
+    $statusLabel = null;
+    $statusClass = '';
+    $subtitle    = $headerTitle;
+}
+
+$hasFiles   = false;
+$formRef    = 'nebulaEavForm';
+$routeFields = $block->getHiddenInputs();
+?>
+
+<?php ob_start(); ?>
+    /* Tree sidebar: hidden below 1280px, visible on wide desktop */
+    .nebula-cat-sidebar { display: none; }
+    /* Browse Categories button: visible below 1280px, hidden on wide desktop */
+    .nebula-cat-browse-btn { display: inline-flex; }
+    @media (min-width: 1280px) {
+        .nebula-cat-sidebar { display: block; }
+        .nebula-cat-browse-btn { display: none; }
+    }
+<?php $sidebarTabbedStyle = ob_get_clean(); ?>
+<?= /* @noEscape */ $secureRenderer->renderTag('style', [], $sidebarTabbedStyle, false) ?>
+
+<div
+    x-data="nebulaForm({
+        formKey: '<?= $escaper->escapeJs($formKey) ?>',
+        categoryDrawerStorageKey: '<?= $escaper->escapeJs($drawerStorageKey) ?>'
+    })"
+    class="relative w-full"
+>
+    <div
+        x-data="nebulaCategoryDrawer({
+            storageKey: '<?= $escaper->escapeJs($drawerStorageKey) ?>',
+            defaultOpen: false
+        })"
+        data-nebula-category-drawer
+        class="relative w-full"
+    >
+        <?php
+        // form-shell.phtml renders: outer nebulaForm div + full-width action bar + opens <form>
+        include $block->getTemplateFile('Nebula_Form::form-shell.phtml');
+?>
+
+        <div class="flex gap-4 w-full mt-0">
+            <!-- Category tree: desktop sidebar (collapsible) -->
+            <div class="nebula-cat-sidebar flex-shrink-0">
+                <!-- Expanded state -->
+                <div x-show="!treeCollapsed" class="w-80">
+                    <div class="nebula-panel-plain sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto p-4">
+                        <?php
+                // Title and close on one line, and Close is a button rather than
+                // the borderless icon control it was — every other dismiss in the
+                // admin is a button, and it now matches the four toolbar actions
+                // under it. The snippet used to carry a "Category Tree" caption of
+                // its own on a third row; the drawer and the modal that also host it
+                // render their own titles, so the panel says its name once, here.
+?>
+                        <div class="mb-2 -mt-1 -me-1 flex items-center justify-between gap-2">
+                            <span class="nebula-tree__heading"><?= $escaper->escapeHtml((string) __('Category Tree')) ?></span>
+                            <button type="button"
+                                    @click="toggleTree()"
+                                    aria-expanded="true"
+                                    title="<?= $escaper->escapeHtmlAttr((string) __('Collapse category tree')) ?>"
+                                    class="nebula-btn nebula-btn--ghost nebula-btn--xs">
+                                <svg width="16" height="16" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/>
+                                </svg>
+                                <span><?= $escaper->escapeHtml((string) __('Close')) ?></span>
+                            </button>
+                        </div>
+                        <?php if ($sidebarHtml) : ?>
+                            <?= /* @noEscape */ $sidebarHtml ?>
+                        <?php else : ?>
+                            <div class="nebula-empty-hint"><?= $escaper->escapeHtml((string) __('No category tree available.')) ?></div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+                <!-- Collapsed strip -->
+                <?php
+                // This is the only route back to the tree once it is closed, and the state
+                // persists, so it has to say what it opens. It was a .nebula-btn, whose own
+                // padding of 0 16px squeezed the chevron to zero width inside a 32px strip —
+                // the `p-0` beside it is a layered utility and never applied — so the control
+                // rendered as an empty box. It is the Close button's own component now,
+                // pointing the other way, with the tree glyph beside the caret.
+?>
+                <div x-show="treeCollapsed" x-cloak class="w-8">
+                    <div class="sticky top-20">
+                        <button type="button"
+                                @click="toggleTree()"
+                                aria-expanded="false"
+                                aria-label="<?= $escaper->escapeHtmlAttr((string) __('Open category tree')) ?>"
+                                title="<?= $escaper->escapeHtmlAttr((string) __('Open category tree')) ?>"
+                                class="nebula-icon-btn flex-col">
+                            <svg width="16" height="16" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 3.5v13a1.5 1.5 0 0 0 1.5 1.5H11M5 10h6M13 3.5h6M13 10h6M13 18h6"/>
+                            </svg>
+                            <svg width="16" height="16" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form content: tabs + fields -->
+            <div class="flex-1 min-w-0">
+                <?= /* @noEscape */ $block->getLayoutTreeRenderer()->render($block, $block->getLayoutTree(), $block->getLayout()) ?>
+
+                <?php $remainingGroups = $block->getRemainingAttributeGroups(); ?>
+                <?php if (!empty($remainingGroups)) : ?>
+                <div x-data="{ activeAttrTab: 0 }" class="mb-6">
+                    <?php // Same tab strip as the other EAV shells: one .nebula-tab component,
+          // so a product edit page cannot show two different tab looks.?>
+                    <nav class="nebula-tabs" aria-label="Additional Attribute Groups">
+                        <?php foreach (array_values($remainingGroups) as $i => $group) : ?>
+                            <button type="button" @click="activeAttrTab = <?= (int) $i ?>"
+                                    :class="activeAttrTab === <?= (int) $i ?> ? 'is-active' : ''"
+                                    class="nebula-tab">
+                                <?= $escaper->escapeHtml($block->translate((string) $group['label'])) ?>
+                            </button>
+                        <?php endforeach; ?>
+                    </nav>
+                    <div class="mt-4">
+                        <?php foreach (array_values($remainingGroups) as $i => $group) : ?>
+                        <div x-show="activeAttrTab === <?= (int) $i ?>">
+                            <div class="nebula-panel-plain">
+                                <div class="nebula-form-fields px-6 py-4">
+                                    <?php foreach ($group['attributes'] as $attribute) : ?>
+                                        <?= /* @noEscape */ $block->getFieldRenderer()->render($block, (string) $attribute->getAttributeCode(), $block->getLayout()) ?>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <?php
+        // form-shell-close.phtml closes the <form> + the nebulaForm <div> from form-shell
+        include $block->getTemplateFile('Nebula_Form::form-shell-close.phtml');
+?>
+
+        <!-- Drawer: tablet/mobile only, controlled by Alpine x-show -->
+        <div
+            x-show="drawerOpen"
+            x-cloak
+            class="fixed inset-0 z-[2147483647]"
+            @keydown.escape.window="closeDrawer()"
+        >
+            <div
+                x-show="drawerOpen"
+                x-transition:enter="transition ease-out duration-200"
+                x-transition:enter-start="opacity-0"
+                x-transition:enter-end="opacity-100"
+                x-transition:leave="transition ease-in duration-150"
+                x-transition:leave-start="opacity-100"
+                x-transition:leave-end="opacity-0"
+                class="nebula-scrim absolute inset-0"
+                @click="closeDrawer()"
+            ></div>
+
+            <aside
+                id="nebula-category-drawer-panel"
+                x-show="drawerOpen"
+                x-transition:enter="transform transition ease-out duration-300"
+                x-transition:enter-start="translate-x-full"
+                x-transition:enter-end="translate-x-0"
+                x-transition:leave="transform transition ease-in duration-200"
+                x-transition:leave-start="translate-x-0"
+                x-transition:leave-end="translate-x-full"
+                class="nebula-drawer__panel absolute end-0 top-0 h-full w-full max-w-xl overflow-hidden z-[2147483647]"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="nebula-category-drawer-title"
+                @click.stop
+                x-ref="drawerPanel"
+            >
+                <div class="flex h-full flex-col">
+                    <div class="nebula-drawer__head">
+                        <div>
+                            <h2 id="nebula-category-drawer-title" class="nebula-modal__title">
+                                <?= $escaper->escapeHtml((string) __('Category Tree')) ?>
+                            </h2>
+                            <p class="nebula-form-row__note">
+                                <?= $escaper->escapeHtml((string) __('Browse categories and switch editing context.')) ?>
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            @click="closeDrawer()"
+                            class="nebula-icon-btn"
+                        >
+                            <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+                        <?= /* @noEscape */ $sidebarHtml ?>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+    </div>
+</div>
+
+<?php ob_start(); ?>
+(function () {
+    if (window._nebulaCategoryDrawerRegistered) return;
+    window._nebulaCategoryDrawerRegistered = true;
+    var register = function () {
+        Alpine.data('nebulaCategoryDrawer', function (config) {
+            var sk = config.storageKey || null;
+            var treeSk = sk ? sk + '-tree-collapsed' : null;
+            return {
+                drawerOpen: !!config.defaultOpen,
+                storageKey: sk,
+                treeCollapsed: false,
+                init() {
+                    if (sk) {
+                        try {
+                            var stored = window.localStorage.getItem(sk);
+                            if (stored !== null) this.drawerOpen = (stored === 'open');
+                        } catch (e) {}
+                    }
+                    if (treeSk) {
+                        try { this.treeCollapsed = window.localStorage.getItem(treeSk) === 'true'; } catch (e) {}
+                    }
+                    this.$watch('drawerOpen', (value) => {
+                        if (sk) {
+                            try { window.localStorage.setItem(sk, value ? 'open' : 'closed'); } catch (e) {}
+                        }
+                    });
+                    this.$watch('treeCollapsed', (value) => {
+                        if (treeSk) {
+                            try { window.localStorage.setItem(treeSk, value ? 'true' : 'false'); } catch (e) {}
+                        }
+                    });
+                },
+                toggleDrawer() {
+                    if (this.drawerOpen) { this.closeDrawer(); return; }
+                    this.drawerOpen = true;
+                },
+                closeDrawer() {
+                    // With an unsaved drag reorder / re-parent, offer to discard rather than hard-block.
+                    if (window.Nebula && window.Nebula.categoryReorderDirty && window.Nebula.confirm) {
+                        var self = this;
+                        window.Nebula.confirm({
+                            title: '<?= $escaper->escapeJs((string) __('Discard unsaved changes?')) ?>',
+                            message: '<?= $escaper->escapeJs((string) __('You have unsaved category order changes. Closing the panel will discard them.')) ?>',
+                            danger: true,
+                            confirmText: '<?= $escaper->escapeJs((string) __('Discard and close')) ?>',
+                            cancelText: '<?= $escaper->escapeJs((string) __('Keep editing')) ?>'
+                        }).then(function(confirmed) {
+                            if (!confirmed) {
+                                return;
+                            }
+                            window.Nebula.categoryReorderDirty = false;
+                            self.drawerOpen = false;
+                            if (self.storageKey) {
+                                try { window.localStorage.setItem(self.storageKey, 'closed'); } catch (e) {}
+                            }
+                            // Reload to drop the in-page reorder and return to the saved server state.
+                            window.location.reload();
+                        });
+                        return;
+                    }
+                    this.drawerOpen = false;
+                },
+                toggleTree() { this.treeCollapsed = !this.treeCollapsed; }
+            };
+        });
+    };
+    if (window.Alpine) register();
+    else document.addEventListener('alpine:init', register);
+})();
+<?php $sidebarTabbedScript = ob_get_clean(); ?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $sidebarTabbedScript, false) ?>

@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="nebula_eav_form"/>
+    <body>
+        <referenceBlock name="page.title" remove="true"/>
+        <!-- Core's stock disablers answer `stockbeforedisable`, fired only by the legacy form's stock
+             element, which Nebula's form never renders; their require() calls can never run here. -->
+        <referenceBlock name="js.bundle_stock_disabler" remove="true"/>
+        <referenceBlock name="js.grouped_product_stock_disabler" remove="true"/>
+        <referenceBlock name="js.configurable_product_stock_disabler" remove="true"/>
+    </body>
+</page>

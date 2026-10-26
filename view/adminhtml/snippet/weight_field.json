@@ -1,0 +1,4 @@
+{
+  "id": "weight_field",
+  "template": "Nebula_Theme::eav/snippet/weight_field.phtml"
+}

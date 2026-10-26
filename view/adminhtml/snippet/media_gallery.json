@@ -1,0 +1,4 @@
+{
+  "id": "media_gallery",
+  "template": "Nebula_Theme::eav/snippet/media_gallery.phtml"
+}

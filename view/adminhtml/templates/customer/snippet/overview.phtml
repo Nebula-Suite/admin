@@ -1,0 +1,252 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Nebula\Theme\ViewModel\CustomerOverview $viewModel */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\CustomerOverview) {
+    throw new \RuntimeException(
+        'Nebula snippet "customer_overview": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\CustomerOverview). Check the SnippetViewModelRegistry binding or layout wiring.'
+    );
+}
+
+$entity = $block->getData('entity');
+$formBlock = $block->getData('form_block');
+
+if (!$entity || !$formBlock) {
+    return;
+}
+
+$entityId = (int) $entity->getId();
+$stats = $formBlock->getFieldValue('_stats') ?? [];
+$account = $formBlock->getFieldValue('_account') ?? [];
+$newsletter = $formBlock->getFieldValue('_newsletter') ?? [];
+$cart = $formBlock->getFieldValue('_cart') ?? [];
+
+// `order_count` and `last_order_date` are the keys CustomerFormProvider::getOrderStats() writes.
+// This read `total_orders` and `last_purchase`, so two of the four figures on the overview were
+// always the fallback while the two beside them, whose keys match, showed real data.
+$totalOrders = (int) ($stats['order_count'] ?? 0);
+$lifetimeRevenue = (float) ($stats['lifetime_revenue'] ?? 0);
+$avgOrderValue = (float) ($stats['avg_order_value'] ?? 0);
+$lastPurchase = $stats['last_order_date'] ?? null;
+
+$formatCurrency = static fn (float $amount): string => $viewModel->formatCurrency($amount);
+$relativeDate = static fn (?string $date): string => $viewModel->relativeDate($date);
+
+// Account details
+$fullName = $escaper->escapeHtml(trim(($entity->getFirstname() ?? '') . ' ' . ($entity->getLastname() ?? '')));
+$email = $escaper->escapeHtml((string) $entity->getEmail());
+$groupName = $escaper->escapeHtml((string) ($account['group_name'] ?? ''));
+$createdAt = $escaper->escapeHtml((string) ($account['created_at'] ?? $entity->getCreatedAt() ?? ''));
+$lastLogin = $account['last_login'] ?? null;
+$storeName = $escaper->escapeHtml((string) ($account['store_name'] ?? ''));
+$isConfirmed = (bool) ($account['is_confirmed'] ?? true);
+$isLocked = (bool) ($account['is_locked'] ?? false);
+
+// Quick stats
+$reviewsCount = (int) ($stats['reviews_count'] ?? 0);
+$cartItemsCount = (int) ($cart['items_count'] ?? 0);
+$cartTotal = (float) ($cart['total'] ?? 0);
+$isSubscribed = (bool) ($newsletter['is_subscribed'] ?? false);
+$billingAddress = $account['default_billing'] ?? null;
+$shippingAddress = $account['default_shipping'] ?? null;
+?>
+
+<div class="space-y-6">
+    <!-- Top row: 4 stat cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Total Orders -->
+        <div class="nebula-metric">
+            <div class="nebula-metric__icon nebula-metric__icon--info">
+                <i class="fa-solid fa-bag-shopping"></i>
+            </div>
+            <div>
+                <div class="nebula-metric__value"><?= $escaper->escapeHtml((string) $totalOrders) ?></div>
+                <div class="nebula-metric__label"><?= $escaper->escapeHtml((string) __('Total Orders')) ?></div>
+            </div>
+        </div>
+
+        <!-- Lifetime Revenue -->
+        <div class="nebula-metric">
+            <div class="nebula-metric__icon nebula-metric__icon--success">
+                <i class="fa-solid fa-dollar-sign"></i>
+            </div>
+            <div>
+                <div class="nebula-metric__value"><?= $escaper->escapeHtml($formatCurrency($lifetimeRevenue)) ?></div>
+                <div class="nebula-metric__label"><?= $escaper->escapeHtml((string) __('Lifetime Revenue')) ?></div>
+            </div>
+        </div>
+
+        <!-- Avg Order Value -->
+        <div class="nebula-metric">
+            <div class="nebula-metric__icon">
+                <i class="fa-solid fa-chart-line"></i>
+            </div>
+            <div>
+                <div class="nebula-metric__value"><?= $escaper->escapeHtml($formatCurrency($avgOrderValue)) ?></div>
+                <div class="nebula-metric__label"><?= $escaper->escapeHtml((string) __('Avg Order Value')) ?></div>
+            </div>
+        </div>
+
+        <!-- Last Purchase -->
+        <div class="nebula-metric">
+            <div class="nebula-metric__icon nebula-metric__icon--warning">
+                <i class="fa-solid fa-clock"></i>
+            </div>
+            <div>
+                <div class="nebula-metric__value"><?= $escaper->escapeHtml($relativeDate($lastPurchase)) ?></div>
+                <div class="nebula-metric__label"><?= $escaper->escapeHtml((string) __('Last Purchase')) ?></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Second row: 2 columns -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Customer Info -->
+        <div class="nebula-option-card p-5">
+            <h3 class="nebula-tree__heading mb-4 block">
+                <i class="fa-solid fa-user me-1.5"></i>
+                <?= $escaper->escapeHtml((string) __('Customer Information')) ?>
+            </h3>
+
+            <dl class="space-y-3 text-sm">
+                <div class="flex justify-between">
+                    <dt class="nebula-mini-table__muted"><?= $escaper->escapeHtml((string) __('Name')) ?></dt>
+                    <dd class="nebula-info__value"><?= /* @noEscape */ $fullName ?></dd>
+                </div>
+                <div class="flex justify-between">
+                    <dt class="nebula-mini-table__muted"><?= $escaper->escapeHtml((string) __('Email')) ?></dt>
+                    <dd class="nebula-info__value">
+                        <a href="mailto:<?= $escaper->escapeHtmlAttr((string) $entity->getEmail()) ?>" class="nebula-grid__link">
+                            <?= /* @noEscape */ $email ?>
+                        </a>
+                    </dd>
+                </div>
+                <div class="flex justify-between">
+                    <dt class="nebula-mini-table__muted"><?= $escaper->escapeHtml((string) __('Customer Group')) ?></dt>
+                    <dd class="nebula-info__value"><?= /* @noEscape */ $groupName ?></dd>
+                </div>
+                <div class="flex justify-between">
+                    <dt class="nebula-mini-table__muted"><?= $escaper->escapeHtml((string) __('Account Created')) ?></dt>
+                    <dd class="nebula-info__value"><?= /* @noEscape */ $createdAt ?></dd>
+                </div>
+                <div class="flex justify-between">
+                    <dt class="nebula-mini-table__muted"><?= $escaper->escapeHtml((string) __('Last Login')) ?></dt>
+                    <dd class="nebula-info__value"><?= $escaper->escapeHtml($relativeDate($lastLogin)) ?></dd>
+                </div>
+                <?php if ($storeName) : ?>
+                <div class="flex justify-between">
+                    <dt class="nebula-mini-table__muted"><?= $escaper->escapeHtml((string) __('Store')) ?></dt>
+                    <dd class="nebula-info__value"><?= /* @noEscape */ $storeName ?></dd>
+                </div>
+                <?php endif; ?>
+            </dl>
+
+            <!-- Status badges -->
+            <div class="flex flex-wrap gap-2 mt-4">
+                <?php if ($isConfirmed) : ?>
+                    <span class="nebula-chip nebula-chip--ok">
+                        <i class="fa-solid fa-check-circle"></i>
+                        <?= $escaper->escapeHtml((string) __('Confirmed')) ?>
+                    </span>
+                <?php else : ?>
+                    <span class="nebula-chip nebula-chip--warning">
+                        <i class="fa-solid fa-exclamation-circle"></i>
+                        <?= $escaper->escapeHtml((string) __('Unconfirmed')) ?>
+                    </span>
+                <?php endif; ?>
+
+                <?php if ($isLocked) : ?>
+                    <span class="nebula-chip nebula-chip--error">
+                        <i class="fa-solid fa-lock"></i>
+                        <?= $escaper->escapeHtml((string) __('Locked')) ?>
+                    </span>
+                <?php else : ?>
+                    <span class="nebula-chip nebula-chip--ok">
+                        <i class="fa-solid fa-unlock"></i>
+                        <?= $escaper->escapeHtml((string) __('Active')) ?>
+                    </span>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="nebula-option-card p-5">
+            <h3 class="nebula-tree__heading mb-4 block">
+                <i class="fa-solid fa-chart-pie me-1.5"></i>
+                <?= $escaper->escapeHtml((string) __('Quick Stats')) ?>
+            </h3>
+
+            <dl class="space-y-3 text-sm">
+                <div class="flex justify-between items-center">
+                    <dt class="nebula-mini-table__muted">
+                        <i class="fa-solid fa-star nebula-metric__icon--warning me-1.5"></i>
+                        <?= $escaper->escapeHtml((string) __('Reviews')) ?>
+                    </dt>
+                    <dd class="nebula-info__value"><?= $escaper->escapeHtml((string) $reviewsCount) ?></dd>
+                </div>
+
+                <div class="flex justify-between items-center">
+                    <dt class="nebula-mini-table__muted">
+                        <i class="fa-solid fa-cart-shopping nebula-metric__icon--info me-1.5"></i>
+                        <?= $escaper->escapeHtml((string) __('Cart Items')) ?>
+                    </dt>
+                    <dd class="nebula-info__value">
+                        <?= $escaper->escapeHtml((string) $cartItemsCount) ?>
+                        <?php if ($cartTotal > 0) : ?>
+                            <span class="nebula-mini-table__muted">(<?= $escaper->escapeHtml($formatCurrency($cartTotal)) ?>)</span>
+                        <?php endif; ?>
+                    </dd>
+                </div>
+
+                <div class="flex justify-between items-center">
+                    <dt class="nebula-mini-table__muted">
+                        <i class="fa-solid fa-envelope me-1.5"></i>
+                        <?= $escaper->escapeHtml((string) __('Newsletter')) ?>
+                    </dt>
+                    <dd>
+                        <?php if ($isSubscribed) : ?>
+                            <span class="nebula-chip nebula-chip--ok">
+                                <?= $escaper->escapeHtml((string) __('Subscribed')) ?>
+                            </span>
+                        <?php else : ?>
+                            <span class="nebula-chip nebula-chip--muted">
+                                <?= $escaper->escapeHtml((string) __('Not Subscribed')) ?>
+                            </span>
+                        <?php endif; ?>
+                    </dd>
+                </div>
+            </dl>
+
+            <!-- Addresses -->
+            <div class="nebula-divider-t mt-5 pt-4 space-y-4">
+                <div>
+                    <h4 class="nebula-tree__heading mb-2 block">
+                        <i class="fa-solid fa-file-invoice me-1"></i>
+                        <?= $escaper->escapeHtml((string) __('Default Billing')) ?>
+                    </h4>
+                    <?php if ($billingAddress) : ?>
+                        <p class="nebula-address-lines leading-relaxed"><?= $escaper->escapeHtml((string) $billingAddress) ?></p>
+                    <?php else : ?>
+                        <p class="nebula-tree__note italic"><?= $escaper->escapeHtml((string) __('Not set')) ?></p>
+                    <?php endif; ?>
+                </div>
+                <div>
+                    <h4 class="nebula-tree__heading mb-2 block">
+                        <i class="fa-solid fa-truck me-1"></i>
+                        <?= $escaper->escapeHtml((string) __('Default Shipping')) ?>
+                    </h4>
+                    <?php if ($shippingAddress) : ?>
+                        <p class="nebula-address-lines leading-relaxed"><?= $escaper->escapeHtml((string) $shippingAddress) ?></p>
+                    <?php else : ?>
+                        <p class="nebula-tree__note italic"><?= $escaper->escapeHtml((string) __('Not set')) ?></p>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

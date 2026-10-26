@@ -1,0 +1,131 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Sales\Block\Adminhtml\Order\Invoice\Create\Items $block */
+/** @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer */
+$invoice = $block->getInvoice();
+if (!$invoice) {
+    return;
+}
+$items = $invoice->getAllItems();
+$itemsLabel = $block->getForcedShipmentCreate() ? __('Items to Invoice and Ship') : __('Items to Invoice');
+?>
+<div class="nebula-doc-grid">
+    <div class="nebula-doc-main">
+        <div class="nebula-panel">
+            <div class="nebula-panel__head">
+                <span class="nebula-panel__title"><?= $block->escapeHtml($itemsLabel) ?></span>
+                <?php if (count($items)) : ?>
+                    <span class="nebula-chip nebula-chip--muted">
+                        <?= $block->escapeHtml(__('%1 items', count($items))) ?>
+                    </span>
+                <?php endif; ?>
+                <?php if ($block->canEditQty()) : ?>
+                    <span class="nebula-panel__spacer nebula-legacy-embed"><?= /* @noEscape */ $block->getUpdateButtonHtml() ?></span>
+                <?php endif; ?>
+            </div>
+
+            <?php if (count($items)) : ?>
+                <div class="nebula-panel__body nebula-doc-table__scroll">
+                    <table class="nebula-doc-table order-invoice-tables">
+                        <thead>
+                            <tr>
+                                <th><?= $block->escapeHtml(__('Product')) ?></th>
+                                <th class="num"><?= $block->escapeHtml(__('Price')) ?></th>
+                                <th><?= $block->escapeHtml(__('Qty')) ?></th>
+                                <th><?= $block->escapeHtml(__('Qty to Invoice')) ?></th>
+                                <th class="num"><?= $block->escapeHtml(__('Subtotal')) ?></th>
+                                <th class="num"><?= $block->escapeHtml(__('Tax')) ?></th>
+                                <th class="num"><?= $block->escapeHtml(__('Discount')) ?></th>
+                                <th class="num"><?= $block->escapeHtml(__('Row Total')) ?></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($items as $item) : ?>
+                                <?php if ($item->getOrderItem()->getParentItem()) : ?>
+                                    <?php continue; ?>
+                                <?php endif; ?>
+                                <?= $block->getItemHtml($item) ?>
+                                <?php $extraInfoHtml = trim((string) $block->getItemExtraInfoHtml($item->getOrderItem())); ?>
+                                <?php if ($extraInfoHtml !== '') : ?>
+                                    <tr class="nebula-doc-table__extra">
+                                        <td colspan="8"><?= /* @noEscape */ $extraInfoHtml ?></td>
+                                    </tr>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php else : ?>
+                <div class="nebula-panel__body">
+                    <p class="nebula-info__empty"><?= $block->escapeHtml(__('No items to invoice.')) ?></p>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <div class="nebula-panel">
+            <div class="nebula-panel__head">
+                <span class="nebula-panel__title"><?= $block->escapeHtml(__('Invoice Comments')) ?></span>
+            </div>
+            <div class="nebula-panel__body">
+                <p class="nebula-doc-note"><?= $block->escapeHtml(__('Add an internal note and choose whether to share it with the customer.')) ?></p>
+                <div class="nebula-field nebula-field--full">
+                    <label for="invoice_comment_text"><?= $block->escapeHtml(__('Comment Text')) ?></label>
+                    <textarea id="invoice_comment_text"
+                              name="invoice[comment_text]"
+                              class="nebula-control"
+                              rows="6"><?= $block->escapeHtml($invoice->getCommentText()) ?></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <?php // Totals move into the sticky rail, matching the create-order summary.?>
+    <aside class="nebula-doc-rail">
+        <div id="invoice_totals" class="nebula-order-summary">
+            <div class="nebula-order-summary__head">
+                <span class="nebula-order-summary__title"><?= $block->escapeHtml(__('Invoice Totals')) ?></span>
+            </div>
+            <div class="nebula-order-summary__body">
+                <div class="nebula-legacy-embed"><?= /* @noEscape */ $block->getChildHtml('invoice_totals') ?></div>
+
+                <div class="nebula-order-summary__foot">
+                    <?php if ($block->isCaptureAllowed()) : ?>
+                        <?php if ($block->canCapture()) : ?>
+                            <div class="nebula-field nebula-field--full">
+                                <label for="invoice_do_capture"><?= $block->escapeHtml(__('Amount')) ?></label>
+                                <select id="invoice_do_capture" name="invoice[capture_case]" class="nebula-control">
+                                    <option value="online"><?= $block->escapeHtml(__('Capture Online')) ?></option>
+                                    <option value="offline"><?= $block->escapeHtml(__('Capture Offline')) ?></option>
+                                    <option value="not_capture"><?= $block->escapeHtml(__('Not Capture')) ?></option>
+                                </select>
+                            </div>
+                        <?php elseif ($block->isGatewayUsed()) : ?>
+                            <input type="hidden" name="invoice[capture_case]" value="offline"/>
+                            <p class="nebula-doc-note"><?= $block->escapeHtml(__('The invoice will be created offline without the payment gateway.')) ?></p>
+                        <?php endif; ?>
+                    <?php endif; ?>
+
+                    <label class="nebula-order-summary__check">
+                        <input id="notify_customer" name="invoice[comment_customer_notify]" value="1" type="checkbox"/>
+                        <?= $block->escapeHtml(__('Append Comments')) ?>
+                    </label>
+
+                    <?php if ($block->canSendInvoiceEmail()) : ?>
+                        <label class="nebula-order-summary__check">
+                            <input id="send_email" name="invoice[send_email]" value="1" type="checkbox"/>
+                            <?= $block->escapeHtml(__('Email Copy of Invoice')) ?>
+                        </label>
+                    <?php endif; ?>
+
+                    <div class="nebula-legacy-embed">
+                        <?= $block->getChildHtml('submit_before') ?>
+                        <?= $block->getChildHtml('submit_button') ?>
+                        <?= $block->getChildHtml('submit_after') ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </aside>
+</div>

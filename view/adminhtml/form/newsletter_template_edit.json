@@ -1,0 +1,78 @@
+{
+  "id": "newsletter_template_edit",
+  "acl": "Magento_Newsletter::template",
+  "route": "newsletter_template_edit",
+  "replaces": "template_edit",
+  "dataSource": {
+    "provider": "newsletter_template.form",
+    "config": {
+      "identifierParam": "id"
+    }
+  },
+  "settings": {
+    "title": "Newsletter Template",
+    "identifierField": "template_id",
+    "backUrl": "newsletter/template/index",
+    "deleteUrl": "newsletter/template/delete",
+    "saveUrl": "newsletter/template/save",
+    "buttons": [
+      {
+        "label": "Reset",
+        "url": "newsletter/template/edit",
+        "class": "ghost"
+      },
+      {
+        "label": "Preview Template",
+        "submitsForm": true,
+        "action": "newsletter/template/drop",
+        "target": "modal",
+        "class": "ghost"
+      }
+    ]
+  },
+  "fieldsets": {
+    "general": {
+      "label": "Template Information",
+      "position": 10,
+      "open": true,
+      "fields": {
+        "code": {
+          "label": "Template Name",
+          "type": "text",
+          "required": true,
+          "position": 10
+        },
+        "subject": {
+          "label": "Template Subject",
+          "type": "text",
+          "required": true,
+          "position": 20
+        },
+        "sender_name": {
+          "label": "Sender Name",
+          "type": "text",
+          "required": true,
+          "position": 30
+        },
+        "sender_email": {
+          "label": "Sender Email",
+          "type": "text",
+          "required": true,
+          "position": 40
+        },
+        "text": {
+          "label": "Template Content",
+          "type": "wysiwyg",
+          "required": true,
+          "position": 50
+        },
+        "styles": {
+          "label": "Template Styles",
+          "type": "textarea",
+          "position": 60,
+          "note": "Optional CSS styles applied to the template content."
+        }
+      }
+    }
+  }
+}

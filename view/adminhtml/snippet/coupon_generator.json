@@ -1,0 +1,4 @@
+{
+  "id": "coupon_generator",
+  "template": "Nebula_Theme::snippet/coupon_generator.phtml"
+}

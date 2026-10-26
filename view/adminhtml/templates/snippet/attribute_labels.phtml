@@ -1,0 +1,75 @@
+<?php
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Nebula\Theme\ViewModel\AttributeLabels $viewModel */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\AttributeLabels) {
+    throw new \RuntimeException(
+        'Nebula snippet "attribute_labels": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\AttributeLabels). Check the SnippetViewModelRegistry binding or layout wiring.'
+    );
+}
+
+$formBlock = $block->getData('form_block');
+$entityData = $formBlock ? $formBlock->getEntityData() : [];
+
+$stores = $viewModel->getStores();
+$storeLabels = $entityData['store_labels'] ?? [];
+// The provider states frontend_label in the indexed shape the field names use.
+// Tolerate the plain string too: a definition can bind this snippet to another
+// provider, and a label that renders as "Array" is worse than one that renders.
+$labels = $entityData['frontend_label'] ?? '';
+$defaultLabel = is_array($labels) ? (string) ($labels[0] ?? '') : (string) $labels;
+?>
+<div class="nebula-panel-plain mb-6">
+    <div class="nebula-divider-b px-6 py-4">
+        <h2 class="nebula-modal__title">Manage Labels</h2>
+    </div>
+    <div class="px-6 py-4">
+        <table class="nebula-doc-table">
+            <thead>
+                <tr>
+                    <th>Store View</th>
+                    <th>Label</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>
+                        Admin
+                        <span class="nebula-mini-table__muted">(Default)</span>
+                    </td>
+                    <td>
+                        <input type="text"
+                               aria-label="<?= $escaper->escapeHtmlAttr((string) __('Label for %1', 'Admin')) ?>"
+                               name="frontend_label[0]"
+                               value="<?= $escaper->escapeHtmlAttr($defaultLabel) ?>"
+                               class="nebula-control w-full"
+                               required>
+                    </td>
+                </tr>
+                <?php foreach ($stores as $store) : ?>
+                    <?php if ((int)$store->getId() === 0) {
+                        continue;
+                    } ?>
+                    <tr>
+                        <td>
+                            <?= $escaper->escapeHtml($store->getName()) ?>
+                            <span class="nebula-mini-table__muted">(<?= $escaper->escapeHtml($store->getCode()) ?>)</span>
+                        </td>
+                        <td>
+                            <input type="text"
+                                   aria-label="<?= $escaper->escapeHtmlAttr((string) __('Label for %1', $store->getName())) ?>"
+                                   name="frontend_label[<?= (int)$store->getId() ?>]"
+                                   value="<?= $escaper->escapeHtmlAttr($storeLabels[$store->getId()] ?? '') ?>"
+                                   class="nebula-control w-full"
+                                   placeholder="<?= $escaper->escapeHtmlAttr($defaultLabel) ?>">
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,32 @@
+<?php
+
+/**
+ * An item's chosen options, as a label/value list. Included, not rendered as a block, by the
+ * name column and the bundle renderers, which set `$options` first.
+ *
+ * Core truncates a long value at 55 characters and reveals the rest on hover through Prototype;
+ * this page loads no Prototype, so the whole value is shown.
+ */
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var array<int, array<string, mixed>> $options */
+?>
+<?php if ($options) : ?>
+    <dl class="nebula-doc-options">
+        <?php foreach ($options as $option) : ?>
+            <div>
+                <dt><?= $escaper->escapeHtml((string) $option['label']) ?>:</dt>
+                <dd>
+                    <?php if (!empty($option['custom_view']) && method_exists($block, 'getCustomizedOptionValue')) : ?>
+                        <?= /* @noEscape */ $block->getCustomizedOptionValue($option) ?>
+                    <?php else : ?>
+                        <?= $escaper->escapeHtml(nl2br((string) $option['value']), ['a', 'br']) ?>
+                    <?php endif; ?>
+                </dd>
+            </div>
+        <?php endforeach; ?>
+    </dl>
+<?php endif; ?>

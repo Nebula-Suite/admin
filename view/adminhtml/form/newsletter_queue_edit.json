@@ -1,0 +1,72 @@
+{
+  "id": "newsletter_queue_edit",
+  "acl": "Magento_Newsletter::queue",
+  "route": "newsletter_queue_edit",
+  "replaces": "queue_edit",
+  "dataSource": {
+    "provider": "newsletter_queue.form",
+    "config": {
+      "identifierParam": "id"
+    }
+  },
+  "settings": {
+    "title": "Newsletter Queue",
+    "identifierField": "queue_id",
+    "backUrl": "newsletter/queue/index",
+    "saveUrl": "newsletter/queue/save",
+    "hiddenInputs": {
+      "template_id": "template_id"
+    }
+  },
+  "fieldsets": {
+    "general": {
+      "label": "Queue Information",
+      "position": 10,
+      "open": true,
+      "fields": {
+        "start_at": {
+          "label": "Queue Date Start",
+          "type": "datetime",
+          "position": 10,
+          "note": "When the newsletter starts sending. Leave empty to send manually."
+        },
+        "stores": {
+          "label": "Subscribers From",
+          "type": "multiselect",
+          "optionsSource": "nebula.store.view",
+          "position": 20
+        },
+        "subject": {
+          "label": "Subject",
+          "type": "text",
+          "required": true,
+          "position": 30
+        },
+        "sender_name": {
+          "label": "Sender Name",
+          "type": "text",
+          "required": true,
+          "position": 40
+        },
+        "sender_email": {
+          "label": "Sender Email",
+          "type": "text",
+          "required": true,
+          "position": 50
+        },
+        "text": {
+          "label": "Newsletter Content",
+          "type": "wysiwyg",
+          "required": true,
+          "position": 60
+        },
+        "styles": {
+          "label": "Newsletter Styles",
+          "type": "textarea",
+          "position": 70,
+          "note": "Optional CSS styles applied to the newsletter content."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,169 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * PayPal billing agreement detail. Same page vocabulary as the order, invoice,
+ * credit memo and transaction views: a sticky action bar, then panels.
+ *
+ * Core's container removes Save and Reset, so the only actions are Back, Cancel
+ * and Delete, and the last two are gated on Magento_Paypal::actions_manage.
+ *
+ * @var \Nebula\Theme\Block\BillingAgreementView $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$agreement = $block->getAgreement();
+
+if (!$agreement) {
+    return;
+}
+
+$orders = $block->getRelatedOrders();
+$isCanceled = !$agreement->canCancel();
+$customerEmail = $block->getCustomerEmail();
+?>
+
+<div class="nebula-billing-agreement-view">
+    <div class="nebula-form-actions-bar nebula-divider-b sticky top-0 z-30 mb-6 -mx-3 sm:-mx-6 py-3">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div class="flex min-w-0 flex-auto flex-wrap items-center gap-x-3 gap-y-1">
+                <h1 class="nebula-page-title truncate">
+                    <?= $escaper->escapeHtml(__('Billing Agreement #%1', $agreement->getReferenceId())) ?>
+                </h1>
+                <span class="nebula-chip <?= $isCanceled ? 'nebula-chip--neutral' : 'nebula-chip--success' ?>">
+                    <?= $escaper->escapeHtml($agreement->getStatusLabel()) ?>
+                </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="<?= $escaper->escapeUrl($block->getBackUrl()) ?>" class="nebula-btn nebula-btn--ghost">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                    <?= $escaper->escapeHtml(__('Back')) ?>
+                </a>
+                <?php if ($block->canCancel()) : ?>
+                    <button type="button"
+                            class="nebula-btn nebula-btn--ghost"
+                            @click="(async () => { if (await window.Nebula.confirm({ title: '<?= $escaper->escapeJs((string) __('Cancel this billing agreement?')) ?>', message: '<?= $escaper->escapeJs((string) __('The customer will have to authorise a new agreement before paying this way again.')) ?>', confirmText: '<?= $escaper->escapeJs((string) __('Cancel Agreement')) ?>', cancelText: '<?= $escaper->escapeJs((string) __('Keep Agreement')) ?>' })) { window.location.href = '<?= $escaper->escapeJs($block->getCancelUrl()) ?>'; } })()">
+                        <?= $escaper->escapeHtml(__('Cancel')) ?>
+                    </button>
+                <?php endif; ?>
+                <?php if ($block->canManage()) : ?>
+                    <button type="button"
+                            class="nebula-btn nebula-btn--danger"
+                            @click="(async () => { if (await window.Nebula.confirm({ title: '<?= $escaper->escapeJs((string) __('Delete this billing agreement?')) ?>', message: '<?= $escaper->escapeJs((string) __('This action cannot be undone.')) ?>', danger: true, confirmText: '<?= $escaper->escapeJs((string) __('Delete')) ?>' })) { window.location.href = '<?= $escaper->escapeJs($block->getDeleteUrl()) ?>'; } })()">
+                        <?= $escaper->escapeHtml(__('Delete')) ?>
+                    </button>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+
+    <div class="nebula-panel nebula-panel--spaced">
+        <div class="nebula-panel__head">
+            <span class="nebula-panel__title"><?= $escaper->escapeHtml(__('General Information')) ?></span>
+        </div>
+        <div class="nebula-panel__body">
+            <dl class="nebula-info">
+                <div>
+                    <dt class="nebula-info__label"><?= $escaper->escapeHtml(__('Reference ID')) ?></dt>
+                    <dd class="nebula-info__value"><?= $escaper->escapeHtml($agreement->getReferenceId()) ?></dd>
+                </div>
+                <div>
+                    <dt class="nebula-info__label"><?= $escaper->escapeHtml(__('Customer')) ?></dt>
+                    <dd class="nebula-info__value">
+                        <?php if ($customerEmail !== '') : ?>
+                            <a href="<?= $escaper->escapeUrl($block->getCustomerUrl()) ?>" class="nebula-grid__link">
+                                <?= $escaper->escapeHtml($customerEmail) ?>
+                            </a>
+                        <?php else : ?>
+                            <?= $escaper->escapeHtml(__('N/A')) ?>
+                        <?php endif; ?>
+                    </dd>
+                </div>
+                <div>
+                    <dt class="nebula-info__label"><?= $escaper->escapeHtml(__('Status')) ?></dt>
+                    <dd class="nebula-info__value"><?= $escaper->escapeHtml($agreement->getStatusLabel()) ?></dd>
+                </div>
+                <div>
+                    <dt class="nebula-info__label"><?= $escaper->escapeHtml(__('Created At')) ?></dt>
+                    <dd class="nebula-info__value">
+                        <?= $escaper->escapeHtml($block->formatDate(
+                            $agreement->getCreatedAt(),
+                            \IntlDateFormatter::MEDIUM,
+                            true
+                        )) ?>
+                    </dd>
+                </div>
+                <div>
+                    <dt class="nebula-info__label"><?= $escaper->escapeHtml(__('Updated At')) ?></dt>
+                    <dd class="nebula-info__value">
+                        <?php if ($agreement->getUpdatedAt()) : ?>
+                            <?= $escaper->escapeHtml($block->formatDate(
+                                $agreement->getUpdatedAt(),
+                                \IntlDateFormatter::MEDIUM,
+                                true
+                            )) ?>
+                        <?php else : ?>
+                            <?= $escaper->escapeHtml(__('N/A')) ?>
+                        <?php endif; ?>
+                    </dd>
+                </div>
+            </dl>
+        </div>
+    </div>
+
+    <div class="nebula-panel">
+        <div class="nebula-panel__head">
+            <span class="nebula-panel__title"><?= $escaper->escapeHtml(__('Related Orders')) ?></span>
+        </div>
+        <?php if ($orders === []) : ?>
+            <div class="nebula-panel__body">
+                <p class="nebula-info__empty">
+                    <?= $escaper->escapeHtml(__('No orders have been placed with this agreement.')) ?>
+                </p>
+            </div>
+        <?php else : ?>
+            <div class="nebula-panel__body nebula-doc-table__scroll">
+                <table class="nebula-doc-table">
+                    <thead>
+                        <tr>
+                            <th><?= $escaper->escapeHtml(__('Order')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('Purchased')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('Bill-to Name')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('Status')) ?></th>
+                            <th class="num"><?= $escaper->escapeHtml(__('Grand Total')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($orders as $order) : ?>
+                            <tr>
+                                <td>
+                                    <a href="<?= $escaper->escapeUrl($block->getOrderUrl($order->getId())) ?>"
+                                       class="nebula-grid__link">
+                                        <?= $escaper->escapeHtml($order->getIncrementId()) ?>
+                                    </a>
+                                </td>
+                                <td><?= $escaper->escapeHtml($block->formatDate(
+                                    $order->getCreatedAt(),
+                                    \IntlDateFormatter::MEDIUM,
+                                    true
+                                )) ?></td>
+                                <td><?= $escaper->escapeHtml(
+                                    $order->getBillingAddress()
+                                        ? $order->getBillingAddress()->getName()
+                                        : ''
+                                ) ?></td>
+                                <td><?= $escaper->escapeHtml($order->getStatusLabel()) ?></td>
+                                <td class="num"><?= $escaper->escapeHtml(
+                                    $block->formatPrice($order->getGrandTotal(), (int) $order->getStoreId())
+                                ) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>

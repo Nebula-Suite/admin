@@ -1,0 +1,4 @@
+{
+  "id": "stock_assigned_sources",
+  "template": "Nebula_Theme::snippet/stock-assigned-sources.phtml"
+}

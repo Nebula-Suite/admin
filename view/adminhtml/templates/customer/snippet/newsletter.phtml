@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+
+$formBlock = $block->getData('form_block');
+$newsletter = $formBlock ? ($formBlock->getFieldValue('_newsletter') ?? []) : [];
+$isSubscribed = (bool) ($newsletter['is_subscribed'] ?? false);
+
+/*
+ * The names core reads, which are not the names this template used to post.
+ * `Customer\Controller\Adminhtml\Index\Save::updateSubscriptions()` takes
+ * `subscription_status[<websiteId>]` and `subscription_store[<websiteId>]`;
+ * a `newsletter[is_subscribed]` field reaches it and is ignored, so the toggle
+ * flipped, the label changed, the form saved, and nothing happened.
+ *
+ * The store id is optional — core falls back to the customer's own store — but
+ * it is posted when known, because the fallback is the customer's store rather
+ * than the store the admin is looking at.
+ */
+$websiteId = $formBlock ? (string) ($formBlock->getFieldValue('website_id') ?? '') : '';
+$storeId = $formBlock ? (string) ($formBlock->getFieldValue('store_id') ?? '') : '';
+?>
+
+<div x-data="{ subscribed: <?= $isSubscribed ? 'true' : 'false' ?> }">
+    <?php if ($websiteId !== '') : ?>
+        <input type="hidden"
+               name="subscription_status[<?= $escaper->escapeHtmlAttr($websiteId) ?>]"
+               :value="subscribed ? '1' : '0'">
+        <?php if ($storeId !== '') : ?>
+            <input type="hidden"
+                   name="subscription_store[<?= $escaper->escapeHtmlAttr($websiteId) ?>]"
+                   value="<?= $escaper->escapeHtmlAttr($storeId) ?>">
+        <?php endif; ?>
+    <?php endif; ?>
+
+    <?php /* .nebula-action-row, matching the password and sign-in rows on the same page. */ ?>
+    <div class="nebula-action-row">
+        <div>
+            <div class="nebula-action-row__label"><?= $escaper->escapeHtml((string) __('Newsletter Subscription')) ?></div>
+            <div class="nebula-action-row__note" x-text="subscribed ? '<?= $escaper->escapeJs((string) __('Customer is subscribed to the newsletter')) ?>' : '<?= $escaper->escapeJs((string) __('Customer is not subscribed to the newsletter')) ?>'"></div>
+        </div>
+
+        <!-- Toggle -->
+        <button type="button"
+                @click="subscribed = !subscribed"
+            :aria-label="subscribed ? '<?= $escaper->escapeJs((string) __('Disable newsletter subscription')) ?>' : '<?= $escaper->escapeJs((string) __('Enable newsletter subscription')) ?>'"
+            :title="subscribed ? '<?= $escaper->escapeJs((string) __('Disable newsletter subscription')) ?>' : '<?= $escaper->escapeJs((string) __('Enable newsletter subscription')) ?>'"
+            role="switch"
+            :aria-checked="subscribed"
+                class="nebula-switch">
+        </button>
+    </div>
+</div>

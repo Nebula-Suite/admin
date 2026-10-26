@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<!--
+    NEBULA: the partial that `Update Qty's` and `Update Totals` swap in.
+
+    Same shape as `sales_order_invoice_updateqty.xml` — see the note there for why the handle is
+    this one rather than `sales_order_creditmemo_new`.
+
+    The credit memo needs three more blocks than the invoice does, because its `order_items`
+    renders the totals rail as a child: `creditmemo_totals` and, under it, `adjustments` and
+    `tax`. Miss those and the reply comes back with Nebula's item table and core's totals
+    underneath it, which is the same bug in a smaller frame.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="order_items" template="Nebula_Theme::creditmemo/create/items.phtml"/>
+        <referenceBlock name="order_items.default" template="Nebula_Theme::creditmemo/create/items/renderer/default.phtml"/>
+        <referenceBlock name="order_items.bundle" template="Nebula_Theme::creditmemo/create/items/renderer/bundle.phtml"/>
+        <referenceBlock name="column_name" template="Nebula_Theme::sales/items/column/name.phtml"/>
+        <referenceBlock name="column_name_grouped" template="Nebula_Theme::sales/items/column/name.phtml"/>
+        <referenceBlock name="column_name_downloadable" template="Nebula_Theme::sales/items/column/name.phtml"/>
+        <referenceBlock name="creditmemo_totals" template="Nebula_Theme::creditmemo/create/totals.phtml"/>
+        <referenceBlock name="adjustments" template="Nebula_Theme::creditmemo/create/totals/adjustments.phtml"/>
+        <referenceBlock name="tax" template="Nebula_Theme::creditmemo/create/totals/tax.phtml"/>
+    </body>
+</page>

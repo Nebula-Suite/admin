@@ -1,0 +1,354 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Nebula\Theme\ViewModel\ConfigurableOptions $viewModel */
+$viewModel = $block->getData('view_model');
+
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\ConfigurableOptions) {
+    throw new \RuntimeException(
+        'Nebula snippet "configurable_options": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\ConfigurableOptions). Check the SnippetViewModelRegistry binding or layout wiring.'
+    );
+}
+
+$entity = $block->getData('entity');
+$formBlock = $block->getData('form_block');
+
+if (!$entity instanceof \Magento\Catalog\Model\Product || $entity->getTypeId() !== 'configurable') {
+    return;
+}
+
+$config = $viewModel->getEditorConfig($entity);
+$config['productEditUrl'] = $formBlock->getUrl('catalog/product/edit', ['id' => '__ID__']);
+$config['createOptionsUrl'] = $formBlock->getUrl('catalog/product_attribute/createOptions');
+$config['suggestAttributesUrl'] = $formBlock->getUrl('catalog/product_attribute/suggestConfigurableAttributes');
+$config['newAttributeUrl'] = $formBlock->getUrl('catalog/product_attribute/new');
+$config['candidatesUrl'] = $formBlock->getUrl('nebula/configurable/candidates');
+$config['imageUploadUrl'] = $formBlock->getUrl('catalog/product_gallery/upload');
+$config['formKey'] = (string) $formBlock->getFormKey();
+$configJson = json_encode($config, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+
+$removeIcon = '<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" '
+    . 'stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" '
+    . 'stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>';
+?>
+<div x-data="nebulaConfigurableEditor(<?= $escaper->escapeHtmlAttr($configJson) ?>)" class="space-y-6">
+
+    <?php /* Attributes and their values */ ?>
+    <section class="space-y-3" aria-labelledby="nebula-configurable-attributes-heading">
+        <h3 id="nebula-configurable-attributes-heading" class="nebula-stack-label">
+            <?= $escaper->escapeHtml(__('Attributes')) ?>
+        </h3>
+
+        <template x-for="entry in selected" :key="entry.id">
+            <fieldset class="nebula-option-card min-w-0">
+                <div class="nebula-option-card__head">
+                    <legend class="flex items-center gap-2 font-medium">
+                        <span x-text="entry.label"></span>
+                        <span x-show="attribute(entry.id) && !attribute(entry.id).inSet" class="nebula-chip nebula-chip--warning">
+                            <?= $escaper->escapeHtml(__('Added to the attribute set on save')) ?>
+                        </span>
+                    </legend>
+                    <button type="button" class="nebula-icon-btn nebula-icon-btn--danger"
+                            :aria-label="'<?= $escaper->escapeJs(__('Remove attribute')) ?> ' + entry.label"
+                            @click="removeAttribute(entry.id)"><?= /* @noEscape */ $removeIcon ?></button>
+                </div>
+                <div class="flex flex-wrap items-end gap-3 px-5 pt-4">
+                    <label class="nebula-option-card__meta">
+                        <?= $escaper->escapeHtml(__('Storefront label')) ?>
+                        <span class="block w-64">
+                            <input type="text" class="nebula-control nebula-control--sm" x-model="entry.label"
+                                   :disabled="isStoreView && entry.useDefault">
+                        </span>
+                    </label>
+                    <label x-show="isStoreView" class="nebula-inline-control">
+                        <input type="checkbox" class="nebula-checkbox" x-model="entry.useDefault">
+                        <span class="nebula-inline-control__label"><?= $escaper->escapeHtml(__('Use Default Value')) ?></span>
+                    </label>
+                </div>
+                <div class="flex flex-wrap gap-2 p-5">
+                    <template x-for="option in (attribute(entry.id) ? attribute(entry.id).options : [])" :key="option.value">
+                        <button type="button" class="nebula-chip cursor-pointer"
+                                :class="isSelected(entry.id, option.value) ? 'nebula-chip--accent-solid' : 'nebula-chip--muted'"
+                                :aria-pressed="isSelected(entry.id, option.value) ? 'true' : 'false'"
+                                @click="toggleValue(entry.id, option.value)"
+                                x-text="option.label"></button>
+                    </template>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 px-5 pb-4" x-data="{ newValue: '', problem: '' }">
+                    <span class="block w-48">
+                        <input type="text" class="nebula-control nebula-control--sm"
+                               :aria-label="'<?= $escaper->escapeJs(__('New value for')) ?> ' + entry.label"
+                               placeholder="<?= $escaper->escapeHtmlAttr(__('New value')) ?>"
+                               x-model="newValue"
+                               @keydown.enter.prevent="problem = await createValue(entry.id, newValue); if (!problem) newValue = ''">
+                    </span>
+                    <button type="button" class="nebula-btn nebula-btn--soft nebula-btn--xs" :disabled="newValue.trim() === ''"
+                            @click="problem = await createValue(entry.id, newValue); if (!problem) newValue = ''">
+                        <?= $escaper->escapeHtml(__('Add Value')) ?>
+                    </button>
+                    <template x-if="problem">
+                        <p class="nebula-field-error-msg" role="alert" x-text="problem"></p>
+                    </template>
+                </div>
+                <template x-if="entry.values.length === 0">
+                    <p class="nebula-field-error-msg px-5 pb-4" role="alert">
+                        <?= $escaper->escapeHtml(__('Choose at least one value, or remove the attribute.')) ?>
+                    </p>
+                </template>
+            </fieldset>
+        </template>
+
+        <div class="flex flex-wrap items-center gap-2" x-show="addableAttributes.length > 0">
+            <label for="nebula-configurable-add-attribute" class="sr-only">
+                <?= $escaper->escapeHtml(__('Attribute to add')) ?>
+            </label>
+            <div class="w-64">
+            <select id="nebula-configurable-add-attribute" class="nebula-control" x-model="attributeToAdd">
+                <option value=""><?= $escaper->escapeHtml(__('Choose an attribute…')) ?></option>
+                <template x-for="attr in addableAttributes" :key="attr.id">
+                    <option :value="attr.id"
+                            x-text="attr.label + (attr.inSet ? '' : ' (<?= $escaper->escapeJs(__('not in this set')) ?>)')"></option>
+                </template>
+            </select>
+            </div>
+            <button type="button" class="nebula-btn nebula-btn--soft" :disabled="attributeToAdd === ''"
+                    @click="addAttribute(attributeToAdd)">
+                <?= $escaper->escapeHtml(__('Add Attribute')) ?>
+            </button>
+        </div>
+        <p class="nebula-option-card__meta flex flex-wrap items-center gap-2">
+            <a href="<?= $escaper->escapeUrl($config['newAttributeUrl']) ?>" target="_blank" rel="noopener"
+               class="nebula-link-action"><?= $escaper->escapeHtml(__('Create a new attribute')) ?></a>
+            <span><?= $escaper->escapeHtml(__('in another tab, then')) ?></span>
+            <button type="button" class="nebula-link-action" @click="refreshAttributes()">
+                <?= $escaper->escapeHtml(__('refresh the list')) ?>
+            </button>
+        </p>
+    </section>
+
+    <?php /* Children that no longer fit the selection */ ?>
+    <template x-if="unlinked.length > 0">
+        <div class="nebula-alert nebula-alert--warning space-y-2">
+            <p x-text="unlinked.length === 1
+                ? '<?= $escaper->escapeJs(__('1 existing variation will be unlinked on save. The product itself is kept.')) ?>'
+                : unlinked.length + ' <?= $escaper->escapeJs(__('existing variations will be unlinked on save. The products themselves are kept.')) ?>'"></p>
+            <ul class="space-y-1">
+                <template x-for="(row, ui) in unlinked" :key="row.id">
+                    <li class="flex flex-wrap items-center gap-2">
+                        <span class="nebula-mini-table__mono" x-text="row.sku"></span>
+                        <button type="button" class="nebula-link-action"
+                                x-show="selected.length > 0 && selected.every(s => s.values.includes(row.values[s.id] ?? ''))"
+                                @click="restoreRow(ui)"><?= $escaper->escapeHtml(__('Keep it')) ?></button>
+                    </li>
+                </template>
+            </ul>
+        </div>
+    </template>
+
+    <template x-if="missingCombinations > 0 && selected.every(s => s.values.length > 0)">
+        <p class="nebula-alert flex flex-wrap items-center gap-2">
+            <span x-text="missingCombinations + ' <?= $escaper->escapeJs(__('selected combinations have no variation.')) ?>'"></span>
+            <button type="button" class="nebula-link-action" @click="addMissingCombinations()">
+                <?= $escaper->escapeHtml(__('Create them')) ?>
+            </button>
+        </p>
+    </template>
+
+    <?php /* Variations */ ?>
+    <section class="space-y-3" aria-labelledby="nebula-configurable-variations-heading" x-show="rows.length > 0">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+            <h3 id="nebula-configurable-variations-heading" class="nebula-stack-label"
+                x-text="rows.length + (rows.length === 1 ? ' <?= $escaper->escapeJs(__('variation')) ?>' : ' <?= $escaper->escapeJs(__('variations')) ?>')"></h3>
+            <div class="flex flex-wrap items-end gap-2" x-data="{ price: '', qty: '', weight: '' }">
+                <label class="nebula-option-card__meta">
+                    <?= $escaper->escapeHtml(__('Apply to')) ?>
+                    <span class="block w-48">
+                        <select class="nebula-control nebula-control--sm" x-model="bulkScope">
+                            <template x-for="scope in bulkScopes" :key="scope.value">
+                                <option :value="scope.value" x-text="scope.label"></option>
+                            </template>
+                        </select>
+                    </span>
+                </label>
+                <label class="nebula-option-card__meta">
+                    <?= $escaper->escapeHtml(__('Price for all')) ?>
+                    <span class="block w-28"><input type="number" min="0" step="0.01" class="nebula-control nebula-control--sm" x-model="price"></span>
+                </label>
+                <label class="nebula-option-card__meta">
+                    <?= $escaper->escapeHtml(__('Qty for new')) ?>
+                    <span class="block w-20"><input type="number" step="1" class="nebula-control nebula-control--sm" x-model="qty"></span>
+                </label>
+                <label class="nebula-option-card__meta">
+                    <?= $escaper->escapeHtml(__('Weight for all')) ?>
+                    <span class="block w-24"><input type="number" min="0" step="0.01" class="nebula-control nebula-control--sm" x-model="weight"></span>
+                </label>
+                <button type="button" class="nebula-btn nebula-btn--soft nebula-btn--xs"
+                        @click="applyToAll('price', price, bulkScope); applyToAll('qty', qty, bulkScope); applyToAll('weight', weight, bulkScope)">
+                    <?= $escaper->escapeHtml(__('Apply')) ?>
+                </button>
+                <label class="nebula-btn nebula-btn--soft nebula-btn--xs cursor-pointer">
+                    <?= $escaper->escapeHtml(__('Image…')) ?>
+                    <input type="file" accept="image/*" class="sr-only" @change="uploadImage($event, bulkScope)">
+                </label>
+            </div>
+        </div>
+
+        <div class="nebula-panel-plain nebula-doc-table__scroll">
+            <table class="nebula-doc-table">
+                <thead>
+                    <tr>
+                        <th class="w-12"><span class="sr-only"><?= $escaper->escapeHtml(__('Image')) ?></span></th>
+                        <template x-for="entry in selected" :key="entry.id">
+                            <th x-text="entry.label"></th>
+                        </template>
+                        <th><?= $escaper->escapeHtml(__('Name')) ?></th>
+                        <th><?= $escaper->escapeHtml(__('SKU')) ?></th>
+                        <th><?= $escaper->escapeHtml(__('Price')) ?></th>
+                        <th><?= $escaper->escapeHtml(__('Qty')) ?></th>
+                        <th><?= $escaper->escapeHtml(__('Weight')) ?></th>
+                        <th><?= $escaper->escapeHtml(__('Enabled')) ?></th>
+                        <th><span class="sr-only"><?= $escaper->escapeHtml(__('Actions')) ?></span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="(row, ri) in rows" :key="row.key + ':' + (row.id ?? 'new')">
+                        <tr>
+                            <td>
+                                <label class="nebula-thumb nebula-thumb--sm cursor-pointer"
+                                       :title="'<?= $escaper->escapeJs(__('Upload an image for')) ?> ' + row.sku">
+                                    <img x-show="row.thumbnail" :src="row.thumbnail" alt="" class="h-full w-full object-cover">
+                                    <span x-show="!row.thumbnail" class="nebula-option-card__meta">+</span>
+                                    <input type="file" accept="image/*" class="sr-only"
+                                           :aria-label="'<?= $escaper->escapeJs(__('Upload an image for')) ?> ' + row.sku"
+                                           @change="uploadImage($event, 'row:' + row.key)">
+                                </label>
+                            </td>
+                            <template x-for="entry in selected" :key="entry.id">
+                                <td>
+                                    <span class="nebula-chip nebula-chip--accent" x-text="optionLabel(entry.id, row.values[entry.id] ?? '')"></span>
+                                </td>
+                            </template>
+                            <td>
+                                <div class="w-48">
+                                    <input type="text" class="nebula-control nebula-control--sm"
+                                       aria-label="<?= $escaper->escapeHtmlAttr(__('Name')) ?>"
+                                       :class="row.errors.name && 'nebula-field-error'" x-model="row.name">
+                                </div>
+                                <template x-if="row.errors.name">
+                                    <p class="nebula-field-error-msg" role="alert" x-text="row.errors.name"></p>
+                                </template>
+                            </td>
+                            <td>
+                                <div class="w-40">
+                                    <input type="text" class="nebula-control nebula-control--sm"
+                                       aria-label="<?= $escaper->escapeHtmlAttr(__('SKU')) ?>"
+                                       :class="row.errors.sku && 'nebula-field-error'" x-model="row.sku">
+                                </div>
+                                <template x-if="row.errors.sku">
+                                    <p class="nebula-field-error-msg" role="alert" x-text="row.errors.sku"></p>
+                                </template>
+                            </td>
+                            <td>
+                                <div class="w-28">
+                                    <input type="number" min="0" step="0.01" class="nebula-control nebula-control--sm"
+                                       aria-label="<?= $escaper->escapeHtmlAttr(__('Price')) ?>"
+                                       :class="row.errors.price && 'nebula-field-error'" x-model="row.price">
+                                </div>
+                                <template x-if="row.errors.price">
+                                    <p class="nebula-field-error-msg" role="alert" x-text="row.errors.price"></p>
+                                </template>
+                            </td>
+                            <td>
+                                <div class="w-20" x-show="row.id === null">
+                                    <input type="number" step="1" class="nebula-control nebula-control--sm"
+                                           aria-label="<?= $escaper->escapeHtmlAttr(__('Quantity')) ?>"
+                                           :class="row.errors.qty && 'nebula-field-error'" x-model="row.qty">
+                                </div>
+                                <span x-show="row.id !== null" class="nebula-option-card__meta"
+                                      title="<?= $escaper->escapeHtmlAttr(__('Stock of an existing variation is edited on that product.')) ?>"
+                                      x-text="row.qty"></span>
+                            </td>
+                            <td>
+                                <div class="w-24">
+                                    <input type="number" min="0" step="0.01" class="nebula-control nebula-control--sm"
+                                       aria-label="<?= $escaper->escapeHtmlAttr(__('Weight')) ?>"
+                                       :class="row.errors.weight && 'nebula-field-error'" x-model="row.weight">
+                                </div>
+                            </td>
+                            <td>
+                                <button type="button" role="switch" class="nebula-switch"
+                                        :aria-checked="row.status === 1 ? 'true' : 'false'"
+                                        :aria-label="'<?= $escaper->escapeJs(__('Enabled')) ?> ' + row.sku"
+                                        @click="toggleStatus(row)"></button>
+                            </td>
+                            <td>
+                                <div class="flex items-center gap-1">
+                                    <span x-show="row.id === null" class="nebula-chip nebula-chip--ok">
+                                        <?= $escaper->escapeHtml(__('New')) ?>
+                                    </span>
+                                    <a x-show="row.id !== null"
+                                       :href="productEditUrl.replace('__ID__', row.id)"
+                                       target="_blank" rel="noopener" class="nebula-link-action">
+                                        <?= $escaper->escapeHtml(__('Edit')) ?>
+                                    </a>
+                                    <button type="button" class="nebula-icon-btn nebula-icon-btn--danger"
+                                            :aria-label="'<?= $escaper->escapeJs(__('Remove variation')) ?> ' + row.sku"
+                                            @click="removeRow(ri)"><?= /* @noEscape */ $removeIcon ?></button>
+                                </div>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <?php /* Linking products that already exist */ ?>
+    <section class="space-y-3" x-show="selected.length > 0 && selected.every(s => s.values.length > 0)">
+        <button type="button" class="nebula-btn nebula-btn--soft" :aria-expanded="pickerOpen ? 'true' : 'false'"
+                @click="pickerOpen = !pickerOpen; if (pickerOpen) searchCandidates()">
+            <?= $escaper->escapeHtml(__('Add Existing Products')) ?>
+        </button>
+        <div x-show="pickerOpen" class="nebula-panel-plain space-y-3 p-4">
+            <span class="block w-64">
+                <input type="search" class="nebula-control nebula-control--sm"
+                       aria-label="<?= $escaper->escapeHtmlAttr(__('Search by name or SKU')) ?>"
+                       placeholder="<?= $escaper->escapeHtmlAttr(__('Search by name or SKU')) ?>"
+                       x-model="candidateQuery" @input.debounce.350ms="searchCandidates()">
+            </span>
+            <p x-show="!searching && candidates.length === 0" class="nebula-option-card__meta">
+                <?= $escaper->escapeHtml(__('No simple or virtual products with a value for every selected attribute.')) ?>
+            </p>
+            <ul class="space-y-2">
+                <template x-for="product in candidates" :key="product.id">
+                    <li class="flex flex-wrap items-center gap-3">
+                        <span class="nebula-mini-table__mono" x-text="product.sku"></span>
+                        <span x-text="product.name"></span>
+                        <template x-for="entry in selected" :key="entry.id">
+                            <span class="nebula-chip nebula-chip--muted" x-text="optionLabel(entry.id, product.values[entry.id] ?? '')"></span>
+                        </template>
+                        <button type="button" class="nebula-btn nebula-btn--soft nebula-btn--xs"
+                                :disabled="candidateProblem(product) !== ''" @click="pickCandidate(product)">
+                            <?= $escaper->escapeHtml(__('Link')) ?>
+                        </button>
+                        <span x-show="candidateProblem(product) !== ''" class="nebula-option-card__meta" x-text="candidateProblem(product)"></span>
+                    </li>
+                </template>
+            </ul>
+        </div>
+    </section>
+
+    <div x-show="rows.length === 0 && selected.length === 0" class="nebula-dropzone">
+        <p class="nebula-dropzone__title"><?= $escaper->escapeHtml(__('No variations')) ?></p>
+        <p class="nebula-dropzone__text">
+            <?= $escaper->escapeHtml(__('Add an attribute and choose its values; every combination becomes a variation.')) ?>
+        </p>
+        <p x-show="unlinked.length > 0" class="nebula-dropzone__text">
+            <?= $escaper->escapeHtml(__('Saved like this, the product becomes a simple product, as in Magento.')) ?>
+        </p>
+    </div>
+</div>

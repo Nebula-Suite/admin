@@ -1,0 +1,52 @@
+<?php
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Nebula\Theme\ViewModel\OrderStatusLabels $viewModel */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\OrderStatusLabels) {
+    throw new \RuntimeException(
+        'Nebula snippet "order_status_labels": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\OrderStatusLabels). Check the SnippetViewModelRegistry binding or layout wiring.'
+    );
+}
+
+$formBlock = $block->getData('form_block');
+$entityData = $formBlock ? $formBlock->getEntityData() : [];
+
+$stores = $viewModel->getStores();
+$storeLabels = $entityData['store_labels'] ?? [];
+$defaultLabel = $entityData['label'] ?? '';
+?>
+<div class="px-6 py-4">
+    <p class="mb-4 text-sm text-gray-500">
+        Leave a store view label empty to fall back to the default status label.
+    </p>
+    <table class="w-full text-sm">
+        <thead class="bg-gray-50">
+            <tr>
+                <th class="px-4 py-2 text-start font-medium text-gray-600">Store View</th>
+                <th class="px-4 py-2 text-start font-medium text-gray-600">Label</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+            <?php foreach ($stores as $store) : ?>
+                <tr>
+                    <td class="px-4 py-3 text-gray-900">
+                        <?= $escaper->escapeHtml($store->getName()) ?>
+                        <span class="text-gray-400">(<?= $escaper->escapeHtml($store->getCode()) ?>)</span>
+                    </td>
+                    <td class="px-4 py-3">
+                        <input type="text"
+                               aria-label="<?= $escaper->escapeHtmlAttr((string) __('Label for %1', $store->getName())) ?>"
+                               name="store_labels[<?= (int) $store->getId() ?>]"
+                               value="<?= $escaper->escapeHtmlAttr($storeLabels[$store->getId()] ?? '') ?>"
+                               class="block w-full rounded-lg border border-gray-300 py-2 px-3 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 focus:border-nebula-500 focus:ring-2 focus:ring-nebula-500/20 focus:outline-none"
+                               placeholder="<?= $escaper->escapeHtmlAttr($defaultLabel) ?>">
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>

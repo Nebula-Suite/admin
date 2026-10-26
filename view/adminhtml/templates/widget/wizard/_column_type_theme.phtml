@@ -1,0 +1,48 @@
+            <!-- ROW 1 — Type & Theme (stacked fields inside a 33% desktop card) -->
+            <section class="nebula-option-card p-6">
+                <header class="nebula-divider-b pb-3 mb-3">
+                    <h2 class="nebula-section-heading">1. Type &amp; Theme</h2>
+                </header>
+
+                <div class="space-y-5">
+                    <div>
+                        <label for="nebula-widget-instance-type" class="nebula-form-row__label mb-1 block">
+                            Widget Type
+                            <span x-show="state.instance_id" class="nebula-chip nebula-chip--muted ms-2">
+                                <svg width="12" height="12" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0 1 10 0v2a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2zm8-2v2H7V7a3 3 0 0 1 6 0z" clip-rule="evenodd"/></svg>
+                                locked
+                            </span>
+                        </label>
+                        <select x-model="state.instance_type" :disabled="!!state.instance_id"
+                                id="nebula-widget-instance-type"
+                                class="nebula-control">
+                            <option value="">&mdash; Select type &mdash;</option>
+                            <?php foreach ($types as $type) : ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($type['value']) ?>">
+                                    <?= $escaper->escapeHtml($type['label']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <p x-show="state.instance_id" class="nebula-form-row__note">Type cannot change after creation &mdash; saved parameters are type-specific.</p>
+                    </div>
+
+                    <div>
+                        <label for="nebula-widget-theme" class="nebula-form-row__label mb-1 block">Design Theme</label>
+                        <select x-model.number="state.theme_id"
+                                id="nebula-widget-theme"
+                                class="nebula-control">
+                            <option value="">&mdash; Select theme &mdash;</option>
+                            <?php foreach ($themes as $theme) : ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($theme['value']) ?>">
+                                    <?= $escaper->escapeHtml($theme['label']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
+
+                <input type="hidden" name="instance_type" :value="state.instance_type"/>
+                <input type="hidden" name="theme_id" :value="state.theme_id"/>
+                <!-- Save controller's _initWidgetInstance reads `code` to look up the class FQCN. -->
+                <input type="hidden" name="code" :value="currentCode()"/>
+            </section>

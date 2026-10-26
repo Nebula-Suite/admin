@@ -1,0 +1,341 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Nebula\Theme\ViewModel\CategoryTree $viewModel */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\CategoryTree) {
+    throw new \RuntimeException(
+        'Nebula snippet "category_navigation_tree": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\CategoryTree). Check the SnippetViewModelRegistry binding or layout wiring.'
+    );
+}
+
+$entity = $block->getData('entity');
+$formBlock = $block->getData('form_block');
+
+$currentId = $entity ? (string) $entity->getId() : '';
+
+$items = $viewModel->getItems();
+$tree = $viewModel->getTree();
+
+// Real parent id of the top-level nodes (the level-1 root categories, whose parent is the
+// Magento root, id 1). Used for the outer sort container so same-parent reordering targets the
+// correct rows. NEVER 0 — a parent_id of 0 routed to catalog/category/move reparents to root.
+$rootParentId = isset($tree[0]['parent_id']) && (string) $tree[0]['parent_id'] !== ''
+    ? (string) $tree[0]['parent_id']
+    : '1';
+
+// Always expand root/level-1 categories (Default Category etc.)
+$expandedIds = [];
+foreach ($items as $id => $item) {
+    if ($item['level'] <= 2) {
+        $expandedIds[$id] = true;
+    }
+}
+
+// Also expand parents of current category
+if ($currentId && isset($items[$currentId])) {
+    $current = $currentId;
+    while (isset($items[$current]) && isset($items[$items[$current]['parent_id']])) {
+        $current = $items[$current]['parent_id'];
+        $expandedIds[$current] = true;
+    }
+}
+
+// Every string `nebulaCategoryNavTree` shows, translated here and handed to the
+// component. This map is why the component used to be written out inline as
+// well as compiled: `__()` only exists server-side, so the template carried its
+// own 450-line copy of the whole thing and overrode the bundle at runtime. Two
+// implementations kept in step by hand. Passing the strings in costs one config
+// key and leaves one implementation.
+$treeLabels = [
+    'reorderInProgress'    => __('Save or cancel the reorder first.'),
+    'discardTitle'         => __('Discard unsaved changes?'),
+    'discardMessage'       => __('You have edits that will be lost if you leave this page.'),
+    'discardConfirm'       => __('Discard'),
+    'discardCancel'        => __('Stay'),
+    'moveTitle'            => __('Move categories?'),
+    'moveMessage'          => __('These categories will be moved to a new parent and their storefront URLs will change:'),
+    'moveConfirm'          => __('Move'),
+    'moveCancel'           => __('Cancel'),
+    'moveFailed'           => __('Could not move category.'),
+    'orderSaved'           => __('Category order saved.'),
+    'orderPartiallyFailed' => __('Some categories could not be saved.'),
+    'illegalMove'          => __('A category cannot be moved into the root level or into one of its own subcategories.'),
+];
+
+$treeConfig = json_encode([
+    'tree'          => $tree,
+    'expandedIds'   => (object) $expandedIds,
+    'currentId'     => $currentId,
+    'reorderUrl'    => $formBlock->getUrl('nebula/category/reorderChildren'),
+    'moveUrl'       => $formBlock->getUrl('catalog/category/move'),
+    'deleteBaseUrl' => $formBlock->getUrl('catalog/category/delete'),
+    'formKey'       => $formBlock->getFormKey(),
+    'labels'        => array_map('strval', $treeLabels),
+], JSON_HEX_APOS | JSON_HEX_QUOT);
+?>
+
+<?php
+// The `nebulaCategoryNavTree` component lives in
+// ts/components/catalog/category-nav-tree.ts and ships in the catalog-product
+// bundle. It used to be written out here as well — the same 450 lines of
+// vanilla JS, so the strings could go through __() — and because this ran
+// after the bundle, the inline copy is the one that executed and the compiled
+// one was dead. The strings ride in `labels` above instead.
+//
+// The unsaved-changes helpers went the same way: they were the last of that
+// component living in this file, published on `window.Nebula` and consumed
+// back in the bundle through an optional type, so a failure to register them
+// read as "no unsaved changes" and the discard guard just stopped guarding.
+// This template contributes markup and translations; behaviour is in the TS.
+?>
+
+<div x-data="nebulaCategoryNavTree(<?= $escaper->escapeHtmlAttr($treeConfig) ?>)">
+    <?php
+    // One toolbar rather than a caption row over an action row over a create row.
+    // The caption is gone: the drawer and the modal that host this snippet each
+    // render their own "Category Tree" title, and the sidebar shell now does too,
+    // so this was a third copy of a word the panel already says. The four controls
+    // share one treatment and split into the two that act on the tree and the two
+    // that create in it.
+?>
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+        <div class="flex items-center gap-1.5">
+            <button type="button"
+                    x-show="!sortMode"
+                    @click="Object.keys(expanded).length ? collapseAll() : expandAll()"
+                    :title="Object.keys(expanded).length ? '<?= $escaper->escapeJs((string) __('Collapse all categories')) ?>' : '<?= $escaper->escapeJs((string) __('Expand all categories')) ?>'"
+                    class="nebula-btn nebula-btn--ghost nebula-btn--xs">
+                <svg width="12" height="12" x-show="!Object.keys(expanded).length" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 8h18M3 12h18M3 16h18"/>
+                </svg>
+                <svg width="12" height="12" x-show="Object.keys(expanded).length" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h18"/>
+                </svg>
+                <span x-text="Object.keys(expanded).length ? '<?= $escaper->escapeJs((string) __('Collapse')) ?>' : '<?= $escaper->escapeJs((string) __('Expand')) ?>'"></span>
+            </button>
+            <button type="button"
+                    x-show="!sortMode"
+                    @click="enableSortMode()"
+                    title="<?= $escaper->escapeHtmlAttr((string) __('Reorder categories')) ?>"
+                    class="nebula-btn nebula-btn--ghost nebula-btn--xs">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="9"  cy="5"  r="1.5"/>
+                    <circle cx="15" cy="5"  r="1.5"/>
+                    <circle cx="9"  cy="12" r="1.5"/>
+                    <circle cx="15" cy="12" r="1.5"/>
+                    <circle cx="9"  cy="19" r="1.5"/>
+                    <circle cx="15" cy="19" r="1.5"/>
+                </svg>
+                <?= $escaper->escapeHtml((string) __('Reorder')) ?>
+            </button>
+            <button type="button"
+                    x-show="sortMode && !sortDirty"
+                    @click="disableSortMode()"
+                    class="nebula-btn nebula-btn--ghost nebula-btn--xs">
+                <?= $escaper->escapeHtml((string) __('Exit')) ?>
+            </button>
+            <div x-show="sortMode && sortDirty" class="flex items-center gap-1.5">
+                <button type="button"
+                        @click="cancelSort()"
+                        class="nebula-btn nebula-btn--ghost nebula-btn--xs">
+                    <?= $escaper->escapeHtml((string) __('Cancel')) ?>
+                </button>
+                <button type="button"
+                        @click="saveSort()"
+                        :disabled="_sortSaving"
+                        class="nebula-btn nebula-btn--primary nebula-btn--xs">
+                    <span x-text="_sortSaving ? '<?= $escaper->escapeJs((string) __('Saving…')) ?>' : '<?= $escaper->escapeJs((string) __('Save order')) ?>'"></span>
+                </button>
+            </div>
+        </div>
+        <div class="flex items-center gap-1.5" x-show="!sortMode">
+            <a href="<?= $escaper->escapeUrl($formBlock->getUrl('catalog/category/add')) ?>"
+               title="<?= $escaper->escapeHtmlAttr((string) __('Add a new root category')) ?>"
+               class="nebula-btn nebula-btn--ghost nebula-btn--xs">
+                <svg width="12" height="12" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                <?= $escaper->escapeHtml((string) __('Root')) ?>
+            </a>
+            <?php if ($currentId) : ?>
+            <a href="<?= $escaper->escapeUrl($formBlock->getUrl('catalog/category/add', ['parent' => $currentId])) ?>"
+               title="<?= $escaper->escapeHtmlAttr((string) __('Add a subcategory under the current category')) ?>"
+               class="nebula-btn nebula-btn--ghost nebula-btn--xs">
+                <svg width="12" height="12" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                <?= $escaper->escapeHtml((string) __('Subcategory')) ?>
+            </a>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <div x-show="sortMode && sortDirty"
+         x-cloak
+         class="nebula-alert nebula-alert--warning mb-3 flex items-start gap-2">
+        <svg width="16" height="16" class="mt-0.5 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"/>
+        </svg>
+        <span><?= $escaper->escapeHtml((string) __('You have unsaved category order changes. Click Save order to keep them — leaving or closing the panel will discard them.')) ?></span>
+    </div>
+
+    <div class="nebula-panel-plain p-2">
+        <?php
+    $renderNavNode = function (array $nodes, $block, $formBlock, string $currentId, int $depth = 0) use (&$renderNavNode, $escaper): void {
+        foreach ($nodes as $node) {
+            $hasChildren = !empty($node['children']);
+            $isCurrent = ($node['id'] === $currentId);
+            $editUrl = $formBlock->getUrl('catalog/category/edit', ['id' => $node['id']]);
+            ?>
+                <div data-cat-id="<?= $escaper->escapeHtmlAttr((string) $node['id']) ?>">
+                    <div class="nebula-tree__row">
+                        <?php /* The name says which node it moves. A static "Drag to reorder"
+                                 on every handle is 294 identical announcements on this install,
+                                 which tells a screen reader user nothing about where they are.
+                                 Reachability is the component's job, not this template's —
+                                 The handle shares the trailing action slot with Delete, so
+                                 it reserves no empty column at the start of every row.
+                                 It leaves the tab order outside reorder mode. */ ?>
+                        <button type="button"
+                                data-cat-drag-handle
+                                aria-label="<?= $escaper->escapeHtmlAttr((string) __('Drag to reorder %1', $node['name'])) ?>"
+                                title="<?= $escaper->escapeHtmlAttr((string) __('Drag to reorder %1', $node['name'])) ?>"
+                                :class="sortMode && 'is-draggable'"
+                                class="nebula-tree__handle nebula-tree__handle--trailing">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="9"  cy="5"  r="1.5"/>
+                                <circle cx="15" cy="5"  r="1.5"/>
+                                <circle cx="9"  cy="12" r="1.5"/>
+                                <circle cx="15" cy="12" r="1.5"/>
+                                <circle cx="9"  cy="19" r="1.5"/>
+                                <circle cx="15" cy="19" r="1.5"/>
+                            </svg>
+                        </button>
+                        <?php if ($hasChildren) : ?>
+                            <button type="button"
+                                    @click="toggleExpand('<?= $escaper->escapeJs((string) $node['id']) ?>')"
+                                    :aria-expanded="expanded['<?= $escaper->escapeJs((string) $node['id']) ?>'] ? 'true' : 'false'"
+                                    aria-label="<?= $escaper->escapeHtmlAttr((string) __('Toggle child categories for %1', $node['name'])) ?>"
+                                    title="<?= $escaper->escapeHtmlAttr((string) __('Toggle child categories for %1', $node['name'])) ?>"
+                                    class="nebula-tree__toggle">
+                                <svg class="nebula-tree__toggle-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+                            </button>
+                        <?php else : ?>
+                            <span class="nebula-tree__leaf" aria-hidden="true">
+                                <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                                    <circle cx="6" cy="6" r="2.5"/>
+                                </svg>
+                            </span>
+                        <?php endif; ?>
+                        <?php if ($isCurrent) : ?>
+                            <span class="nebula-tree__label nebula-tree__label--current"
+                                  aria-current="page"
+                                  title="<?= $escaper->escapeHtmlAttr($node['name']) ?>">
+                                <?= $escaper->escapeHtml($node['name']) ?>
+                            </span>
+                        <?php else : ?>
+                            <a href="<?= $escaper->escapeUrl($editUrl) ?>"
+                               title="<?= $escaper->escapeHtmlAttr($node['name']) ?>"
+                               @click.prevent="confirmCategorySwitch('<?= $escaper->escapeJs($editUrl) ?>')"
+                               class="nebula-tree__label <?= $node['is_active'] ? '' : 'nebula-tree__label--inactive' ?>">
+                                <?= $escaper->escapeHtml($node['name']) ?>
+                            </a>
+                        <?php endif; ?>
+                        <button type="button"
+                                x-show="!sortMode"
+                                @click.stop="confirmDeleteCategory('<?= $escaper->escapeJs((string) $node['id']) ?>', '<?= $escaper->escapeJs($node['name']) ?>')"
+                                title="<?= $escaper->escapeHtmlAttr((string) __('Delete %1', $node['name'])) ?>"
+                                class="nebula-tree__action">
+                            <svg width="14" height="14" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.021-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <?php if ($hasChildren) : ?>
+                        <div x-show="expanded['<?= $escaper->escapeJs((string) $node['id']) ?>']"
+                             x-collapse
+                             class="nebula-tree__children"
+                             data-sort-container
+                             data-parent-id="<?= $escaper->escapeHtmlAttr((string) $node['id']) ?>">
+                            <?php $renderNavNode($node['children'], $block, $formBlock, $currentId, $depth + 1); ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
+                <?php
+        }
+    };
+?>
+        <div data-sort-container data-parent-id="<?= $escaper->escapeHtmlAttr($rootParentId) ?>">
+            <?php $renderNavNode($tree, $block, $formBlock, $currentId); ?>
+        </div>
+    </div>
+
+    <?php
+    // Native <dialog>, driven by showModal(), like every other Nebula modal.
+    // This was an x-show + `fixed inset-0` scrim with a hand-rolled z-index of
+    // 2147483646, an escape-key handler and an x-teleport to body — all of
+    // which the top layer, the `cancel` event and `showModal()` give for free.
+    // The last of the phase-2 overlays.
+?>
+    <template x-if="_deleteOpen">
+        <dialog class="nebula-modal nebula-modal--sheet max-w-lg"
+                x-init="$el.showModal()"
+                aria-labelledby="nebula-cat-delete-title"
+                @cancel.prevent="_cancelDelete()"
+                @click.self="_cancelDelete()">
+            <div>
+                <!-- Header -->
+                <div class="nebula-modal__row px-6 pt-6 pb-4">
+                    <div class="nebula-modal__icon nebula-modal__icon--danger">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.021-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/>
+                        </svg>
+                    </div>
+                    <div class="nebula-modal__copy">
+                        <h2 id="nebula-cat-delete-title" class="nebula-modal__title">
+                            <?= $escaper->escapeHtml((string) __('Delete category')) ?>
+                        </h2>
+                        <p class="nebula-modal__text">
+                            <?= $escaper->escapeHtml((string) __('The following will be permanently deleted. This action cannot be undone.')) ?>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Deletion tree -->
+                <div class="nebula-alert nebula-alert--error mx-6 mb-4 max-h-56 overflow-y-auto">
+                    <p class="nebula-tree__heading mb-2">
+                        <?= $escaper->escapeHtml((string) __('Will be deleted:')) ?>
+                    </p>
+                    <template x-for="item in _deleteItems" :key="item.id">
+                        <div class="nebula-tree__doomed"
+                             :class="{
+                                 'nebula-tree__doomed--root': item.depth === 0,
+                                 'nebula-tree__doomed--inactive': !item.isActive
+                             }"
+                             :style="'padding-left: ' + (item.depth * 14) + 'px'">
+                            <svg width="14" height="14" class="flex-shrink-0"
+                                 xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/>
+                            </svg>
+                            <span x-text="item.name"></span>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- Footer -->
+                <div class="nebula-modal__footer">
+                    <button type="button" @click="_cancelDelete()"
+                            class="nebula-btn nebula-btn--ghost">
+                        <?= $escaper->escapeHtml((string) __('Cancel')) ?>
+                    </button>
+                    <button type="button" @click="_executeDelete()"
+                            class="nebula-btn nebula-btn--danger-solid">
+                        <span x-show="_deleteItems.length > 1"><?= $escaper->escapeHtml((string) __('Delete all')) ?></span>
+                        <span x-show="_deleteItems.length <= 1"><?= $escaper->escapeHtml((string) __('Delete')) ?></span>
+                    </button>
+                </div>
+            </div>
+        </dialog>
+    </template>
+</div>

@@ -1,0 +1,77 @@
+{
+  "id": "url_rewrite_listing",
+  "acl": "Magento_UrlRewrite::urlrewrite",
+  "dataSource": {
+    "provider": "grid.collection",
+    "config": {
+      "collection": "url_rewrite.collection"
+    }
+  },
+  "settings": {
+    "rowUrl": true,
+    "addButton": {"label": "Add URL Rewrite", "url": "adminhtml/url_rewrite/edit"},
+    "pageSize": 20,
+    "pageSizes": [10, 20, 50],
+    "defaultSort": {
+      "field": "url_rewrite_id",
+      "direction": "asc"
+    },
+    "massActions": false
+  },
+  "columns": {
+    "url_rewrite_id": {
+      "label": "ID",
+      "type": "text",
+      "sortable": true,
+      "filter": false,
+      "position": 10
+    },
+    "request_path": {
+      "label": "Request Path",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "position": 20
+    },
+    "target_path": {
+      "label": "Target Path",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "position": 30
+    },
+    "redirect_type": {
+      "label": "Redirect Type",
+      "type": "badge",
+      "sortable": true,
+      "filter": "select",
+      "options": {
+        "0": { "label": "No", "class": "neutral" },
+        "301": { "label": "Permanent (301)", "class": "info" },
+        "302": { "label": "Temporary (302)", "class": "warning" }
+      },
+      "position": 40
+    },
+    "store_id": {
+      "label": "Store",
+      "type": "select",
+      "filterOptionsSource": "magento.store.system",
+      "sortable": true,
+      "filter": "select",
+      "position": 50
+    },
+    "actions": {
+      "label": "",
+      "type": "actions",
+      "actions": [
+        {
+          "label": "Edit",
+          "url": "adminhtml/url_rewrite/edit/id/{{url_rewrite_id}}"
+        }
+      ],
+      "position": 999
+    }
+  }
+}

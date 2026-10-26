@@ -1,0 +1,754 @@
+<?php
+
+/**
+ * The ACL resource picker, shared by admin roles and API integrations.
+ *
+ * POST shape is stock, so both save controllers work unchanged: one hidden
+ * `resource[]` input per checked id, or a single `all=1` marker (named by the
+ * caller, see `$allFieldName`) when access is unrestricted.
+ *
+ * ## Why panels rather than one tree
+ *
+ * There are thirteen top-level topics, each several levels deep. As a single
+ * list it is awkward in both states: expanded it is hundreds of rows, and
+ * collapsed you cannot see what was granted without opening every branch. So
+ * each topic is a panel that reports what it holds, and the tree lives inside.
+ *
+ * Every panel shows how much it grants, and once something is touched, how that
+ * differs from what is saved. The difference is measured against the **saved**
+ * set rather than against interaction, so ticking a box and unticking it leaves
+ * nothing flagged. Measuring interaction instead would mean that after a few
+ * minutes everything is flagged and the highlight says nothing.
+ *
+ * Search opens the panels holding matches and counts them per panel. Without
+ * that, typing into a collapsed layout looks like "no results" while several
+ * panels quietly hold them.
+ *
+ * In All mode the panels are meaningless, since everything is granted, so they
+ * collapse to a single statement rather than thirteen panels saying the same
+ * thing.
+ *
+ * Available block data, set by SectionRenderer:
+ *   - `view_model`  → \Nebula\Theme\ViewModel\AclResourceTreeInterface
+ *   - `entity_data` → the resolved record (unused; the view model resolves the
+ *                     selection from the request itself)
+ *   - `form_block`  → \Nebula\Form\Block\Form host
+ *   - `section`     → the layout node, carrying `all_field_name` and
+ *                     `subject_noun`
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
+ */
+
+declare(strict_types=1);
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\AclResourceTreeInterface) {
+    throw new \RuntimeException(
+        'Nebula ACL resource tree: view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\AclResourceTreeInterface). '
+        . 'Check the SnippetViewModelRegistry binding or layout wiring.'
+    );
+}
+
+// Admin roles post `all=1` for the everything case; API integrations want
+// `all_resources=1` for the same thing. Everything else is identical, so the
+// caller names the field on its layout node rather than the tree assuming:
+//   { "type": "snippet", "renderer": "snippet.…", "all_field_name": "all_resources" }
+$section = (array) $block->getData('section');
+$allFieldName = (string) ($section['all_field_name'] ?? 'all');
+
+// Likewise the thing being granted access, so the copy does not say "role" on
+// the integration page.
+$subjectNoun = (string) ($section['subject_noun'] ?? __('role'));
+
+$tree = $viewModel->getTree();
+
+if ($tree === []) {
+    ?>
+    <div class="nebula-empty-hint">
+        <?= $escaper->escapeHtml((string) __('No ACL resources are registered in the system.')) ?>
+    </div>
+    <?php
+    return;
+}
+
+$selected = $viewModel->getSelectedResources();
+$isAll = $viewModel->isEverythingAllowed();
+$expandedAncestors = $viewModel->getExpandedAncestors();
+
+// In All mode the stored set is just the root resource; the leaf checkboxes
+// should not look pre-checked, because the controller does the swap.
+$checkedIds = $isAll ? [] : array_values(array_filter(
+    $selected,
+    static fn (string $id): bool => $id !== $viewModel->getRootResourceId()
+));
+
+// Panels holding something granted start open, so the page opens showing what
+// this record actually has rather than thirteen closed boxes.
+$openPanels = [];
+foreach ($tree as $topic) {
+    $topicIds = [(string) $topic['id']];
+    $collect = static function (array $nodes) use (&$collect, &$topicIds): void {
+        foreach ($nodes as $node) {
+            $topicIds[] = (string) $node['id'];
+            if (!empty($node['children'])) {
+                $collect((array) $node['children']);
+            }
+        }
+    };
+    $collect((array) $topic['children']);
+
+    if (array_intersect($topicIds, $checkedIds) !== []) {
+        $openPanels[(string) $topic['id']] = true;
+    }
+}
+
+$config = json_encode([
+    'mode' => $isAll ? 'all' : 'custom',
+    'checked' => $checkedIds,
+    'expanded' => (object) $expandedAncestors,
+    'openPanels' => (object) $openPanels,
+], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES);
+?>
+<?php
+$aclTreeScript = <<<'SCRIPT'
+(function() {
+    if (window._nebulaAclResourceTreeRegistered) return;
+    window._nebulaAclResourceTreeRegistered = true;
+
+    // The colons in ACL ids (`Module_Foo::bar`) need escaping in selectors.
+    function cssEscape(value) {
+        if (window.CSS && typeof window.CSS.escape === 'function') {
+            return window.CSS.escape(value);
+        }
+        return String(value).replace(/[^a-zA-Z0-9_-]/g, function(c) { return '\\' + c; });
+    }
+
+    var register = function() {
+        Alpine.data('nebulaAclResourceTree', function(initial) {
+            return {
+                mode: initial.mode || 'custom',
+                checked: {},
+                expanded: initial.expanded || {},
+                openPanels: initial.openPanels || {},
+                searchText: '',
+
+                // The baseline every "changed" badge is measured against.
+                savedChecked: {},
+                savedMode: 'custom',
+
+                // topic id -> [every id inside it], built once from the DOM.
+                _subtrees: {},
+                // topic id -> match count while searching.
+                matchCounts: {},
+                _savedExpanded: null,
+                _submitting: false,
+                _beforeUnload: null,
+
+                init: function() {
+                    var seed = Array.isArray(initial.checked) ? initial.checked : [];
+                    var map = {};
+                    seed.forEach(function(id) { map[id] = true; });
+
+                    this.checked = map;
+                    this.savedChecked = Object.assign({}, map);
+                    this.savedMode = this.mode;
+
+                    var self = this;
+                    this.$nextTick(function() { self._indexSubtrees(); });
+                    this.$watch('searchText', function() { self.applyFilter(); });
+
+                    // Leaving with unsaved permission changes is easy to do and
+                    // tedious to redo, so warn. A backstop only: this cannot fire
+                    // for in-page navigation, and browsers ignore the message.
+                    this._beforeUnload = function(e) {
+                        if (self._submitting || !self.isDirty()) return;
+                        e.preventDefault();
+                        e.returnValue = '';
+                        return '';
+                    };
+                    window.addEventListener('beforeunload', this._beforeUnload);
+
+                    // Saving is not "leaving", so stand down on submit.
+                    var form = this.$root.closest('form');
+                    if (form) {
+                        form.addEventListener('submit', function() { self._submitting = true; });
+                    }
+                },
+
+                destroy: function() {
+                    if (this._beforeUnload) {
+                        window.removeEventListener('beforeunload', this._beforeUnload);
+                    }
+                },
+
+                _indexSubtrees: function() {
+                    var self = this;
+                    var next = {};
+                    this.$root.querySelectorAll('[data-acl-topic]').forEach(function(panel) {
+                        var topicId = panel.getAttribute('data-acl-topic');
+                        var ids = [topicId];
+                        panel.querySelectorAll('[data-resource-node]').forEach(function(el) {
+                            ids.push(el.getAttribute('data-resource-node'));
+                        });
+                        next[topicId] = ids;
+                    });
+                    self._subtrees = next;
+                },
+
+                // ------------------------------------------------ change state
+
+                isDirty: function() {
+                    if (this.mode !== this.savedMode) return true;
+                    if (this.mode === 'all') return false;
+
+                    var now = Object.keys(this.checked);
+                    var was = Object.keys(this.savedChecked);
+                    if (now.length !== was.length) return true;
+                    for (var i = 0; i < now.length; i++) {
+                        if (!this.savedChecked[now[i]]) return true;
+                    }
+                    return false;
+                },
+
+                /** Added and removed counts for one topic, against the saved set. */
+                panelDelta: function(topicId) {
+                    var ids = this._subtrees[topicId] || [];
+                    var added = 0;
+                    var removed = 0;
+                    for (var i = 0; i < ids.length; i++) {
+                        var isOn = !!this.checked[ids[i]];
+                        var wasOn = !!this.savedChecked[ids[i]];
+                        if (isOn && !wasOn) added++;
+                        if (!isOn && wasOn) removed++;
+                    }
+                    return { added: added, removed: removed };
+                },
+
+                panelHasChanges: function(topicId) {
+                    var d = this.panelDelta(topicId);
+                    return d.added > 0 || d.removed > 0;
+                },
+
+                panelGranted: function(topicId) {
+                    var ids = this._subtrees[topicId] || [];
+                    var n = 0;
+                    for (var i = 0; i < ids.length; i++) {
+                        if (this.checked[ids[i]]) n++;
+                    }
+                    return n;
+                },
+
+                panelSize: function(topicId) {
+                    return (this._subtrees[topicId] || []).length;
+                },
+
+                /** Whole-form summary for the header chip. */
+                totalDelta: function() {
+                    var added = 0;
+                    var removed = 0;
+                    var self = this;
+                    Object.keys(this._subtrees).forEach(function(topicId) {
+                        var d = self.panelDelta(topicId);
+                        added += d.added;
+                        removed += d.removed;
+                    });
+                    return { added: added, removed: removed };
+                },
+
+                // ------------------------------------------------------ panels
+
+                isPanelOpen: function(topicId) {
+                    return !!this.openPanels[topicId];
+                },
+
+                togglePanel: function(topicId) {
+                    var next = Object.assign({}, this.openPanels);
+                    if (next[topicId]) { delete next[topicId]; } else { next[topicId] = true; }
+                    this.openPanels = next;
+                },
+
+                openAllPanels: function() {
+                    var next = {};
+                    Object.keys(this._subtrees).forEach(function(id) { next[id] = true; });
+                    this.openPanels = next;
+                },
+
+                closeAllPanels: function() {
+                    this.openPanels = {};
+                },
+
+                /** Hidden while searching when this panel holds no match. */
+                isPanelVisible: function(topicId) {
+                    if ((this.searchText || '').trim() === '') return true;
+                    return (this.matchCounts[topicId] || 0) > 0;
+                },
+
+                hasAnyMatch: function() {
+                    var counts = this.matchCounts;
+                    return Object.keys(counts).some(function(k) { return counts[k] > 0; });
+                },
+
+                // ------------------------------------------------------ search
+
+                applyFilter: function() {
+                    var q = (this.searchText || '').trim().toLowerCase();
+                    var root = this.$root;
+                    var nodes = root.querySelectorAll('[data-resource-node]');
+
+                    if (q === '') {
+                        nodes.forEach(function(el) { el.classList.remove('is-filtered-out'); });
+                        this.matchCounts = {};
+                        if (this._savedExpanded !== null) {
+                            this.expanded = this._savedExpanded;
+                            this._savedExpanded = null;
+                        }
+                        return;
+                    }
+
+                    if (this._savedExpanded === null) {
+                        this._savedExpanded = Object.assign({}, this.expanded);
+                    }
+
+                    var matches = new Set();
+                    var newExpanded = {};
+                    nodes.forEach(function(el) {
+                        var id = el.getAttribute('data-resource-node');
+                        var labelEl = el.querySelector('label > span.nebula-tree__name');
+                        var label = labelEl ? labelEl.textContent.toLowerCase() : '';
+                        if (label.indexOf(q) !== -1 || id.toLowerCase().indexOf(q) !== -1) {
+                            matches.add(el);
+                            var cur = el.parentElement;
+                            while (cur && cur !== root) {
+                                if (cur.hasAttribute && cur.hasAttribute('data-resource-node')) {
+                                    matches.add(cur);
+                                    newExpanded[cur.getAttribute('data-resource-node')] = true;
+                                }
+                                cur = cur.parentElement;
+                            }
+                        }
+                    });
+
+                    nodes.forEach(function(el) {
+                        if (matches.has(el)) {
+                            el.classList.remove('is-filtered-out');
+                        } else {
+                            el.classList.add('is-filtered-out');
+                        }
+                    });
+                    this.expanded = newExpanded;
+
+                    // Count per topic and open the panels holding matches, so a
+                    // result is never hidden behind a closed panel.
+                    var counts = {};
+                    var open = {};
+                    root.querySelectorAll('[data-acl-topic]').forEach(function(panel) {
+                        var topicId = panel.getAttribute('data-acl-topic');
+                        var n = 0;
+                        panel.querySelectorAll('[data-resource-node]').forEach(function(el) {
+                            if (matches.has(el)) n++;
+                        });
+                        // A topic can match on its own name too.
+                        var heading = (panel.getAttribute('data-acl-topic-label') || '').toLowerCase();
+                        if (n === 0 && (heading.indexOf(q) !== -1 || topicId.toLowerCase().indexOf(q) !== -1)) {
+                            n = 1;
+                        }
+                        counts[topicId] = n;
+                        if (n > 0) { open[topicId] = true; }
+                    });
+                    this.matchCounts = counts;
+                    this.openPanels = open;
+                },
+
+                // ------------------------------------------------- tree basics
+
+                isChecked: function(id) {
+                    return !!this.checked[id];
+                },
+
+                isExpanded: function(id) {
+                    return !!this.expanded[id];
+                },
+
+                toggleExpand: function(id) {
+                    var next = Object.assign({}, this.expanded);
+                    if (next[id]) { delete next[id]; } else { next[id] = true; }
+                    this.expanded = next;
+                },
+
+                toggleChecked: function(id) {
+                    var turningOn = !this.checked[id];
+                    var descendants = this._descendantsOf(id);
+                    var next = Object.assign({}, this.checked);
+
+                    if (turningOn) {
+                        next[id] = true;
+                        descendants.forEach(function(childId) { next[childId] = true; });
+                    } else {
+                        delete next[id];
+                        descendants.forEach(function(childId) { delete next[childId]; });
+                    }
+
+                    this.checked = next;
+                },
+
+                /*
+                 * Bulk selection, for anything that wants to propose a set of
+                 * resources — the role template picker is the first, and this
+                 * stays deliberately ignorant of it: a set of ids and a mode,
+                 * nothing about where they came from.
+                 *
+                 * This tree remains the ONLY writer of `checked`. A caller
+                 * proposes; it does not reach in. That is what keeps a template
+                 * from becoming a second way to write permissions — the ordinary
+                 * Save still posts this component's `resource[]` and nothing
+                 * else, so the save controller's ACL check and its password
+                 * confirmation still guard every change.
+                 */
+                _setFrom: function(ids, mode) {
+                    var next = mode === 'add' ? Object.assign({}, this.checked) : {};
+
+                    /*
+                     * Applied verbatim, deliberately NOT cascaded to descendants.
+                     *
+                     * The caller has already decided the exact set. Cascading
+                     * again here would re-grant everything under any container
+                     * it named, which quietly destroys the exclusions that make a
+                     * fine-grained set worth having: the Sales Agent role names
+                     * `Magento_Sales::sales` to reach the orders screens while
+                     * deliberately withholding creditmemo, cancel, capture and
+                     * review_payment. A cascade turned its 30 resources into 49
+                     * and handed back every money-moving action — caught only
+                     * because the preview showed +49 for a 30-resource template.
+                     *
+                     * Expansion belongs where the intent is known. `subtree="true"`
+                     * expands server-side against the live ACL tree; a set that
+                     * arrives here is already final.
+                     */
+                    (ids || []).forEach(function(id) {
+                        next[id] = true;
+                    });
+
+                    return next;
+                },
+
+                /** What `ids` would change, without changing anything. */
+                previewSet: function(ids, mode) {
+                    var next = this._setFrom(ids, mode);
+                    var added = 0;
+                    var removed = 0;
+                    var seen = {};
+
+                    Object.keys(next).forEach(function(id) {
+                        seen[id] = true;
+                    });
+                    Object.keys(this.checked).forEach(function(id) {
+                        seen[id] = true;
+                    });
+
+                    var self = this;
+                    Object.keys(seen).forEach(function(id) {
+                        var willBe = !!next[id];
+                        var isNow = !!self.checked[id];
+                        if (willBe && !isNow) added++;
+                        if (!willBe && isNow) removed++;
+                    });
+
+                    return { added: added, removed: removed };
+                },
+
+                applySet: function(ids, mode) {
+                    // Applying a set is a custom selection by definition, so
+                    // leave All mode if we were in it.
+                    this.mode = 'custom';
+                    this.checked = this._setFrom(ids, mode);
+                },
+
+                _descendantsOf: function(id) {
+                    var node = this.$root.querySelector('[data-resource-node="' + cssEscape(id) + '"]')
+                        || this.$root.querySelector('[data-acl-topic="' + cssEscape(id) + '"]');
+                    if (!node) return [];
+                    return Array.from(node.querySelectorAll('[data-resource-node]'))
+                        .map(function(el) { return el.getAttribute('data-resource-node'); });
+                },
+
+                checkAll: function() {
+                    var next = {};
+                    this.$root.querySelectorAll('[data-acl-topic]').forEach(function(panel) {
+                        next[panel.getAttribute('data-acl-topic')] = true;
+                    });
+                    this.$root.querySelectorAll('[data-resource-node]').forEach(function(el) {
+                        next[el.getAttribute('data-resource-node')] = true;
+                    });
+                    this.checked = next;
+                },
+
+                uncheckAll: function() {
+                    this.checked = {};
+                },
+
+                /** Put a single topic back to what is saved. */
+                revertPanel: function(topicId) {
+                    var ids = this._subtrees[topicId] || [];
+                    var next = Object.assign({}, this.checked);
+                    var self = this;
+                    ids.forEach(function(id) {
+                        if (self.savedChecked[id]) { next[id] = true; } else { delete next[id]; }
+                    });
+                    this.checked = next;
+                },
+
+                setMode: function(mode) {
+                    this.mode = mode;
+                }
+            };
+        });
+    };
+
+    if (window.Alpine) { register(); }
+    else { document.addEventListener('alpine:init', register); }
+})();
+SCRIPT;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $aclTreeScript, false) ?>
+
+<?php
+/*
+ * The two window events are the whole public surface of this component.
+ *
+ * A proposer (the role template picker) dispatches with a detail object and
+ * reads `detail.result` back — CustomEvent dispatch is synchronous, so a preview
+ * is available immediately and stays reactive in the caller. Events rather than
+ * shared Alpine state because the proposer is a separate fieldset, rendered by a
+ * separate module: NebulaTheme must not learn what a role template is, and this
+ * way it does not.
+ */
+?>
+<div x-data="nebulaAclResourceTree(<?= $escaper->escapeHtmlAttr($config) ?>)"
+     class="space-y-4"
+     @nebula-acl-tree-preview.window="$event.detail.result = previewSet($event.detail.ids, $event.detail.mode)"
+     @nebula-acl-tree-apply.window="applySet($event.detail.ids, $event.detail.mode)">
+
+    <?php // Mode toggle. In All mode everything below collapses to one line.?>
+    <div class="nebula-subpanel flex flex-wrap items-center gap-3">
+        <span class="nebula-tree__heading">
+            <?= $escaper->escapeHtml((string) __('Resource Access')) ?>
+        </span>
+        <div class="inline-flex rounded-md shadow-sm" role="group">
+            <button type="button"
+                    @click="setMode('custom')"
+                    :class="mode === 'custom' && 'is-selected'"
+                    class="nebula-segment nebula-segment--first">
+                <?= $escaper->escapeHtml((string) __('Custom')) ?>
+            </button>
+            <button type="button"
+                    @click="setMode('all')"
+                    :class="mode === 'all' && 'is-selected'"
+                    class="nebula-segment nebula-segment--last">
+                <?= $escaper->escapeHtml((string) __('All')) ?>
+            </button>
+        </div>
+
+        <?php // Pending changes, so the state is visible without hunting for it.?>
+        <template x-if="isDirty()">
+            <span class="nebula-chip nebula-chip--warning ms-auto"
+                  x-text="mode !== savedMode
+                    ? '<?= $escaper->escapeJs((string) __('Access mode changed, not yet saved')) ?>'
+                    : '<?= $escaper->escapeJs((string) __('Unsaved:')) ?> +' + totalDelta().added + ' / −' + totalDelta().removed"></span>
+        </template>
+        <p class="nebula-tree__note ms-auto" x-show="!isDirty() && mode === 'all'" x-cloak>
+            <?= $escaper->escapeHtml(
+                (string) __('The %1 will have unrestricted access to every backend resource.', $subjectNoun)
+            ) ?>
+        </p>
+        <p class="nebula-tree__note ms-auto" x-show="!isDirty() && mode === 'custom'" x-cloak>
+            <?= $escaper->escapeHtml((string) __('Pick exactly which backend resources the %1 can access.', $subjectNoun)) ?>
+        </p>
+    </div>
+
+    <?php // All mode: the marker the save controllers expect.?>
+    <template x-if="mode === 'all'">
+        <input type="hidden" name="<?= $escaper->escapeHtmlAttr($allFieldName) ?>" value="1">
+    </template>
+
+    <div x-show="mode === 'custom'" x-cloak class="space-y-3">
+        <div class="nebula-subpanel flex flex-wrap items-center gap-2">
+            <div class="relative max-w-xs flex-1">
+                <svg width="14" height="14" class="nebula-input-icon absolute end-2.5 top-1/2 -translate-y-1/2"
+                     xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/>
+                </svg>
+                <input type="search"
+                       aria-label="<?= $escaper->escapeHtmlAttr((string) __('Search resources')) ?>"
+                       x-model.debounce.150ms="searchText"
+                       placeholder="<?= $escaper->escapeHtmlAttr((string) __('Search resources…')) ?>"
+                       class="nebula-control nebula-control--sm w-full">
+            </div>
+            <div class="flex flex-wrap items-center gap-2 sm:ms-auto">
+                <button type="button" @click="checkAll()" class="nebula-btn nebula-btn--ghost nebula-btn--xs">
+                    <?= $escaper->escapeHtml((string) __('Select all')) ?>
+                </button>
+                <button type="button" @click="uncheckAll()" class="nebula-btn nebula-btn--ghost nebula-btn--xs">
+                    <?= $escaper->escapeHtml((string) __('Clear')) ?>
+                </button>
+                <span class="nebula-toolbar-sep"></span>
+                <button type="button" @click="openAllPanels()" class="nebula-btn nebula-btn--ghost nebula-btn--xs">
+                    <?= $escaper->escapeHtml((string) __('Open all')) ?>
+                </button>
+                <button type="button" @click="closeAllPanels()" class="nebula-btn nebula-btn--ghost nebula-btn--xs">
+                    <?= $escaper->escapeHtml((string) __('Close all')) ?>
+                </button>
+            </div>
+        </div>
+
+        <?php
+        /**
+         * One tree row, recursing into children. Unchanged from the flat tree;
+         * only its container is different.
+         *
+         * @param array<int, array{id:string,label:string,children:array}> $nodes
+         */
+        $renderNode = function (array $nodes, int $depth = 0) use (&$renderNode, $escaper): void {
+            foreach ($nodes as $node) {
+                $id = $node['id'];
+                $label = $node['label'];
+                $children = $node['children'];
+                $hasKids = $children !== [];
+                ?>
+                <div data-resource-node="<?= $escaper->escapeHtmlAttr($id) ?>" class="text-sm">
+                    <div class="nebula-tree__row nebula-tree__row--indented gap-2 px-1.5 py-1"
+                         style="--nebula-tree-depth: <?= (int) $depth ?>">
+                        <?php if ($hasKids) : ?>
+                            <button type="button"
+                                    @click.stop="toggleExpand('<?= $escaper->escapeJs($id) ?>')"
+                                    :aria-expanded="isExpanded('<?= $escaper->escapeJs($id) ?>') ? 'true' : 'false'"
+                                    class="nebula-tree__toggle"
+                                    aria-label="<?= $escaper->escapeHtmlAttr((string) __('Toggle %1', $label)) ?>"
+                                    title="<?= $escaper->escapeHtmlAttr((string) __('Toggle %1', $label)) ?>">
+                                <svg class="nebula-tree__toggle-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/>
+                                </svg>
+                            </button>
+                        <?php else : ?>
+                            <span class="h-4 w-4 flex-shrink-0"></span>
+                        <?php endif; ?>
+
+                        <label class="flex flex-1 cursor-pointer items-center gap-2 min-w-0">
+                            <input type="checkbox"
+                                   class="nebula-checkbox flex-shrink-0"
+                                   :checked="isChecked('<?= $escaper->escapeJs($id) ?>')"
+                                   @change.stop="toggleChecked('<?= $escaper->escapeJs($id) ?>')">
+                            <span class="nebula-tree__name truncate">
+                                <?= $escaper->escapeHtml($label) ?>
+                            </span>
+                            <span class="nebula-tree__code ms-1 truncate hidden sm:inline">
+                                <?= $escaper->escapeHtml($id) ?>
+                            </span>
+                        </label>
+                    </div>
+
+                    <?php // Hidden POST input, present only while checked.?>
+                    <template x-if="mode === 'custom' && isChecked('<?= $escaper->escapeJs($id) ?>')">
+                        <input type="hidden" name="resource[]" value="<?= $escaper->escapeHtmlAttr($id) ?>">
+                    </template>
+
+                    <?php if ($hasKids) : ?>
+                        <div x-show="isExpanded('<?= $escaper->escapeJs($id) ?>')" x-cloak>
+                            <?php $renderNode($children, $depth + 1); ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
+                <?php
+            }
+        };
+?>
+
+        <?php foreach ($tree as $topic) : ?>
+            <?php
+    $topicId = (string) $topic['id'];
+            $topicLabel = (string) $topic['label'];
+            $topicChildren = (array) $topic['children'];
+            $jsId = $escaper->escapeJs($topicId);
+            ?>
+            <section data-acl-topic="<?= $escaper->escapeHtmlAttr($topicId) ?>"
+                     data-acl-topic-label="<?= $escaper->escapeHtmlAttr($topicLabel) ?>"
+                     class="nebula-acl-panel"
+                     :class="panelHasChanges('<?= /* @noEscape */ $jsId ?>') && 'is-changed'"
+                     x-show="isPanelVisible('<?= /* @noEscape */ $jsId ?>')">
+
+                <header class="nebula-acl-panel__head">
+                    <?php // The topic's own checkbox grants the whole branch.?>
+                    <label class="flex cursor-pointer items-center gap-2 min-w-0">
+                        <input type="checkbox"
+                               class="nebula-checkbox flex-shrink-0"
+                               :checked="isChecked('<?= /* @noEscape */ $jsId ?>')"
+                               @change.stop="toggleChecked('<?= /* @noEscape */ $jsId ?>')">
+                        <span class="nebula-acl-panel__title truncate">
+                            <?= $escaper->escapeHtml($topicLabel) ?>
+                        </span>
+                    </label>
+
+                    <span class="nebula-tree__code hidden truncate lg:inline">
+                        <?= $escaper->escapeHtml($topicId) ?>
+                    </span>
+
+                    <div class="ms-auto flex items-center gap-2">
+                        <template x-if="searchText.trim() !== ''">
+                            <span class="nebula-chip nebula-chip--muted"
+                                  x-text="(matchCounts['<?= /* @noEscape */ $jsId ?>'] || 0) + ' <?= $escaper->escapeJs((string) __('matches')) ?>'"></span>
+                        </template>
+
+                        <template x-if="panelHasChanges('<?= /* @noEscape */ $jsId ?>')">
+                            <span class="nebula-chip nebula-chip--warning"
+                                  x-text="'+' + panelDelta('<?= /* @noEscape */ $jsId ?>').added + ' / −' + panelDelta('<?= /* @noEscape */ $jsId ?>').removed"></span>
+                        </template>
+
+                        <template x-if="panelHasChanges('<?= /* @noEscape */ $jsId ?>')">
+                            <button type="button"
+                                    class="nebula-btn nebula-btn--ghost nebula-btn--xs"
+                                    @click.stop="revertPanel('<?= /* @noEscape */ $jsId ?>')">
+                                <?= $escaper->escapeHtml((string) __('Revert')) ?>
+                            </button>
+                        </template>
+
+                        <span class="nebula-acl-panel__count"
+                              x-text="panelGranted('<?= /* @noEscape */ $jsId ?>') + ' / ' + panelSize('<?= /* @noEscape */ $jsId ?>')"></span>
+
+                        <button type="button"
+                                class="nebula-tree__toggle"
+                                @click.stop="togglePanel('<?= /* @noEscape */ $jsId ?>')"
+                                :aria-expanded="isPanelOpen('<?= /* @noEscape */ $jsId ?>') ? 'true' : 'false'"
+                                aria-label="<?= $escaper->escapeHtmlAttr((string) __('Toggle %1', $topicLabel)) ?>">
+                            <svg class="nebula-tree__toggle-icon"
+                                 :class="isPanelOpen('<?= /* @noEscape */ $jsId ?>') && 'is-open'"
+                                 xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/>
+                            </svg>
+                        </button>
+                    </div>
+                </header>
+
+                <?php // The topic checkbox posts like any other resource.?>
+                <template x-if="mode === 'custom' && isChecked('<?= /* @noEscape */ $jsId ?>')">
+                    <input type="hidden" name="resource[]" value="<?= $escaper->escapeHtmlAttr($topicId) ?>">
+                </template>
+
+                <?php if ($topicChildren !== []) : ?>
+                    <div class="nebula-acl-panel__body"
+                         x-show="isPanelOpen('<?= /* @noEscape */ $jsId ?>')"
+                         x-cloak>
+                        <?php $renderNode($topicChildren); ?>
+                    </div>
+                <?php endif; ?>
+            </section>
+        <?php endforeach; ?>
+
+        <p class="nebula-empty-hint"
+           x-show="searchText.trim() !== '' && !hasAnyMatch()"
+           x-cloak>
+            <?= $escaper->escapeHtml((string) __('No resources match that search.')) ?>
+        </p>
+    </div>
+</div>

@@ -1,0 +1,99 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="nebula_order_create_items"/>
+    <body>
+        <!--
+            NEBULA: Create Order no longer bootstraps RequireJS. It was the third of the four sales
+            screens to stop, and the heaviest.
+
+            What was holding it up was one dependency: core's giftmessage module, pulled in from
+            data.phtml, which dragged jquery, jquery/ui, mage/translate, mage/validation and
+            prototype onto the page for a per-item tooltip popup. The gift options panel is native
+            now (order/create/gift-options.phtml plus ts/components/order-gift-options.ts, saving
+            through the nebula/orderCreate/setGiftMessage PRG controller like every other panel
+            here), so the require went with it, and so did the whole scaffold: the require.js link
+            and block, RequireJs\Block\Html\Head\Config, the Translation blocks, components and
+            calendar.
+
+            docs-repo:nebula-admin/modernization/requirejs/P3-P4-PLAN.md
+        -->
+        <block class="Magento\Framework\View\Element\Template"
+               name="head.critical"
+               as="head.critical"
+               template="Magento_Backend::page/container.phtml"/>
+        <block class="Magento\Framework\View\Element\Template"
+               name="head.additional"
+               template="Magento_Backend::page/container.phtml"/>
+
+        <!--
+            NEBULA: the product-configure popup block goes now, and the ordering matters.
+
+            It had to stay while core's order/create/scripts.js loaded, because that module hard
+            depends on Magento_Catalog/catalog/product/composite/configure, which instantiates at
+            module level and whose constructor reads this popup's DOM
+            (`$('product_composite_configure_messages').select(...)`). Removing the block while
+            that ran threw "Cannot read properties of null (reading 'select')" on every page load,
+            which is why the note in this module's default.xml said not to touch it.
+
+            scripts.js reached this page through RequireJS, and RequireJS is gone from it as of the
+            block above. Nothing loads the module, nothing reads the markup, so the markup goes and
+            so does its CSS backstop in components/legacy-hidden.css.
+        -->
+        <referenceBlock name="after.body.start.product_composite_configure" remove="true"/>
+
+        <!-- Phase 1: replace the legacy Widget\Grid customer picker with a
+             Nebula grid. Row action navigates to sales/order_create/index/
+             customer_id/<id>, whose HttpGet controller sets the customer on the
+             quote session (_initSession) and advances the flow — no legacy
+             order.setCustomerId() AJAX. See docs-repo:nebula-admin/modernization/order-create-rebuild.md -->
+        <referenceBlock name="customer.grid.container" remove="true"/>
+        <referenceBlock name="order_create_form">
+            <!-- Unique alias (not "customer.grid.container"): removing the core
+                 block by name and re-adding a child with the SAME alias to the
+                 same parent collides during layout generation ("already has a
+                 child with alias customer.grid.container") because the remove is
+                 not applied before the add. The Nebula form.phtml override reads
+                 this alias directly, so a distinct alias is collision-proof. -->
+            <block class="Nebula\Grid\Block\Grid"
+                   name="nebula.order_create.customer"
+                   as="nebula.customer.grid">
+                <arguments>
+                    <argument name="grid_id" xsi:type="string">sales_order_create_customer</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+
+        <!-- Phase 4 / Phase A: products step. Drop the legacy inline product
+             Search\Grid (heavy Widget\Grid, ugly half-styled). The Nebula picker +
+             native cart are mounted via the shared nebula_order_create_items
+             handle (also pulled into the loadBlock AJAX handles so a legacy
+             loadArea re-render cannot wipe them). -->
+        <referenceBlock name="search" remove="true"/>
+
+        <!-- Gift options: Nebula's own panel instead of core's per-item "Gift Options" links and
+             Prototype tooltip popup. The core children (gift_options_link and its item data and
+             form blocks) stay declared but are never rendered, because this template does not call
+             getChildHtml, and with them goes the
+             require(['Magento_Sales/order/giftoptions_tooltip']) each link emitted.
+             See docs-repo:nebula-admin/modernization/requirejs/P3-P4-PLAN.md -->
+        <referenceBlock name="gift_options" template="Nebula_Theme::order/create/gift-options.phtml">
+            <arguments>
+                <argument name="gift_options_view_model" xsi:type="object">Nebula\Theme\ViewModel\OrderCreate\GiftOptions</argument>
+            </arguments>
+        </referenceBlock>
+
+        <!-- R2: native Account panel. The data.phtml override renders the
+             account-fields.phtml partial from this ViewModel instead of the
+             legacy form_account Widget form. The rendered input names are the
+             exact legacy order[account][...] names, so Save is untouched. The
+             legacy form_account block stays declared but is no longer rendered
+             (removed at R7 cleanup). -->
+        <referenceBlock name="data">
+            <arguments>
+                <argument name="account_form" xsi:type="object">Nebula\Theme\ViewModel\OrderCreate\AccountForm</argument>
+                <argument name="address_form" xsi:type="object">Nebula\Theme\ViewModel\OrderCreate\AddressForm</argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>

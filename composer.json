@@ -1,0 +1,112 @@
+{
+    "name": "nebula/module-theme",
+    "description": "Nebula_Theme — Part of the Nebula admin theme for Magento Open Source and MageOS.",
+    "type": "magento2-module",
+    "version": "1.3.0",
+    "license": "proprietary",
+    "authors": [
+        {
+            "name": "Qoliber",
+            "homepage": "https://qoliber.com"
+        },
+        {
+            "name": "Siteation",
+            "homepage": "https://siteation.dev"
+        }
+    ],
+    "require": {
+        "magento/framework": "~103.0.9",
+        "magento/module-asynchronous-operations": "*",
+        "magento/module-authorization": "*",
+        "magento/module-backend": "*",
+        "magento/module-bundle": "*",
+        "magento/module-catalog": "*",
+        "magento/module-catalog-inventory": "*",
+        "magento/module-catalog-rule": "*",
+        "magento/module-checkout-agreements": "*",
+        "magento/module-cms": "*",
+        "magento/module-config": "*",
+        "magento/module-configurable-product": "*",
+        "magento/module-customer": "*",
+        "magento/module-directory": "*",
+        "magento/module-downloadable": "*",
+        "magento/module-eav": "*",
+        "magento/module-email": "*",
+        "magento/module-gift-message": "*",
+        "magento/module-integration": "*",
+        "magento/module-inventory": "*",
+        "magento/module-inventory-admin-ui": "*",
+        "magento/module-inventory-api": "*",
+        "magento/module-inventory-catalog-api": "*",
+        "magento/module-inventory-sales-admin-ui": "*",
+        "magento/module-inventory-sales-api": "*",
+        "magento/module-login-as-customer-api": "*",
+        "magento/module-login-as-customer-assistance": "*",
+        "magento/module-login-as-customer-log": "*",
+        "magento/module-media-storage": "*",
+        "magento/module-newsletter": "*",
+        "magento/module-paypal": "*",
+        "magento/module-quote": "*",
+        "magento/module-require-js": "*",
+        "magento/module-review": "*",
+        "magento/module-sales": "*",
+        "magento/module-sales-rule": "*",
+        "magento/module-search": "*",
+        "magento/module-shipping": "*",
+        "magento/module-sitemap": "*",
+        "magento/module-store": "*",
+        "magento/module-swatches": "*",
+        "magento/module-tax": "*",
+        "magento/module-translation": "*",
+        "magento/module-url-rewrite": "*",
+        "magento/module-widget": "*",
+        "magento/module-wishlist": "*",
+        "nebula/module-component": "^1.0",
+        "nebula/module-core": "^1.0",
+        "nebula/module-form": "^1.0",
+        "nebula/module-grid": "^1.0",
+        "php": "~8.3.0 || ~8.4.0 || ~8.5.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Nebula\\Theme\\": ""
+        },
+        "files": [
+            "registration.php"
+        ]
+    },
+    "extra": {
+        "nebula-license": {
+            "name": "Nebula Community License",
+            "version": "1.0",
+            "file": "LICENSE.md"
+        },
+        "nebula-release": "1.3.0"
+    },
+    "conflict": {
+        "qoliber/module-nebula-theme": "*"
+    },
+    "archive": {
+        "exclude": [
+            "/Test",
+            "/tests",
+            "/docs",
+            "/dev",
+            "/node_modules",
+            "/web/node_modules",
+            "/web/coverage",
+            "/web/test-results",
+            "/web/playwright-report",
+            "/web/.vite",
+            "/.github",
+            "/.gitlab-ci.yml",
+            "/phpunit.xml*",
+            "/phpstan*.neon*"
+        ]
+    },
+    "homepage": "https://gitlab.qoliber.dev/nebula/module-theme",
+    "support": {
+        "source": "https://gitlab.qoliber.dev/nebula/module-theme",
+        "issues": "https://gitlab.qoliber.dev/nebula/module-theme/-/issues"
+    }
+}

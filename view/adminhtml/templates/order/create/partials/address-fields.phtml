@@ -1,0 +1,168 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Nebula — native address fields (create-order rebuild, R3/R4/R5).
+ *
+ * Renders the mockup's address-book quick bar plus the 2-col field grid for one
+ * scope (billing or shipping). The SAME partial serves the Billing panel, the
+ * Shipping panel, and the add-address dialog; the difference is only the scope
+ * and where the host puts the x-data root.
+ *
+ * This partial renders the INNER content only. An ancestor element must provide
+ * the Alpine scope, e.g. the panel <details> or the dialog wrapper carries
+ * x-data="nebulaOrderAddress({scope, values, regions, book})". The reactive
+ * bindings (x-model="firstname" etc.) resolve against that ancestor, so the
+ * chip in the panel <summary> and these fields share one component instance.
+ *
+ * Input names are the exact legacy names (order[<scope>_address][...]), so
+ * Save/importPostData is untouched. The country/region cascade is client-side:
+ * the region select (region_id) and the free-text region input toggle by
+ * :disabled, and a disabled control is never submitted, so exactly one region
+ * value posts.
+ *
+ * Data keys:
+ *   address_form  AddressForm  the scope-aware ViewModel (required)
+ *   scope         string       'billing' | 'shipping' (required)
+ *
+ * @var \Magento\Backend\Block\Template $block
+ */
+
+use Nebula\Theme\ViewModel\OrderCreate\AddressForm;
+
+/** @var AddressForm|null $addressForm */
+$addressForm = $block->getData('address_form');
+$scope = (string) $block->getData('scope');
+if (!$addressForm instanceof AddressForm || $scope === '') {
+    return;
+}
+
+// Nameless mode: the add-address dialog reuses this grid but its controls must
+// not post (they only fill a panel client-side on Save), so every name is
+// omitted and the address-book quick bar is dropped. Nameless also implies
+// no_validate on every field: the dialog lives inside #edit_form, so a hidden
+// required control there would silently block Submit Order (see field.phtml).
+// The suffix argument keeps the street name ('...[street][0]') in one place;
+// concatenating it outside the closure produced a stray input named "[0]" in
+// nameless mode, which did post.
+$nameless = (bool) $block->getData('nameless');
+$name = static fn (string $field, string $suffix = ''): string => $nameless
+    ? ''
+    : $addressForm->getFieldName($scope, $field) . $suffix;
+
+/** Render one field.phtml partial with the given data. */
+$field = static function (array $data) use ($block, $nameless): string {
+    return $block->getLayout()
+        ->createBlock(\Magento\Backend\Block\Template::class)
+        ->setTemplate('Nebula_Theme::order/create/partials/field.phtml')
+        ->setData($data + ['no_validate' => $nameless])
+        ->toHtml();
+};
+?>
+<?php if (!$nameless) : ?>
+<?php // The bar itself always renders. Only the address-book label and select
+    // depend on hasBook: a customer with no saved address (or a guest order)
+    // still needs "+ New" to reach the dialog, and hiding the whole bar left
+    // no way in at all.?>
+<div class="nebula-address-quick">
+    <span x-show="hasBook" x-cloak><?= $block->escapeHtml(__('Address book')) ?></span>
+    <select class="nebula-control" x-model="addressId" @change="applyBook()" x-show="hasBook" x-cloak
+            aria-label="<?= $block->escapeHtmlAttr(__('Address book')) ?>">
+        <option value=""><?= $block->escapeHtml(__('Add New Address')) ?></option>
+        <template x-for="opt in bookOptions" :key="opt.value">
+            <option :value="opt.value" x-text="opt.label"></option>
+        </template>
+    </select>
+    <?php
+    // A real button, not the .nebula-osec__hint text style it used to borrow: that
+    // gave it a hit area barely taller than the glyphs and read as a label rather
+    // than an action. .nebula-btn--ghost matches the rest of the page's buttons.
+    ?>
+    <button type="button" class="nebula-btn nebula-btn--ghost nebula-address-quick__new"
+            @click="$dispatch('nebula-add-address', { scope: '<?= $block->escapeJs($scope) ?>' })">
+        <?= $block->escapeHtml(__('+ New Address')) ?>
+    </button>
+</div>
+<?php endif; ?>
+
+<div class="nebula-grid2">
+    <?= /* @noEscape */ $field([
+        'label' => (string) __('First Name'),
+        'name' => $name('firstname'),
+        'required' => true,
+        'attrs' => 'x-model="firstname"',
+    ]) ?>
+    <?= /* @noEscape */ $field([
+        'label' => (string) __('Last Name'),
+        'name' => $name('lastname'),
+        'required' => true,
+        'attrs' => 'x-model="lastname"',
+    ]) ?>
+    <?= /* @noEscape */ $field([
+        'label' => (string) __('Street Address'),
+        'name' => $name('street', '[0]'),
+        'required' => true,
+        'full' => true,
+        'attrs' => 'x-model="street0"',
+    ]) ?>
+    <?= /* @noEscape */ $field([
+        'label' => (string) __('Country'),
+        'name' => $name('country_id'),
+        'type' => 'select',
+        'options' => $addressForm->getCountryOptions(),
+        'required' => true,
+        'attrs' => 'x-model="countryId" @change="onCountryChange()"',
+    ]) ?>
+
+    <?php
+    // The region pair is hand-rolled rather than two field.phtml calls because
+    // the two controls share one label and swap on the country cascade. Names
+    // are emitted only when present, matching field.phtml's nameless handling.
+    $nameAttr = static function (string $field) use ($block, $name): string {
+        $n = $name($field);
+        return $n !== '' ? ' name="' . $block->escapeHtmlAttr($n) . '"' : '';
+    };
+?>
+    <div class="nebula-field">
+        <label :for="hasRegions
+                     ? 'nebula-<?= $block->escapeHtmlAttr($scope) ?>-region-id'
+                     : 'nebula-<?= $block->escapeHtmlAttr($scope) ?>-region'"><?= $block->escapeHtml(__('State/Province')) ?></label>
+        <select id="nebula-<?= $block->escapeHtmlAttr($scope) ?>-region-id"
+                class="nebula-control"<?= /* @noEscape */ $nameAttr('region_id') ?>
+                x-model="regionId" x-show="hasRegions" :disabled="!hasRegions" x-cloak>
+            <option value=""><?= $block->escapeHtml(__('Please select a region, state or province.')) ?></option>
+            <template x-for="opt in currentRegions" :key="opt.value">
+                <option :value="opt.value" x-text="opt.label"></option>
+            </template>
+        </select>
+        <input type="text" id="nebula-<?= $block->escapeHtmlAttr($scope) ?>-region"
+               class="nebula-control"<?= /* @noEscape */ $nameAttr('region') ?>
+               x-model="region" x-show="!hasRegions" :disabled="hasRegions" x-cloak
+               placeholder="<?= $block->escapeHtmlAttr(__('State/Province')) ?>"/>
+    </div>
+
+    <?= /* @noEscape */ $field([
+    'label' => (string) __('City'),
+    'name' => $name('city'),
+    'required' => true,
+    'attrs' => 'x-model="city"',
+]) ?>
+    <?= /* @noEscape */ $field([
+    'label' => (string) __('Zip/Postal Code'),
+    'name' => $name('postcode'),
+    'required' => true,
+    'attrs' => 'x-model="postcode"',
+]) ?>
+    <?= /* @noEscape */ $field([
+    'label' => (string) __('Phone Number'),
+    'name' => $name('telephone'),
+    'required' => true,
+    'attrs' => 'x-model="telephone"',
+]) ?>
+    <?= /* @noEscape */ $field([
+    'label' => (string) __('VAT Number'),
+    'name' => $name('vat_id'),
+    'attrs' => 'x-model="vatId"',
+]) ?>
+</div>

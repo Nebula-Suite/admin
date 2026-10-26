@@ -1,0 +1,44 @@
+{
+  "id": "sales_order_status_assign",
+  "acl": "Magento_Sales::order_statuses",
+  "route": "sales_order_status_assign",
+  "settings": {
+    "title": "Assign Order Status to State",
+    "backUrl": "sales/order_status/index",
+    "saveUrl": "sales/order_status/assignPost"
+  },
+  "fieldsets": {
+    "assignment": {
+      "label": "Assignment Information",
+      "position": 10,
+      "open": true,
+      "fields": {
+        "status": {
+          "label": "Order Status",
+          "type": "select",
+          "required": true,
+          "position": 10,
+          "optionsSource": "magento.sales.order.status.collection"
+        },
+        "state": {
+          "label": "Order State",
+          "type": "select",
+          "required": true,
+          "position": 20,
+          "optionsSource": "nebula.order.state"
+        },
+        "is_default": {
+          "label": "Use Order Status As Default",
+          "type": "toggle",
+          "position": 30
+        },
+        "visible_on_front": {
+          "label": "Visible On Storefront",
+          "type": "toggle",
+          "position": 40,
+          "default": "1"
+        }
+      }
+    }
+  }
+}

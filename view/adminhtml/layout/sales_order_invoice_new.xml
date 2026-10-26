@@ -1,0 +1,58 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="sales_order_item_price"/>
+    <body>
+        <!--
+            NEBULA: this layout used to add RequireJS back onto the page, because the base layout
+            override strips it admin-wide and this screen still ran core's form validation through
+            `require(['jquery', 'mage/mage'])`.
+
+            Phase 3 of the zero-RequireJS plan replaced the last call site with the shared binder in
+            `components/legacy-form-validate.ts`, so the whole scaffold went with it: the require.js
+            link and block, `RequireJs\Block\Html\Head\Config`, both Translation blocks, and the
+            components and calendar blocks.
+
+            Why those four went too rather than being left in place. `translate.phtml` is deprecated
+            in core and renders nothing. `components.phtml` is a single `getChildHtml()` that exists
+            to declare RequireJS components. `calendar.phtml` is itself a
+            `require(['jquery', 'jquery/ui'])`, so with RequireJS gone it becomes a call into
+            root.phtml's no-op shim, and nothing on this screen uses a datepicker. `head.critical`
+            and `head.additional` stay: generic containers, unrelated to RequireJS.
+
+            `Magento_Sales::js/bootstrap/order-post-action.js` was also linked here, in phase 2, and
+            did nothing even then. It is `require(['Magento_Sales/order/view/post-wrapper'])` and
+            nothing else, and post-wrapper binds `#order-view-cancel-button`, `#order-view-hold-button`
+            and `#order-view-unhold-button`, which are ids from `Block\Adminhtml\Order\View`, the
+            order VIEW page. None exists here. This module's default.xml already removes that file
+            admin-wide; this layout was the only thing putting it back.
+
+            docs-repo:nebula-admin/modernization/requirejs/P3-P4-PLAN.md
+        -->
+        <block class="Magento\Framework\View\Element\Template"
+               name="head.critical"
+               as="head.critical"
+               template="Magento_Backend::page/container.phtml"/>
+        <block class="Magento\Framework\View\Element\Template"
+               name="head.additional"
+               template="Magento_Backend::page/container.phtml"/>
+
+        <referenceBlock name="page.title" remove="true"/>
+        <referenceContainer name="page.main.actions" remove="true"/>
+        <referenceBlock name="page.actions.toolbar" remove="true"/>
+
+        <referenceBlock name="sales_invoice_create" template="Nebula_Theme::invoice/create/container.phtml"/>
+        <referenceBlock name="form" template="Nebula_Theme::invoice/create/form.phtml"/>
+        <referenceBlock name="order_info" template="Nebula_Theme::sales/doc/order-info.phtml"/>
+        <referenceBlock name="order_items" template="Nebula_Theme::invoice/create/items.phtml"/>
+        <referenceBlock name="order_items.default" template="Nebula_Theme::invoice/create/items/renderer/default.phtml"/>
+        <referenceBlock name="order_items.bundle" template="Nebula_Theme::invoice/create/items/renderer/bundle.phtml"/>
+        <referenceBlock name="column_name" template="Nebula_Theme::sales/items/column/name.phtml"/>
+        <referenceBlock name="column_name_grouped" template="Nebula_Theme::sales/items/column/name.phtml"/>
+        <referenceBlock name="column_name_downloadable" template="Nebula_Theme::sales/items/column/name.phtml">
+            <arguments>
+                <argument name="link_counts" xsi:type="string">bought</argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>

@@ -1,0 +1,14 @@
+<!-- Specified Page row: picks a CMS page via the cms_page chooser. Renders
+     when row.page_group === 'pages'. -->
+<template x-if="rowEntityKind(row) === 'page'">
+    <div class="flex items-center gap-3">
+        <span class="nebula-form-row__label w-24 shrink-0">CMS Page <span class="nebula-req">*</span></span>
+        <span class="nebula-subpanel flex-1"
+              x-text="row.page_label || (row.page_id !== '0' ? row.page_id : '(none selected)')"></span>
+        <button type="button"
+                @click="$dispatch('open-chooser-cms-page', {fieldName: 'pg:' + idx + ':page'})"
+                class="rounded-lg bg-nebula-600 text-white text-sm font-semibold px-4 py-2 hover:bg-nebula-500">
+            <span x-text="row.page_id && row.page_id !== '0' ? 'Change&hellip;' : 'Pick&hellip;'"></span>
+        </button>
+    </div>
+</template>

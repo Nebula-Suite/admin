@@ -1,0 +1,80 @@
+{
+    "id": "customer_orders_grid",
+    "acl": "Magento_Sales::sales_order",
+    "dataSource": {
+        "provider": "grid.collection",
+        "config": {
+            "collection": "sales_order.collection",
+            "scope": {
+                "field": "customer_id",
+                "param": "customer_id",
+                "numeric": true
+            }
+        }
+    },
+    "settings": {
+        "cardView": {
+            "primary": "increment_id",
+            "badge": "status"
+        },
+        "rowUrl": "sales/order/view/order_id/{{entity_id}}",
+        "pageSize": 10,
+        "pageSizes": [10, 20, 50],
+        "defaultSort": {
+            "field": "created_at",
+            "direction": "desc"
+        },
+        "massActions": false
+    },
+    "columns": {
+        "increment_id": {
+            "label": "Order #",
+            "type": "text",
+            "sortable": true,
+            "filter": "text",
+            "searchable": true,
+            "position": 10
+        },
+        "created_at": {
+            "label": "Purchase Date",
+            "type": "date",
+            "sortable": true,
+            "filter": "date",
+            "position": 20
+        },
+        "store_id": {
+            "label": "Store",
+            "type": "select",
+            "sortable": true,
+            "filter": "select",
+            "filterOptionsSource": "magento.store.system",
+            "position": 30
+        },
+        "status": {
+            "label": "Status",
+            "renderer": "snippet.order_status_badge",
+            "sortable": true,
+            "filter": "select",
+            "filterOptionsSource": "magento.sales.order.status",
+            "position": 40
+        },
+        "grand_total": {
+            "label": "Grand Total",
+            "type": "price",
+            "sortable": true,
+            "filter": "range",
+            "position": 50
+        },
+        "actions": {
+            "label": "",
+            "type": "actions",
+            "actions": [
+                {
+                    "label": "View",
+                    "url": "sales/order/view/order_id/{{entity_id}}"
+                }
+            ],
+            "position": 999
+        }
+    }
+}

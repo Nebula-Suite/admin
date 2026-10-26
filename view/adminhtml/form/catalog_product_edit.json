@@ -1,0 +1,243 @@
+{
+  "id": "catalog_product_edit",
+  "type": "eav",
+  "entity": "catalog_product",
+  "acl": "Magento_Catalog::products",
+  "dataSource": {
+    "provider": "product.form",
+    "config": {
+      "identifierParam": "id"
+    }
+  },
+  "settings": {
+    "title": "Product",
+    "saveUrl": "catalog/product/save",
+    "backUrl": "catalog/product/index",
+    "deleteUrl": "catalog/product/delete",
+    "identifierField": "id",
+    "identifierParam": "id",
+    "fieldPrefix": "product",
+    "hiddenParams": ["type", "set", "store"]
+  },
+  "layout": [
+    {
+      "id": "main_row",
+      "type": "row",
+      "children": [
+        {
+          "id": "main_column",
+          "type": "column",
+          "width": "2/3",
+          "children": [
+            {
+              "id": "product_details",
+              "type": "section",
+              "label": "Product Details",
+              "fields": ["name", "sku", "status", "visibility", "weight", "country_of_manufacture", "news_from_date", "news_to_date"]
+            },
+            {
+              "id": "pricing",
+              "type": "section",
+              "label": "Pricing",
+              "condition": {"type_id": {"notIn": ["configurable"]}},
+              "children": [
+                { "type": "fields", "fields": ["price_type", "price", "cost", "msrp", "msrp_display_actual_price_type", "tax_class_id"] },
+                { "type": "snippet", "renderer": "snippet.special_price", "attribute": "special_price" },
+                { "type": "snippet", "renderer": "snippet.tier_prices", "attribute": "tier_price" }
+              ]
+            },
+            {
+              "id": "inventory",
+              "type": "section",
+              "label": "Inventory",
+              "condition": {"type_id": ["simple", "virtual", "downloadable"]},
+              "renderer": "snippet.stock_fields"
+            },
+            {
+              "id": "configurable_variations",
+              "type": "section",
+              "label": "Configurable Variations",
+              "condition": {"type_id": "configurable"},
+              "renderer": "snippet.configurable_options"
+            },
+            {
+              "id": "configurable_pricing",
+              "type": "section",
+              "label": "Pricing",
+              "condition": {"type_id": "configurable"},
+              "fields": ["price", "tax_class_id"]
+            },
+            {
+              "id": "configurable_inventory",
+              "type": "section",
+              "label": "Inventory",
+              "condition": {"type_id": ["configurable", "grouped", "bundle"]},
+              "renderer": "snippet.stock_fields"
+            },
+            {
+              "id": "bundle_items",
+              "type": "section",
+              "label": "Bundle Items",
+              "condition": {"type_id": "bundle"},
+              "renderer": "snippet.bundle_options"
+            },
+            {
+              "id": "bundle_settings",
+              "type": "section",
+              "label": "Bundle Settings",
+              "condition": {"type_id": "bundle"},
+              "fields": ["sku_type", "weight_type", "shipment_type"]
+            },
+            {
+              "id": "grouped_products",
+              "type": "section",
+              "label": "Grouped Products",
+              "condition": {"type_id": "grouped"},
+              "renderer": "snippet.grouped_products"
+            },
+            {
+              "id": "downloadable_information",
+              "type": "section",
+              "label": "Downloadable Information",
+              "condition": {"type_id": ["simple", "virtual", "downloadable"]},
+              "renderer": "snippet.downloadable_links"
+            }
+          ]
+        },
+        {
+          "id": "sidebar_column",
+          "type": "column",
+          "width": "1/3",
+          "children": [
+            {
+              "id": "categories",
+              "type": "section",
+              "label": "Categories",
+              "renderer": "snippet.category_tree"
+            },
+            {
+              "id": "websites",
+              "type": "section",
+              "label": "Websites",
+              "renderer": "snippet.website_checkboxes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "media_content_row",
+      "type": "row",
+      "children": [
+        {
+          "id": "media_column",
+          "type": "column",
+          "width": "1/2",
+          "children": [
+            {
+              "id": "media_gallery",
+              "type": "section",
+              "label": "Media",
+              "renderer": "snippet.media_gallery"
+            }
+          ]
+        },
+        {
+          "id": "content_column",
+          "type": "column",
+          "width": "1/2",
+          "children": [
+            {
+              "id": "content",
+              "type": "section",
+              "label": "Content",
+              "fields": ["description", "short_description"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tabs",
+      "type": "tabs",
+      "children": [
+        {
+          "id": "seo_tab",
+          "label": "SEO",
+          "children": [
+            {
+              "id": "seo_row",
+              "type": "row",
+              "children": [
+                {
+                  "id": "seo_fields_column",
+                  "type": "column",
+                  "width": "1/2",
+                  "children": [
+                    {
+                      "id": "seo_section",
+                      "type": "section",
+                      "label": "Search Engine Optimization",
+                      "children": [
+                        { "type": "fields", "fields": ["url_key", "meta_title", "meta_keyword", "meta_description"] },
+                        { "type": "snippet", "renderer": "snippet.indexing_toggles" }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "seo_preview_column",
+                  "type": "column",
+                  "width": "1/2",
+                  "children": [
+                    { "id": "google_preview", "type": "section", "label": "Google Preview", "renderer": "snippet.seo_preview", "entity_type": "product" }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "related_tab",
+          "label": "Related",
+          "children": [
+            { "id": "related_products", "type": "section", "label": "Related Products", "renderer": "snippet.related_products" },
+            { "id": "upsell_products", "type": "section", "label": "Upsell Products", "renderer": "snippet.upsell_products" },
+            { "id": "crosssell_products", "type": "section", "label": "Cross-sell Products", "renderer": "snippet.crosssell_products" }
+          ]
+        },
+        {
+          "id": "design_tab",
+          "label": "Design",
+          "groups": ["design", "schedule-design-update"]
+        },
+        {
+          "id": "custom_options_tab",
+          "label": "Custom Options",
+          "condition": {"type_id": ["simple", "virtual", "downloadable", "configurable", "bundle"]},
+          "renderer": "snippet.custom_options"
+        }
+      ]
+    }
+  ],
+  "excludeGroups": ["image-management", "bundle-items", "autosettings", "advanced-pricing", "search-engine-optimization"],
+  "overrides": {
+    "fields": {
+      "description": { "type": "wysiwyg" },
+      "short_description": { "type": "wysiwyg" },
+      "weight": { "renderer": "snippet.weight_field" },
+      "price_type": { "disableOnEdit": true, "trueValue": "0", "falseValue": "1", "default": "0" },
+      "sku_type": { "trueValue": "0", "falseValue": "1", "default": "0" },
+      "weight_type": { "trueValue": "0", "falseValue": "1", "default": "0" },
+      "price": { "disabledWhen": { "field": "price_type", "equals": "0" } },
+      "tax_class_id": { "disabledWhen": { "field": "price_type", "equals": "0" } },
+      "news_from_date": { "renderer": "snippet.new_dates" },
+      "news_to_date": { "$remove": true },
+      "page_layout": { "defaultConfig": "web/default_layouts/default_product_layout" },
+      "sku": { "maskConfig": "catalog/fields_masks/sku", "maskRefillsWhenCleared": true },
+      "meta_title": { "maskConfig": "catalog/fields_masks/meta_title" },
+      "meta_keyword": { "maskConfig": "catalog/fields_masks/meta_keyword" },
+      "meta_description": { "maskConfig": "catalog/fields_masks/meta_description" }
+    }
+  }
+}

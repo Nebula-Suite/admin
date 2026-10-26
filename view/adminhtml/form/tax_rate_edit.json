@@ -1,0 +1,78 @@
+{
+  "id": "tax_rate_edit",
+  "acl": "Magento_Tax::manage_tax",
+  "dataSource": {
+    "provider": "tax_rate.form",
+    "config": {
+      "identifierParam": "rate"
+    }
+  },
+  "settings": {
+    "title": "Tax Rate",
+    "identifierField": "tax_calculation_rate_id",
+    "backUrl": "nebula/taxrate/index",
+    "deleteUrl": "nebula/taxrate/delete",
+    "saveUrl": "nebula/taxrate/save"
+  },
+  "fieldsets": {
+    "rate": {
+      "label": "Tax Rate Information",
+      "position": 10,
+      "open": true,
+      "fields": {
+        "code": {
+          "label": "Tax Identifier",
+          "type": "text",
+          "required": true,
+          "position": 10
+        },
+        "rate": {
+          "label": "Rate Percent",
+          "type": "text",
+          "required": true,
+          "position": 20
+        }
+      }
+    }
+  },
+  "layout": [
+    {
+      "id": "tax_rate_row",
+      "type": "row",
+      "children": [
+        {
+          "id": "tax_rate_left_column",
+          "type": "column",
+          "width": "1/2",
+          "children": [
+            {
+              "id": "tax_rate_section",
+              "type": "section",
+              "label": "Tax Rate Information",
+              "fields": ["code", "rate"]
+            },
+            {
+              "id": "tax_rate_location_section",
+              "type": "section",
+              "label": "Location",
+              "renderer": "snippet.tax_rate_location"
+            }
+          ]
+        },
+        {
+          "id": "tax_rate_right_column",
+          "type": "column",
+          "width": "1/2",
+          "children": [
+            {
+              "id": "tax_rate_titles_section",
+              "type": "section",
+              "label": "Tax Titles",
+              "renderer": "snippet.tax_rate_titles"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

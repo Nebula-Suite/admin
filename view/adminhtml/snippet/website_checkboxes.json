@@ -1,0 +1,4 @@
+{
+  "id": "website_checkboxes",
+  "template": "Nebula_Theme::eav/snippet/website_checkboxes.phtml"
+}

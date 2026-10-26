@@ -1,0 +1,4 @@
+{
+    "id": "customer_orders_lazy",
+    "template": "Nebula_Theme::customer/snippet/orders_lazy.phtml"
+}

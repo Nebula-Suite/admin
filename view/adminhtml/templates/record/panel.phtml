@@ -1,0 +1,110 @@
+<?php
+
+/**
+ * The create/edit panel for the manager pages (tax rate, tax rule, review rating,
+ * checkout agreement).
+ *
+ * It replaced a native <dialog>. The dialog was the right answer to what it replaced
+ * (five hand-rolled `x-show` + `fixed inset-0` overlays), but the wrong shape for the
+ * job: every one of these records is a settings form rather than a quick edit, and a
+ * settings form in a box floating over a grid reads as a detour from the page instead
+ * of the page itself.
+ *
+ * So the panel takes the page over. It deliberately borrows the form shell's own header
+ * (`nebula-form-actions-bar`, `nebula-page-title`, the same button order) so that
+ * creating a tax rate looks like editing a CMS block rather than like a third thing.
+ * The grid hides while it is open and comes back on Back, which is why there is no
+ * route change and no controller: the record manager already fetches the form over
+ * AJAX.
+ *
+ * Rendered from each manager template rather than duplicated into it, so the four pages
+ * cannot drift apart. Everything that differs is a label passed in as block data.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+declare(strict_types=1);
+
+$deleteLabel = (string) $block->getDeleteLabel();
+$saveLabel = (string) $block->getSaveLabel();
+
+// The record managers carry the title in Alpine, because they fetch the form and
+// only learn what they are editing from the response. The custom variable page
+// renders its form inline and so knows both up front. Passing them as block data
+// keeps that page on this template instead of forking a fifth copy of the chrome.
+$staticTitle = (string) $block->getPanelTitle();
+$staticDescription = (string) $block->getPanelDescription();
+
+// Some pages offer Save & Continue, some do not, so it is opt in.
+$saveAndContinue = (string) $block->getSaveAndContinueLabel();
+?>
+<div class="nebula-record-panel"
+     x-show="modalOpen"
+     x-cloak
+     @keydown.escape.window="modalOpen && closeManager()">
+
+    <div class="nebula-form-actions-bar sticky top-0 z-30 mb-6 shadow-sm backdrop-blur-sm">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+            <div class="min-w-0">
+                <?php if ($staticTitle !== '') : ?>
+                    <h1 class="nebula-page-title"><?= $escaper->escapeHtml($staticTitle) ?></h1>
+                    <?php if ($staticDescription !== '') : ?>
+                        <p class="nebula-page-subtitle"><?= $escaper->escapeHtml($staticDescription) ?></p>
+                    <?php endif; ?>
+                <?php else : ?>
+                    <h1 class="nebula-page-title" x-text="modalTitle"></h1>
+                    <p class="nebula-page-subtitle" x-show="modalDescription" x-text="modalDescription"></p>
+                <?php endif; ?>
+            </div>
+            <div class="nebula-form-actions-right flex flex-wrap items-center">
+                <button type="button" class="nebula-btn nebula-btn--ghost" @click="closeManager()">
+                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
+                    <?= $escaper->escapeHtml((string) __('Back')) ?>
+                </button>
+                <div class="nebula-form-actions-divider hidden sm:block"></div>
+                <button type="button" class="nebula-btn nebula-btn--ghost" @click="resetForm()">
+                    <?= $escaper->escapeHtml((string) __('Reset')) ?>
+                </button>
+                <?php if ($deleteLabel !== '') : ?>
+                <button type="button"
+                        class="nebula-btn nebula-btn--danger"
+                        x-show="isEditing"
+                        x-cloak
+                        @click="confirmDelete()">
+                    <?= $escaper->escapeHtml($deleteLabel) ?>
+                </button>
+                <?php endif; ?>
+                <?php if ($saveAndContinue !== '') : ?>
+                <button type="button" class="nebula-btn nebula-btn--ghost" @click="submitForm('edit')">
+                    <?= $escaper->escapeHtml($saveAndContinue) ?>
+                </button>
+                <?php endif; ?>
+                <button type="button"
+                        class="nebula-btn nebula-btn--primary"
+                        @click="submitForm()"
+                        :disabled="submitting">
+                    <span x-text="submitting
+                        ? '<?= $escaper->escapeJs((string) __('Saving...')) ?>'
+                        : '<?= $escaper->escapeJs($saveLabel) ?>'"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="nebula-record-panel__body">
+        <div class="nebula-alert nebula-alert--error"
+             x-show="errorMessage !== ''"
+             x-cloak
+             x-text="errorMessage"></div>
+
+        <p class="nebula-info__empty" x-show="loading" x-cloak>
+            <?= $escaper->escapeHtml((string) __('Loading…')) ?>
+        </p>
+
+        <?php // Server-rendered on a deep link, replaced by the fetched HTML otherwise.?>
+        <div x-ref="formContainer" x-show="!loading">
+            <?= /* @noEscape */ $block->getFormHtml() ?>
+        </div>
+    </div>
+</div>

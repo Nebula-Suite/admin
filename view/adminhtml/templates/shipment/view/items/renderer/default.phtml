@@ -1,0 +1,12 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Sales\Block\Adminhtml\Items\Renderer\DefaultRenderer $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$item = $block->getItem();
+?>
+<tr>
+    <td><?= $block->getColumnHtml($item, 'name') ?></td>
+    <td class="num"><?= $escaper->escapeHtml((string) ((float) $item->getQty() * 1)) ?></td>
+</tr>

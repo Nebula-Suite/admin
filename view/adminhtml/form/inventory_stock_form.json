@@ -1,0 +1,57 @@
+{
+  "id": "inventory_stock_form",
+  "acl": "Magento_InventoryApi::stock_edit",
+  "route": ["inventory_stock_new", "inventory_stock_edit"],
+  "dataSource": {
+    "provider": "inventory_stock.form",
+    "config": {
+      "identifierParam": "stock_id"
+    }
+  },
+  "settings": {
+    "title": "Stock",
+    "titleField": "name",
+    "identifierField": "general[stock_id]",
+    "fieldPrefix": "general",
+    "backUrl": "inventory/stock/index",
+    "saveUrl": "inventory/stock/save",
+    "deleteUrl": "inventory/stock/delete",
+    "deleteParam": "stock_id"
+  },
+  "fieldsets": {
+    "general": {
+      "label": "General",
+      "position": 10,
+      "open": true,
+      "fields": {
+        "name": {
+          "label": "Name",
+          "type": "text",
+          "required": true,
+          "position": 10
+        }
+      }
+    },
+    "sales_channels": {
+      "label": "Sales Channels",
+      "position": 20,
+      "open": true,
+      "fields": {
+        "website": {
+          "label": "Websites",
+          "type": "multiselect",
+          "submitName": "sales_channels[website]",
+          "optionsSource": "magento.inventory.sales_channel.website",
+          "position": 10,
+          "note": "Only one stock can serve each website. Assigning one here removes it from whichever stock had it, and any website left unassigned falls back to the Default Stock."
+        }
+      }
+    },
+    "sources": {
+      "label": "Sources",
+      "position": 30,
+      "open": true,
+      "renderer": "snippet.stock_assigned_sources"
+    }
+  }
+}

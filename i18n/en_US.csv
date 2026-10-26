@@ -1,0 +1,648 @@
+"Edit Condition","Edit Condition"
+"Add New Condition","Add New Condition"
+"Create terms and conditions without leaving the listing view.","Create terms and conditions without leaving the listing view."
+"Editing condition %1.","Editing condition %1."
+"Update this condition without leaving the listing view.","Update this condition without leaving the listing view."
+"Edit Rating","Edit Rating"
+"Add New Rating","Add New Rating"
+"Create a rating without leaving the listing view.","Create a rating without leaving the listing view."
+"Editing rating %1.","Editing rating %1."
+"Update this rating without leaving the listing view.","Update this rating without leaving the listing view."
+"Edit Tax Rate","Edit Tax Rate"
+"Add New Tax Rate","Add New Tax Rate"
+"Create a tax rate without leaving the listing view.","Create a tax rate without leaving the listing view."
+"Editing tax rate %1.","Editing tax rate %1."
+"Update this tax rate without leaving the listing view.","Update this tax rate without leaving the listing view."
+"Edit Tax Rule","Edit Tax Rule"
+"Add New Tax Rule","Add New Tax Rule"
+"Create a tax rule without leaving the listing view.","Create a tax rule without leaving the listing view."
+"Editing tax rule %1.","Editing tax rule %1."
+"Update this tax rule without leaving the listing view.","Update this tax rule without leaving the listing view."
+Pending,Pending
+Refunded,Refunded
+Canceled,Canceled
+Unknown,Unknown
+Paid,Paid
+Stores,Stores
+Settings,Settings
+"Terms and Conditions","Terms and Conditions"
+"This condition no longer exists.","This condition no longer exists."
+"You deleted the condition.","You deleted the condition."
+"Something went wrong while deleting this condition.","Something went wrong while deleting this condition."
+"New Condition","New Condition"
+"No condition data was submitted.","No condition data was submitted."
+"Please correct the highlighted errors.","Please correct the highlighted errors."
+"You saved the condition.","You saved the condition."
+"Something went wrong while saving this condition.","Something went wrong while saving this condition."
+"Newsletter Templates","Newsletter Templates"
+Attributes,Attributes
+Ratings,Ratings
+"We can't delete this rating because of an incorrect rating ID.","We can't delete this rating because of an incorrect rating ID."
+"You deleted the rating.","You deleted the rating."
+"We can't find that rating.","We can't find that rating."
+"New Rating","New Rating"
+"No rating data was submitted.","No rating data was submitted."
+"You saved the rating.","You saved the rating."
+Taxes,Taxes
+"Tax Zones and Rates","Tax Zones and Rates"
+"We can't delete this rate because of an incorrect rate ID.","We can't delete this rate because of an incorrect rate ID."
+"You deleted the tax rate.","You deleted the tax rate."
+"Something went wrong deleting this rate.","Something went wrong deleting this rate."
+"We can't find that tax rate.","We can't find that tax rate."
+"New Tax Rate","New Tax Rate"
+"No tax rate data was submitted.","No tax rate data was submitted."
+"You saved the tax rate.","You saved the tax rate."
+"Tax Rules","Tax Rules"
+"This rule no longer exists.","This rule no longer exists."
+"The tax rule has been deleted.","The tax rule has been deleted."
+"Something went wrong deleting this tax rule.","Something went wrong deleting this tax rule."
+"New Tax Rule","New Tax Rule"
+"No tax rule data was submitted.","No tax rule data was submitted."
+"You saved the tax rule.","You saved the tax rule."
+"We can't save this tax rule right now.","We can't save this tax rule right now."
+"Pending Reviews","Pending Reviews"
+"Awaiting moderation","Awaiting moderation"
+"All Store Views","All Store Views"
+"No widget chooser is registered for alias ""%1"".","No widget chooser is registered for alias ""%1""."
+Count,Count
+"Display Type","Display Type"
+Grid,Grid
+List,List
+"Show Pager","Show Pager"
+Block,Block
+Thing,Thing
+Conditions,Conditions
+Real,Real
+"Per Page","Per Page"
+"Cache Lifetime","Cache Lifetime"
+"UI Component","UI Component"
+Template,Template
+Default,Default
+Title,Title
+Never,Never
+Today,Today
+Yesterday,Yesterday
+"%1 days ago","%1 days ago"
+"%1 month(s) ago","%1 month(s) ago"
+"%1 year(s) ago","%1 year(s) ago"
+Approved,Approved
+"Not Approved","Not Approved"
+Back,Back
+"Edit Attribute Set","Edit Attribute Set"
+Delete,Delete
+Saving...,Saving...
+Save,Save
+"Attribute Set Name","Attribute Set Name"
+"Attribute Groups","Attribute Groups"
+"Add Group","Add Group"
+"Move Up","Move Up"
+"Move Down","Move Down"
+Rename,Rename
+"Delete Group","Delete Group"
+System,System
+"Remove from group","Remove from group"
+"No attributes in this group","No attributes in this group"
+"Search attributes...","Search attributes..."
+"Add Attribute","Add Attribute"
+"Unassigned Attributes","Unassigned Attributes"
+Search...,Search...
+"Assign to group","Assign to group"
+"All attributes are assigned","All attributes are assigned"
+"No matching attributes","No matching attributes"
+"Enter new group name:","Enter new group name:"
+"A group with this name already exists.","A group with this name already exists."
+"This group contains system attributes. Move them to another group first.","This group contains system attributes. Move them to another group first."
+"Delete this group?","Delete this group?"
+"Its attributes will be moved to Unassigned.","Its attributes will be moved to Unassigned."
+"Delete group","Delete group"
+"Delete this attribute set?","Delete this attribute set?"
+"All products using this set will be removed. This cannot be undone.","All products using this set will be removed. This cannot be undone."
+"Delete set","Delete set"
+"Attribute set name is required.","Attribute set name is required."
+"An error occurred while saving.","An error occurred while saving."
+"Saved successfully.","Saved successfully."
+Reset,Reset
+"Delete Condition","Delete Condition"
+"Save Condition","Save Condition"
+"New Credit Memo","New Credit Memo"
+"Paid Amount","Paid Amount"
+"Refund Amount","Refund Amount"
+"Shipping Amount","Shipping Amount"
+"Order Grand Total","Order Grand Total"
+Draft,Draft
+"Invoice #%1","Invoice #%1"
+"Order #%1","Order #%1"
+"Credit Memo Sections","Credit Memo Sections"
+Overview,Overview
+Refund,Refund
+"Review the order context first, then continue to the refund workflow.","Review the order context first, then continue to the refund workflow."
+"Adjust quantities, review totals, and complete the refund.","Adjust quantities, review totals, and complete the refund."
+"Payment Information","Payment Information"
+"The order was placed using %1.","The order was placed using %1."
+"Shipping Information","Shipping Information"
+"Total Shipping Charges","Total Shipping Charges"
+"Incl. Tax","Incl. Tax"
+"Ready to refund?","Ready to refund?"
+"Switch to the refund tab to update quantities, review totals, and submit the credit memo.","Switch to the refund tab to update quantities, review totals, and submit the credit memo."
+"Go to Refund","Go to Refund"
+"Items to Refund","Items to Refund"
+"Adjust quantities and inventory return options before refunding.","Adjust quantities and inventory return options before refunding."
+"Update Qty's","Update Qty's"
+Product,Product
+Price,Price
+Qty,Qty
+"Return to Stock","Return to Stock"
+"Qty to Refund","Qty to Refund"
+Subtotal,Subtotal
+"Tax Amount","Tax Amount"
+"Discount Amount","Discount Amount"
+"Row Total","Row Total"
+"No items to refund.","No items to refund."
+"Credit Memo Comments","Credit Memo Comments"
+"Add an internal note and choose whether to share it with the customer.","Add an internal note and choose whether to share it with the customer."
+"Comment Text","Comment Text"
+"Refund Totals","Refund Totals"
+"Review totals, then choose the refund action.","Review totals, then choose the refund action."
+"Update Totals","Update Totals"
+"Append comments to the customer notification","Append comments to the customer notification"
+"Email copy of credit memo","Email copy of credit memo"
+"Refund Offline","Refund Offline"
+Ordered,Ordered
+Invoiced,Invoiced
+Shipped,Shipped
+SKU,SKU
+"The order confirmation email was sent","The order confirmation email was sent"
+"The order confirmation email was not sent","The order confirmation email was not sent"
+Order,Order
+"Order Number","Order Number"
+"Email Status","Email Status"
+"Order Date","Order Date"
+"Store time (%1): %2","Store time (%1): %2"
+Status,Status
+"Purchased From","Purchased From"
+Account,Account
+"Edit Customer","Edit Customer"
+"Customer Name","Customer Name"
+Email,Email
+"Customer Group","Customer Group"
+"Billing Address","Billing Address"
+"Shipping Address","Shipping Address"
+"Virtual order. No shipping address.","Virtual order. No shipping address."
+"Adjustment Refund","Adjustment Refund"
+"Adjustment Fee","Adjustment Fee"
+"Please enter a positive number in this field.","Please enter a positive number in this field."
+"Total Tax","Total Tax"
+Tax,Tax
+"Credit Memo #%1","Credit Memo #%1"
+"Virtual Order — No shipping address","Virtual Order — No shipping address"
+Payment,Payment
+"Payment Method","Payment Method"
+"Items Refunded","Items Refunded"
+Discount,Discount
+"Shipping Refunded","Shipping Refunded"
+"Refund Total","Refund Total"
+"Credit Memo History","Credit Memo History"
+"Customer Notified","Customer Notified"
+"Default Billing","Default Billing"
+"Default Shipping","Default Shipping"
+"Set Billing","Set Billing"
+"Set Shipping","Set Shipping"
+Edit,Edit
+"Remove address","Remove address"
+"No addresses added","No addresses added"
+"Add billing and shipping addresses for this customer.","Add billing and shipping addresses for this customer."
+"Add Address","Add Address"
+"Edit Address","Edit Address"
+"First Name","First Name"
+"Last Name","Last Name"
+Company,Company
+Phone,Phone
+Fax,Fax
+"Street Address","Street Address"
+"Street Line 1","Street Line 1"
+"Street Line 2","Street Line 2"
+City,City
+State/Region,State/Region
+"-- Select Region --","-- Select Region --"
+Region/Province,Region/Province
+"ZIP/Postal Code","ZIP/Postal Code"
+Country,Country
+"-- Select Country --","-- Select Country --"
+"Set as Default Billing","Set as Default Billing"
+"Set as Default Shipping","Set as Default Shipping"
+Cancel,Cancel
+"Update Address","Update Address"
+"The shopping cart is empty.","The shopping cart is empty."
+"Cart Total:","Cart Total:"
+"Newsletter Subscription","Newsletter Subscription"
+"Customer is subscribed to the newsletter","Customer is subscribed to the newsletter"
+"Customer is not subscribed to the newsletter","Customer is not subscribed to the newsletter"
+"Disable newsletter subscription","Disable newsletter subscription"
+"Enable newsletter subscription","Enable newsletter subscription"
+"Total Orders","Total Orders"
+"Lifetime Revenue","Lifetime Revenue"
+"Avg Order Value","Avg Order Value"
+"Loading orders...","Loading orders..."
+"Scroll to load orders","Scroll to load orders"
+"Last Purchase","Last Purchase"
+"Customer Information","Customer Information"
+Name,Name
+"Account Created","Account Created"
+"Last Login","Last Login"
+Store,Store
+Confirmed,Confirmed
+Unconfirmed,Unconfirmed
+Locked,Locked
+Active,Active
+"Login as Customer","Login as Customer"
+"Quick Stats","Quick Stats"
+Reviews,Reviews
+"Cart Items","Cart Items"
+Newsletter,Newsletter
+Subscribed,Subscribed
+"Not Subscribed","Not Subscribed"
+"Not set","Not set"
+"Reset Password","Reset Password"
+"Send a password reset email to the customer","Send a password reset email to the customer"
+"Send password reset email?","Send password reset email?"
+"The customer will receive a link to choose a new password.","The customer will receive a link to choose a new password."
+"Send email","Send email"
+"Send Reset Email","Send Reset Email"
+"Force Sign-In","Force Sign-In"
+"Require the customer to re-authenticate on next visit","Require the customer to re-authenticate on next visit"
+"Disable force sign-in","Disable force sign-in"
+"Enable force sign-in","Enable force sign-in"
+"Loading reviews...","Loading reviews..."
+"Scroll to load reviews","Scroll to load reviews"
+"Loading wishlist...","Loading wishlist..."
+"Scroll to load wishlist","Scroll to load wishlist"
+"Hide Categories","Hide Categories"
+"Browse Categories","Browse Categories"
+"Category Tree","Category Tree"
+"Browse categories and switch editing context.","Browse categories and switch editing context."
+"Close category tree","Close category tree"
+"No category tree content available.","No category tree content available."
+"Discard unsaved changes?","Discard unsaved changes?"
+"You have unsaved category order changes. Closing the panel will discard them.","You have unsaved category order changes. Closing the panel will discard them."
+"Discard and close","Discard and close"
+"Keep editing","Keep editing"
+"New Product","New Product"
+Enabled,Enabled
+Disabled,Disabled
+"New Customer","New Customer"
+"New Category","New Category"
+Inactive,Inactive
+"New %1","New %1"
+"Edit %1","Edit %1"
+"Collapse category tree","Collapse category tree"
+Close,Close
+"No category tree available.","No category tree available."
+"Expand category tree","Expand category tree"
+"No sidebar content","No sidebar content"
+"Save or cancel the reorder first.","Save or cancel the reorder first."
+"You have edits that will be lost if you leave this page.","You have edits that will be lost if you leave this page."
+Discard,Discard
+Stay,Stay
+"Move categories?","Move categories?"
+"These categories will be moved to a new parent and their storefront URLs will change:","These categories will be moved to a new parent and their storefront URLs will change:"
+Move,Move
+"Could not move category.","Could not move category."
+"Category order saved.","Category order saved."
+"Some categories could not be saved.","Some categories could not be saved."
+"A category cannot be moved into the root level or into one of its own subcategories.","A category cannot be moved into the root level or into one of its own subcategories."
+"Collapse all categories","Collapse all categories"
+"Expand all categories","Expand all categories"
+"Reorder categories","Reorder categories"
+Reorder,Reorder
+Exit,Exit
+Saving…,Saving…
+"Save order","Save order"
+"Root Category","Root Category"
+Subcategory,Subcategory
+"You have unsaved category order changes. Click Save order to keep them — leaving or closing the panel will discard them.","You have unsaved category order changes. Click Save order to keep them — leaving or closing the panel will discard them."
+"Drag to reorder","Drag to reorder"
+"Toggle child categories for %1","Toggle child categories for %1"
+"Delete %1","Delete %1"
+"Delete category","Delete category"
+"The following will be permanently deleted. This action cannot be undone.","The following will be permanently deleted. This action cannot be undone."
+"Will be deleted:","Will be deleted:"
+"Delete all","Delete all"
+"Products in Category","Products in Category"
+"Available Product Listing Sort By","Available Product Listing Sort By"
+label,label
+"Use Config","Use Config"
+"Default Product Listing Sort By","Default Product Listing Sort By"
+"Please Select","Please Select"
+"Search categories...","Search categories..."
+"Browse Category Tree","Browse Category Tree"
+"Expand All","Expand All"
+"Collapse All","Collapse All"
+"Close category tree dialog","Close category tree dialog"
+"Filter categories…","Filter categories…"
+"Filter categories","Filter categories"
+"Clear filter","Clear filter"
+disabled,disabled
+Done,Done
+"Option title is required","Option title is required"
+"Add at least one value with a title","Add at least one value with a title"
+"Value SKUs must be unique","Value SKUs must be unique"
+Required,Required
+Price:,Price:
+percent,percent
+Max:,Max:
+Extensions:,Extensions:
+"No custom options configured","No custom options configured"
+"Add custom options like text fields, dropdowns, file uploads, and more.","Add custom options like text fields, dropdowns, file uploads, and more."
+"Add Custom Option","Add Custom Option"
+"Edit Custom Option","Edit Custom Option"
+"Select Type","Select Type"
+Configure,Configure
+"Choose the type of custom option to add:","Choose the type of custom option to add:"
+"Text Options","Text Options"
+"Text Field","Text Field"
+"Single line text input","Single line text input"
+"Text Area","Text Area"
+"Multi-line text input","Multi-line text input"
+"Select Options","Select Options"
+Dropdown,Dropdown
+"Select from a list","Select from a list"
+"Radio Buttons","Radio Buttons"
+"Choose one option","Choose one option"
+Checkboxes,Checkboxes
+"Choose multiple options","Choose multiple options"
+"Multiple Select","Multiple Select"
+"Multi-select list","Multi-select list"
+File,File
+"File Upload","File Upload"
+"Upload a file","Upload a file"
+"Date / Time","Date / Time"
+Date,Date
+"Date & Time","Date & Time"
+Time,Time
+"Change type","Change type"
+"e.g. Gift Wrap, Engraving Text","e.g. Gift Wrap, Engraving Text"
+"Price Type","Price Type"
+Fixed,Fixed
+Percent,Percent
+"Optional SKU","Optional SKU"
+"Max Characters","Max Characters"
+"Leave empty for unlimited","Leave empty for unlimited"
+"Allowed File Extensions","Allowed File Extensions"
+"e.g. png, jpg, pdf","e.g. png, jpg, pdf"
+Values,Values
+"Value title","Value title"
+"Add Value","Add Value"
+"Update Option","Update Option"
+"Add Option","Add Option"
+"No Index","No Index"
+"No Follow","No Follow"
+"No Archive","No Archive"
+Indexing,Indexing
+"Drop images here or","Drop images here or"
+browse,browse
+Uploading...,Uploading...
+Hidden,Hidden
+Visible,Visible
+"Image alt text...","Image alt text..."
+Base,Base
+Small,Small
+Thumb,Thumb
+Swatch,Swatch
+"Remove image","Remove image"
+"No images yet. Upload some above.","No images yet. Upload some above."
+"Set Product as New","Set Product as New"
+From,From
+To,To
+"Product Title","Product Title"
+"This is how your %1 may appear in Google search results:","This is how your %1 may appear in Google search results:"
+"Rating: 4.0 — 24 reviews","Rating: 4.0 — 24 reviews"
+"No meta description set. Add one to improve search visibility.","No meta description set. Add one to improve search visibility."
+"Preview updates as you type in the SEO fields above.","Preview updates as you type in the SEO fields above."
+"Enable Special Price","Enable Special Price"
+"Special Price","Special Price"
+Quantity,Quantity
+"Stock Status","Stock Status"
+"In Stock","In Stock"
+"Out of Stock","Out of Stock"
+"Advanced Inventory","Advanced Inventory"
+"Manage Stock","Manage Stock"
+Yes,Yes
+No,No
+"Out-of-Stock Threshold","Out-of-Stock Threshold"
+"Min Qty in Cart","Min Qty in Cart"
+"Max Qty in Cart","Max Qty in Cart"
+Backorders,Backorders
+"No Backorders","No Backorders"
+"Allow Qty Below 0","Allow Qty Below 0"
+"Allow Qty Below 0 and Notify","Allow Qty Below 0 and Notify"
+"Notify Below Qty","Notify Below Qty"
+"Qty Increments","Qty Increments"
+"Tier Prices","Tier Prices"
+Website,Website
+Type,Type
+"All Websites","All Websites"
+"ALL GROUPS","ALL GROUPS"
+Remove,Remove
+"No tier prices configured.","No tier prices configured."
+"Add Tier Price","Add Tier Price"
+Weight,Weight
+"This item has weight","This item has weight"
+"This item has no weight","This item has no weight"
+"Payment & Shipping","Payment & Shipping"
+"Shipping Method","Shipping Method"
+"Items Invoiced","Items Invoiced"
+"Shipping & Handling","Shipping & Handling"
+"Grand Total","Grand Total"
+"Invoice History","Invoice History"
+"Send order email?","Send order email?"
+"Magento will send the order update email to the customer.","Magento will send the order update email to the customer."
+"Send Email","Send Email"
+Invoice,Invoice
+Ship,Ship
+"Credit Memo","Credit Memo"
+"Cancel this order?","Cancel this order?"
+"The order will be marked as cancelled.","The order will be marked as cancelled."
+"Cancel order","Cancel order"
+"Keep order","Keep order"
+Hold,Hold
+Unhold,Unhold
+"Items Ordered","Items Ordered"
+"Ordered: %1","Ordered: %1"
+"Invoiced: %1","Invoiced: %1"
+"Shipped: %1","Shipped: %1"
+"Refunded: %1","Refunded: %1"
+"Total Paid","Total Paid"
+"Total Refunded","Total Refunded"
+"Total Due","Total Due"
+"Order History & Comments","Order History & Comments"
+Comment,Comment
+"Add a comment...","Add a comment..."
+"Notify Customer","Notify Customer"
+"Visible on Storefront","Visible on Storefront"
+"Submit Comment","Submit Comment"
+"No history records found.","No history records found."
+"New Review","New Review"
+Image,Image
+"Select Product","Select Product"
+"No product selected yet.","No product selected yet."
+"Select a Product","Select a Product"
+"Search by name or SKU...","Search by name or SKU..."
+"No products found.","No products found."
+Nickname,Nickname
+"Summary of Review","Summary of Review"
+Review,Review
+Rating,Rating
+Clear,Clear
+"Optional. Click a star to rate, click it again to clear.","Optional. Click a star to rate, click it again to clear."
+Visibility,Visibility
+"Store views where this review is visible.","Store views where this review is visible."
+"Save Review","Save Review"
+"Please specify a rating title for a store, or we will use the default value.","Please specify a rating title for a store, or we will use the default value."
+"Delete Rating","Delete Rating"
+"Save Rating","Save Rating"
+"Shipment #%1","Shipment #%1"
+"Tracking Information","Tracking Information"
+Carrier,Carrier
+"Tracking Number","Tracking Number"
+"Items Shipped","Items Shipped"
+"Qty Shipped","Qty Shipped"
+"Shipment History","Shipment History"
+"Manage Options","Manage Options"
+Admin,Admin
+Position,Position
+"Admin label","Admin label"
+"No options defined. Click ""Add Option"" to create one.","No options defined. Click ""Add Option"" to create one."
+"Add Bundle Option","Add Bundle Option"
+"Option Title","Option Title"
+"Add Product","Add Product"
+"User Qty","User Qty"
+"No products added to this option.","No products added to this option."
+"No bundle options configured","No bundle options configured"
+"Add options to define how customers can customize this bundle product.","Add options to define how customers can customize this bundle product."
+"Configure the bundle option settings:","Configure the bundle option settings:"
+"e.g., Choose a Shirt","e.g., Choose a Shirt"
+"Input Type","Input Type"
+"Select one from a list","Select one from a list"
+"Select multiple from list","Select multiple from list"
+"Add products to this bundle option:","Add products to this bundle option:"
+selected,selected
+"Search Products","Search Products"
+"No products selected. Click ""Search Products"" to add products.","No products selected. Click ""Search Products"" to add products."
+Next,Next
+"Type at least 2 characters to search.","Type at least 2 characters to search."
+Add,Add
+"Add Product to Option","Add Product to Option"
+"Dynamic SKU","Dynamic SKU"
+Dynamic,Dynamic
+"Dynamic SKU is composed from selection SKUs","Dynamic SKU is composed from selection SKUs"
+"Dynamic Price","Dynamic Price"
+"Price type cannot be changed after product is saved","Price type cannot be changed after product is saved"
+"Dynamic price is calculated from selected options","Dynamic price is calculated from selected options"
+"Dynamic Weight","Dynamic Weight"
+"Ship Bundle Items","Ship Bundle Items"
+Together,Together
+Separately,Separately
+"How bundle items are shipped to the customer","How bundle items are shipped to the customer"
+"Edit product","Edit product"
+"Remove this variation?","Remove this variation?"
+"The child product itself will not be deleted, only unlinked.","The child product itself will not be deleted, only unlinked."
+"Remove variation","Remove variation"
+"Set all prices:","Set all prices:"
+"Set all qty:","Set all qty:"
+"Save the rule first to view its generated coupon codes.","Save the rule first to view its generated coupon codes."
+"Generated Coupon Codes","Generated Coupon Codes"
+"Auto-generated codes attached to this rule.","Auto-generated codes attached to this rule."
+"Coupon Code Generator","Coupon Code Generator"
+"Available when the rule's coupon type is ""Auto"" or ""Use Auto Generation"" is on; save the rule first if changing those.","Available when the rule's coupon type is ""Auto"" or ""Use Auto Generation"" is on; save the rule first if changing those."
+"Save the rule first","Save the rule first"
+"Coupons Qty","Coupons Qty"
+"Code Length","Code Length"
+"Excluding prefix, suffix and separators.","Excluding prefix, suffix and separators."
+"Code Format","Code Format"
+"Code Prefix","Code Prefix"
+"Code Suffix","Code Suffix"
+"Dash Every X Characters","Dash Every X Characters"
+"0 = no separator.","0 = no separator."
+"Queueing generation request...","Queueing generation request..."
+Generate,Generate
+"Not assigned","Not assigned"
+"Unassign ""%1"" from this status?","Unassign ""%1"" from this status?"
+"Unassign %1","Unassign %1"
+"Rating isn't available for this review's stores.","Rating isn't available for this review's stores."
+"Delete Rate","Delete Rate"
+"Save Rate","Save Rate"
+"Are you sure you want to do this?","Are you sure you want to do this?"
+"Delete Rule","Delete Rule"
+"Save Rule","Save Rule"
+"Delete this widget?","Delete this widget?"
+"This action cannot be undone. The widget will stop rendering on the storefront immediately.","This action cannot be undone. The widget will stop rendering on the storefront immediately."
+"Guest","Guest"
+"Nobody is online right now","Nobody is online right now"
+"Magento records a visitor only when a request changes something, such as signing in, adding to the cart or submitting a form. Page views are not recorded, so a shopper who is only browsing does not appear here.","Magento records a visitor only when a request changes something, such as signing in, adding to the cart or submitting a form. Page views are not recorded, so a shopper who is only browsing does not appear here."
+"Open category tree","Open category tree"
+"Collapse","Collapse"
+"Expand","Expand"
+"Root","Root"
+"Add a new root category","Add a new root category"
+"Add a subcategory under the current category","Add a subcategory under the current category"
+"Categories","Categories"
+"Set Password","Set Password"
+"Choose a new password on the customer's behalf","Choose a new password on the customer's behalf"
+"Set Password…","Set Password…"
+"Set this customer's password","Set this customer's password"
+"New password","New password"
+"Show the password","Show the password"
+"Hide the password","Hide the password"
+"The password is visible on screen.","The password is visible on screen."
+"Copy","Copy"
+"Confirm it is you","Confirm it is you"
+"Your own admin password.","Your own admin password."
+"The customer will be signed out on every device.","The customer will be signed out on every device."
+"Email the customer that their password changed","Email the customer that their password changed"
+"Unlock the account, which is locked after failed sign-ins","Unlock the account, which is locked after failed sign-ins"
+"Set password","Set password"
+"Setting…","Setting…"
+"Need to see what the customer sees?","Need to see what the customer sees?"
+"Log in as this customer","Log in as this customer"
+"At least %1 characters, from at least %2 of: lower case, upper case, digits, special characters.","At least %1 characters, from at least %2 of: lower case, upper case, digits, special characters."
+"That is not your password. The customer password is unchanged.","That is not your password. The customer password is unchanged."
+"Your session has ended. Please sign in again.","Your session has ended. Please sign in again."
+"Choose a customer and a password.","Choose a customer and a password."
+"That customer no longer exists.","That customer no longer exists."
+"The password could not be set. Please try again.","The password could not be set. Please try again."
+"The password is set. The customer has been emailed and signed out everywhere.","The password is set. The customer has been emailed and signed out everywhere."
+"The password is set. The customer has been signed out everywhere.","The password is set. The customer has been signed out everywhere."
+"Set A Customer's Password","Set A Customer's Password"
+"Customer Passwords","Customer Passwords"
+"Password Set By An Administrator","Password Set By An Administrator"
+"Allow remote shopping assistance","Allow remote shopping assistance"
+"The customer's consent to being signed in as. They can also give and withdraw it themselves.","The customer's consent to being signed in as. They can also give and withdraw it themselves."
+"Withdraw remote shopping assistance","Withdraw remote shopping assistance"
+"You have a session open as this customer. It is recorded in the Login as Customer Log.","You have a session open as this customer. It is recorded in the Login as Customer Log."
+"Open the storefront signed in as this customer. The visit is recorded.","Open the storefront signed in as this customer. The visit is recorded."
+"End session","End session"
+"Start session…","Start session…"
+"Start session","Start session"
+"Starting…","Starting…"
+"Sign in as this customer?","Sign in as this customer?"
+"You will act as %1 on the storefront, in a new tab. Anything you do there is done as them.","You will act as %1 on the storefront, in a new tab. Anything you do there is done as them."
+"Store view","Store view"
+"Choose a store view","Choose a store view"
+"This is recorded in the Login as Customer Log against your account.","This is recorded in the Login as Customer Log against your account."
+"Choose a customer.","Choose a customer."
+"The preference could not be saved. Please try again.","The preference could not be saved. Please try again."
+"This customer now allows remote shopping assistance.","This customer now allows remote shopping assistance."
+"This customer no longer allows remote shopping assistance.","This customer no longer allows remote shopping assistance."
+"The customer session has ended.","The customer session has ended."
+"The session could not be ended. Please try again.","The session could not be ended. Please try again."
+"Login as Customer is unavailable.","Login as Customer is unavailable."
+"Your browser blocked the new tab. Allow pop-ups for this site and try again.","Your browser blocked the new tab. Allow pop-ups for this site and try again."
+"Unlock Account","Unlock Account"
+"Unlock A Customer Account","Unlock A Customer Account"
+"This account is locked after too many failed sign-ins. Clear the lock without changing the password.","This account is locked after too many failed sign-ins. Clear the lock without changing the password."
+"Unlock this account?","Unlock this account?"
+"The customer will be able to sign in again. Their password is unchanged.","The customer will be able to sign in again. Their password is unchanged."
+"Unlock","Unlock"
+"Unlock…","Unlock…"
+"The account is unlocked.","The account is unlocked."
+"The account could not be unlocked.","The account could not be unlocked."

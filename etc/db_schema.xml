@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <!--
+        A bundle option's description and picture. Store 0 holds the default description and the
+        picture; a store view row holds only its own description. Deleting the option deletes its rows.
+    -->
+    <table name="nebula_bundle_option_content" resource="default" engine="innodb" comment="Nebula bundle option description and picture">
+        <column xsi:type="int" name="option_id" unsigned="true" nullable="false" identity="false" comment="Bundle option ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" identity="false" comment="Store ID"/>
+        <column xsi:type="text" name="description" nullable="true" comment="Description"/>
+        <column xsi:type="varchar" name="image" length="255" nullable="true" comment="Picture, relative to the media directory"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="option_id"/>
+            <column name="store_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="NEBULA_BNDL_OPT_CONTENT_OPT_ID_CAT_PRD_BNDL_OPT_OPT_ID"
+                    table="nebula_bundle_option_content" column="option_id"
+                    referenceTable="catalog_product_bundle_option" referenceColumn="option_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="NEBULA_BUNDLE_OPTION_CONTENT_STORE_ID_STORE_STORE_ID"
+                    table="nebula_bundle_option_content" column="store_id"
+                    referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+    </table>
+</schema>

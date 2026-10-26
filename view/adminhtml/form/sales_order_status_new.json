@@ -1,0 +1,50 @@
+{
+  "id": "sales_order_status_new",
+  "acl": "Magento_Sales::order_statuses",
+  "route": "sales_order_status_new",
+  "hiddenFields": {
+    "is_new": "1"
+  },
+  "dataSource": {
+    "provider": "order_status.form",
+    "config": {
+      "identifierParam": "status"
+    }
+  },
+  "settings": {
+    "title": "Order Status",
+    "identifierField": "status",
+    "backUrl": "sales/order_status/index",
+    "saveUrl": "sales/order_status/save"
+  },
+  "fieldsets": {
+    "general": {
+      "label": "Order Status Information",
+      "position": 10,
+      "open": true,
+      "fields": {
+        "status": {
+          "label": "Status Code",
+          "type": "text",
+          "required": true,
+          "position": 10,
+          "validation": { "validate-code": true },
+          "note": "Only letters (a-z), numbers (0-9) or underscore (_)."
+        },
+        "label": {
+          "label": "Status Label",
+          "type": "text",
+          "required": true,
+          "position": 20
+        }
+      }
+    },
+    "store_labels": {
+      "label": "Store View Specific Labels",
+      "position": 20,
+      "open": true,
+      "renderer": "snippet.order_status_labels",
+      "fields": {}
+    }
+  }
+}

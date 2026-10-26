@@ -1,0 +1,48 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <!--
+            NEBULA: this layout used to add RequireJS back onto the page, because the base layout
+            override strips it admin-wide and this screen still ran core's form validation through
+            `require(['jquery', 'mage/mage'])`.
+
+            Phase 3 of the zero-RequireJS plan replaced the last call site with the shared binder in
+            `components/legacy-form-validate.ts`, so the whole scaffold went with it: the require.js
+            link and block, `RequireJs\Block\Html\Head\Config`, both Translation blocks, and the
+            components and calendar blocks. See the invoice layout for why those four went too.
+
+            Two things this page needed that RequireJS used to supply, now native: `disableElements`,
+            which core's Items block calls from three inline onclicks, is in vendor-compat.ts; and
+            the `not-negative-amount` rule, which was registered through Prototype's
+            `Validation.addAllThese`, goes through `window.Nebula.rule()` in the adjustments
+            template.
+
+            docs-repo:nebula-admin/modernization/requirejs/P3-P4-PLAN.md
+        -->
+        <block class="Magento\Framework\View\Element\Template"
+               name="head.critical"
+               as="head.critical"
+               template="Magento_Backend::page/container.phtml"/>
+        <block class="Magento\Framework\View\Element\Template"
+               name="head.additional"
+               template="Magento_Backend::page/container.phtml"/>
+
+        <referenceBlock name="page.title" remove="true"/>
+        <referenceContainer name="page.main.actions" remove="true"/>
+        <referenceBlock name="page.actions.toolbar" remove="true"/>
+
+        <referenceBlock name="sales_creditmemo_create" template="Nebula_Theme::creditmemo/create/container.phtml"/>
+        <referenceBlock name="form" template="Nebula_Theme::creditmemo/create/form.phtml"/>
+        <referenceBlock name="order_info" template="Nebula_Theme::sales/doc/order-info.phtml"/>
+        <referenceBlock name="order_items" template="Nebula_Theme::creditmemo/create/items.phtml"/>
+        <referenceBlock name="order_items.default" template="Nebula_Theme::creditmemo/create/items/renderer/default.phtml"/>
+        <referenceBlock name="order_items.bundle" template="Nebula_Theme::creditmemo/create/items/renderer/bundle.phtml"/>
+        <referenceBlock name="column_name" template="Nebula_Theme::sales/items/column/name.phtml"/>
+        <referenceBlock name="column_name_grouped" template="Nebula_Theme::sales/items/column/name.phtml"/>
+        <referenceBlock name="column_name_downloadable" template="Nebula_Theme::sales/items/column/name.phtml"/>
+        <referenceBlock name="creditmemo_totals" template="Nebula_Theme::creditmemo/create/totals.phtml"/>
+        <referenceBlock name="adjustments" template="Nebula_Theme::creditmemo/create/totals/adjustments.phtml"/>
+        <referenceBlock name="tax" template="Nebula_Theme::creditmemo/create/totals/tax.phtml"/>
+    </body>
+</page>

@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!--
+    Now Online. Core mounts a Knockout listing, which this theme does not boot,
+    so the page rendered blank — and scored clean on any markup scan, because a
+    UI component emits nothing server-side to count.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="customer_online_grid" remove="true"/>
+        <referenceContainer name="content" htmlTag="div">
+            <block class="Nebula\Grid\Block\Grid"
+                   name="nebula.customer_online_listing"
+                   after="-">
+                <arguments>
+                    <argument name="grid_id" xsi:type="string">customer_online_listing</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

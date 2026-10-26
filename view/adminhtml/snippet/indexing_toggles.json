@@ -1,0 +1,4 @@
+{
+  "id": "indexing_toggles",
+  "template": "Nebula_Theme::eav/snippet/indexing_toggles.phtml"
+}

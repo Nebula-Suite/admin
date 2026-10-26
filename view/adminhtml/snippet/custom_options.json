@@ -1,0 +1,4 @@
+{
+  "id": "custom_options",
+  "template": "Nebula_Theme::eav/snippet/custom_options.phtml"
+}

@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="page.title" remove="true"/>
+        <referenceContainer name="page.main.actions" remove="true"/>
+        <referenceBlock name="page.actions.toolbar" remove="true"/>
+        <referenceBlock name="sales_order_edit" template="Nebula_Theme::blank.phtml"/>
+        <referenceBlock name="order_history" remove="true"/>
+        <referenceBlock name="order_tab_info" remove="true"/>
+        <referenceBlock name="sales_order_tabs" remove="true"/>
+        <referenceContainer name="left" remove="true"/>
+        <referenceContainer name="content" htmlTag="div">
+            <block class="Nebula\Theme\Block\OrderView"
+                   name="nebula.order_view"
+                   after="-"/>
+        </referenceContainer>
+
+        <!-- Core's items block keeps its per-type renderers (bundle, and any a third-party type
+             registers); moves run before removes, so it survives order_tab_info going. -->
+        <move element="order_items" destination="nebula.order_view" as="items"/>
+        <referenceBlock name="order_items" template="Nebula_Theme::order/view/items.phtml"/>
+        <referenceBlock name="default_order_items_renderer" template="Nebula_Theme::order/view/items/renderer/default.phtml"/>
+        <referenceBlock name="order_items.bundle" template="Nebula_Theme::order/view/items/renderer/bundle.phtml"/>
+        <referenceBlock name="column_name" template="Nebula_Theme::sales/items/column/name.phtml"/>
+        <referenceBlock name="column_name_grouped" template="Nebula_Theme::sales/items/column/name.phtml"/>
+        <referenceBlock name="column_name_downloadable" template="Nebula_Theme::sales/items/column/name.phtml">
+            <arguments>
+                <argument name="link_counts" xsi:type="string">used</argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>

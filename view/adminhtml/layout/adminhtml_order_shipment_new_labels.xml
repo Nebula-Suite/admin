@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<!--
+    NEBULA: the one remaining RequireJS bootstrap in the admin, and it is loaded conditionally.
+
+    This handle is NOT reached by a route. `Observer\ShipmentLabelBootstrap` adds it to
+    `adminhtml_order_shipment_new` when, and only when, the order's shipping carrier answers yes to
+    `isShippingLabelsAvailable()`. Everywhere else New Shipment renders with no RequireJS at all.
+
+    What needs it: `Magento_Shipping::order/packaging/popup.phtml` and the 919 lines of
+    `Magento_Shipping/order/packaging.js` behind it, which build packages and call a carrier API for
+    a label. That conversion is deliberately not attempted, because it cannot be driven end to end
+    without live carrier credentials and this project does not ship conversions it has not completed
+    in a browser. It is the single documented exception, tracked as a 1.1 blocker.
+
+    docs-repo:nebula-admin/modernization/requirejs/P5-P7-PLAN.md
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <link src="requirejs/require.js"/>
+    </head>
+    <body>
+        <block name="require.js"
+               class="Magento\Backend\Block\Page\RequireJs"
+               template="Magento_Backend::page/js/require_js.phtml"/>
+
+        <referenceContainer name="after.body.start">
+            <block class="Magento\RequireJs\Block\Html\Head\Config" name="requirejs-config"/>
+            <block class="Magento\Translation\Block\Html\Head\Config" name="translate-config"/>
+            <block class="Magento\Translation\Block\Js"
+                   name="translate"
+                   template="Magento_Translation::translate.phtml"/>
+            <block class="Magento\Framework\View\Element\Js\Components"
+                   name="head.components"
+                   as="components"
+                   template="Magento_Backend::page/js/components.phtml"/>
+            <block class="Magento\Framework\View\Element\Html\Calendar"
+                   name="head.calendar"
+                   as="calendar"
+                   template="Magento_Backend::page/js/calendar.phtml"/>
+        </referenceContainer>
+    </body>
+</page>

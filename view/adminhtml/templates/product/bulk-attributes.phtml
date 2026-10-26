@@ -1,0 +1,213 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Bulk "Update Attributes" form body (issue #316).
+ *
+ * Every shared attribute renders through the standard EAV field renderer and
+ * therefore registers with the Alpine model store — which serializes EVERY
+ * field on submit. The per-field "Change" checkbox (`toggle[<code>]`) is what
+ * the save controller reads to decide which of those values to apply; the
+ * greyed-out state here is presentation, the toggle is the contract.
+ *
+ * @var \Nebula\Theme\Block\Adminhtml\Product\BulkAttributeForm $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$definition = $block->getDefinition();
+$formKey = $block->getFormKey();
+$saveUrl = $block->getSaveUrl();
+$backUrl = $block->getBackUrl();
+$deleteUrl = '';
+$isNew = false;
+
+$productCount = $block->getSelectedProductCount();
+$syncThreshold = $block->getSyncThreshold();
+$savesSynchronously = $block->savesSynchronously();
+$storeName = $block->getSelectedStoreName();
+$fieldNamer = $block->getFieldNamer();
+
+$title = (string) __('Update Attributes');
+$subtitle = (string) __('%1 selected products', $productCount) . ' · ' . (string) __('Scope: %1', $storeName);
+$statusLabel = null;
+$statusClass = '';
+$hasFiles = false;
+$formRef = 'nebulaEavForm';
+$routeFields = $block->getHiddenInputs();
+
+include $block->getTemplateFile('Nebula_Form::form-shell.phtml');
+?>
+
+        <div class="nebula-panel mb-6">
+            <div class="nebula-panel__body">
+                <?php if ($savesSynchronously) : ?>
+                    <p><?= $escaper->escapeHtml(
+                        (string) __('Saving applies your changes to the %1 selected products immediately.', $productCount)
+                    ) ?></p>
+                <?php else : ?>
+                    <p><?= $escaper->escapeHtml((string) __(
+                        'You selected %1 products, more than the %2 this screen updates immediately,'
+                        . ' so saving queues the update for background processing.'
+                        . ' It is applied when the message queue consumers run; until they do, nothing changes.',
+                        $productCount,
+                        $syncThreshold
+                    )) ?></p>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <div class="nebula-panel mb-6">
+            <div class="nebula-panel__body">
+                <h2 class="nebula-panel__title"><?= $escaper->escapeHtml((string) __('Attributes')) ?></h2>
+                <p class="nebula-form-row__note mb-4"><?= $escaper->escapeHtml((string) __(
+                    'Tick Change on a field to include it in this update. Fields left unticked are not touched.'
+                )) ?></p>
+
+                <div class="nebula-form-fields">
+                    <?php foreach ($block->getSharedAttributes() as $attribute) : ?>
+                        <?php
+                        $attrCode = (string) $attribute->getAttributeCode();
+                        $fieldHtml = $block->getFieldRenderer()->render($block, $attrCode, $block->getLayout());
+                        if ($fieldHtml === '') {
+                            continue;
+                        }
+                        $toggleId = 'nebula-bulk-toggle-' . $attrCode;
+                        $modelKey = 'field:' . $fieldNamer->name($attrCode, 'attributes');
+                        ?>
+                        <?php // The toggle drives the field model's `disabled`, so an unticked field
+                              // serializes nothing AND validates as passed. Greying it out is only the
+                              // visible half; without the disabled binding a bad value typed then
+                              // unticked would block the save from inside a pointer-events-none box. ?>
+                        <div class="flex items-start gap-4"
+                             x-data="{ on: false }"
+                             x-effect="(() => { const m = $store.nebulaModels?.get('<?= $escaper->escapeJs($modelKey) ?>'); if (m) m.disabled = !on; })()">
+                            <label class="flex items-center gap-2 pt-5 whitespace-nowrap" for="<?= $escaper->escapeHtmlAttr($toggleId) ?>">
+                                <input type="checkbox"
+                                       id="<?= $escaper->escapeHtmlAttr($toggleId) ?>"
+                                       name="toggle[<?= $escaper->escapeHtmlAttr($attrCode) ?>]"
+                                       value="1"
+                                       x-model="on"
+                                       class="nebula-checkbox">
+                                <span class="nebula-form-row__note"><?= $escaper->escapeHtml((string) __('Change')) ?></span>
+                            </label>
+                            <div class="grow" :class="on ? '' : 'opacity-50 pointer-events-none'">
+                                <?= /* @noEscape */ $fieldHtml ?>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        </div>
+
+        <?php $inventoryFields = $block->getInventoryFields(); ?>
+        <?php if ($inventoryFields !== []) : ?>
+            <div class="nebula-panel mb-6">
+                <div class="nebula-panel__body">
+                    <h2 class="nebula-panel__title"><?= $escaper->escapeHtml((string) __('Advanced Inventory')) ?></h2>
+                    <p class="nebula-form-row__note mb-4"><?= $escaper->escapeHtml((string) __(
+                        'Stock settings apply to every selected product, in all store views.'
+                    )) ?></p>
+
+                    <div class="nebula-form-fields">
+                        <?php foreach ($inventoryFields as $code => $field) : ?>
+                            <?php
+                            $toggleId = 'nebula-bulk-inventory-toggle-' . $code;
+                            $controlId = 'nebula-bulk-inventory-' . $code;
+                            $useConfigName = $field['useConfig'];
+                            $defaultValue = match (true) {
+                                $useConfigName !== null => $field['configDefault'],
+                                $code === 'is_in_stock' => '1',
+                                $field['input'] === 'boolean' => '0',
+                                default => '',
+                            };
+                            ?>
+                            <?php // Unticked or on "Use Config", the control is disabled and so not posted, as on core's
+                                  // tab; the save controller still applies only codes in toggle_inventory[]. ?>
+                            <div class="flex items-start gap-4"
+                                 x-data="{ on: false, useConfig: <?= $useConfigName !== null ? 'true' : 'false' ?> }">
+                                <label class="flex items-center gap-2 pt-5 whitespace-nowrap" for="<?= $escaper->escapeHtmlAttr($toggleId) ?>">
+                                    <input type="checkbox"
+                                           id="<?= $escaper->escapeHtmlAttr($toggleId) ?>"
+                                           name="toggle_inventory[<?= $escaper->escapeHtmlAttr($code) ?>]"
+                                           value="1"
+                                           x-model="on"
+                                           class="nebula-checkbox">
+                                    <span class="nebula-form-row__note"><?= $escaper->escapeHtml((string) __('Change')) ?></span>
+                                </label>
+                                <div class="grow" :class="on ? '' : 'opacity-50 pointer-events-none'">
+                                    <label class="nebula-form-row__label" for="<?= $escaper->escapeHtmlAttr($controlId) ?>">
+                                        <?= $escaper->escapeHtml($field['label']) ?>
+                                    </label>
+                                    <?php if ($field['input'] === 'number') : ?>
+                                        <input type="number" step="any"
+                                               id="<?= $escaper->escapeHtmlAttr($controlId) ?>"
+                                               name="inventory[<?= $escaper->escapeHtmlAttr($code) ?>]"
+                                               value="<?= $escaper->escapeHtmlAttr($defaultValue) ?>"
+                                               class="nebula-control"
+                                               :disabled="!on || useConfig">
+                                    <?php else : ?>
+                                        <select id="<?= $escaper->escapeHtmlAttr($controlId) ?>"
+                                                name="inventory[<?= $escaper->escapeHtmlAttr($code) ?>]"
+                                                class="nebula-control"
+                                                :disabled="!on || useConfig">
+                                            <?php foreach ($field['options'] as $value => $label) : ?>
+                                                <option value="<?= $escaper->escapeHtmlAttr((string) $value) ?>"
+                                                    <?= (string) $value === $defaultValue ? 'selected' : '' ?>><?= $escaper->escapeHtml($label) ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    <?php endif; ?>
+                                    <?php if ($useConfigName !== null) : ?>
+                                        <label class="flex items-center gap-2 py-1">
+                                            <input type="checkbox"
+                                                   name="inventory[<?= $escaper->escapeHtmlAttr($useConfigName) ?>]"
+                                                   value="1"
+                                                   x-model="useConfig"
+                                                   :disabled="!on"
+                                                   class="nebula-checkbox">
+                                            <span><?= $escaper->escapeHtml((string) __('Use Config Settings')) ?></span>
+                                        </label>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            </div>
+        <?php endif; ?>
+
+        <?php if (!$block->isSingleStoreMode()) : ?>
+            <div class="nebula-panel mb-6">
+                <div class="nebula-panel__body">
+                    <h2 class="nebula-panel__title"><?= $escaper->escapeHtml((string) __('Websites')) ?></h2>
+                    <div class="grid grid-cols-2 gap-4 mt-4">
+                        <div>
+                            <h3 class="nebula-form-row__label"><?= $escaper->escapeHtml((string) __('Add Product To Websites')) ?></h3>
+                            <?php foreach ($block->getWebsites() as $website) : ?>
+                                <label class="flex items-center gap-2 py-1">
+                                    <input type="checkbox"
+                                           name="add_website_ids[]"
+                                           value="<?= $escaper->escapeHtmlAttr((string) $website->getId()) ?>"
+                                           class="nebula-checkbox">
+                                    <span><?= $escaper->escapeHtml((string) $website->getName()) ?></span>
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
+                        <div>
+                            <h3 class="nebula-form-row__label"><?= $escaper->escapeHtml((string) __('Remove Product From Websites')) ?></h3>
+                            <?php foreach ($block->getWebsites() as $website) : ?>
+                                <label class="flex items-center gap-2 py-1">
+                                    <input type="checkbox"
+                                           name="remove_website_ids[]"
+                                           value="<?= $escaper->escapeHtmlAttr((string) $website->getId()) ?>"
+                                           class="nebula-checkbox">
+                                    <span><?= $escaper->escapeHtml((string) $website->getName()) ?></span>
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <?php endif; ?>
+
+<?php include $block->getTemplateFile('Nebula_Form::form-shell-close.phtml'); ?>

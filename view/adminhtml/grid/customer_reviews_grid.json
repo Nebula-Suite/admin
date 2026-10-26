@@ -1,0 +1,120 @@
+{
+    "id": "customer_reviews_grid",
+    "acl": "Magento_Review::reviews_all",
+    "dataSource": {
+        "provider": "grid.review.collection",
+        "config": {
+            "collection": "review_product.collection",
+            "scope": {
+                "method": "addCustomerFilter",
+                "param": "customer_id"
+            }
+        }
+    },
+    "settings": {
+        "rowUrl": "review/product/edit/id/{{review_id}}",
+        "pageSize": 10,
+        "pageSizes": [
+            10,
+            20,
+            50
+        ],
+        "defaultSort": {
+            "field": "created_at",
+            "direction": "desc"
+        },
+        "massActions": false,
+        "emptyState": {
+            "title": "This customer has not written any reviews"
+        }
+    },
+    "columns": {
+        "created_at": {
+            "label": "Created",
+            "hideBelow": "lg",
+            "type": "date",
+            "sortable": true,
+            "filter": "date",
+            "index": "review_created_at",
+            "sortIndex": "rt.created_at",
+            "filter_index": "rt.created_at",
+            "position": 20
+        },
+        "status": {
+            "label": "Status",
+            "type": "badge",
+            "sortable": true,
+            "filter": "select",
+            "filterOptionsSource": "magento.review.status",
+            "index": "status_id",
+            "sortIndex": "rt.status_id",
+            "filter_index": "rt.status_id",
+            "options": {
+                "1": {
+                    "label": "Approved",
+                    "class": "success"
+                },
+                "2": {
+                    "label": "Pending",
+                    "class": "warning"
+                },
+                "3": {
+                    "label": "Not Approved",
+                    "class": "error"
+                }
+            },
+            "position": 30
+        },
+        "title": {
+            "label": "Title",
+            "type": "text",
+            "sortable": true,
+            "filter": false,
+            "searchable": true,
+            "index": "title",
+            "sortIndex": "rdt.title",
+            "filter_index": "rdt.title",
+            "position": 40
+        },
+        "detail": {
+            "label": "Review",
+            "hideBelow": "xl",
+            "type": "text",
+            "sortable": false,
+            "filter": false,
+            "index": "detail",
+            "filter_index": "rdt.detail",
+            "position": 60
+        },
+        "name": {
+            "label": "Product",
+            "hideBelow": "md",
+            "type": "text",
+            "sortable": true,
+            "filter": "text",
+            "searchable": true,
+            "index": "name",
+            "position": 70
+        },
+        "sku": {
+            "label": "SKU",
+            "hideBelow": "lg",
+            "type": "text",
+            "sortable": true,
+            "filter": "text",
+            "index": "sku",
+            "position": 80
+        },
+        "actions": {
+            "label": "",
+            "type": "actions",
+            "actions": [
+                {
+                    "label": "Edit",
+                    "url": "review/product/edit/id/{{review_id}}"
+                }
+            ],
+            "position": 999
+        }
+    }
+}

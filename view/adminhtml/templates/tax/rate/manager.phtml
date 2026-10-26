@@ -1,0 +1,64 @@
+<?php
+
+/**
+ * Tax rate manager — grid plus an inline new/edit panel.
+ *
+ * Reference implementation for the manager pages (tax rate, tax rule, review rating,
+ * checkout agreement). Each used to carry its own ~200-line copy of the same Alpine
+ * component inlined below the markup, hand-rolling the overlay with x-show +
+ * `fixed inset-0` + transition classes. That became one component
+ * (ts/components/record-manager.ts) behind a native <dialog>.
+ *
+ * The dialog is now gone too. It was right for what it replaced but wrong for the job:
+ * these are settings forms, and a settings form floating over a grid reads as a detour
+ * from the page rather than the page itself. Create and edit take the page over instead,
+ * borrowing the form shell's own header so this looks like every other Nebula edit page.
+ *
+ * Adding another manager page is this file: the config below, the grid, and the shared
+ * panel with two labels. No markup to copy and no JavaScript.
+ *
+ * @var \Nebula\Theme\Block\Adminhtml\Tax\Rate\Manager $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+declare(strict_types=1);
+
+$config = json_encode([
+    'open' => $block->shouldOpenModal(),
+    'isEditing' => $block->isEditing(),
+    'redirectOnClose' => $block->shouldRedirectOnClose(),
+    'indexUrl' => $block->getIndexUrl(),
+    'newUrl' => $block->getNewUrl(),
+    'loadUrl' => $block->getCurrentLoadUrl(),
+    'routeBasePath' => $block->getRouteBasePath(),
+    'title' => $block->getModalTitle(),
+    'description' => $block->getModalDescription(),
+    'deleteUrl' => $block->getDeleteUrl(),
+    'formSelector' => 'form',
+    'stripSelectors' => ['.nebula-form-actions-bar'],
+    'labels' => [
+        'loadError' => (string) __('Could not load the tax rate form.'),
+        'saveError' => (string) __('Could not save the tax rate.'),
+        'deleteError' => (string) __('Could not delete the tax rate.'),
+        'deleteTitle' => (string) __('Delete this tax rate?'),
+        'deleteMessage' => (string) __('The tax rate will be removed. Any rule using it will need updating.'),
+        'deleteConfirm' => (string) __('Delete rate'),
+        'deleteCancel' => (string) __('Keep rate'),
+    ],
+], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+?>
+<div x-data="nebulaRecordManager(JSON.parse($el.dataset.managerConfig || '{}'))"
+     data-manager-config="<?= $escaper->escapeHtmlAttr($config) ?>"
+     @click.capture="handleTriggerClick($event)">
+    <div x-show="!modalOpen">
+        <?= /* @noEscape */ $block->getGridHtml() ?>
+    </div>
+
+    <?= /* @noEscape */ $block->getLayout()
+        ->createBlock(\Magento\Framework\View\Element\Template::class)
+        ->setTemplate('Nebula_Theme::record/panel.phtml')
+        ->setFormHtml($block->getFormHtml())
+        ->setDeleteLabel(__('Delete Rate'))
+        ->setSaveLabel(__('Save Rate'))
+        ->toHtml() ?>
+</div>

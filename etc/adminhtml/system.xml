@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="nebula">
+            <group id="customer_password" translate="label comment" type="text" sortOrder="60"
+                   showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Customer Passwords</label>
+                <comment><![CDATA[Who may set a customer's password is decided by the
+                    <b>Nebula_Theme::customer_set_password</b> permission, per role, not here.]]></comment>
+                <field id="set_by_admin_template" translate="label comment" type="select" sortOrder="10"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Password Set By An Administrator</label>
+                    <comment>Sent to the customer after a member of staff sets a new password on their
+                        account. Not core's "your password has been changed" template, which tells the
+                        recipient to raise the alarm about something the store did deliberately.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Email\Template</source_model>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

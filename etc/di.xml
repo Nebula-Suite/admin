@@ -1,0 +1,692 @@
+<?xml version="1.0" ?>
+<config
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd"
+>
+
+    <preference
+        for="Magento\Catalog\Block\Adminhtml\Product\Attribute"
+        type="Nebula\Theme\Block\Adminhtml\Product\Attribute"
+    />
+
+    <!--
+        DataProviderRegistry alias bindings for NebulaTheme's consolidated
+        providers. JSON files reference providers by alias (e.g.,
+        "provider": "catalog_rule.form") instead of FQCN, so the runtime
+        resolver can validate and substitute the implementation.
+    -->
+    <!-- Proxies: building Swatches' helpers needs its own di.xml, which is not loaded while the module is disabled. -->
+    <type name="Nebula\Theme\ViewModel\AttributeOptions">
+        <arguments>
+            <argument name="swatchHelper" xsi:type="object">Magento\Swatches\Helper\Data\Proxy</argument>
+            <argument name="swatchMedia" xsi:type="object">Magento\Swatches\Helper\Media\Proxy</argument>
+        </arguments>
+    </type>
+
+    <!-- Sales-specific presentation is prepared in PHP before the template renders. -->
+    <type name="Nebula\Component\Model\RendererPool">
+        <arguments>
+            <argument name="columnRenderers" xsi:type="array">
+                <item name="order_status" xsi:type="object">Nebula\Theme\Renderer\Column\OrderStatusRenderer</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        Snippet ViewModel registry — binds snippet ID to a view model class.
+        Snippet templates retrieve their ViewModel via $block->getData('view_model')
+        which the snippet renderer pre-populates from this binding.
+    -->
+    <type name="Nebula\Component\Model\SnippetViewModelRegistry">
+        <arguments>
+            <argument name="viewModels" xsi:type="array">
+                <!-- Catalog snippets (formerly NebulaCatalog) -->
+                <!--
+                    The Password & Security panel's questions: may this role set a password,
+                    is the account locked, what does the store's policy say, and is Login as
+                    Customer installed. A view model so the template asks rather than answers.
+                -->
+                <item
+                    name="customer_password_actions"
+                    xsi:type="string">Nebula\Theme\ViewModel\CustomerPasswordPanel</item>
+                <item name="attribute_labels" xsi:type="string">Nebula\Theme\ViewModel\AttributeLabels</item>
+                <item name="order_status_labels" xsi:type="string">Nebula\Theme\ViewModel\OrderStatusLabels</item>
+                <item name="review_ratings" xsi:type="string">Nebula\Theme\ViewModel\ReviewRatings</item>
+                <item name="attribute_options" xsi:type="string">Nebula\Theme\ViewModel\AttributeOptions</item>
+                <item
+                    name="category_navigation_tree"
+                    xsi:type="string"
+                >Nebula\Theme\ViewModel\CategoryTree</item>
+                <item name="category_products" xsi:type="string">Nebula\Theme\ViewModel\CategoryProducts</item>
+                <item name="category_tree" xsi:type="string">Nebula\Theme\ViewModel\CategoryTree</item>
+                <item name="media_gallery" xsi:type="string">Nebula\Theme\ViewModel\MediaGallery</item>
+                <item name="new_dates" xsi:type="string">Nebula\Theme\ViewModel\NewDates</item>
+                <item name="related_products" xsi:type="string">Nebula\Theme\ViewModel\RelatedProducts</item>
+                <!-- Upsell & cross-sell reuse related_products.phtml; the ViewModel
+                     resolves the link type from the section label at render time. -->
+                <item name="upsell_products" xsi:type="string">Nebula\Theme\ViewModel\RelatedProducts</item>
+                <item name="crosssell_products" xsi:type="string">Nebula\Theme\ViewModel\RelatedProducts</item>
+                <item name="grouped_products" xsi:type="string">Nebula\Theme\ViewModel\GroupedProducts</item>
+                <item name="seo_preview" xsi:type="string">Nebula\Theme\ViewModel\SeoPreview</item>
+                <item name="stock_fields" xsi:type="string">Nebula\Theme\ViewModel\StockFields</item>
+                <item name="tier_prices" xsi:type="string">Nebula\Theme\ViewModel\TierPrices</item>
+                <item name="website_checkboxes" xsi:type="string">Nebula\Theme\ViewModel\WebsiteCheckboxes</item>
+                <item name="weight_field" xsi:type="string">Nebula\Theme\ViewModel\WeightField</item>
+                <item name="bulk_weight_field" xsi:type="string">Nebula\Theme\ViewModel\WeightField</item>
+
+                <!-- Customer snippets (formerly NebulaCustomer) -->
+                <item name="customer_addresses" xsi:type="string">Nebula\Theme\ViewModel\CustomerAddresses</item>
+                <item name="customer_cart" xsi:type="string">Nebula\Theme\ViewModel\CustomerCart</item>
+                <item
+                    name="customer_orders_lazy"
+                    xsi:type="string"
+                >Nebula\Theme\ViewModel\CustomerOrdersLazy</item>
+                <item name="customer_overview" xsi:type="string">Nebula\Theme\ViewModel\CustomerOverview</item>
+
+                <!-- Product type snippets (formerly NebulaProductBundle/Configurable) -->
+                <item name="bundle_options" xsi:type="string">Nebula\Theme\ViewModel\BundleOptions</item>
+                <item
+                    name="downloadable_links"
+                    xsi:type="string"
+                >Nebula\Theme\ViewModel\DownloadableLinks</item>
+                <item
+                    name="configurable_options"
+                    xsi:type="string"
+                >Nebula\Theme\ViewModel\ConfigurableOptions</item>
+
+                <!-- Sales rule snippets -->
+                <item name="coupon_generator" xsi:type="string">Nebula\Theme\ViewModel\CouponGenerator</item>
+
+                <!-- Rule condition editor (catalog/sales rule conditions + actions) -->
+                <item name="rule_conditions" xsi:type="string">Nebula\Component\ViewModel\RuleEditor</item>
+
+                <!-- Category sort-by fields (available / default product listing sort) -->
+                <item
+                    name="category_sortby_fields"
+                    xsi:type="string"
+                >Nebula\Theme\ViewModel\CategorySortbyFields</item>
+
+                <!-- Per-store rating titles + the hidden star options -->
+                <item
+                    name="rating_store_titles"
+                    xsi:type="string"
+                >Nebula\Theme\ViewModel\RatingStoreTitles</item>
+
+                <!-- Tax rate country/state/postcode, and its per-store titles -->
+                <!-- Edit order address: the field list comes from customer address
+                     metadata, and the country/region pair is a live cascade. -->
+                <item
+                    name="order_address_fields"
+                    xsi:type="string"
+                >Nebula\Theme\ViewModel\OrderAddressFields</item>
+                <!-- Inventory source: the same live country/region pair, posting
+                     under the form's `general` prefix. -->
+                <item
+                    name="source_location"
+                    xsi:type="string"
+                >Nebula\Theme\ViewModel\SourceLocation</item>
+                <!-- Stocks listing: the Assigned Sources chips. The registry
+                     shares one instance across the page, which is what keeps
+                     the lookup at two queries rather than two per row. -->
+                <item
+                    name="stock_sources"
+                    xsi:type="string"
+                >Nebula\Theme\ViewModel\StockSources</item>
+                <!-- Stock form: the source picker, minus the pairings core's
+                     link validator would refuse. -->
+                <item
+                    name="stock_assigned_sources"
+                    xsi:type="string"
+                >Nebula\Theme\ViewModel\StockAssignedSources</item>
+                <item
+                    name="tax_rate_location"
+                    xsi:type="string"
+                >Nebula\Theme\ViewModel\TaxRateLocation</item>
+                <item
+                    name="tax_rate_titles"
+                    xsi:type="string"
+                >Nebula\Theme\ViewModel\TaxRateLocation</item>
+
+                <!-- API permissions on the integration form: the admin-role tree,
+                     with the selection coming from the integration. -->
+                <item
+                    name="integration_resources_tree"
+                    xsi:type="string"
+                >Nebula\Theme\ViewModel\IntegrationResourcesTree</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        seo_preview URL-suffix registry. The seo_preview snippet reads the
+        suffix appended to entity URLs (so the Google preview matches what
+        the storefront emits). Each entry is `entity_type` → scope-config
+        path; the ViewModel looks up the value via ScopeConfigInterface at
+        render time. 3rd-party modules wanting an SEO preview for their own
+        entity (blog post, brand, …) add their entity_type here from their
+        own di.xml — no class extension needed.
+
+        CMS pages are absent on purpose: they have no URL suffix.
+    -->
+    <type name="Nebula\Theme\ViewModel\SeoPreview">
+        <arguments>
+            <argument name="suffixConfigPaths" xsi:type="array">
+                <item name="product" xsi:type="string">catalog/seo/product_url_suffix</item>
+                <item name="category" xsi:type="string">catalog/seo/category_url_suffix</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        CollectionRegistry alias bindings — short, stable aliases used in
+        grid JSON (`"collection": "cms_page.collection"`) → vendor collection
+        FQCN. Replaces the previous prefix-allowlist that let JSON pick any
+        `Magento\…` or `Qoliber\…` class. NebulaStore di.xml contributes the
+        store/design entries.
+    -->
+    <type name="Nebula\Grid\Model\Registry\CollectionRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item
+                    name="catalog_rule.collection"
+                    xsi:type="string"
+                >Magento\CatalogRule\Model\ResourceModel\Rule\Collection</item>
+                <item
+                    name="cms_block.collection"
+                    xsi:type="string"
+                >Magento\Cms\Model\ResourceModel\Block\Collection</item>
+                <item
+                    name="cms_page.collection"
+                    xsi:type="string"
+                >Magento\Cms\Model\ResourceModel\Page\Collection</item>
+                <item
+                    name="customer_group.collection"
+                    xsi:type="string"
+                >Magento\Customer\Model\ResourceModel\Group\Collection</item>
+                <item
+                    name="customer_online.collection"
+                    xsi:type="string"
+                >Magento\Customer\Model\ResourceModel\Online\Grid\Collection</item>
+                <item
+                    name="login_as_customer_log.collection"
+                    xsi:type="string"
+                >Magento\LoginAsCustomerLog\Model\ResourceModel\Log\Collection</item>
+                <item
+                    name="email_template.collection"
+                    xsi:type="string"
+                >Magento\Email\Model\ResourceModel\Template\Collection</item>
+                <!--
+                    Sources. The collection loads each row's carrier links on
+                    load(), one query per source, which is what core's own
+                    SourceRepository::getList does too.
+                -->
+                <item
+                    name="inventory_source.collection"
+                    xsi:type="string"
+                >Magento\Inventory\Model\ResourceModel\Source\Collection</item>
+                <item
+                    name="inventory_stock.collection"
+                    xsi:type="string"
+                >Magento\Inventory\Model\ResourceModel\Stock\Collection</item>
+                <item
+                    name="integration.collection"
+                    xsi:type="string"
+                >Magento\Integration\Model\ResourceModel\Integration\Collection</item>
+                <item
+                    name="newsletter_subscriber.collection"
+                    xsi:type="string"
+                >Magento\Newsletter\Model\ResourceModel\Subscriber\Collection</item>
+                <item
+                    name="order_status.collection"
+                    xsi:type="string"
+                >Magento\Sales\Model\ResourceModel\Order\Status\Collection</item>
+                <item
+                    name="product_attributes.collection"
+                    xsi:type="string"
+                >Magento\Catalog\Model\ResourceModel\Product\Attribute\Collection</item>
+                <item
+                    name="sales_order.collection"
+                    xsi:type="string"
+                >Magento\Sales\Model\ResourceModel\Order\Grid\Collection</item>
+                <item
+                    name="sales_order_creditmemo.collection"
+                    xsi:type="string"
+                >Magento\Sales\Model\ResourceModel\Order\Creditmemo\Grid\Collection</item>
+                <item
+                    name="sales_order_invoice.collection"
+                    xsi:type="string"
+                >Magento\Sales\Model\ResourceModel\Order\Invoice\Grid\Collection</item>
+                <item
+                    name="sales_order_shipment.collection"
+                    xsi:type="string"
+                >Magento\Sales\Model\ResourceModel\Order\Shipment\Grid\Collection</item>
+                <item
+                    name="paypal_billing_agreement.collection"
+                    xsi:type="string"
+                >Magento\Paypal\Model\ResourceModel\Billing\Agreement\Collection</item>
+                <item
+                    name="sales_rule.collection"
+                    xsi:type="string"
+                >Magento\SalesRule\Model\ResourceModel\Rule\Collection</item>
+                <item
+                    name="newsletter_queue.collection"
+                    xsi:type="string"
+                >Magento\Newsletter\Model\ResourceModel\Queue\Grid\Collection</item>
+                <item
+                    name="newsletter_template.collection"
+                    xsi:type="string"
+                >Magento\Newsletter\Model\ResourceModel\Template\Collection</item>
+                <item
+                    name="review_product.collection"
+                    xsi:type="string"
+                >Magento\Review\Model\ResourceModel\Review\Product\Collection</item>
+                <item
+                    name="sales_transaction.collection"
+                    xsi:type="string"
+                >Magento\Sales\Model\ResourceModel\Transaction\Grid\Collection</item>
+                <item
+                    name="wishlist_item.collection"
+                    xsi:type="string"
+                >Magento\Wishlist\Model\ResourceModel\Item\Collection</item>
+                <item
+                    name="search_synonyms.collection"
+                    xsi:type="string"
+                >Magento\Search\Model\ResourceModel\Synonyms\Grid\Collection</item>
+                <item
+                    name="search_term.collection"
+                    xsi:type="string"
+                >Magento\Search\Model\ResourceModel\Query\Collection</item>
+                <item
+                    name="sitemap.collection"
+                    xsi:type="string"
+                >Magento\Sitemap\Model\ResourceModel\Sitemap\Collection</item>
+                <item
+                    name="tax_rate.collection"
+                    xsi:type="string"
+                >Magento\Tax\Model\ResourceModel\Calculation\Rate\Collection</item>
+                <item
+                    name="tax_rule.collection"
+                    xsi:type="string"
+                >Magento\Tax\Model\ResourceModel\Calculation\Rule\Collection</item>
+                <item
+                    name="url_rewrite.collection"
+                    xsi:type="string"
+                >Magento\UrlRewrite\Model\ResourceModel\UrlRewriteCollection</item>
+                <item
+                    name="widget_instance.collection"
+                    xsi:type="string"
+                >Magento\Widget\Model\ResourceModel\Widget\Instance\Collection</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <type name="Nebula\Component\Model\Registry\DataProviderRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item
+                    name="agreement.grid"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\AgreementGridProvider</item>
+                <item
+                    name="attribute.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\AttributeFormProvider</item>
+                <item
+                    name="attribute_set.grid"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\AttributeSetProvider</item>
+                <item
+                    name="catalog_rule.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\CatalogRuleProvider</item>
+                <item
+                    name="category.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\CategoryFormProvider</item>
+                <item
+                    name="cms_block.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\CmsBlockProvider</item>
+                <item
+                    name="cms_page.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\CmsPageProvider</item>
+                <item
+                    name="customer.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\CustomerFormProvider</item>
+                <item
+                    name="customer.grid"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\CustomerGridProvider</item>
+                <item
+                    name="customer_group.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\CustomerGroupProvider</item>
+                <item
+                    name="email_template.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\EmailTemplateProvider</item>
+                <item
+                    name="newsletter_template.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\NewsletterTemplateProvider</item>
+                <item
+                    name="newsletter_queue.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\NewsletterQueueProvider</item>
+                <item
+                    name="sitemap.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\SitemapProvider</item>
+                <item
+                    name="search_term.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\SearchTermProvider</item>
+                <item
+                    name="order_status.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\OrderStatusProvider</item>
+                <item
+                    name="sales_order_address.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\OrderAddressProvider</item>
+                <item
+                    name="inventory_source.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\SourceProvider</item>
+                <item
+                    name="inventory_stock.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\StockProvider</item>
+                <item
+                    name="search_synonyms.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\SynonymGroupProvider</item>
+                <item
+                    name="order_status.grid"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\OrderStatusGridProvider</item>
+                <item
+                    name="review.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\ReviewFormProvider</item>
+                <item
+                    name="checkout_agreement.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\CheckoutAgreementProvider</item>
+                <item
+                    name="grid.review.collection"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\ReviewCollectionProvider</item>
+                <item
+                    name="grid.review.pending.collection"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\PendingReviewCollectionProvider</item>
+                <item
+                    name="product.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\ProductFormProvider</item>
+                <item
+                    name="product.grid"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\ProductProvider</item>
+                <item
+                    name="sales_rule.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\SalesRuleProvider</item>
+                <item
+                    name="sales_rule.coupons.grid"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\SalesRuleCouponsGridProvider</item>
+                <item
+                    name="rating.grid"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\RatingGridProvider</item>
+                <item
+                    name="review_rating.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\RatingProvider</item>
+                <item
+                    name="tax_rate.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\TaxRateProvider</item>
+                <item
+                    name="integration.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\IntegrationProvider</item>
+                <item
+                    name="tax_rule.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\TaxRuleProvider</item>
+                <item
+                    name="url_rewrite.form"
+                    xsi:type="string"
+                >Nebula\Theme\Model\DataProvider\UrlRewriteProvider</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!-- Record pager bindings (alias → RecordPagerInterface), consumed by the
+         generic NebulaForm record pager via settings.pager.provider. -->
+    <type name="Nebula\Form\Model\Registry\RecordPagerRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item
+                    name="review"
+                    xsi:type="string"
+                >Nebula\Theme\Model\RecordPager\ReviewRecordPager</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!-- Moved here from etc/adminhtml/di.xml on 2026-09-13: an engine registry declared in an AREA
+         file replaces the global declaration of the same argument for that area, which silently
+         discarded every third-party registration made in etc/di.xml. Registries are global. -->
+    <type name="Nebula\Component\Model\Registry\OptionSourceRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item name="nebula.store.view" xsi:type="string">Nebula\Theme\Model\Source\StoreView</item>
+                <item
+                    name="nebula.search.synonym.scope"
+                    xsi:type="string"
+                >Nebula\Theme\Model\Source\SynonymScope</item>
+                <!-- "Based On" when creating an attribute set. -->
+                <item
+                    name="nebula.attribute.set"
+                    xsi:type="string"
+                >Nebula\Theme\Model\OptionSource\AttributeSet</item>
+                <!-- Reviews "Update Status" massaction additional select. -->
+                <item name="magento.review.status" xsi:type="string">Nebula\Theme\Model\OptionSource\ReviewStatus</item>
+                <!-- Order Status "Assign to State" select. -->
+                <item name="nebula.order.state" xsi:type="string">Nebula\Theme\Model\OptionSource\OrderState</item>
+                <!-- Stock form: the websites a stock may serve. Core's own
+                     source, so the values stay website *codes* — which is what
+                     PopulateWithWebsiteSalesChannelsObserver reads. -->
+                <item
+                    name="magento.inventory.sales_channel.website"
+                    xsi:type="string"
+                >Magento\InventorySalesAdminUi\Model\OptionSource\WebsiteSource</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <type name="Nebula\Component\Model\Registry\FilterOptionSourceRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <!-- Store View column filters on the review, pending-review and agreement
+                     grids. The alias has to be bound in BOTH registries: a form field reads
+                     the option registry and a grid column filter reads this one, and three
+                     grids named it here while only the option registry bound it. -->
+                <item name="nebula.store.view" xsi:type="string">Nebula\Theme\Model\Source\StoreView</item>
+                <!-- Drives the Type column dropdown filter on the widget instance listing grid. -->
+                <item
+                    name="nebula.widget.instance_type"
+                    xsi:type="string"
+                >Nebula\Theme\Model\Source\WidgetInstanceType</item>
+                <!-- Reviews grid Status column filter (Approved / Pending / Not Approved). -->
+                <item
+                    name="magento.review.status"
+                    xsi:type="string"
+                >Nebula\Theme\Model\OptionSource\ReviewStatus</item>
+                <!-- Product grid Categories column filter. Labels are full
+                     paths because the resolver flattens nesting away. -->
+                <item
+                    name="nebula.catalog.category_path"
+                    xsi:type="string"
+                >Nebula\Theme\Model\OptionSource\CategoryPathOptions</item>
+                <!-- Now Online: Visitor vs Customer. The collection maps the
+                     filter back onto customer_id itself, so the values are the
+                     two visitor-type constants rather than DB values. -->
+                <item
+                    name="magento.customer.online.type"
+                    xsi:type="string"
+                >Magento\Customer\Ui\Component\Listing\Column\Online\Type\Options</item>
+                <!--
+                    Sources grid: Country and State/Province. Both columns are
+                    stored as ids, so the same map serves the filter dropdown
+                    and the cell label (SelectRenderer reads filterOptions).
+                -->
+                <item
+                    name="magento.directory.country"
+                    xsi:type="string"
+                >Magento\Directory\Model\Config\Source\Country</item>
+                <item
+                    name="magento.directory.region"
+                    xsi:type="string"
+                >Magento\InventoryAdminUi\Model\OptionSource\RegionSource</item>
+                <!-- Search Synonyms grid scope filters. -->
+                <item
+                    name="magento.search.store.options"
+                    xsi:type="string"
+                >Magento\Search\Ui\Component\Listing\Column\Store\Options</item>
+                <item
+                    name="magento.search.website.options"
+                    xsi:type="string"
+                >Magento\Search\Ui\Component\Listing\Column\Website\Options</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        Widget chooser snippets — alias-centric, fully data-driven. Each
+        entry binds:
+          - helper_block: the legacy Magento helper-block FQCN that
+            identifies this chooser type in widget.xml
+            <parameter xsi:type="block"><block class="…"/></parameter>.
+            (Empty for choosers identified by xsi:type alone, e.g. conditions.)
+          - template:     the snippet phtml the host wizard mounts.
+          - view_model:   the ViewModel class instantiated and passed
+            into that snippet via block-data.
+
+        Third-party modules add their chooser by appending a binding to
+        the same `choosers` array in their own di.xml. Nothing in
+        NebulaTheme needs editing — neither phtml nor layout XML.
+    -->
+    <type name="Nebula\Theme\Model\Registry\WidgetChooserRegistry">
+        <arguments>
+            <argument name="choosers" xsi:type="array">
+                <item name="cms_block" xsi:type="array">
+                    <item name="helper_block" xsi:type="string">Magento\Cms\Block\Adminhtml\Block\Widget\Chooser</item>
+                    <item name="template" xsi:type="string">Nebula_Theme::widget/chooser/cms_block.phtml</item>
+                    <item
+                        name="view_model"
+                        xsi:type="string"
+                    >Nebula\Theme\ViewModel\WidgetChooser\CmsBlock</item>
+                </item>
+                <item name="cms_page" xsi:type="array">
+                    <item name="helper_block" xsi:type="string">Magento\Cms\Block\Adminhtml\Page\Widget\Chooser</item>
+                    <item name="template" xsi:type="string">Nebula_Theme::widget/chooser/cms_page.phtml</item>
+                    <item name="view_model" xsi:type="string">Nebula\Theme\ViewModel\WidgetChooser\CmsPage</item>
+                </item>
+                <item name="catalog_category" xsi:type="array">
+                    <item
+                        name="helper_block"
+                        xsi:type="string"
+                    >Magento\Catalog\Block\Adminhtml\Category\Widget\Chooser</item>
+                    <item
+                        name="template"
+                        xsi:type="string"
+                    >Nebula_Theme::widget/chooser/catalog_category.phtml</item>
+                    <item
+                        name="view_model"
+                        xsi:type="string"
+                    >Nebula\Theme\ViewModel\WidgetChooser\CatalogCategory</item>
+                </item>
+                <item name="catalog_product" xsi:type="array">
+                    <item
+                        name="helper_block"
+                        xsi:type="string"
+                    >Magento\Catalog\Block\Adminhtml\Product\Widget\Chooser</item>
+                    <item
+                        name="template"
+                        xsi:type="string"
+                    >Nebula_Theme::widget/chooser/catalog_product.phtml</item>
+                    <item
+                        name="view_model"
+                        xsi:type="string"
+                    >Nebula\Theme\ViewModel\WidgetChooser\CatalogProduct</item>
+                </item>
+                <item name="conditions" xsi:type="array">
+                    <!-- conditions is identified by xsi:type, not by a helper-block FQCN -->
+                    <item name="template" xsi:type="string">Nebula_Theme::widget/chooser/conditions.phtml</item>
+                    <item
+                        name="view_model"
+                        xsi:type="string"
+                    >Nebula\Theme\ViewModel\WidgetChooser\Conditions</item>
+                    <item name="mode" xsi:type="string">inline</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        Curated storefront container references used as the fallback set
+        when a widget.xml does not declare its own <containers> block.
+        Themes can append site-specific containers (homepage.feature.row,
+        category.feature.row, …) without monkey-patching the ViewModel.
+    -->
+    <type name="Nebula\Theme\Model\Registry\WidgetContainerFallbackRegistry">
+        <arguments>
+            <argument name="containers" xsi:type="array">
+                <item name="content" xsi:type="string">content</item>
+                <item name="content.top" xsi:type="string">content.top</item>
+                <item name="content.bottom" xsi:type="string">content.bottom</item>
+                <item name="sidebar.main" xsi:type="string">sidebar.main</item>
+                <item name="sidebar.additional" xsi:type="string">sidebar.additional</item>
+                <item name="header.panel" xsi:type="string">header.panel</item>
+                <item name="header.container" xsi:type="string">header.container</item>
+                <item name="footer" xsi:type="string">footer</item>
+                <item name="footer-container" xsi:type="string">footer-container</item>
+                <item name="page.bottom" xsi:type="string">page.bottom</item>
+                <item name="before.body.end" xsi:type="string">before.body.end</item>
+                <item name="after.body.start" xsi:type="string">after.body.start</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        Searchable category source for the product grid's picker filter, served
+        by the generic nebula/selection/search endpoint. It lives here rather
+        than in NebulaGrid because it reads CategoryPathOptions, and the engine
+        does not depend on the content pack.
+    -->
+    <type name="Nebula\Component\Model\Selection\SelectionSourceRegistry">
+        <arguments>
+            <argument name="sources" xsi:type="array">
+                <item name="catalog_category" xsi:type="object">Nebula\Theme\Model\Selection\CategorySource</item>
+                <item name="customer" xsi:type="object">Nebula\Theme\Model\Selection\CustomerSource</item>
+                <item name="sales_order" xsi:type="object">Nebula\Theme\Model\Selection\OrderSource</item>
+                <item name="sales_invoice" xsi:type="object">Nebula\Theme\Model\Selection\InvoiceSource</item>
+                <item name="sales_shipment" xsi:type="object">Nebula\Theme\Model\Selection\ShipmentSource</item>
+                <item name="sales_creditmemo" xsi:type="object">Nebula\Theme\Model\Selection\CreditmemoSource</item>
+                <item name="cms_page" xsi:type="object">Nebula\Theme\Model\Selection\CmsPageSource</item>
+                <item name="cms_block" xsi:type="object">Nebula\Theme\Model\Selection\CmsBlockSource</item>
+                <item name="sales_rule" xsi:type="object">Nebula\Theme\Model\Selection\CartPriceRuleSource</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\Bundle\Model\Option\SaveAction">
+        <plugin name="nebula_bundle_option_content" type="Nebula\Theme\Plugin\Bundle\SaveOptionContent"/>
+    </type>
+</config>

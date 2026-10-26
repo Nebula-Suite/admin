@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Sales\Block\Adminhtml\Order\Creditmemo\Create\Adjustments $block */
+$_source = $block->getSource();
+?>
+<?php if ($_source) : ?>
+    <tr>
+        <th>
+            <label for="shipping_amount"><?= $escaper->escapeHtml($block->getShippingLabel()) ?></label>
+            <div id="shipping_amount_adv" class="nebula-doc-totals__error"></div>
+        </th>
+        <td class="num">
+            <input type="text"
+                   name="creditmemo[shipping_amount]"
+                   value="<?= /* @noEscape */ $block->formatValue($block->getShippingAmount()) ?>"
+                   class="not-negative-amount nebula-control nebula-doc-totals__input"
+                   data-validate="not-negative-amount"
+                   id="shipping_amount" />
+        </td>
+    </tr>
+    <tr>
+        <th>
+            <label for="adjustment_positive"><?= $escaper->escapeHtml(__('Adjustment Refund')) ?></label>
+            <div id="adjustment_positive_adv" class="nebula-doc-totals__error"></div>
+        </th>
+        <td class="num">
+            <input type="text"
+                   name="creditmemo[adjustment_positive]"
+                   value="<?= /* @noEscape */ $block->formatValue($_source->getBaseAdjustmentPositive()) ?>"
+                   class="not-negative-amount nebula-control nebula-doc-totals__input"
+                   data-validate="not-negative-amount"
+                   id="adjustment_positive" />
+        </td>
+    </tr>
+    <tr>
+        <th>
+            <label for="adjustment_negative"><?= $escaper->escapeHtml(__('Adjustment Fee')) ?></label>
+            <div id="adjustment_negative_adv" class="nebula-doc-totals__error"></div>
+        </th>
+        <td class="num">
+            <input type="text"
+                   name="creditmemo[adjustment_negative]"
+                   value="<?= /* @noEscape */ $block->formatValue($_source->getBaseAdjustmentNegative()) ?>"
+                   class="not-negative-amount nebula-control nebula-doc-totals__input"
+                   data-validate="not-negative-amount"
+                   id="adjustment_negative"/>
+        </td>
+    </tr>
+
+    <?php
+    /*
+     * NEBULA: this was `require(['prototype'])` registering the rule through
+     * `Validation.addAllThese`, which is the last Prototype dependency on the credit memo page.
+     *
+     * `window.Nebula.rule(name, fn, message)` from ts/validate.ts takes the same three things.
+     * The rule is applied through `data-validate` on the three inputs rather than by class name,
+     * because that is how Nebula's validator finds fields; the `not-negative-amount` class stays
+     * so nothing that styles or queries it breaks.
+     *
+     * The `advaiceContainer` assignment is gone with Prototype. Those `_adv` divs were where its
+     * advice was written; Nebula's validator renders the message next to the field itself.
+     */
+    $scriptString = <<<script
+(function () {
+    // nebula-core.js is a plain script at the END of body, so window.Nebula does not exist yet
+    // while this inline script runs. Registering straight away looks like it works and silently
+    // does nothing: the field keeps its data-validate attribute, the validator never learns the
+    // rule, and a negative adjustment sails through. Measured on this page 2026-08-21.
+    var registerRule = function () {
+        if (!window.Nebula || typeof window.Nebula.rule !== 'function') {
+            return;
+        }
+
+        window.Nebula.rule(
+            'not-negative-amount',
+            function (value) {
+                if (!value.length) {
+                    return true;
+                }
+
+                return /^\s*\d+([,.]\d+)*\s*%?\s*$/.test(value);
+            },
+            '{$block->escapeJs(__('Please enter a positive number in this field.'))}'
+        );
+    };
+
+    if (window.Nebula && typeof window.Nebula.rule === 'function') {
+        registerRule();
+    } else {
+        document.addEventListener('DOMContentLoaded', registerRule);
+    }
+
+    // Touching any of the three amounts means the user is still editing, so the submit buttons
+    // the inline onclick disabled come back. enableElements is in vendor-compat.ts.
+    ['shipping_amount', 'adjustment_positive', 'adjustment_negative'].forEach(function (id) {
+        var field = document.getElementById(id);
+
+        if (!field) {
+            return;
+        }
+
+        var enable = function () {
+            if (typeof window.enableElements === 'function') {
+                window.enableElements('submit-button');
+            }
+        };
+
+        field.addEventListener('focus', enable);
+        field.addEventListener('change', enable);
+    });
+})();
+script;
+    ?>
+    <?= /* @noEscape */ $secureRenderer->renderTag('script', [], $scriptString, false) ?>
+<?php endif; ?>

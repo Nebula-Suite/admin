@@ -1,0 +1,4 @@
+{
+  "id": "rating_store_titles",
+  "template": "Nebula_Theme::snippet/rating-store-titles.phtml"
+}

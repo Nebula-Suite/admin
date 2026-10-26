@@ -1,0 +1,93 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Nebula — reusable labeled field (create-order rebuild, R1).
+ *
+ * The atomic form unit shared by the native Account, Billing, and Shipping
+ * panels and the add-address dialog. Render it from a host template with:
+ *
+ *   $block->getLayout()
+ *       ->createBlock(\Magento\Backend\Block\Template::class)
+ *       ->setTemplate('Nebula_Theme::order/create/partials/field.phtml')
+ *       ->setData([...])->toHtml();
+ *
+ * Data keys:
+ *   label       string   visible label (required)
+ *   name        string   input name attribute (exact legacy name)
+ *   value       string   current value
+ *   type        string   text|email|select|textarea  (default text)
+ *   options     list<array{value:string,label:string}>  (select only)
+ *   required    bool     show the red asterisk + required attr
+ *   no_validate bool     keep the asterisk but drop the required attr, for
+ *                        controls that live in the form DOM yet must never take
+ *                        part in native constraint validation (the add-address
+ *                        dialog). See the note next to $reqAttr below.
+ *   full        bool     span both grid columns
+ *   placeholder string
+ *   id          string   optional id
+ *   attrs       string   raw extra attributes (Alpine x-model etc.); caller-trusted
+ *   controlClass string  extra classes on the control
+ *
+ * @var \Magento\Backend\Block\Template $block
+ */
+$label = (string) $block->getData('label');
+$name = (string) $block->getData('name');
+$value = (string) $block->getData('value');
+$type = (string) ($block->getData('type') ?: 'text');
+$options = (array) ($block->getData('options') ?: []);
+$required = (bool) $block->getData('required');
+$noValidate = (bool) $block->getData('no_validate');
+$full = (bool) $block->getData('full');
+$placeholder = (string) $block->getData('placeholder');
+$id = (string) $block->getData('id');
+// Every field gets an id, whether or not the caller supplied one, because the label below is only
+// worth anything if it has something to point at. A caller's id wins; otherwise it comes from the
+// posted name, and failing that from a counter, since the add-address dialog's fields carry
+// x-model only and never post. The counter is static so a second include cannot reuse the first
+// one's id: two controls sharing an id would make both labels resolve to the first.
+if ($id === '') {
+    static $nebulaFieldSeq = 0;
+    $id = $name !== ''
+        ? 'nebula-field-' . preg_replace('/[^a-zA-Z0-9]+/', '-', trim($name, '[]'))
+        : 'nebula-field-' . ++$nebulaFieldSeq;
+}
+$attrs = (string) $block->getData('attrs'); // caller-trusted raw attributes
+$controlClass = trim('nebula-control ' . (string) $block->getData('controlClass'));
+
+$fieldClass = 'nebula-field' . ($full ? ' nebula-field--full' : '');
+// The asterisk is presentation, the required attribute is behaviour, and the
+// add-address dialog needs the first without the second. Its controls sit inside
+// #edit_form but are display:none until the dialog opens, and an invalid
+// required control that cannot be focused makes the browser abandon the whole
+// form submit with no visible message: Submit Order would do nothing at all.
+// The dialog gates its own Save on the canSave getter instead.
+$reqAttr = $required && !$noValidate ? ' required' : '';
+$phAttr = $placeholder !== '' ? ' placeholder="' . $block->escapeHtmlAttr($placeholder) . '"' : '';
+// Name is optional: a nameless control (e.g. the add-address dialog fields)
+// carries x-model only and never posts, so nothing collides with the panels.
+$nameAttr = $name !== '' ? ' name="' . $block->escapeHtmlAttr($name) . '"' : '';
+// Built here rather than as an inline `if` in the label so no whitespace can
+// creep in between the label text and the asterisk.
+$reqMark = $required ? '<span class="nebula-req">*</span>' : '';
+?>
+<div class="<?= $block->escapeHtmlAttr($fieldClass) ?>">
+    <label for="<?= $block->escapeHtmlAttr($id) ?>">
+        <?= $block->escapeHtml($label) ?><?= /* @noEscape */ $reqMark ?>
+    </label>
+    <?php if ($type === 'select') : ?>
+        <select id="<?= $block->escapeHtmlAttr($id) ?>" class="<?= $block->escapeHtmlAttr($controlClass) ?>"<?= /* @noEscape */ $nameAttr . $reqAttr ?> <?= /* @noEscape */ $attrs ?>>
+            <?php foreach ($options as $opt) : ?>
+                <?php $ov = (string) ($opt['value'] ?? ''); ?>
+                <option value="<?= $block->escapeHtmlAttr($ov) ?>"<?= $ov === $value ? ' selected' : '' ?>>
+                    <?= $block->escapeHtml((string) ($opt['label'] ?? '')) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+    <?php elseif ($type === 'textarea') : ?>
+        <textarea id="<?= $block->escapeHtmlAttr($id) ?>" class="<?= $block->escapeHtmlAttr($controlClass) ?>"<?= /* @noEscape */ $nameAttr . $reqAttr . $phAttr ?> <?= /* @noEscape */ $attrs ?>><?= $block->escapeHtml($value) ?></textarea>
+    <?php else : ?>
+        <input type="<?= $block->escapeHtmlAttr($type) ?>" id="<?= $block->escapeHtmlAttr($id) ?>" class="<?= $block->escapeHtmlAttr($controlClass) ?>"<?= /* @noEscape */ $nameAttr ?> value="<?= $block->escapeHtmlAttr($value) ?>"<?= /* @noEscape */ $reqAttr . $phAttr ?> <?= /* @noEscape */ $attrs ?>/>
+    <?php endif; ?>
+</div>

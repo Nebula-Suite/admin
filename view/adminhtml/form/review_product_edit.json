@@ -1,0 +1,73 @@
+{
+  "id": "review_product_edit",
+  "acl": "Magento_Review::reviews_all",
+  "route": "review_product_edit",
+  "dataSource": {
+    "provider": "review.form",
+    "config": {
+      "identifierParam": "id"
+    }
+  },
+  "settings": {
+    "title": "Review",
+    "titleField": "title",
+    "identifierField": "id",
+    "backUrl": "review/product/index",
+    "saveUrl": "review/product/save",
+    "deleteUrl": "review/product/delete",
+    "pager": {
+      "provider": "review",
+      "editUrl": "review/product/edit",
+      "idParam": "id"
+    },
+    "contextParams": ["ret", "productId", "customerId"]
+  },
+  "fieldsets": {
+    "details": {
+      "label": "Review Details",
+      "position": 10,
+      "open": true,
+      "fields": {
+        "status_id": {
+          "label": "Status",
+          "type": "select",
+          "required": true,
+          "position": 10,
+          "optionsSource": "magento.review.status"
+        },
+        "stores": {
+          "label": "Visibility",
+          "type": "multiselect",
+          "required": true,
+          "position": 20,
+          "optionsSource": "nebula.store.view"
+        },
+        "nickname": {
+          "label": "Nickname",
+          "type": "text",
+          "required": true,
+          "position": 30
+        },
+        "title": {
+          "label": "Summary of Review",
+          "type": "text",
+          "required": true,
+          "position": 40
+        },
+        "detail": {
+          "label": "Review",
+          "type": "textarea",
+          "required": true,
+          "position": 50
+        }
+      }
+    },
+    "ratings": {
+      "label": "Detailed Rating",
+      "position": 20,
+      "open": true,
+      "renderer": "snippet.review_ratings",
+      "fields": {}
+    }
+  }
+}

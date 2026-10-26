@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Weight on the bulk Update Attributes screen, with core's "Does this have a weight?" switch. Registered
+ * under the Weight field's own model key, so the row's Change toggle disables both values together.
+ * The save turns `product_has_weight` into core's simple/virtual transition.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\WeightField) {
+    throw new \RuntimeException(
+        'Nebula snippet "bulk_weight_field": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\WeightField). Check the SnippetViewModelRegistry binding.'
+    );
+}
+
+/** @var \Nebula\Theme\Block\Adminhtml\Product\BulkAttributeForm $formBlock */
+$formBlock = $block->getData('form_block');
+$fieldNamer = $formBlock->getFieldNamer();
+$weightName = $fieldNamer->name('weight', 'attributes');
+$hasWeightName = $fieldNamer->name('product_has_weight', 'attributes');
+$config = [
+    'modelKey' => 'field:' . $weightName,
+    'weightName' => $weightName,
+    'hasWeightName' => $hasWeightName,
+];
+?>
+<div x-data="{
+        hasWeight: true,
+        weight: '',
+        disabled: false,
+        config: <?= $escaper->escapeHtmlAttr((string) json_encode($config)) ?>,
+        init() {
+            Alpine.store('nebulaModels')?.register(this.config.modelKey, this);
+        },
+        destroy() {
+            Alpine.store('nebulaModels')?.unregister(this.config.modelKey);
+        },
+        serialize() {
+            if (this.disabled) return [];
+            return [
+                { name: this.config.hasWeightName, value: this.hasWeight ? '1' : '0' },
+                { name: this.config.weightName, value: this.hasWeight ? this.weight : '' }
+            ];
+        }
+     }" class="grid grid-cols-3 gap-4 py-4">
+    <label for="nebula-bulk-weight" class="nebula-form-row__label">
+        <?= $escaper->escapeHtml((string) __('Weight')) ?>
+    </label>
+    <div class="col-span-2">
+        <div class="flex items-center gap-3 mb-3">
+            <button type="button" @click="hasWeight = !hasWeight"
+                    class="nebula-switch"
+                    role="switch" :aria-checked="hasWeight"
+                    aria-label="<?= $escaper->escapeHtmlAttr((string) __('Does this have a weight?')) ?>">
+            </button>
+            <span class="nebula-switch-label" :class="hasWeight && 'nebula-switch-label--on'"
+                  x-text="hasWeight ? '<?= $escaper->escapeJs((string) __('This item has weight')) ?>' : '<?= $escaper->escapeJs((string) __('This item has no weight')) ?>'"></span>
+        </div>
+        <p class="nebula-form-row__note mb-3"><?= $escaper->escapeHtml((string) __(
+            'Simple products without a weight become virtual products, and virtual products with a weight become simple products. Other product types keep their type.'
+        )) ?></p>
+        <div x-show="hasWeight">
+            <div class="flex items-center gap-2">
+                <input type="number"
+                       id="nebula-bulk-weight"
+                       x-model="weight"
+                       step="0.01"
+                       min="0"
+                       placeholder="0.00"
+                       class="nebula-control max-w-32">
+                <span class="nebula-unit"><?= $escaper->escapeHtml($viewModel->getWeightUnit()) ?></span>
+            </div>
+        </div>
+    </div>
+</div>

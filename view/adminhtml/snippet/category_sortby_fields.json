@@ -1,0 +1,4 @@
+{
+  "id": "category_sortby_fields",
+  "template": "Nebula_Theme::eav/snippet/category_sortby_fields.phtml"
+}

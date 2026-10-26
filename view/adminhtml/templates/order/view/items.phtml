@@ -1,0 +1,38 @@
+<?php
+
+/**
+ * Items Ordered: core's `order_items` block, moved into the Nebula order view. Each top-level
+ * item goes to the renderer core registers for its product type (`bundle`, or `default` for the
+ * rest), so a child item never gets a row of its own and a third-party type keeps its renderer.
+ *
+ * `getItemExtraInfoHtml()` is not called: on this page its only core child is the gift options
+ * link, which opens a Prototype popup the view no longer renders.
+ */
+
+declare(strict_types=1);
+
+/** @var \Magento\Sales\Block\Adminhtml\Order\View\Items $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<table class="nebula-doc-table">
+    <thead>
+        <tr>
+            <th><?= $escaper->escapeHtml(__('Product')) ?></th>
+            <th><?= $escaper->escapeHtml(__('Status')) ?></th>
+            <th class="num"><?= $escaper->escapeHtml(__('Price')) ?></th>
+            <th class="num"><?= $escaper->escapeHtml(__('Qty')) ?></th>
+            <th class="num"><?= $escaper->escapeHtml(__('Subtotal')) ?></th>
+            <th class="num"><?= $escaper->escapeHtml(__('Tax')) ?></th>
+            <th class="num"><?= $escaper->escapeHtml(__('Discount')) ?></th>
+            <th class="num"><?= $escaper->escapeHtml(__('Row Total')) ?></th>
+        </tr>
+    </thead>
+    <tbody class="nebula-form-fields">
+        <?php foreach ($block->getItemsCollection() as $item) : ?>
+            <?php if ($item->getParentItem()) {
+                continue;
+            } ?>
+            <?= $block->getItemHtml($item) ?>
+        <?php endforeach; ?>
+    </tbody>
+</table>

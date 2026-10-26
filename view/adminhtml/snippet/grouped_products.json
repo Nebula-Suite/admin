@@ -1,0 +1,4 @@
+{
+  "id": "grouped_products",
+  "template": "Nebula_Theme::eav/snippet/grouped_products.phtml"
+}
