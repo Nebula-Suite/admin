@@ -1,0 +1,127 @@
+/*
+ * Product label admin styles: the badge in the grid and the preview on the label form.
+ *
+ * Plain CSS over the --nebula-* tokens, loaded on every admin page by the module.css convention
+ * (Nebula_Component's ModuleStylesheets), so it needs no layout XML and no Tailwind build. The
+ * tone classes show each Model\Tone with the default NFT theme's colours.
+ */
+
+/* Same layer as the theme's component partials, below Tailwind's utilities. The order
+   statement pins that order even when this sheet loads before app.css. */
+@layer theme, base, components, utilities;
+
+@layer components {
+    .nebula-product-label-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        max-inline-size: 12rem;
+        padding: 0.25rem 0.625rem;
+        overflow: hidden;
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1.2;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+    .nebula-product-label-badge--pill,
+    .nebula-product-label-badge[data-shape="pill"] {
+        border-radius: var(--nebula-radius-full, 999px);
+    }
+    .nebula-product-label-badge--square,
+    .nebula-product-label-badge[data-shape="square"] {
+        border-radius: 0.25rem;
+    }
+    .nebula-product-label-badge--circle,
+    .nebula-product-label-badge[data-shape="circle"] {
+        inline-size: 3rem;
+        block-size: 3rem;
+        padding: 0.25rem;
+        border-radius: 50%;
+        white-space: normal;
+        text-align: center;
+    }
+    .nebula-product-label-badge--tone-dark,
+    .nebula-product-label-badge--tone-primary {
+        background-color: #111827;
+        color: #ffffff;
+    }
+    .nebula-product-label-badge--tone-light {
+        background-color: #ffffff;
+        color: #111827;
+        box-shadow: inset 0 0 0 1px #e5e7eb;
+    }
+    .nebula-product-label-badge--tone-secondary {
+        background-color: #4b5563;
+        color: #ffffff;
+    }
+    .nebula-product-label-badge--tone-success {
+        background-color: #15803d;
+        color: #ffffff;
+    }
+    .nebula-product-label-badge--tone-warning {
+        background-color: #f09e2e;
+        color: #111827;
+    }
+    .nebula-product-label-badge--tone-error {
+        background-color: #d40000;
+        color: #ffffff;
+    }
+    .nebula-product-label-badge--tone-info {
+        background-color: #2563eb;
+        color: #ffffff;
+    }
+    .nebula-product-label-badge img {
+        display: block;
+        max-block-size: 1.5rem;
+        max-inline-size: 100%;
+    }
+
+    .nebula-product-label-placement {
+        display: flex;
+        flex-direction: column;
+    }
+    .nebula-product-label-placement__surfaces {
+        font-size: 0.75rem;
+        color: var(--nebula-text-secondary, #6b7280);
+    }
+
+    .nebula-product-label-preview {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    .nebula-product-label-preview__frame {
+        position: relative;
+        aspect-ratio: 4 / 5;
+        max-inline-size: 16rem;
+        border: 1px dashed var(--nebula-border-default, #d1d5db);
+        border-radius: 0.5rem;
+        background: var(--nebula-bg-tertiary, #f3f4f6);
+    }
+    .nebula-product-label-preview__slot {
+        position: absolute;
+        display: flex;
+    }
+    .nebula-product-label-preview__slot[data-corner="top-start"] {
+        inset-block-start: 0.75rem;
+        inset-inline-start: 0.75rem;
+    }
+    .nebula-product-label-preview__slot[data-corner="top-end"] {
+        inset-block-start: 0.75rem;
+        inset-inline-end: 0.75rem;
+    }
+    .nebula-product-label-preview__slot[data-corner="bottom-start"] {
+        inset-block-end: 0.75rem;
+        inset-inline-start: 0.75rem;
+    }
+    .nebula-product-label-preview__slot[data-corner="bottom-end"] {
+        inset-block-end: 0.75rem;
+        inset-inline-end: 0.75rem;
+    }
+    .nebula-product-label-preview__note {
+        margin-block-start: 0.5rem;
+        font-size: 0.75rem;
+        color: var(--nebula-text-secondary, #6b7280);
+    }
+}

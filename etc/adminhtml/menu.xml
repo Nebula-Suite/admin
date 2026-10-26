@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="Nebula_ProductLabel::manage" title="Product Labels" translate="title"
+             module="Nebula_ProductLabel" parent="Magento_Catalog::catalog"
+             sortOrder="50" action="nebula_product/label/index"
+             resource="Nebula_ProductLabel::manage"/>
+    </menu>
+</config>

@@ -1,0 +1,150 @@
+/*
+ * Product label storefront stylesheet, delivered by NFT's module.css contract (no layout XML, no
+ * Node). Plain classes over the NFT token contract, each token with a literal fallback, and no
+ * :where(), so a skin's base rules cannot zero a rule out.
+ *
+ * A label's colours come from its tone class, one per Model\Tone name. The status fills keep
+ * literal text colours because the theme pairs no on-colour with them; the success and error
+ * fills clamp lightness so white text stays legible when the theme turns them light.
+ *
+ * On a product card the label sits in nft-core's .c-card__label, which places and stacks it; on the
+ * product page .nebula-product-labels does the same over the gallery frame, and
+ * .nebula-product-labels-row lines up the labels beside the name or price.
+ */
+
+@layer properties, theme, base, nft-prose, components, utilities;
+
+@layer components {
+
+.nebula-product-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    max-inline-size: 100%;
+    padding: var(--product-label-padding, 0.25rem 0.625rem);
+    overflow: hidden;
+    background-color: var(--color-fg, #111827);
+    color: var(--color-bg, #ffffff);
+    font-size: var(--product-label-font-size, 0.75rem);
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.nebula-product-label--pill {
+    border-radius: 999px;
+}
+.nebula-product-label--square {
+    border-radius: var(--radius-control, 0.25rem);
+}
+.nebula-product-label--circle {
+    inline-size: var(--product-label-circle-size, 3.5rem);
+    block-size: var(--product-label-circle-size, 3.5rem);
+    padding: 0.25rem;
+    border-radius: 50%;
+    white-space: normal;
+    text-align: center;
+}
+.nebula-product-label--tone-light {
+    background-color: var(--color-surface, #ffffff);
+    color: var(--color-fg, #111827);
+    box-shadow: inset 0 0 0 1px var(--color-border, #e5e7eb);
+}
+.nebula-product-label--tone-primary {
+    background-color: var(--color-primary, #111827);
+    color: var(--color-on-primary, #ffffff);
+}
+.nebula-product-label--tone-secondary {
+    background-color: var(--color-secondary, #4b5563);
+    color: #ffffff;
+}
+.nebula-product-label--tone-success {
+    background-color: #15803d;
+    background-color: oklch(from var(--color-success, #16a34a) min(l, 0.5) c h);
+    color: #ffffff;
+}
+.nebula-product-label--tone-warning {
+    background-color: var(--color-warning, #f09e2e);
+    color: #111827;
+}
+.nebula-product-label--tone-error {
+    background-color: #d40000;
+    background-color: oklch(from var(--color-error, #d40000) min(l, 0.55) c h);
+    color: #ffffff;
+}
+.nebula-product-label--tone-info {
+    background-color: var(--color-info, #2563eb);
+    color: #ffffff;
+}
+.nebula-product-label--image {
+    inline-size: auto;
+    block-size: auto;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+}
+.nebula-product-label--image img {
+    display: block;
+    max-block-size: var(--product-label-image-size, 2.5rem);
+    max-inline-size: 100%;
+}
+
+.nebula-product-labels {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+}
+.nebula-product-labels__corner {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    gap: var(--product-label-gap, 0.25rem);
+    max-inline-size: calc(100% - 2 * var(--product-label-inset, 0.75rem));
+}
+.nebula-product-labels__corner--top-start,
+.nebula-product-labels__corner--top-center,
+.nebula-product-labels__corner--top-end {
+    inset-block-start: var(--product-label-inset, 0.75rem);
+}
+.nebula-product-labels__corner--middle-start,
+.nebula-product-labels__corner--middle-center,
+.nebula-product-labels__corner--middle-end {
+    inset-block: 0;
+    block-size: fit-content;
+    margin-block: auto;
+}
+.nebula-product-labels__corner--bottom-start,
+.nebula-product-labels__corner--bottom-center,
+.nebula-product-labels__corner--bottom-end {
+    inset-block-end: var(--product-label-inset, 0.75rem);
+}
+.nebula-product-labels__corner--top-start,
+.nebula-product-labels__corner--middle-start,
+.nebula-product-labels__corner--bottom-start {
+    inset-inline-start: var(--product-label-inset, 0.75rem);
+    align-items: flex-start;
+}
+.nebula-product-labels__corner--top-center,
+.nebula-product-labels__corner--middle-center,
+.nebula-product-labels__corner--bottom-center {
+    inset-inline: 0;
+    inline-size: fit-content;
+    margin-inline: auto;
+    align-items: center;
+}
+.nebula-product-labels__corner--top-end,
+.nebula-product-labels__corner--middle-end,
+.nebula-product-labels__corner--bottom-end {
+    inset-inline-end: var(--product-label-inset, 0.75rem);
+    align-items: flex-end;
+}
+
+.nebula-product-labels-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--product-label-gap, 0.25rem);
+    margin-block: 0.5rem;
+}
+
+}

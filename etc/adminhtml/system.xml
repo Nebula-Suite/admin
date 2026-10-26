@@ -1,0 +1,43 @@
+<?xml version="1.0" ?>
+<config
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd"
+>
+    <system>
+        <!-- Its own section on the Nebula tab declared by Nebula_Core, so the path reads nebula_product_label/general/*. -->
+        <section
+            id="nebula_product_label"
+            translate="label"
+            type="text"
+            sortOrder="40"
+            showInDefault="1"
+            showInWebsite="1"
+            showInStore="1"
+        >
+            <label>Product Labels</label>
+            <tab>nebula</tab>
+            <resource>Nebula_ProductLabel::config</resource>
+            <group
+                id="general"
+                translate="label"
+                type="text"
+                sortOrder="10"
+                showInDefault="1"
+                showInWebsite="1"
+                showInStore="1"
+            >
+                <label>Settings</label>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Show Product Labels</label>
+                    <comment>Off hides every label in this scope. The labels themselves are kept.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="max_per_position" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Labels per Corner</label>
+                    <comment>How many labels one corner of the image stacks, highest priority first. Between 1 and 10. Product cards on the NFT storefront show at most two per corner whatever this says.</comment>
+                    <validate>validate-digits validate-digits-range digits-range-1-10</validate>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

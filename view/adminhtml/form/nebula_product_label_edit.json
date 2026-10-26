@@ -1,0 +1,240 @@
+{
+  "id": "nebula_product_label_edit",
+  "acl": "Nebula_ProductLabel::manage",
+  "dataSource": {
+    "provider": "nebula_product_label.form",
+    "config": {
+      "identifierParam": "label_id"
+    }
+  },
+  "settings": {
+    "title": "Product Label",
+    "identifierField": "label_id",
+    "backUrl": "nebula_product/label/index",
+    "saveUrl": "nebula_product/label/save",
+    "deleteUrl": "nebula_product/label/delete",
+    "deleteNameField": "name"
+  },
+  "fieldsets": {
+    "general": {
+      "label": "General",
+      "position": 10,
+      "open": true,
+      "fields": {
+        "name": {
+          "label": "Name",
+          "type": "text",
+          "required": true,
+          "position": 10,
+          "note": "Names the label in the admin. Shoppers do not see it."
+        },
+        "is_active": {
+          "label": "Enabled",
+          "type": "toggle",
+          "default": true,
+          "position": 20
+        },
+        "store_id": {
+          "label": "Store View",
+          "type": "multiselect",
+          "optionsSource": "nebula.store.view",
+          "required": true,
+          "position": 30
+        },
+        "customer_group_ids": {
+          "label": "Customer Groups",
+          "type": "multiselect",
+          "optionsSource": "magento.customer.group",
+          "position": 40,
+          "note": "Leave empty to show the label to every customer group."
+        },
+        "priority": {
+          "label": "Priority",
+          "type": "number",
+          "default": "0",
+          "position": 50,
+          "note": "When labels share a corner, the higher number stacks first."
+        },
+        "active_from": {
+          "label": "Show From",
+          "type": "datetime",
+          "position": 60,
+          "note": "Store time. Leave empty to show the label as soon as it is enabled.",
+          "postFormat": "short"
+        },
+        "active_to": {
+          "label": "Show Until",
+          "type": "datetime",
+          "position": 70,
+          "note": "Store time. Leave empty for no end.",
+          "postFormat": "short"
+        }
+      }
+    },
+    "design": {
+      "label": "Design",
+      "position": 20,
+      "open": true,
+      "row": "design",
+      "width": "2/3",
+      "fields": {
+        "type": {
+          "label": "Label Type",
+          "type": "select",
+          "default": "text",
+          "position": 10,
+          "options": [
+            {
+              "value": "text",
+              "label": "Text"
+            },
+            {
+              "value": "image",
+              "label": "Image"
+            }
+          ]
+        },
+        "text": {
+          "label": "Text",
+          "type": "text",
+          "position": 20,
+          "placeholder": "Sale",
+          "note": "Can use {discount_percent}, {discount_amount} and {days_left}. On an image label this is the image's alternative text."
+        },
+        "image": {
+          "label": "Image",
+          "type": "image",
+          "position": 30,
+          "uploadUrl": "nebula_product/label_image/upload",
+          "disabledWhen": {
+            "field": "type",
+            "equals": "text",
+            "hide": true
+          }
+        },
+        "tone": {
+          "label": "Colour",
+          "type": "select",
+          "default": "dark",
+          "position": 40,
+          "note": "Each colour follows the shop theme and keeps its text readable.",
+          "options": [
+            {
+              "value": "dark",
+              "label": "Dark"
+            },
+            {
+              "value": "light",
+              "label": "Light"
+            },
+            {
+              "value": "primary",
+              "label": "Brand colour"
+            },
+            {
+              "value": "secondary",
+              "label": "Grey"
+            },
+            {
+              "value": "success",
+              "label": "Green"
+            },
+            {
+              "value": "warning",
+              "label": "Amber"
+            },
+            {
+              "value": "error",
+              "label": "Red"
+            },
+            {
+              "value": "info",
+              "label": "Blue"
+            }
+          ]
+        },
+        "shape": {
+          "label": "Shape",
+          "type": "select",
+          "default": "pill",
+          "position": 60,
+          "options": [
+            {
+              "value": "pill",
+              "label": "Pill"
+            },
+            {
+              "value": "square",
+              "label": "Square"
+            },
+            {
+              "value": "circle",
+              "label": "Circle"
+            }
+          ]
+        },
+        "position": {
+          "label": "Position",
+          "type": "select",
+          "default": "top-start",
+          "position": 70,
+          "optionsSource": "nebula_product_label.position",
+          "note": "Left and right follow the reading direction, so they swap on a right to left store view."
+        },
+        "surface_listing": {
+          "label": "Show on Product Cards",
+          "type": "toggle",
+          "default": true,
+          "position": 80
+        },
+        "surface_pdp": {
+          "label": "Show on the Product Page",
+          "type": "toggle",
+          "default": true,
+          "position": 90
+        }
+      }
+    },
+    "preview": {
+      "label": "Preview",
+      "position": 25,
+      "row": "design",
+      "width": "1/3",
+      "renderer": "snippet.product_label_preview"
+    },
+    "assignment": {
+      "label": "Assignment",
+      "position": 30,
+      "open": true,
+      "fields": {
+        "source": {
+          "label": "Show the Label On",
+          "type": "select",
+          "default": "manual",
+          "position": 10,
+          "optionsSource": "nebula_product_label.source",
+          "note": "New follows each product's Set Product as New dates. Sale compares the regular price with the final price. Out of stock follows salability."
+        },
+        "sale_min_percent": {
+          "label": "Minimum Discount (%)",
+          "type": "number",
+          "default": "0",
+          "position": 20,
+          "disabledWhen": {
+            "field": "source",
+            "notIn": ["sale"],
+            "hide": true
+          },
+          "note": "Products discounted by less than this do not get the label. 0 labels every discounted product."
+        },
+        "product_ids": {
+          "label": "Products",
+          "type": "text",
+          "position": 30,
+          "renderer": "snippet.product_label_products",
+          "note": "Used when the label is shown on products picked by hand. Search, then add products page by page."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "id": "product_label_badge",
+  "template": "Nebula_ProductLabel::snippet/badge.phtml"
+}

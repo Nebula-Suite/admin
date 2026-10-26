@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Snippet: product_label_badge. The grid's Label cell, drawn as the label looks.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\ProductLabel\ViewModel\LabelBadge) {
+    throw new \RuntimeException(
+        'Nebula snippet "product_label_badge": view_model was not injected '
+        . '(expected \Nebula\ProductLabel\ViewModel\LabelBadge). Check the SnippetViewModelRegistry binding.'
+    );
+}
+
+$row = (array) ($block->getData('record') ?? []);
+$text = (string) ($row['text'] ?? '');
+$imageUrl = $viewModel->imageUrl($row);
+?>
+<span class="nebula-product-label-badge nebula-product-label-badge--<?= $escaper->escapeHtmlAttr($viewModel->shape($row)) ?> <?= $escaper->escapeHtmlAttr($viewModel->toneClass($row)) ?>"
+      title="<?= $escaper->escapeHtmlAttr($text) ?>">
+    <?php if ($imageUrl !== null) : ?>
+        <img src="<?= $escaper->escapeUrl($imageUrl) ?>" alt="<?= $escaper->escapeHtmlAttr($text) ?>">
+    <?php else : ?>
+        <?= $escaper->escapeHtml($text) ?>
+    <?php endif; ?>
+</span>

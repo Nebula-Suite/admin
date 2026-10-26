@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * The product page labels of the text positions this block draws, as a row beside the name or price.
+ *
+ * Every value is escaped for where it lands; the class is built from allowlisted words and an id.
+ *
+ * @var \Nebula\ProductLabel\Block\Product\Labels $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$labelsByPosition = $block->getLabelsByPosition();
+if ($labelsByPosition === []) {
+    return;
+}
+?>
+<?php foreach ($labelsByPosition as $position => $labels) : ?>
+    <div class="nebula-product-labels-row nebula-product-labels-row--<?= $escaper->escapeHtmlAttr($position) ?>">
+        <?php foreach ($labels as $label) : ?>
+            <span class="<?= $escaper->escapeHtmlAttr($label['class']) ?>">
+                <?php if ($label['image'] !== '') : ?>
+                    <img src="<?= $escaper->escapeUrl($label['image']) ?>" alt="<?= $escaper->escapeHtmlAttr($label['text']) ?>">
+                <?php else : ?>
+                    <?= $escaper->escapeHtml($label['text']) ?>
+                <?php endif; ?>
+            </span>
+        <?php endforeach; ?>
+    </div>
+<?php endforeach; ?>

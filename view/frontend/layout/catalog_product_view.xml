@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<!--
+    gallery.additional is NFT's overlay slot inside the gallery frame, and nft.product.name.after and
+    nft.product.price.after its slots beside the product text. A theme without them ignores the
+    references and the product page shows no labels there. Kept through the strip by etc/di.xml.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="gallery.additional">
+            <block class="Nebula\ProductLabel\Block\Product\Labels"
+                   name="nebula.product_label.pdp"
+                   template="Nebula_ProductLabel::product/labels.phtml"/>
+        </referenceContainer>
+        <referenceContainer name="nft.product.name.after">
+            <block class="Nebula\ProductLabel\Block\Product\Labels"
+                   name="nebula.product_label.pdp.near_name"
+                   template="Nebula_ProductLabel::product/labels-inline.phtml">
+                <arguments>
+                    <argument name="positions" xsi:type="array">
+                        <item name="near-name" xsi:type="string">near-name</item>
+                    </argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+        <referenceContainer name="nft.product.price.after">
+            <block class="Nebula\ProductLabel\Block\Product\Labels"
+                   name="nebula.product_label.pdp.near_price"
+                   template="Nebula_ProductLabel::product/labels-inline.phtml">
+                <arguments>
+                    <argument name="positions" xsi:type="array">
+                        <item name="near-price" xsi:type="string">near-price</item>
+                    </argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>
