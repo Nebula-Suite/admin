@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Emits `window.NebulaI18n` — the strings the compiled bundles show, translated
+ * server-side. See Nebula\Component\ViewModel\Translations for why the
+ * list lives in PHP and why the source string is the key.
+ *
+ * Rendered before nebula-core.js so the dictionary exists by the time anything
+ * calls `t()`. On an en_US install the object is empty, because a phrase that
+ * translates to itself is dropped and `t()` already falls back to its argument.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
+ */
+
+use Nebula\Component\ViewModel\Translations;
+
+/** @var Translations|null $translations */
+$translations = $block->getData('view_model');
+if (!$translations instanceof Translations) {
+    return;
+}
+
+// JSON_FORCE_OBJECT: an empty PHP array encodes as `[]`, and en_US emits an
+// empty dictionary on every page. `t()` would still fall back correctly from an
+// array, but the global is typed as a Record and shipping the wrong JSON type
+// is the kind of thing that is true until someone writes `Object.keys` on it.
+$json = json_encode(
+    $translations->getDictionary(),
+    JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_FORCE_OBJECT
+);
+
+echo /* @noEscape */ $secureRenderer->renderTag(
+    'script',
+    [],
+    'window.NebulaI18n = ' . $json . ';',
+    false
+);

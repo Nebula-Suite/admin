@@ -1,0 +1,16 @@
+{
+  "json.schemas": [
+    {
+      "fileMatch": ["**/app/code/Nebula/**/view/adminhtml/grid/*.json"],
+      "url": "./app/code/Nebula/Component/schemas/grid.schema.json"
+    },
+    {
+      "fileMatch": ["**/app/code/Nebula/**/view/adminhtml/form/*.json"],
+      "url": "./app/code/Nebula/Component/schemas/form.schema.json"
+    },
+    {
+      "fileMatch": ["**/app/code/Nebula/**/view/adminhtml/snippet/*.json"],
+      "url": "./app/code/Nebula/Component/schemas/snippet.schema.json"
+    }
+  ]
+}

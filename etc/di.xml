@@ -1,0 +1,211 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="Nebula\Component\Api\V1\DefinitionResolverInterface"
+                type="Nebula\Component\Model\Definition\Resolver"/>
+    <preference for="Nebula\Component\Api\V1\SnippetResolverInterface"
+                type="Nebula\Component\Model\Definition\SnippetResolver"/>
+    <preference for="Nebula\Component\Api\V1\DataProviderRegistryInterface"
+                type="Nebula\Component\Model\Registry\DataProviderRegistry"/>
+    <preference for="Nebula\Component\Api\V1\SaveHandlerRegistryInterface"
+                type="Nebula\Component\Model\Registry\SaveHandlerRegistry"/>
+    <preference for="Nebula\Component\Api\V1\OptionSourceRegistryInterface"
+                type="Nebula\Component\Model\Registry\OptionSourceRegistry"/>
+    <preference for="Nebula\Component\Api\V1\FilterOptionSourceRegistryInterface"
+                type="Nebula\Component\Model\Registry\FilterOptionSourceRegistry"/>
+    <preference for="Nebula\Component\Api\V1\ReferenceResolverRegistryInterface"
+                type="Nebula\Component\Model\Registry\ReferenceResolverRegistry"/>
+
+    <type name="Nebula\Component\Api\V1\DefinitionResolverInterface">
+        <plugin name="nebula_conditional_branches"
+                type="Nebula\Component\Plugin\Definition\ConditionalBranchResolver"
+                sortOrder="5"/>
+        <plugin name="nebula_lifecycle_events"
+                type="Nebula\Component\Plugin\Definition\LifecycleEventDispatcher"
+                sortOrder="10"/>
+    </type>
+
+    <type name="Magento\Framework\Console\CommandListInterface">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="nebula_generate_grid" xsi:type="object">Nebula\Component\Console\Command\GenerateGridCommand</item>
+                <item name="nebula_generate_form" xsi:type="object">Nebula\Component\Console\Command\GenerateFormCommand</item>
+                <item name="nebula_lint" xsi:type="object">Nebula\Component\Console\Command\LintCommand</item>
+                <item name="nebula_lint_options" xsi:type="object">Nebula\Component\Console\Command\LintOptionSourcesCommand</item>
+                <item name="nebula_generate_schema_docs" xsi:type="object">Nebula\Component\Console\Command\GenerateSchemaDocsCommand</item>
+                <item name="nebula_doctor" xsi:type="object">Nebula\Component\Console\Command\DoctorCommand</item>
+                <item name="nebula_deploy_compile" xsi:type="object">Nebula\Component\Console\Command\DeployCompileCommand</item>
+                <item name="nebula_compile" xsi:type="object">Nebula\Component\Console\Command\CompileCommand</item>
+                <item name="nebula_css_check" xsi:type="object">Nebula\Component\Console\Command\CssCheckCommand</item>
+                <item name="nebula_css_build" xsi:type="object">Nebula\Component\Console\Command\CssBuildCommand</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!-- Validate custom fields through the runtime resolver without constructing
+         form/layout dependencies during CLI command registration. -->
+    <type name="Nebula\Component\Model\Component\FieldTypeValidator">
+        <arguments>
+            <argument name="form" xsi:type="object">Nebula\Form\Block\Form\Proxy</argument>
+        </arguments>
+    </type>
+
+    <type name="Nebula\Component\Model\RendererPool">
+        <arguments>
+            <!--
+                The field-type registry. Empty here on purpose: NebulaForm ships the built-in types
+                as templates it resolves itself, and this map is where anything else registers. A
+                module adds a `Model\Registry\FieldType` virtualType and one <item>, with no PHP
+                class and no edit to a switch in this package. Nothing in the tree registers one
+                today; `Model\Registry\FieldType`'s own docblock carries the shape.
+            -->
+            <argument name="fieldRenderers" xsi:type="array"/>
+            <argument name="columnRenderers" xsi:type="array"/>
+        </arguments>
+    </type>
+
+    <!--
+        DoctorCommand only reflects over RendererPool's arrays to report
+        counts, but the column renderers transitively depend on
+        Magento\Framework\View\LayoutInterface, which on CLI resolves the
+        admin theme and crashes with "Area code is not set" during command
+        registration. A Proxy defers construction until execute() runs and
+        the area code has been set by Symfony, so bin/magento list / find /
+        setup:upgrade stop breaking on our command enumeration.
+    -->
+    <type name="Nebula\Component\Console\Command\DoctorCommand">
+        <arguments>
+            <argument name="rendererPool" xsi:type="object">Nebula\Component\Model\RendererPool\Proxy</argument>
+            <!--
+                Proxied for the same reason as the renderer pool above, one dependency further down:
+                the theme provider resolves a theme, which on CLI wants an area code that Symfony has
+                not set at command-registration time. Constructing it eagerly broke `bin/magento
+                list` for every command, not just this one.
+            -->
+            <argument name="storefrontPairings" xsi:type="object">Nebula\Component\Model\Diagnostics\StorefrontPairingCheck\Proxy</argument>
+            <argument name="allowedCollectionNamespaces" xsi:type="array">
+                <item name="magento" xsi:type="string">Magento\</item>
+                <item name="nebula" xsi:type="string">Nebula\</item>
+                <item name="qoliber" xsi:type="string">Qoliber\</item>
+                <item name="siteation" xsi:type="string">Siteation\</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        There is deliberately NO plugin on Magento\Setup\Console\Command\DiCompileCommand here.
+        One used to run nebula:compile after setup:di:compile, and it never fired once: setup:*
+        commands are instantiated by the Laminas service manager (setup/src/Magento/Setup/Console/
+        CommandList.php), not by the object manager, so no interceptor is ever generated for them.
+        `bin/magento nebula:compile` is a documented deploy step instead (README, Install), and
+        Model\Definition\Resolver falls back to a live resolve with a logged warning when the
+        manifest is missing, so a deploy that forgets it is slow on first request, not down.
+    -->
+
+    <!--
+        Storefront features that only render when a companion package is installed beside the theme
+        they run on.
+
+        These are STRINGS, not dependencies: nothing here is type-hinted, required or autoloaded, so
+        naming a package costs an install that does not have it exactly nothing, and the check stays
+        silent unless the theme is actually active somewhere. A theme stack that has its own pairing
+        adds an item; it does not need code.
+
+        The NFT one is here because it cost a session. Buying Nebula Pro does not install NFT Pro —
+        they are different packages in different repositories, and nft-stack deliberately does not
+        require nft-pro because the theme is additive and must run without it. The consequence is
+        three Nebula storefront features that render nothing at all, silently, with the page still
+        answering 200. See subsystems/nft-pro-gates-nebula-storefront.md.
+    -->
+    <type name="Nebula\Component\Model\Diagnostics\StorefrontPairingCheck">
+        <arguments>
+            <argument name="pairings" xsi:type="array">
+                <item name="nft_pro" xsi:type="array">
+                    <item name="theme" xsi:type="string">Nebula/Nft</item>
+                    <item name="requires" xsi:type="string">Nebula_NftPro</item>
+                    <item name="when" xsi:type="array">
+                        <item name="cms_frontend" xsi:type="string">Nebula_CmsFrontend</item>
+                        <item name="category_hero" xsi:type="string">Nebula_CategoryHero</item>
+                        <item name="menu_manager" xsi:type="string">Nebula_MenuManager</item>
+                    </item>
+                    <item name="because" xsi:type="string">Without it Nebula content renders unstyled, the category hero does not render, and a Nebula menu never reaches the storefront navigation. All three fail silently.</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <!--
+        Strings a third-party module's admin JavaScript shows, translated server-side and
+        emitted into window.NebulaI18n for window.Nebula.t(). A module binds an implementation
+        of Api\V1\JsPhrasesProviderInterface into this array from its own di.xml; the
+        interface's docblock has the snippet. Empty here on purpose — Nebula's own strings are
+        the class's phrases() list, which the drift guard checks against ts/.
+    -->
+    <type name="Nebula\Component\ViewModel\Translations">
+        <arguments>
+            <argument name="providers" xsi:type="array"/>
+        </arguments>
+    </type>
+
+    <!-- Moved here from etc/adminhtml/di.xml on 2026-09-13: an engine registry declared in an AREA
+         file replaces the global declaration of the same argument for that area, which silently
+         discarded every third-party registration made in etc/di.xml. Registries are global. -->
+    <!--
+        Option-source aliases for form field options. Stock Magento sources
+        referenced by multiple Nebula modules live here; module-specific sources
+        live in each module's own etc/di.xml.
+    -->
+    <type name="Nebula\Component\Model\Registry\OptionSourceRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item name="magento.store.system" xsi:type="string">Magento\Store\Model\System\Store</item>
+                <item name="magento.tax.class.customer" xsi:type="string">Magento\Tax\Model\TaxClass\Source\Customer</item>
+                <item name="magento.tax.class.product" xsi:type="string">Magento\Tax\Model\TaxClass\Source\Product</item>
+                <item name="magento.tax.rate" xsi:type="string">Magento\Tax\Model\Rate\Source</item>
+                <item name="magento.catalog.attribute.inputtype" xsi:type="string">Magento\Catalog\Model\Product\Attribute\Source\Inputtype</item>
+                <item name="magento.catalog.category.page" xsi:type="string">Magento\Catalog\Model\Category\Attribute\Source\Page</item>
+                <!--
+                    Root categories, for the store group form. Not to be confused
+                    with the alias above: `…category.page` is the CMS *landing
+                    page block* attached to a category, and reads as if it were
+                    a category list. It was wired into Root Category and shipped
+                    a select full of static blocks, on a form that never mounted
+                    so nobody could see it.
+                -->
+                <item name="magento.catalog.root.category" xsi:type="string">Magento\Catalog\Model\Config\Source\Category</item>
+                <item name="magento.cms.options" xsi:type="string">Magento\Cms\Ui\Component\Listing\Column\Cms\Options</item>
+                <item name="magento.cms.page.layout" xsi:type="string">Magento\Cms\Model\Page\Source\PageLayout</item>
+                <item name="magento.customer.group" xsi:type="string">Magento\Customer\Model\ResourceModel\Group\Collection</item>
+                <item name="magento.urlrewrite.option" xsi:type="string">Magento\UrlRewrite\Model\OptionProvider</item>
+                <item name="magento.locale" xsi:type="string">Magento\Config\Model\Config\Source\Locale</item>
+                <item name="magento.config.yesno" xsi:type="string">Magento\Config\Model\Config\Source\Yesno</item>
+                <item name="magento.catalog.watermark.position" xsi:type="string">Magento\Catalog\Model\Config\Source\Watermark\Position</item>
+                <item name="magento.design.robots" xsi:type="string">Magento\Config\Model\Config\Source\Design\Robots</item>
+                <item name="magento.theme.label" xsi:type="string">Magento\Framework\View\Design\Theme\Label</item>
+                <item name="magento.sales.order.status.collection" xsi:type="string">Magento\Sales\Model\ResourceModel\Order\Status\Collection</item>
+                <item name="magento.authorization.role.collection" xsi:type="string">Magento\Authorization\Model\ResourceModel\Role\Grid\Collection</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        Filter-option-source aliases shared across the Nebula stack (grid column
+        filters). Magento ships these sources; we publish them under short,
+        stable aliases so JSON stays FQCN-free.
+    -->
+    <type name="Nebula\Component\Model\Registry\FilterOptionSourceRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item name="magento.store.system" xsi:type="string">Magento\Store\Model\System\Store</item>
+                <item name="magento.config.yesno" xsi:type="string">Magento\Config\Model\Config\Source\Yesno</item>
+                <item name="magento.catalog.attribute.inputtype" xsi:type="string">Magento\Catalog\Model\Product\Attribute\Source\Inputtype</item>
+                <item name="magento.catalog.attribute.scopes" xsi:type="string">Magento\Catalog\Model\Attribute\Source\Scopes</item>
+                <item name="magento.sales.order.status" xsi:type="string">Magento\Sales\Model\Config\Source\Order\Status</item>
+                <item name="magento.customer.group.source" xsi:type="string">Magento\Customer\Model\Customer\Attribute\Source\Group</item>
+                <item name="magento.directory.country" xsi:type="string">Magento\Directory\Model\Config\Source\Country</item>
+                <item name="magento.theme.scope.website" xsi:type="string">Magento\Theme\Model\Scope\WebsiteSource</item>
+                <item name="magento.theme.scope.group" xsi:type="string">Magento\Theme\Model\Scope\GroupSource</item>
+                <item name="magento.theme.scope.store" xsi:type="string">Magento\Theme\Model\Scope\StoreSource</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

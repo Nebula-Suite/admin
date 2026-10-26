@@ -1,0 +1,4 @@
+{
+  "id": "record_selector",
+  "template": "Nebula_Component::snippet/record_selector.phtml"
+}

@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<!--
+    These registries are consumed only by adminhtml forms and grids, and their
+    bindings MUST live in this area scope rather than in etc/di.xml.
+
+    Magento loads global and area DI config separately: App\Http::launch() calls
+    ObjectManager::configure(ConfigLoader::load($area)), and Config::extend()
+    merges with array_replace at the ARGUMENT level. So an area di.xml that
+    declares `bindings` for a type replaces the global `bindings` array outright
+    instead of adding to it. NebulaTheme and NebulaReports both declare bindings
+    for these registries in etc/adminhtml/di.xml, which silently wiped out every
+    alias declared here in etc/di.xml — in adminhtml, the only area they are used
+    in. That is why form and grid JSON had to spell out FQCNs to work at all.
+
+    Same-scope files DO merge (the Dom reader merges every module's
+    etc/adminhtml/di.xml before the area config is built), so keeping all
+    bindings in this scope is what makes the aliases resolvable.
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+
+</config>

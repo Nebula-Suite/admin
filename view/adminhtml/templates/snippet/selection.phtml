@@ -1,0 +1,265 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Snippet: selection — entity-agnostic selection picker (Alpine nebulaSelection).
+ *
+ * $block data:
+ * @var string  field_name          hidden input name (e.g. 'links[related]')
+ * @var string  field_format        'flat' | 'links' | 'csv'
+ * @var string  value_key           row field that identifies an item (default 'id')
+ * @var array   items               selected rows (assoc arrays)
+ * @var array   columns             selected-table columns: [{key,label,type,align,prefix}]
+ *                                  type: thumbnail | text | mono | price
+ * @var array   result_display      modal result layout (see search-modal.phtml)
+ * @var string  search_url
+ * @var array   search_params       extra query params (e.g. ['source' => 'catalog_product'])
+ * @var string  form_key
+ * @var int     max_results
+ * @var bool    browse_only        modal lists results with no row action (default false)
+ * @var string  label, add_label, empty_label
+ *                                  an empty `label` renders no heading, leaving the button alone
+ */
+
+/** @var \Magento\Framework\View\Element\Template $block */
+
+$fieldName = (string) ($block->getData('field_name') ?? 'ids[]');
+$fieldFormat = (string) ($block->getData('field_format') ?? 'flat');
+$valueKey = (string) ($block->getData('value_key') ?? 'id');
+$items = $block->getData('items') ?? [];
+$columns = $block->getData('columns') ?? [];
+$searchUrl = (string) ($block->getData('search_url') ?? '');
+$searchParams = $block->getData('search_params') ?? [];
+$formKey = (string) ($block->getData('form_key') ?? '');
+$maxResults = (int) ($block->getData('max_results') ?? 20);
+$single = (bool) ($block->getData('single') ?? false);
+// Opt-in per-item quantity column. Off by default so existing consumers
+// (product relations, review picker, SKU box) are unchanged. When on, the
+// selected table gains a qty <input> bound to item.qty and — in the `links`
+// format — a [qty] hidden input is emitted alongside [id]/[position].
+$withQty = (bool) ($block->getData('with_qty') ?? false);
+$qtyMin = (int) ($block->getData('qty_min') ?? 1);
+$sortable = (bool) ($block->getData('sortable') ?? false);
+// Search-only mode: keep the modal and the search, drop the staged table and the
+// hidden inputs. Picking dispatches `nebula-selection:pick` and a host component
+// owns the selection. Off by default, so every existing caller is unchanged.
+$emitOnly = (bool) ($block->getData('emit_only') ?? false);
+// Browse mode: the modal lists results and offers no action on them. For a preview of a set the
+// host computes, where picking a row would hide it and change nothing. Off by default.
+$browseOnly = (bool) ($block->getData('browse_only') ?? false);
+$label = (string) ($block->getData('label') ?? __('Items'));
+$addLabel = (string) ($block->getData('add_label') ?? __('Add'));
+$emptyLabel = (string) ($block->getData('empty_label') ?? __('Nothing selected.'));
+
+$componentId = 'nebula_selection_' . md5($fieldName);
+
+$configJson = json_encode([
+    'fieldName' => $fieldName,
+    'fieldFormat' => $fieldFormat,
+    'valueKey' => $valueKey,
+    'items' => array_values($items),
+    'searchUrl' => $searchUrl,
+    'searchParams' => (object) $searchParams,
+    'formKey' => $formKey,
+    'maxResults' => $maxResults,
+    'single' => $single,
+    'withQty' => $withQty,
+    'emitOnly' => $emitOnly,
+    'browseOnly' => $browseOnly,
+], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+
+/** Alpine cell expression for a column bound to `item`. */
+$cellExpr = static function (array $col) use ($escaper): string {
+    $key = preg_replace('/[^a-z0-9_]/i', '', (string) ($col['key'] ?? ''));
+    $type = (string) ($col['type'] ?? 'text');
+    if ($type === 'price') {
+        $prefix = $escaper->escapeJs((string) ($col['prefix'] ?? ''));
+        return "item.$key != null ? '$prefix' + Number(item.$key).toFixed(2) : '—'";
+    }
+    return "item.$key";
+};
+?>
+
+<div id="<?= $escaper->escapeHtmlAttr($componentId) ?>"
+     x-data="nebulaSelection(<?= $escaper->escapeHtmlAttr($configJson) ?>)">
+
+    <?php
+    // An explicitly empty `label` renders no heading, so the picker can sit in a
+    // toolbar as a lone button. The merchandiser was passing "Add products" as
+    // both the heading and the button and getting the words twice, once as a
+    // label nothing needed and once on the control that does the work.
+?>
+    <div class="<?= $label === '' ? 'flex justify-end' : 'mt-4 mb-4 flex items-center justify-between' ?>">
+        <?php if ($label !== '') : ?>
+        <h3 class="nebula-form-row__label">
+            <?= $escaper->escapeHtml($label) ?>
+            <?php if (!$single) : ?>
+                <span x-show="items.length > 0"
+                      class="nebula-chip nebula-chip--accent-solid ms-2"
+                      x-text="items.length"></span>
+            <?php endif; ?>
+        </h3>
+        <?php endif; ?>
+        <button type="button"
+                @click="openPicker(); $nextTick(() => $refs.searchInput && $refs.searchInput.focus())"
+                class="nebula-btn nebula-btn--primary nebula-btn--xs">
+            <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+            </svg>
+            <?= $escaper->escapeHtml($addLabel) ?>
+        </button>
+    </div>
+
+    <?php
+// The staged rows use .nebula-doc-table, the same table the invoice, shipment
+// and credit-memo item lists use. It already carries the tinted uppercase head,
+// the hairline rows and the tabular-numeral `num` column this table was drawing
+// by hand, so the picker's selection and an order's line items stop being two
+// different tables.
+?>
+    <?php if (!$emitOnly) : ?>
+    <div x-show="items.length > 0" class="nebula-panel-plain overflow-hidden">
+        <table class="nebula-doc-table">
+            <thead>
+                <tr>
+                    <?php foreach ($columns as $col) : ?>
+                        <?php $isThumb = ($col['type'] ?? '') === 'thumbnail'; ?>
+                        <th class="<?= $isThumb ? 'w-12' : '' ?><?= ($col['align'] ?? '') === 'right' ? ' num' : '' ?>">
+                            <?php if ($isThumb) : ?>
+                                <span class="sr-only"><?= $escaper->escapeHtml((string) ($col['label'] ?? __('Image'))) ?></span>
+                            <?php else : ?>
+                                <?= $escaper->escapeHtml((string) ($col['label'] ?? '')) ?>
+                            <?php endif; ?>
+                        </th>
+                    <?php endforeach; ?>
+                    <?php if ($withQty) : ?>
+                        <th class="num w-20"><?= $escaper->escapeHtml((string) __('Qty')) ?></th>
+                    <?php endif; ?>
+                    <th class="w-10"><span class="sr-only"><?= $escaper->escapeHtml((string) __('Actions')) ?></span></th>
+                </tr>
+            </thead>
+            <tbody>
+                <template x-for="(item, index) in items" :key="'row_' + itemValue(item)">
+                    <tr>
+                        <?php foreach ($columns as $col) : ?>
+                            <?php $type = (string) ($col['type'] ?? 'text');
+                            $key = preg_replace('/[^a-z0-9_]/i', '', (string) ($col['key'] ?? '')); ?>
+                            <?php if ($type === 'thumbnail') : ?>
+                                <td>
+                                    <div class="nebula-thumb nebula-thumb--sm">
+                                        <img x-show="item.<?= /* @noEscape */ $key ?>" :src="item.<?= /* @noEscape */ $key ?>" :alt="item.<?= /* @noEscape */ $key ?>" class="h-full w-full object-cover">
+                                        <div x-show="!item.<?= /* @noEscape */ $key ?>" class="nebula-input-icon flex h-full w-full items-center justify-center">
+                                            <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0 0 22.5 18.75V5.25A2.25 2.25 0 0 0 20.25 3H3.75A2.25 2.25 0 0 0 1.5 5.25v13.5A2.25 2.25 0 0 0 3.75 21Z"/>
+                                            </svg>
+                                        </div>
+                                    </div>
+                                </td>
+                            <?php else : ?>
+                                <td class="<?= $type === 'mono' ? 'nebula-doc-table__sku font-mono' : ($type === 'price' ? 'num' : 'nebula-doc-table__name') ?>"
+                                    x-text="<?= /* @noEscape */ $cellExpr($col) ?>"></td>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                        <?php if ($withQty) : ?>
+                            <td class="num">
+                                <?php
+                                                            // The shared stepper, bound to the row's model because
+                                                            // these rows come from `x-for` and have no server-rendered
+                                                            // value to read. It replaces a hand-written copy that was
+                                                            // `type="number"` — the scroll-wheel-changes-the-value
+                                                            // shape #75 exists to avoid (#96).
+                                                            echo $block->getLayout()
+                                                                ->createBlock(\Magento\Backend\Block\Template::class)
+                                                                ->setTemplate('Nebula_Component::partials/stepper.phtml')
+                                                                ->setData(['bind' => 'item.qty', 'min' => $qtyMin])
+                                                                ->toHtml();
+                            ?>
+                            </td>
+                        <?php endif; ?>
+                        <td class="text-center whitespace-nowrap">
+                            <?php if ($sortable) : ?>
+                            <button type="button" @click="moveItem(index, -1)" :disabled="index === 0"
+                                    class="nebula-link-action" aria-label="<?= $escaper->escapeHtmlAttr((string) __('Move up')) ?>">
+                                <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 15.75 7.5-7.5 7.5 7.5"/>
+                                </svg>
+                            </button>
+                            <button type="button" @click="moveItem(index, 1)" :disabled="index === items.length - 1"
+                                    class="nebula-link-action" aria-label="<?= $escaper->escapeHtmlAttr((string) __('Move down')) ?>">
+                                <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/>
+                                </svg>
+                            </button>
+                            <?php endif; ?>
+                            <button type="button" @click="removeItem(index)"
+                                    class="nebula-link-action nebula-link-action--danger" aria-label="<?= $escaper->escapeHtmlAttr((string) __('Remove')) ?>">
+                                <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+                                </svg>
+                            </button>
+                        </td>
+                    </tr>
+                </template>
+            </tbody>
+        </table>
+    </div>
+
+    <div x-show="items.length === 0" class="nebula-empty-hint">
+        <?= $escaper->escapeHtml($emptyLabel) ?>
+    </div>
+
+    <?php
+    /*
+     * WHAT AN EMPTY PICKER POSTS, PER FORMAT, AND WHAT A READER MUST MAKE OF IT.
+     *
+     * The contract is one sentence: **an empty picker means an empty selection, and a reader must
+     * never read it as "leave the old value alone".** The three formats reach that sentence by
+     * different routes, which is why it has to be written down rather than inferred per caller.
+     *
+     *   csv   — always present, value "". Nothing to arrange.
+     *   flat  — a blank entry outside the x-for keeps the field present (#245). Every reader
+     *           already drops blanks, which is why that fix needed no PHP.
+     *   links — posts NOTHING. Items are maps, and there is no blank value that reads as an empty
+     *           list: `[]=''` hands a reader a string where it expects a map, `[0][id]=''` posts a
+     *           row that exists, and anything outside the array is a sentinel. #237's sentinel was
+     *           measured writing a phantom entry into the column on EVERY save, not only when
+     *           emptied. So absence is the shape, and the readers carry the meaning.
+     *
+     * Both `links` consumers were measured on 2026-09-18 and both already agree (#246). Core clears
+     * a link type it does not see — `Helper::setProductLinks()` empties the set and re-adds only
+     * types present in the post — so an emptied related-products picker clears the relation. Order
+     * create treats an absent `item` as nothing to add, which is the same sentence for a staging
+     * picker rather than a replacing one.
+     *
+     * A NEW `links` CONSUMER INHERITS NOTHING. Absence is invisible in a diff, so if yours would
+     * treat a missing key as "untouched", it is wrong and nothing here will tell you.
+     */
+?>
+    <?php if ($fieldFormat === 'csv') : ?>
+        <input type="hidden" :name="fieldName" :value="csvValue">
+    <?php else : ?>
+        <?php if ($fieldFormat !== 'links') : ?>
+            <?php // Repeated inputs exist only inside the x-for, so an emptied picker would post
+              // no field at all and a reader cannot tell that from "the picker was not on the
+              // page". This blank entry keeps the field present; readers already drop blanks.?>
+            <input type="hidden" :name="fieldName" value="">
+        <?php endif; ?>
+        <template x-for="(item, idx) in items" :key="'input_' + itemValue(item)">
+            <div>
+                <?php if ($fieldFormat === 'links') : ?>
+                    <input type="hidden" :name="fieldName + '[' + idx + '][id]'" :value="itemValue(item)">
+                    <input type="hidden" :name="fieldName + '[' + idx + '][position]'" :value="idx">
+                    <?php if ($withQty) : ?>
+                        <input type="hidden" :name="fieldName + '[' + idx + '][qty]'" :value="item.qty ?? 1">
+                    <?php endif; ?>
+                <?php else : ?>
+                    <input type="hidden" :name="fieldName" :value="itemValue(item)">
+                <?php endif; ?>
+            </div>
+        </template>
+    <?php endif; ?>
+    <?php endif; /* emit_only */ ?>
+
+    <?php include $block->getTemplateFile('Nebula_Component::snippet/selection/search-modal.phtml'); ?>
+</div>

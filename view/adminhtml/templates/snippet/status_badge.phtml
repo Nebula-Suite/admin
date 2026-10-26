@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Snippet: status_badge
+ *
+ * Available variables:
+ * @var \Magento\Framework\View\Element\Template $block
+ * $block->getData('value')   - raw column value
+ * $block->getData('item')    - full row data
+ * $block->getData('column')  - merged column config (includes snippet options)
+ * $block->getData('key')     - column key
+ */
+
+$value = $block->getData('value');
+$column = $block->getData('column');
+$options = $column['options'] ?? [];
+$option = $options[(string) $value] ?? null;
+
+/*
+ * The label falls back to the column's own `filterOptions`.
+ *
+ * One snippet serves ten grids whose values mean entirely different things, and
+ * only the four `is_active` ones actually match its 1 => Enabled / 0 => Disabled
+ * map. Everything else was rendering wrong: a product's status 2 (Disabled, and
+ * Magento has no 0) came out as the bare string "2", a Pending invoice came out
+ * as a green "Enabled", and a PayPal agreement's "active" came out verbatim.
+ *
+ * Each of those columns already declares the correct value => label map for its
+ * own filter dropdown, so the badge reads that instead of asking authors to
+ * repeat it. The filter and the cell then cannot disagree — which is the same
+ * reason the quick-edit drawer reuses `filterOptions` for its selects.
+ *
+ * Tone is handled below: it is only borrowed when the snippet's own label agrees
+ * with the column's, because a snippet that has the wording wrong has no claim
+ * to the colour either.
+ */
+$filterOptions = $column['filterOptions'] ?? [];
+$fallbackLabel = is_array($filterOptions) ? ($filterOptions[(string) $value] ?? null) : null;
+
+// Tone -> chip modifier. Kept identical to
+// NebulaGrid\Renderer\Column\BadgeRenderer::BADGE_CLASS_MAP so a status pill looks the
+// same whichever renderer produced it.
+$classMap = [
+    'success' => 'nebula-chip--ok',
+    'error'   => 'nebula-chip--error',
+    'warning' => 'nebula-chip--warning',
+    'info'    => 'nebula-chip--info',
+    'neutral' => 'nebula-chip--muted',
+];
+
+$snippetLabel = $option['label'] ?? null;
+
+// The column wins. It is the specific declaration; the snippet is shared by ten
+// grids and is only guessing.
+$label = (string) __((string) ($fallbackLabel ?? $snippetLabel ?? $value ?? ''));
+
+/*
+ * Tone is only borrowed when the snippet demonstrably understands this column —
+ * that is, when it has an entry for the value *and* that entry agrees with what
+ * the column calls it. Disagreement means the snippet is describing something
+ * else, so its colour is no more applicable than its wording was: an invoice in
+ * state 1 is "Pending", and painting it with the green this map reserves for
+ * "Enabled" would just be the same wrong answer in a different form.
+ */
+$understood = $option !== null
+    && ($fallbackLabel === null || (string) $fallbackLabel === (string) $snippetLabel);
+
+$semantic = $understood ? ($option['class'] ?? 'neutral') : 'neutral';
+$twClass = $classMap[$semantic] ?? $semantic;
+?>
+<span class="nebula-chip <?= $escaper->escapeHtmlAttr($twClass) ?>">
+    <?= $escaper->escapeHtml($label) ?>
+</span>

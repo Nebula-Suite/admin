@@ -1,0 +1,209 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Snippet: searchable_multiselect
+ *
+ * Available variables:
+ * @var \Magento\Framework\View\Element\Template $block
+ * $block->getData('field_name')   - input name (e.g., 'category_ids[]')
+ * $block->getData('options')      - array of [{value, label, path?}]
+ * $block->getData('selected')     - array of selected values (strings)
+ * $block->getData('placeholder')  - search placeholder text
+ * $block->getData('label')        - field label for the modal title
+ * $block->getData('required')     - refuse a save with nothing selected
+ */
+
+$fieldName = $block->getData('field_name') ?? 'items[]';
+$options = $block->getData('options') ?? [];
+$selected = $block->getData('selected') ?? [];
+$placeholder = $block->getData('placeholder') ?? __('Search...');
+$fieldLabel = $block->getData('label') ?? __('Select Options');
+$componentId = 'multiselect_' . md5($fieldName);
+
+$configJson = json_encode([
+    'fieldName' => $fieldName,
+    'options' => array_values($options),
+    'selected' => array_map('strval', $selected),
+    'label' => (string) $fieldLabel,
+    'required' => (bool) $block->getData('required'),
+], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+?>
+
+<div id="<?= $escaper->escapeHtmlAttr($componentId) ?>"
+     x-data="nebulaMultiselect(<?= $escaper->escapeHtmlAttr($configJson) ?>)">
+
+    <?php
+    // The checkable option rows are .nebula-option-row / .nebula-checkbox, the same
+    // pair the NebulaForm multiselect field uses, so a multiselect rendered by the
+    // form engine and one rendered by this snippet are the same control.
+?>
+    <?php if (count($options) <= 12) : ?>
+    <!-- Inline checkboxes for small option sets -->
+    <div class="grid grid-cols-2 gap-x-4 gap-y-1.5">
+        <template x-for="opt in allOptions" :key="opt.value">
+            <label class="nebula-option-row">
+                <input type="checkbox"
+                       :checked="isSelected(opt.value)"
+                       @change="toggle(opt.value)"
+                       class="nebula-checkbox">
+                <span class="nebula-picker-row__title" x-text="opt.path || opt.label"></span>
+            </label>
+        </template>
+    </div>
+    <?php else : ?>
+    <!-- Search input + expand button for large option sets -->
+    <div class="flex items-center gap-2">
+        <div class="relative flex-1" @click.outside="showDropdown = false">
+            <svg width="16" height="16" class="nebula-input-icon absolute end-3 top-1/2 -translate-y-1/2"
+                 xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/>
+            </svg>
+            <input type="text"
+                   aria-label="<?= $escaper->escapeHtmlAttr((string) __('Search options')) ?>"
+                   x-ref="searchInput"
+                   x-model="search"
+                   @focus="showDropdown = true"
+                   placeholder="<?= $escaper->escapeHtmlAttr($placeholder) ?>"
+                   class="nebula-control">
+            <!-- Inline dropdown results -->
+            <div x-show="showDropdown && search.length > 0" x-cloak class="nebula-picker__dropdown">
+                <template x-for="opt in inlineFilteredOptions" :key="opt.value">
+                    <label class="nebula-option-row px-3 py-2" @click.stop>
+                        <input type="checkbox"
+                               :checked="isSelected(opt.value)"
+                               @change="toggle(opt.value); $refs.searchInput.focus()"
+                               class="nebula-checkbox">
+                        <span class="nebula-picker-row__title" x-text="opt.path || opt.label"></span>
+                    </label>
+                </template>
+                <div x-show="inlineFilteredOptions.length === 0" class="nebula-picker-row__meta px-3 py-2">
+                    <?= $escaper->escapeHtml(__('No results found.')) ?>
+                </div>
+            </div>
+        </div>
+        <?php /*
+            The label is visible rather than a tooltip. It used to be `w-[38px] px-0` with the
+            meaning in a `title`, and `.nebula-btn` sets `padding: 0 16px` unlayered, so `px-0`
+            never applied and 32px of padding in a 38px box rendered the 16px icon at **4 pixels
+            wide** — the "tiny unlabelled glyph" was a squashed icon, not a small one. Dropping
+            the fixed width lets the button size to its own content.
+
+            This snippet renders every EAV multiselect with more than twelve options, so the
+            label stays generic. On the product form's Categories panel it sits above
+            "Browse Category Tree", and the two now say what separates them: this one lists every
+            option flat and searchable, that one keeps the hierarchy.
+        */ ?>
+        <button type="button" @click="openModal()"
+                class="nebula-btn nebula-btn--ghost flex-shrink-0">
+            <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15"/>
+            </svg>
+            <?= $escaper->escapeHtml((string) __('Browse all options')) ?>
+        </button>
+    </div>
+
+    <!-- Selected chips -->
+    <div class="nebula-chip-row mt-2" x-show="selectedItems.length > 0">
+        <template x-for="item in selectedItems" :key="item.value">
+            <span class="nebula-chip nebula-chip--accent-solid">
+                <span x-text="item.path || item.label" class="truncate max-w-40"></span>
+                <button type="button" @click="toggle(item.value)" class="nebula-chip__remove">
+                    <svg width="12" height="12" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </span>
+        </template>
+    </div>
+    <?php endif; ?>
+
+    <!-- Fullscreen modal -->
+    <template x-teleport="body">
+        <div x-show="modalOpen" x-cloak
+             class="fixed inset-0 z-[9999] flex items-center justify-center"
+             @keydown.escape.window="if (modalOpen) { modalOpen = false; $event.stopPropagation(); }">
+            <!-- Backdrop -->
+            <div x-show="modalOpen"
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0"
+                 x-transition:enter-end="opacity-100"
+                 x-transition:leave="transition ease-in duration-150"
+                 x-transition:leave-start="opacity-100"
+                 x-transition:leave-end="opacity-0"
+                 class="nebula-scrim absolute inset-0" @click="modalOpen = false"></div>
+            <!-- Modal -->
+            <div class="nebula-modal--frame relative w-full max-w-2xl max-h-[85vh] mx-4 flex flex-col overflow-hidden"
+                 role="dialog"
+                 aria-modal="true"
+                 :aria-label="label"
+                 x-show="modalOpen" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
+                 x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95">
+                <!-- Header -->
+                <div class="nebula-modal__head flex items-center justify-between">
+                    <h3 class="nebula-modal__title" x-text="label"></h3>
+                    <div class="flex items-center gap-3">
+                        <span class="nebula-option-toolbar__count"><span x-text="selectedValues.length"></span> <?= $escaper->escapeHtml(__('selected')) ?></span>
+                        <button type="button" @click="modalOpen = false" class="nebula-modal__close">
+                            <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <!-- Search -->
+                <div class="nebula-modal__head">
+                    <div class="relative">
+                        <svg width="16" height="16" class="nebula-input-icon absolute end-3 top-1/2 -translate-y-1/2"
+                             xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/>
+                        </svg>
+                        <input type="text" x-ref="modalSearch" x-model="modalSearchTerm"
+                         aria-label="<?= $escaper->escapeHtmlAttr((string) __('Search options')) ?>"
+                               placeholder="<?= $escaper->escapeHtmlAttr($placeholder) ?>"
+                               class="nebula-control">
+                    </div>
+                    <div class="flex gap-3 mt-2">
+                        <button type="button" @click="selectAll()" class="nebula-link-action">
+                            <?= $escaper->escapeHtml(__('Select All')) ?>
+                        </button>
+                        <button type="button" @click="deselectAll()" class="nebula-link-action">
+                            <?= $escaper->escapeHtml(__('Deselect All')) ?>
+                        </button>
+                    </div>
+                </div>
+                <!-- Options list -->
+                <div class="flex-1 overflow-y-auto px-6 py-2">
+                  <div class="grid grid-cols-2 gap-x-4">
+                    <template x-for="opt in modalFilteredOptions" :key="opt.value">
+                        <label class="nebula-option-row px-2 py-2">
+                            <input type="checkbox"
+                                   :checked="isSelected(opt.value)"
+                                   @change="toggle(opt.value)"
+                                   class="nebula-checkbox">
+                            <span class="nebula-picker-row__title" x-text="opt.path || opt.label"></span>
+                        </label>
+                    </template>
+                    <div x-show="modalFilteredOptions.length === 0" class="nebula-picker-empty col-span-2">
+                        <?= $escaper->escapeHtml(__('No options match your search.')) ?>
+                    </div>
+                  </div>
+                </div>
+                <!-- Footer -->
+                <div class="nebula-modal__footer">
+                    <button type="button" @click="modalOpen = false" class="nebula-btn nebula-btn--primary">
+                        <?= $escaper->escapeHtml(__('Done')) ?>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- Hidden inputs for form submission -->
+    <template x-for="val in selectedValues" :key="val">
+        <input type="hidden" :name="fieldName" :value="val">
+    </template>
+</div>
+

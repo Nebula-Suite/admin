@@ -1,0 +1,138 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Pick a business record (an order, an invoice, a customer…) from a native dialog.
+ *
+ * WHY THIS EXISTS. The email editor had this inline, as a nested `x-data` that reached UP into
+ * its host — it read and wrote the ancestor's `recordId` and called the ancestor's
+ * `onRecordChange()`, which Alpine resolves against the nearest scope that declares them. That
+ * works in exactly one host, so when the Pro block builder needed the same picker (its record
+ * field was a text box you typed an increment id into) the markup could not simply be moved.
+ *
+ * WHY IT IS A <dialog> AND NOT THE OTHER PICKER. The first attempt reused
+ * `snippet/selection/search-modal.phtml`, reasoning that reuse beats duplication. That was the
+ * wrong component to reuse: it is `<div x-show>` + `fixed inset-0 z-[9999]` + a hand-rolled
+ * scrim, which is precisely the pattern `components/dialog.css` says the native `<dialog>`
+ * primitive replaced — "no JS scrim, z-index, focus-trap or previous-focus bookkeeping". Reusing
+ * it inherited a z-index fight (the builder nests this in a `position: sticky` pane, which always
+ * creates a stacking context), a scrim div where ::backdrop exists, a hand-rolled Esc handler,
+ * no focus trap, and a close path that did not actually close.
+ *
+ * `showModal()` puts the dialog in the top layer, where no ancestor stacking context can reach
+ * it. That is why there is no z-index here at all.
+ *
+ * THE CONTRACT. On pick, the component dispatches `nebula:record-selected` from this root,
+ * bubbling, with `detail: { id, label }`. Nothing is written to the host.
+ *
+ *   Alpine host:  <div @nebula:record-selected="recordId = $event.detail.id; onRecordChange()">
+ *   Plain host:   el.addEventListener('nebula:record-selected', (e) => { ... e.detail.id ... })
+ *
+ * Behaviour lives in the theme's `ts/components/record-selector.ts` — vanilla and delegated,
+ * because a query box and a result list have no reactive state worth an Alpine component.
+ *
+ * BLOCK DATA
+ *   search_url          string  required. `GET <url>?entityType=&q=`, read-only and capped.
+ *   entity_type         string  what to search. Empty is allowed; the endpoint decides.
+ *   value               string  the currently selected id, shown beside the button.
+ *   button_label        string  default "Load from record"
+ *   modal_title         string  default "Load preview data from a record"
+ *   search_placeholder  string  default "Search by number or email..."
+ *   empty_label         string  default "No records found."
+ *   trigger_class       string  the host owns the surface this sits on, so it owns the button's
+ *                               classes. Defaults to the theme ghost button, which is right on an
+ *                               ordinary themed page. The block builder passes `.eb-ghostbtn`,
+ *                               because its preview bar is dark chrome in BOTH admin themes and a
+ *                               theme-coloured button measured 1.1:1 against it in light mode.
+ *   trigger_testid      string  default `email-record-pick`, the editor's existing testid. The
+ *                               browser suite asserts on it, and renaming a testid to tidy a
+ *                               refactor is how a green suite stops meaning anything.
+ *   option_testid       string  default `email-record-option`, for the same reason.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$searchUrl = (string) ($block->getData('search_url') ?? '');
+$entityType = (string) ($block->getData('entity_type') ?? '');
+$value = (string) ($block->getData('value') ?? '');
+$buttonLabel = (string) ($block->getData('button_label') ?? __('Load from record'));
+$modalTitle = (string) ($block->getData('modal_title') ?? __('Load preview data from a record'));
+$placeholder = (string) ($block->getData('search_placeholder') ?? __('Search by number or email...'));
+$emptyLabel = (string) ($block->getData('empty_label') ?? __('No records found.'));
+$triggerClass = (string) ($block->getData('trigger_class') ?? 'nebula-btn nebula-btn--ghost nebula-btn--block');
+$triggerTestid = (string) ($block->getData('trigger_testid') ?? 'email-record-pick');
+$optionTestid = (string) ($block->getData('option_testid') ?? 'email-record-option');
+
+$titleId = 'nebula-record-title-' . substr(sha1($searchUrl . $entityType . $triggerTestid), 0, 8);
+?>
+<div class="flex items-end"
+     data-nebula-record-selector
+     data-search-url="<?= $escaper->escapeHtmlAttr($searchUrl) ?>"
+     data-entity-type="<?= $escaper->escapeHtmlAttr($entityType) ?>"
+     data-option-testid="<?= $escaper->escapeHtmlAttr($optionTestid) ?>">
+
+    <button type="button"
+            data-record-trigger
+            data-testid="<?= $escaper->escapeHtmlAttr($triggerTestid) ?>"
+            class="<?= $escaper->escapeHtmlAttr($triggerClass) ?>">
+        <?= $escaper->escapeHtml($buttonLabel) ?>
+        <span data-record-current<?= $value === '' ? ' hidden' : '' ?>><?= $value === '' ? '' : $escaper->escapeHtml('· ' . $value) ?></span>
+    </button>
+
+    <?php
+    /*
+     * No z-index, no scrim element, no Esc handler, no focus trap: showModal() supplies the top
+     * layer, ::backdrop, Esc via the `cancel` event, focus into the dialog and focus return.
+     *
+     * NOTHING ON THE <dialog> MAY SET `display`. A closed dialog is hidden by the user-agent rule
+     * `dialog:not([open]) { display: none }`, and that is a UA declaration: any author utility
+     * beats it. This element carried `flex`, so while closed it still laid out — a 512x251 box
+     * sitting directly over its own trigger, invisible at `opacity: 0` but still hit-testable.
+     * `document.elementFromPoint()` at the button's centre returned the dialog's empty-state <p>,
+     * so the click never reached the button and the picker looked dead. Every other <dialog> in
+     * the estate computed to `display: none` while closed; this was the only one that did not.
+     *
+     * The flex column therefore lives on the panel <div> inside, which is where the other panels
+     * put it (rule_editor, searchable_multiselect, selection/search-modal all carry
+     * `flex flex-col overflow-hidden` on a div, never on the dialog).
+     *
+     * The height cap lives on that div too, not here. `.nebula-modal--sheet` sets its own
+     * `max-height: calc(100dvh - 2rem)` in the components layer, which loads after Tailwind's
+     * utilities and so wins the cascade — a `max-h-*` utility on this element is simply ignored.
+     * Capping the inner column instead keeps the dialog under `--sheet`'s ceiling, so its
+     * `overflow-y: auto` never engages and the search field stays pinned above a scrolling list.
+     */
+?>
+    <dialog data-record-dialog
+            class="nebula-modal nebula-modal--sheet max-w-lg"
+            aria-labelledby="<?= $escaper->escapeHtmlAttr($titleId) ?>">
+        <div class="max-h-[70vh] flex flex-col overflow-hidden">
+            <header class="nebula-modal__head flex items-center justify-between">
+                <h2 id="<?= $escaper->escapeHtmlAttr($titleId) ?>" class="nebula-modal__title">
+                    <?= $escaper->escapeHtml($modalTitle) ?>
+                </h2>
+                <button type="button"
+                        data-record-close
+                        class="nebula-modal__close"
+                        aria-label="<?= $escaper->escapeHtmlAttr((string) __('Close')) ?>">&times;</button>
+            </header>
+
+            <div class="nebula-modal__head">
+                <input type="search"
+                       data-record-query
+                       class="nebula-control"
+                       aria-controls="<?= $escaper->escapeHtmlAttr($titleId) ?>-results"
+                       aria-label="<?= $escaper->escapeHtmlAttr((string) __('Search records')) ?>"
+                       placeholder="<?= $escaper->escapeHtmlAttr($placeholder) ?>">
+            </div>
+
+            <div class="flex-1 overflow-y-auto px-4 py-2">
+                <p data-record-empty class="nebula-picker-empty"><?= $escaper->escapeHtml($emptyLabel) ?></p>
+                <?php /* A list of choices is a list. The rows are rendered by record-selector.ts. */ ?>
+                <ul id="<?= $escaper->escapeHtmlAttr($titleId) ?>-results" data-record-results class="list-none m-0 p-0"></ul>
+            </div>
+        </div>
+    </dialog>
+</div>

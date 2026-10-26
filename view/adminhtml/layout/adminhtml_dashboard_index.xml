@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <!-- The Advanced Reporting teaser. It is an advert for a hosted Adobe product,
+             and Nebula hides the matching menu entries, so leaving the banner on the
+             dashboard would be the one place the upsell survives. -->
+        <referenceBlock name="analytics_service_external_link" remove="true"/>
+        <referenceBlock name="dashboard">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Nebula\Core\ViewModel\Dashboard</argument>
+            </arguments>
+        </referenceBlock>
+        <referenceContainer name="before.body.end">
+            <block class="Magento\Framework\View\Element\Template"
+                   name="nebula.vendor.chart"
+                   template="Nebula_Component::vendor-chart.phtml"/>
+        </referenceContainer>
+    </body>
+</page>

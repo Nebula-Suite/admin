@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Snippet: product_selector — product preset over the generic nebulaSelection
+ * component. Kept as a thin back-compat wrapper so existing callers keep their
+ * data contract:
+ *   field_name, field_format ('flat'|'links'), selected_products, search_url,
+ *   form_key, label, max_results.
+ * It maps those to the generic selection component (columns + result layout) and
+ * includes snippet/selection.phtml.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ */
+
+$currency = $block->getLayout()->createBlock(\Nebula\Component\Block\BaseCurrency::class)->getSymbol();
+
+// Map the product contract onto the generic component's data.
+$block->setData('items', $block->getData('selected_products') ?? []);
+$block->setData('value_key', 'id');
+$block->setData('columns', [
+    ['key' => 'thumbnail', 'type' => 'thumbnail', 'label' => (string) __('Image')],
+    ['key' => 'name', 'type' => 'text', 'label' => (string) __('Name')],
+    ['key' => 'sku', 'type' => 'mono', 'label' => (string) __('SKU')],
+    ['key' => 'price', 'type' => 'price', 'label' => (string) __('Price'), 'align' => 'right', 'prefix' => $currency],
+]);
+$block->setData('result_display', [
+    'thumbnail_key' => 'thumbnail',
+    'primary_key' => 'name',
+    'secondary' => [
+        ['key' => 'sku', 'mono' => true],
+        ['key' => 'type_id', 'badge' => true],
+    ],
+    'trailing_key' => 'price',
+    'trailing_prefix' => $currency,
+]);
+// Show a screenful per page; the merchant filters and pages ("Load more") from there.
+$block->setData('max_results', 15);
+// Route through the generic, paginated selection endpoint (product source).
+$block->setData('search_url', $block->getUrl('nebula/selection/search'));
+$block->setData('search_params', ['source' => 'catalog_product']);
+$block->setData('add_label', (string) __('Add Products'));
+$block->setData('empty_label', (string) __('No products selected.'));
+$block->setData('search_title', (string) __('Search Products'));
+$block->setData('search_placeholder', (string) __('Search by name or SKU...'));
+$block->setData('no_results_label', (string) __('No products found.'));
+
+include $block->getTemplateFile('Nebula_Component::snippet/selection.phtml');

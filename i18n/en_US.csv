@@ -1,0 +1,41 @@
+"Nebula %1 alias ""%2"" is not registered.%3","Nebula %1 alias ""%2"" is not registered.%3"
+"Unknown Nebula condition shape. Allowed discriminators: field, role, config, all, any, not.","Unknown Nebula condition shape. Allowed discriminators: field, role, config, all, any, not."
+"Unsupported Nebula condition operator ""%1"".","Unsupported Nebula condition operator ""%1""."
+"Nebula condition branch must be an object or boolean literal.","Nebula condition branch must be an object or boolean literal."
+"Nebula data-provider FQCNs are no longer supported. Register ""%1"" as an alias in your module's etc/di.xml and reference the alias in JSON.","Nebula data-provider FQCNs are no longer supported. Register ""%1"" as an alias in your module's etc/di.xml and reference the alias in JSON."
+"Data provider alias ""%1"" resolves to %2, which does not implement %3.","Data provider alias ""%1"" resolves to %2, which does not implement %3."
+"Filter option source alias ""%1"" resolves to %2, which does not expose toOptionArray().","Filter option source alias ""%1"" resolves to %2, which does not expose toOptionArray()."
+"Option source alias ""%1"" resolves to %2, which does not implement %3.","Option source alias ""%1"" resolves to %2, which does not implement %3."
+"Save handler alias ""%1"" resolves to %2, which does not implement %3.","Save handler alias ""%1"" resolves to %2, which does not implement %3."
+"File not accessible","File not accessible"
+"Disk error","Disk error"
+Image,Image
+Name,Name
+SKU,SKU
+Price,Price
+"Add Products","Add Products"
+"No products selected.","No products selected."
+"Search Products","Search Products"
+"Search by name or SKU...","Search by name or SKU..."
+"No products found.","No products found."
+Add,Add
+"Load more","Load more"
+Loading...,Loading...
+Done,Done
+Search...,Search...
+"Select Options","Select Options"
+"No results found.","No results found."
+"Browse all options","Browse all options"
+selected,selected
+"Select All","Select All"
+"Deselect All","Deselect All"
+"No options match your search.","No options match your search."
+Items,Items
+"Nothing selected.","Nothing selected."
+Actions,Actions
+Remove,Remove
+Search,Search
+"Type to search...","Type to search..."
+label,label
+"Nebula Definitions","Nebula Definitions"
+"Compiled grid/form/snippet/component JSON definitions.","Compiled grid/form/snippet/component JSON definitions."

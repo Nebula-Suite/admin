@@ -1,0 +1,122 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Snippet: searchable_select
+ *
+ * A single-select with many options: the field shows the chosen option with Change and Clear, and
+ * Change opens a side panel (the theme's `.nebula-drawer--dialog`) with a search box over the
+ * options. The value lives in the surrounding `nebulaField_select` component and posts through its
+ * `serialize()`, so no hidden input carries it.
+ *
+ * Available variables:
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ * $block->getData('config')       - JSON for the surrounding `nebulaField_select` component
+ * $block->getData('field_id')     - id of the Change button, for label association
+ * $block->getData('label')        - field label, used as the panel title
+ * $block->getData('options')      - array of [{value, label}]
+ * $block->getData('placeholder')  - search placeholder text
+ */
+
+$fieldId = (string) $block->getData('field_id');
+$label = (string) ($block->getData('label') ?? '');
+$options = $block->getData('options') ?? [];
+$placeholder = (string) ($block->getData('placeholder') ?? __('Search...'));
+$titleId = $fieldId . '_picker_title';
+$emptyLabel = (string) __('-- Please Select --');
+
+// "Title (identifier)": the title answers which one, the identifier is the muted qualifier.
+$rows = array_map(static function (array $option) use ($emptyLabel): array {
+    $label = (string) $option['label'];
+    $split = preg_match('/^(.*\S)\s+\(([^()]+)\)$/u', $label, $parts) === 1;
+
+    return [
+        'value' => (string) $option['value'],
+        'title' => $split ? $parts[1] : ($label !== '' ? $label : $emptyLabel),
+        'meta' => $split ? $parts[2] : '',
+    ];
+}, array_values($options));
+?>
+<div x-data="nebulaField_select(<?= $escaper->escapeHtmlAttr((string) $block->getData('config')) ?>)">
+    <div x-data="{
+            term: '',
+            rows: <?= $escaper->escapeHtmlAttr(json_encode($rows, JSON_THROW_ON_ERROR)) ?>,
+            get chosen() { return this.rows.find((row) => row.value === String(value ?? '')) ?? null; },
+            get matches() {
+                const t = this.term.trim().toLowerCase();
+                return t === '' ? this.rows : this.rows.filter((row) => (row.title + ' ' + row.meta).toLowerCase().includes(t));
+            },
+            open() { this.term = ''; this.$refs.panel.showModal(); this.$nextTick(() => this.$refs.search.focus()); },
+            choose(row) { value = row.value; this.$refs.panel.close(); }
+         }">
+        <div class="flex items-center gap-2">
+            <div class="nebula-control flex-1 min-w-0 flex items-center gap-2" :class="disabled && 'opacity-60'">
+                <span class="nebula-picker-row__title" x-text="chosen ? chosen.title : '<?= $escaper->escapeJs($emptyLabel) ?>'"></span>
+                <span class="nebula-picker-row__meta truncate" x-show="chosen && chosen.meta" x-text="chosen?.meta"></span>
+            </div>
+            <button type="button" id="<?= $escaper->escapeHtmlAttr($fieldId) ?>"
+                    class="nebula-btn nebula-btn--ghost flex-shrink-0"
+                    :disabled="disabled" @click="open()">
+                <?= $escaper->escapeHtml((string) __('Change')) ?>
+            </button>
+            <?php // Clear goes back to the empty row, so it only shows when the source has one to go back to. ?>
+            <button type="button" class="nebula-btn nebula-btn--ghost flex-shrink-0"
+                    x-show="String(value ?? '') !== '' && rows.some((row) => row.value === '')"
+                    :disabled="disabled" @click="value = ''">
+                <?= $escaper->escapeHtml((string) __('Clear')) ?>
+            </button>
+        </div>
+
+        <dialog x-ref="panel" class="nebula-modal nebula-drawer--dialog"
+                aria-labelledby="<?= $escaper->escapeHtmlAttr($titleId) ?>"
+                @click.self="$el.close()">
+            <div class="nebula-drawer__panel nebula-drawer__panel--full">
+                <div class="nebula-drawer__head">
+                    <h2 id="<?= $escaper->escapeHtmlAttr($titleId) ?>" class="nebula-drawer__title">
+                        <?= $escaper->escapeHtml($label) ?>
+                    </h2>
+                    <button type="button" class="nebula-btn nebula-btn--ghost nebula-btn--icon"
+                            aria-label="<?= $escaper->escapeHtmlAttr((string) __('Close')) ?>"
+                            @click="$refs.panel.close()">
+                        <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+                <div class="nebula-modal__head">
+                    <?php // Enter picks the first match: inside the form it would otherwise submit the page. ?>
+                    <input type="search" x-ref="search" x-model="term" class="nebula-control"
+                           aria-label="<?= $escaper->escapeHtmlAttr((string) __('Search options')) ?>"
+                           placeholder="<?= $escaper->escapeHtmlAttr($placeholder) ?>"
+                           @keydown.enter.prevent="matches.length && choose(matches[0])"
+                           @keydown.down.prevent="$refs.list.querySelector('button')?.focus()">
+                </div>
+                <div class="nebula-drawer__body">
+                    <ul x-ref="list" class="list-none m-0 p-0">
+                        <template x-for="row in matches" :key="row.value">
+                            <li>
+                                <?php // The panel opens over the Change button, so the second click of a double click lands on a row: only a first click picks. ?>
+                                <button type="button" class="nebula-picker-row"
+                                        :aria-current="row.value === String(value ?? '') ? 'true' : null"
+                                        @click="$event.detail > 1 || choose(row)"
+                                        @keydown.down.prevent="$el.parentElement.nextElementSibling?.querySelector('button')?.focus()"
+                                        @keydown.up.prevent="($el.parentElement.previousElementSibling?.querySelector('button') ?? $refs.search).focus()">
+                                    <span class="nebula-picker-row__body">
+                                        <span class="nebula-picker-row__title block" x-text="row.title"></span>
+                                        <span class="nebula-picker-row__meta block" x-show="row.meta" x-text="row.meta"></span>
+                                    </span>
+                                    <span class="nebula-chip nebula-chip--accent" x-show="row.value === String(value ?? '')">
+                                        <?= $escaper->escapeHtml((string) __('Current')) ?>
+                                    </span>
+                                </button>
+                            </li>
+                        </template>
+                    </ul>
+                    <p class="nebula-picker-empty" x-show="matches.length === 0" x-cloak>
+                        <?= $escaper->escapeHtml((string) __('No results found.')) ?>
+                    </p>
+                </div>
+            </div>
+        </dialog>
+    </div>
+</div>

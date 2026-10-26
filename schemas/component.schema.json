@@ -1,0 +1,319 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nebula.qoliber.dev/schemas/component.v1.json",
+  "title": "Nebula Content Component",
+  "description": "Declarative schema for a Nebula Content (CMS) component. Files live at view/adminhtml/component/<name>.json. Each file defines one component available in the Nebula Content canvas: its identity, tree-position rules, the storefront template that renders it, and the edit-panel field schema (content/design/advanced sections). Unlike the legacy pagebuilder content_type, a component stores a clean JSON node (no master-format HTML, no inline-style converters); its edit panel is a NebulaForm rendered from the field schema, and its design fields are Tailwind utility tokens.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "label", "fields"],
+  "properties": {
+    "name": {
+      "title": "Component name",
+      "description": "Unique kebab-case identifier, stored as the node `type`. MUST match the filename (with dashes replaced by underscores).",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "label": {
+      "title": "Display label",
+      "description": "Human-readable name shown in the component panel.",
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "title": "Panel description",
+      "description": "One line shown under the label in the component picker.",
+      "type": "string"
+    },
+    "icon": {
+      "title": "Panel icon",
+      "description": "Phosphor icon as `ph-NAME` (e.g. `ph-mountains`) or a Font Awesome class string (e.g. `fa-solid fa-align-left`). Nebula Pro maps a legacy Font Awesome string to the matching Phosphor icon and falls back to `ph-cube` when none matches. Empty string hides the icon.",
+      "type": "string",
+      "pattern": "^(ph-[a-z0-9]+(-[a-z0-9]+)*|fa-[a-z]+ fa-[a-z0-9-]+)?$"
+    },
+    "category": {
+      "title": "Panel category",
+      "description": "Which category of the component palette lists this component, in palette order: structure, copy, media, catalog, store. Omit for system-only components.",
+      "type": "string",
+      "enum": ["structure", "copy", "media", "catalog", "store"]
+    },
+    "sortOrder": {
+      "title": "Sort order",
+      "description": "Integer ordering within the panel category.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "isContainer": {
+      "title": "Is container",
+      "description": "Whether this component accepts child components (renders `children`).",
+      "type": "boolean"
+    },
+    "isSystem": {
+      "title": "Is system-internal",
+      "description": "If true, the component is only reachable through explicit parent rules (not listed in the panel). Default: false.",
+      "type": "boolean"
+    },
+    "parents": {
+      "title": "Parent policy",
+      "description": "Declares which components may contain this one. The tree root is the pseudo-parent 'root': a component may sit directly at the root ONLY if its allow list includes \"root\" (the root ignores defaultPolicy=allow); everything else is auto-wrapped in row > column by the editor. Today only 'row' opts into the root.",
+      "$ref": "#/$defs/treePolicy"
+    },
+    "children": {
+      "title": "Children policy",
+      "description": "Declares which components this one may contain.",
+      "$ref": "#/$defs/treePolicy"
+    },
+    "template": {
+      "title": "Storefront template",
+      "description": "Module-path phtml that renders this component on the storefront (e.g. `Nebula_CmsFrontend::component/text.phtml`). Themes may override it. If omitted, the frontend renderer resolves by convention from `<name>`.",
+      "type": "string",
+      "pattern": "^[A-Z][A-Za-z0-9]+_[A-Z][A-Za-z0-9]+::[A-Za-z0-9_./-]+\\.phtml$"
+    },
+    "block": {
+      "title": "Storefront block class",
+      "description": "Optional FQCN of a Magento\\Framework\\View\\Element\\Template subclass used to render this component (for dynamic components needing PHP logic — product slider, widget, address). Omit to use the generic Template block.",
+      "type": "string",
+      "pattern": "^[A-Z][A-Za-z0-9]+(?:\\\\[A-Z][A-Za-z0-9]+)+$"
+    },
+    "fields": {
+      "title": "Edit-panel fields",
+      "description": "The component's edit panel, grouped into up to three sections. Each section is a map of field_key -> field. Rendered as a NebulaForm.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "content": {"$ref": "#/$defs/fieldMap"},
+        "design": {"$ref": "#/$defs/fieldMap"},
+        "advanced": {"$ref": "#/$defs/fieldMap"}
+      }
+    },
+    "defaults": {
+      "title": "Default property values",
+      "description": "Initial node data applied to a new instance. Keys are field keys; values are scalars.",
+      "type": "object",
+      "additionalProperties": {"type": ["string", "number", "boolean", "null"]}
+    },
+    "references": {
+      "title": "Entity references",
+      "description": "Declares which stored field values point at another entity, so export and import can rewrite them without an exporter having to know this component exists. Keyed by field key; the field must exist in one of the `fields` sections. The `type` names a resolver registered in ReferenceResolverRegistry, and `match` names the stable key that resolver rewrites the id to. Fields whose stored value is a directive string ({{widget}}, {{customVar}}, {{media url=}}) or rich text containing one are NOT declarable here: their ids sit inside the directive, not in the field value, and need a directive-level pass instead.",
+      "type": "object",
+      "propertyNames": {"pattern": "^[a-z][a-z0-9_]*$"},
+      "additionalProperties": {"$ref": "#/$defs/reference"}
+    },
+    "defaultChildren": {
+      "title": "Default child components",
+      "description": "Component names auto-created as children when a new instance is added (e.g. a disclosure-list seeds one disclosure). Each should be an allowed child.",
+      "type": "array",
+      "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}
+    }
+  },
+  "$defs": {
+    "treePolicy": {
+      "title": "Tree policy",
+      "description": "Controls which components are allowed on a given tree edge.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["defaultPolicy"],
+      "properties": {
+        "defaultPolicy": {
+          "title": "Default policy",
+          "description": "Applied when a component is not listed in `allow` or `deny`.",
+          "type": "string",
+          "enum": ["allow", "deny"]
+        },
+        "allow": {
+          "title": "Allow list",
+          "description": "Component names explicitly allowed (overrides defaultPolicy=deny).",
+          "type": "array",
+          "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+          "uniqueItems": true
+        },
+        "deny": {
+          "title": "Deny list",
+          "description": "Component names explicitly denied (overrides defaultPolicy=allow).",
+          "type": "array",
+          "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+          "uniqueItems": true
+        }
+      }
+    },
+    "reference": {
+      "title": "Entity reference",
+      "description": "One field's reference declaration. Export rewrites the stored id to the `match` key; import resolves it back and reports what it could not resolve, rather than writing a dangling id that renders an empty component on the target install.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "match"],
+      "properties": {
+        "type": {
+          "title": "Reference type",
+          "description": "Alias of the resolver that owns this entity kind (e.g. `cms_block`, `catalog_category`, `catalog_product`, `media`). Resolvers are registered in ReferenceResolverRegistry via etc/di.xml; `nebula:lint` fails on a type no resolver is registered for.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "match": {
+          "title": "Stable key",
+          "description": "Which key on the target entity the id is rewritten to, and matched back by (e.g. `identifier`, `url_key`, `sku`, `path`). Must be one the resolver declares in getSupportedMatches().",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "many": {
+          "title": "Multi-valued",
+          "description": "True when the field holds a list of ids rather than one. Default: false. A list item may be a bare id or an object carrying one (the product and category pickers store both shapes); the consumer normalises an item to its id before calling the resolver, so a resolver only ever deals in ids and keys.",
+          "type": "boolean"
+        }
+      }
+    },
+    "fieldMap": {
+      "title": "Field map",
+      "description": "Map of field_key -> field descriptor.",
+      "type": "object",
+      "propertyNames": {"pattern": "^[a-z][a-z0-9_]*$"},
+      "additionalProperties": {"$ref": "#/$defs/field"}
+    },
+    "field": {
+      "title": "Component field",
+      "description": "One edit-panel input. Mirrors the Nebula form field contract so the inspector renders as a NebulaForm, plus a per-field `translate` flag for store-view localisation.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "title": "Field label",
+          "description": "Label shown next to the input.",
+          "type": "string"
+        },
+        "type": {
+          "title": "Field type",
+          "description": "Built-in Nebula input type. Mutually exclusive with `renderer`. Use `number` for a numeric value and `range` for the same value as a slider, both bounded by `min`/`max` and clamped on write; `url` for an external address (validated, unlike `text`) as against `link`, which picks an internal entity; `text-align` for a left/center/right/justify control, rather than declaring a select of those four strings by hand; `wysiwyg` for rich text (Quill); `color` for a CSS colour (picker + free text, e.g. hex or var(--token)); `link` for a URL field with the CMS/category/product link picker; `file` for a document (PDF) chosen from the media library, stored as its URL; `products` for a multi-product picker; `categories` for a multi-category picker; `widget` for the Magento widget picker (type + settings → directive); `variable` for the store-config / custom-variable picker; use a `renderer` snippet for media/image pickers.",
+          "type": "string",
+          "enum": ["text", "textarea", "number", "range", "url", "text-align", "select", "multiselect", "toggle", "date", "datetime", "password", "hidden", "wysiwyg", "pagebuilder", "color", "link", "file", "products", "categories", "widget", "variable"]
+        },
+        "renderer": {
+          "title": "Snippet renderer",
+          "description": "Render the field body via a Nebula snippet (e.g. an image/media picker). Mutually exclusive with `type`.",
+          "type": "string",
+          "pattern": "^snippet\\.[a-z][a-z0-9_]*$"
+        },
+        "translate": {
+          "title": "Translatable",
+          "description": "If true, this field's value can be overridden per store view (store-view scope). Default: false.",
+          "type": "boolean"
+        },
+        "translateItems": {
+          "title": "Translatable item keys",
+          "description": "For a list field (rows of objects): the text keys inside each row that the translation tools translate. The list as a whole is not translatable.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "required": {
+          "title": "Required",
+          "description": "Whether the value must be non-empty.",
+          "type": "boolean"
+        },
+        "position": {
+          "title": "Position",
+          "description": "Integer ordering within the section.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "note": {
+          "title": "Helper note",
+          "description": "Muted text rendered below the input.",
+          "type": "string"
+        },
+        "default": {
+          "title": "Default value",
+          "description": "Initial value when the node data does not populate the field.",
+          "type": ["string", "number", "boolean", "null"]
+        },
+        "colspan": {
+          "title": "Column span",
+          "description": "How many columns this field spans in the section grid.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "min": {
+          "title": "Minimum",
+          "description": "For `number` and `range`: the lowest value accepted. Enforced on write, not only by the browser \u2014 a typed value that exceeds the bound is clamped before it reaches the node.",
+          "type": "number"
+        },
+        "max": {
+          "title": "Maximum",
+          "description": "For `number` and `range`: the highest value accepted. Enforced on write, as `min` is.",
+          "type": "number"
+        },
+        "step": {
+          "title": "Step",
+          "description": "For `number` and `range`: the increment. Defaults to 1 for `range`; left to the browser for `number`.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "searchable": {
+          "title": "Searchable select",
+          "description": "For `select`: force the combobox with a search box on (true) or off (false). Omitted, a list of more than eight options becomes searchable, which is the behaviour every component had before this flag existed.",
+          "type": "boolean"
+        },
+        "optionsSource": {
+          "title": "Options source alias",
+          "description": "For select/multiselect: alias registered in OptionSourceRegistry (e.g. magento.store.system). The pattern below rejects a class name, so a hand-written definition must register an alias in etc/di.xml. The runtime resolver does accept a class name, but only as the fallback for definitions the UI Bridge generates, where no alias exists to point at.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$"
+        },
+        "optionsMethod": {
+          "title": "Options source method",
+          "description": "Method to invoke on the options source (defaults to toOptionArray).",
+          "type": "string"
+        },
+        "textField": {
+          "title": "Linked text field",
+          "description": "For `link` fields: the sibling field key (e.g. button_text) to prefill with the chosen entity's name when it is still empty.",
+          "type": "string"
+        },
+        "options": {
+          "title": "Inline options",
+          "description": "Inline option list for select/multiselect as [{value, label}, ...].",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["value", "label"],
+            "properties": {
+              "value": {"title": "Option value", "type": ["string", "number", "boolean"]},
+              "label": {"title": "Option label", "type": "string"}
+            }
+          }
+        },
+        "showIf": {
+          "title": "Show-if conditions",
+          "description": "Map of field_key -> allowed values; the field is shown only when every named sibling field holds one of the listed values.",
+          "$ref": "#/$defs/conditionMap"
+        },
+        "hideIf": {
+          "title": "Hide-if conditions",
+          "description": "Map of field_key -> values; the field is hidden when any named sibling field holds one of the listed values.",
+          "$ref": "#/$defs/conditionMap"
+        },
+        "hideWhenParent": {
+          "title": "Hide under these parents",
+          "description": "Component names; the field is hidden when the node's parent is one of them. For a setting the PARENT owns rather than the node: a Grid sizes its own tracks, so a width picked on a child multiplies with the track it already sits in and the field can only mislead (nebula-pro#66). Hiding it in the editor is half the answer; the component's template must also stop honouring a value stored before the field went away.",
+          "type": "array",
+          "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+          "minItems": 1
+        }
+      }
+    },
+    "conditionMap": {
+      "title": "Condition map",
+      "type": "object",
+      "propertyNames": {"pattern": "^[a-z][a-z0-9_]*$"},
+      "additionalProperties": {
+        "type": "array",
+        "items": {"type": ["string", "number", "boolean", "null"]},
+        "minItems": 1
+      }
+    }
+  }
+}

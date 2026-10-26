@@ -1,0 +1,175 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Generic search modal for nebulaSelection. Result row layout comes from the
+ * `result_display` block data:
+ *   thumbnail_key   string|null  row field with an image url
+ *   primary_key     string       row field for the main label
+ *   secondary       array        [{key, mono?, badge?}] rendered on the sub-line
+ *   trailing_key    string|null  row field shown on the right (formatted number)
+ *   trailing_prefix string       prefix for the trailing value (the currency symbol, say)
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ */
+
+$rd = $block->getData('result_display') ?? [];
+$clean = static fn ($v): string => preg_replace('/[^a-z0-9_]/i', '', (string) $v);
+
+$thumbKey = $rd['thumbnail_key'] ?? null ? $clean($rd['thumbnail_key']) : '';
+$primaryKey = $clean($rd['primary_key'] ?? 'name');
+$secondary = $rd['secondary'] ?? [];
+$trailingKey = $rd['trailing_key'] ?? null ? $clean($rd['trailing_key']) : '';
+$trailingPrefix = $escaper->escapeJs((string) ($rd['trailing_prefix'] ?? ''));
+
+$searchTitle = (string) ($block->getData('search_title') ?? __('Search'));
+$searchPlaceholder = (string) ($block->getData('search_placeholder') ?? __('Type to search...'));
+$noResultsLabel = (string) ($block->getData('no_results_label') ?? __('No results found.'));
+$rowActionLabel = (string) ($block->getData('row_action_label') ?? __('Add'));
+$browseOnly = (bool) ($block->getData('browse_only') ?? false);
+?>
+
+<div x-show="searchOpen" x-cloak
+     class="fixed inset-0 z-[9999] flex items-center justify-center"
+     @keydown.escape.window="searchOpen = false">
+
+    <div x-show="searchOpen"
+         x-transition:enter="transition ease-out duration-200"
+         x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+         x-transition:leave="transition ease-in duration-150"
+         x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+         class="nebula-scrim absolute inset-0" @click="searchOpen = false"></div>
+
+    <div class="nebula-modal--frame relative w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden"
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
+         x-transition:leave="transition ease-in duration-200"
+         x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
+         @click.stop>
+
+        <div class="nebula-modal__head flex items-center justify-between">
+            <h2 class="nebula-modal__title"><?= $escaper->escapeHtml($searchTitle) ?></h2>
+            <button type="button" @click="searchOpen = false" class="nebula-modal__close">
+                <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="nebula-modal__head">
+            <div class="relative">
+                <input type="text" x-ref="searchInput" x-model="searchQuery"
+                 aria-label="<?= $escaper->escapeHtmlAttr((string) __('Search')) ?>"
+                       @input.debounce.350ms="search()"
+                       placeholder="<?= $escaper->escapeHtmlAttr($searchPlaceholder) ?>"
+                       class="nebula-control">
+                <div x-show="searching" class="absolute end-3 top-1/2 -translate-y-1/2">
+                    <svg width="16" height="16" class="nebula-spinner animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto px-6 py-2">
+            <?php
+            // What the endpoint says about the result set it just returned, when
+            // that is not simply "what you asked for" — the merchandiser seeds an
+            // untyped picker from the category's neighbourhood, and a short list
+            // with no explanation reads as a small catalogue rather than a filter.
+            // Endpoints that send no `notice` render nothing here.
+?>
+            <div x-show="notice" x-cloak class="nebula-picker-notice" aria-live="polite" x-text="notice"></div>
+
+            <div x-show="!searching && searchResults.length === 0" class="nebula-picker-empty">
+                <?= $escaper->escapeHtml($noResultsLabel) ?>
+            </div>
+
+            <template x-for="item in searchResults" :key="'res_' + itemValue(item)">
+                <?php
+    // Row look comes from .nebula-picker-row, not from a utility string.
+    // tailwind-bridge.css only remaps the gray/white utilities, so an
+    // indigo-50 hover stayed a near-white lavender in dark mode while the
+    // row text stayed light: unreadable. The class is token-driven and
+    // correct in both themes.
+?>
+                <div
+                    <?php if ($browseOnly) : ?>
+                         class="nebula-picker-row nebula-picker-row--static"
+                    <?php else : ?>
+                         @click="addItem(item)"
+                         @keydown.enter.prevent="addItem(item)"
+                         @keydown.space.prevent="addItem(item)"
+                         role="button" tabindex="0" class="nebula-picker-row"
+                    <?php endif; ?>>
+                    <?php if ($thumbKey !== '') : ?>
+                        <div class="nebula-thumb">
+                            <img x-show="item.<?= /* @noEscape */ $thumbKey ?>" :src="item.<?= /* @noEscape */ $thumbKey ?>" :alt="item.<?= /* @noEscape */ $primaryKey ?>" class="h-full w-full object-cover">
+                            <div x-show="!item.<?= /* @noEscape */ $thumbKey ?>" class="nebula-input-icon flex h-full w-full items-center justify-center">
+                                <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0 0 22.5 18.75V5.25A2.25 2.25 0 0 0 20.25 3H3.75A2.25 2.25 0 0 0 1.5 5.25v13.5A2.25 2.25 0 0 0 3.75 21Z"/>
+                                </svg>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                    <div class="nebula-picker-row__body">
+                        <div class="nebula-picker-row__title" x-text="item.<?= /* @noEscape */ $primaryKey ?>"></div>
+                        <?php if (!empty($secondary)) : ?>
+                            <div class="nebula-picker-row__meta">
+                                <?php foreach ($secondary as $s) : ?>
+                                    <?php $sk = $clean($s['key'] ?? ''); ?>
+                                    <?php if (!empty($s['badge'])) : ?>
+                                        <span x-show="item.<?= /* @noEscape */ $sk ?>" class="nebula-chip nebula-chip--muted ms-2 uppercase" x-text="item.<?= /* @noEscape */ $sk ?>"></span>
+                                    <?php else : ?>
+                                        <span<?= !empty($s['mono']) ? ' class="font-mono"' : '' ?> x-text="item.<?= /* @noEscape */ $sk ?>"></span>
+                                    <?php endif; ?>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                    <?php if ($trailingKey !== '') : ?>
+                        <div class="nebula-picker-row__trailing"
+                             x-text="item.<?= /* @noEscape */ $trailingKey ?> != null ? '<?= /* @noEscape */ $trailingPrefix ?>' + Number(item.<?= /* @noEscape */ $trailingKey ?>).toFixed(2) : ''"></div>
+                    <?php endif; ?>
+                    <?php if (!$browseOnly) : ?>
+                    <div class="flex-shrink-0">
+                        <?php
+        // .nebula-chip--accent rather than bg-indigo-50/text-indigo-700:
+        // those are light-mode indigo tints that tailwind-bridge.css does
+        // not remap (it covers gray/white only), so the chip stayed a pale
+        // lavender pill in dark mode. The primitive is a percentage tint of
+        // --nebula-primary, so it tracks the theme and the brand colour.
+?>
+                        <?php
+/*
+ * "Add" is right when the picker STAGES a set (products on a category, a
+ * review's target). It is wrong when the picker chooses ONE thing and
+ * closes — the record selector picks an order to preview against, and
+ * "Add" implies a list it is being appended to. Overridable, defaulting
+ * to the historical wording so every existing caller is unchanged.
+ */
+?>
+                        <span class="nebula-chip nebula-chip--accent"><?= $escaper->escapeHtml($rowActionLabel) ?></span>
+                    </div>
+                    <?php endif; ?>
+                </div>
+            </template>
+
+            <div x-show="hasMore" class="py-3 text-center">
+                <button type="button" @click="loadMore()" :disabled="searching" class="nebula-btn nebula-btn--ghost disabled:opacity-50">
+                    <span x-show="!searching"><?= $escaper->escapeHtml((string) __('Load more')) ?></span>
+                    <span x-show="searching"><?= $escaper->escapeHtml((string) __('Loading...')) ?></span>
+                </button>
+            </div>
+        </div>
+
+        <div class="nebula-modal__footer">
+            <button type="button" @click="searchOpen = false; searchQuery = ''; searchResults = []"
+                    class="nebula-btn nebula-btn--primary">
+                <?= $escaper->escapeHtml((string) __('Done')) ?>
+            </button>
+        </div>
+    </div>
+</div>

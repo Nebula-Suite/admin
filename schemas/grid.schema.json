@@ -1,0 +1,1102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nebula.qoliber.dev/schemas/grid.v1.json",
+  "title": "Nebula Grid Definition",
+  "description": "Declarative schema for a Nebula admin grid. Files live at view/adminhtml/grid/<id>.json and are deep-merged across modules by the definition resolver. A file MAY be a `base` (contains `id` + `columns` + `dataSource`) or an `overlay` (omits `id` and only contributes a subset of keys that are merged onto the base).",
+  "type": "object",
+  "additionalProperties": false,
+  "patternProperties": {
+    "^_": {}
+  },
+  "allOf": [
+    {
+      "$ref": "#/$defs/baseOrOverlay"
+    },
+    {
+      "title": "Base columns and buttons are complete; an overlay's are patches",
+      "description": "Written as anyOf/not rather than if/then ON PURPOSE. This schema declares draft 2020-12, but the validator behind `bin/magento nebula:lint` is justinrainbow/json-schema 6.x, which does NOT implement the conditional keywords and silently IGNORES `if`/`then` — a rule written that way is not a lax rule, it is no rule at all, and it fails open with nothing to show for it. Verified directly: a document violating an if/then constraint validated clean. The equivalent here reads: either this is an overlay (no `id`), or the completeness constraints below apply.",
+      "anyOf": [
+        {
+          "title": "An overlay — nothing further required",
+          "not": {
+            "required": [
+              "id"
+            ]
+          }
+        },
+        {
+          "title": "A base definition — columns and the add button must be complete",
+          "properties": {
+            "columns": {
+              "additionalProperties": {
+                "$ref": "#/$defs/columnComplete"
+              }
+            },
+            "settings": {
+              "properties": {
+                "addButton": {
+                  "$ref": "#/$defs/addButtonComplete"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "properties": {
+    "id": {
+      "title": "Grid identifier",
+      "description": "Unique snake_case identifier. Base files MUST set this and it MUST match the file name (without .json). Overlay files MUST omit it.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "acl": {
+      "title": "ACL resource",
+      "description": "Magento ACL resource required to access the grid. Format: Vendor_Module::resource.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_]+::[A-Za-z0-9_:-]+$"
+    },
+    "dataSource": {
+      "title": "Data source",
+      "description": "Where the grid rows come from.",
+      "$ref": "#/$defs/dataSource"
+    },
+    "settings": {
+      "title": "Grid settings",
+      "description": "Pagination, default sort, toolbar and add-button configuration.",
+      "$ref": "#/$defs/gridSettings"
+    },
+    "editable": {
+      "title": "Inline editing",
+      "description": "Enables inline row editing. Omit to leave the grid read-only. Columns opt in individually with their own `editable` key.",
+      "$ref": "#/$defs/editable"
+    },
+    "columns": {
+      "title": "Columns",
+      "description": "Map of column_id -> column definition. Render order is controlled by the numeric `position` on each column.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/column"
+      }
+    },
+    "context": {
+      "title": "Evaluator context",
+      "description": "Extra keys merged over the definition itself when `if`/`then`/`else` branches are evaluated (ConditionalBranchResolver::buildContext). Free-form.",
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "baseOrOverlay": {
+      "oneOf": [
+        {
+          "title": "Base grid",
+          "description": "A standalone grid definition.",
+          "type": "object",
+          "required": [
+            "id",
+            "dataSource",
+            "columns"
+          ]
+        },
+        {
+          "title": "Overlay fragment",
+          "description": "An overlay contributed by another module. Must NOT set `id`.",
+          "type": "object",
+          "not": {
+            "required": [
+              "id"
+            ]
+          },
+          "anyOf": [
+            {
+              "required": [
+                "columns"
+              ]
+            },
+            {
+              "required": [
+                "settings"
+              ]
+            },
+            {
+              "required": [
+                "dataSource"
+              ]
+            },
+            {
+              "required": [
+                "acl"
+              ]
+            },
+            {
+              "required": [
+                "editable"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "editable": {
+      "title": "Inline editing configuration",
+      "description": "Where an inline row edit writes to. All three keys are required: without a repository there is nothing to save through, without an identifier field there is no row to load, and without an ACL resource the write would inherit the grid's read permission — which is not the same permission. Core separates them (Magento_Cms::block lists blocks, Magento_Cms::save changes them) and so does this.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identifierField",
+        "acl"
+      ],
+      "anyOf": [
+        {
+          "required": [
+            "repository"
+          ]
+        },
+        {
+          "required": [
+            "model",
+            "resource"
+          ]
+        }
+      ],
+      "properties": {
+        "repository": {
+          "title": "Repository FQCN or interface",
+          "description": "Must expose getById() and save(), and getById() must return something with addData()/getData() (an AbstractModel). Repositories returning a Data\\* object are not usable — those have no data bag to merge into. Use model + resource instead when there is no suitable repository.",
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "title": "Model FQCN",
+          "description": "An AbstractModel, used with `resource` when the entity has no repository (search query, review rating, email template, sitemap, CMS variable). Mutually exclusive with `repository`.",
+          "type": "string",
+          "minLength": 1
+        },
+        "resource": {
+          "title": "Resource model FQCN",
+          "description": "The resource model that loads and saves `model`. Required alongside it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "identifierField": {
+          "title": "Identifier column",
+          "description": "The column holding the row's primary key. Never itself editable, whatever it declares.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "acl": {
+          "title": "Write ACL resource",
+          "description": "Magento ACL resource required to SAVE a row. Deliberately not defaulted to the grid's read acl. Fails closed when absent.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_]+::[A-Za-z0-9_:-]+$"
+        },
+        "extraFields": {
+          "title": "Quick-edit fields that are not columns",
+          "description": "Map of field key => form field definition, for fields the quick-edit drawer should show that the grid does not display as a column (a CMS block's content, a product's description). Same shape as a form field, so any of the 17 field types works. These are writable: they join the editable columns in the save whitelist.",
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "title": "Form field type",
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "maxLength": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "position": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "columnEditable": {
+      "title": "Column inline-edit configuration",
+      "description": "`true` is shorthand for `{}`. Only text, boolean and select columns can be edited in v1; anything else stays read-only inside an editing row. Date is excluded on purpose (see D10: a posted date parsed against the admin locale's SHORT pattern stored the year 2169, and a wrong date is not falsy).",
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "required": {
+              "title": "Required",
+              "description": "Reject an empty value before the entity is loaded.",
+              "type": "boolean"
+            },
+            "maxLength": {
+              "title": "Maximum length",
+              "type": "integer",
+              "minimum": 1
+            },
+            "options": {
+              "title": "Select options",
+              "description": "Inline value => label map, rendering the cell as a select.",
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "optionsSource": {
+              "title": "Select options source",
+              "description": "Registered option-source alias, resolved the same way a form field's optionsSource is.",
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$"
+            }
+          }
+        }
+      ]
+    },
+    "dataSource": {
+      "title": "Grid data source",
+      "description": "A data provider alias plus optional provider-specific config.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider"
+      ],
+      "properties": {
+        "provider": {
+          "title": "Data provider alias",
+          "description": "Alias registered in DataProviderRegistry (e.g. catalog.product.grid). FQCNs are rejected — register an alias in your module's etc/di.xml.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$"
+        },
+        "config": {
+          "title": "Provider config",
+          "description": "Free-form map forwarded to the provider. Well-known keys: collection, attributes, method, identifierParam, scope.",
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "collection": {
+              "title": "Collection FQCN",
+              "description": "For the generic CollectionProvider: the Magento Collection class to instantiate.",
+              "type": "string"
+            },
+            "attributes": {
+              "title": "Attributes to load",
+              "description": "Attribute codes to eager-load onto each row.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "method": {
+              "title": "Collection method",
+              "description": "Optional collection method to invoke after creation (e.g. addTaxClass).",
+              "type": "string"
+            },
+            "identifierParam": {
+              "title": "Identifier request param",
+              "description": "Request parameter name carrying the row id.",
+              "type": "string"
+            },
+            "scope": {
+              "title": "Record scope",
+              "description": "Binds the grid to one record: filters the collection on `field` by the request param `param`, or passes the param to the collection method `method` when the collection scopes by a join (`addCustomerFilter`). When the param is absent, or the method does not exist, the grid renders empty rather than every row. For grids that belong to a parent — reviews for a product, coupons for a rule.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "param"
+              ],
+              "anyOf": [
+                {
+                  "required": [
+                    "field"
+                  ]
+                },
+                {
+                  "required": [
+                    "method"
+                  ]
+                }
+              ],
+              "properties": {
+                "field": {
+                  "title": "Collection field",
+                  "type": "string"
+                },
+                "method": {
+                  "title": "Collection method",
+                  "description": "Public collection method called with the param's value, instead of filtering `field`.",
+                  "type": "string"
+                },
+                "param": {
+                  "title": "Request param",
+                  "type": "string"
+                },
+                "numeric": {
+                  "title": "Numeric id",
+                  "description": "Render empty unless the param is all digits. MySQL compares '62abc' as 62, so set it whenever `field` holds an id. A `method` scope always requires digits.",
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "gridSettings": {
+      "title": "Grid settings",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pageSize": {
+          "title": "Default page size",
+          "description": "Number of rows rendered per page by default.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "pageSizes": {
+          "title": "Page size options",
+          "description": "Values offered in the page-size picker.",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "defaultSort": {
+          "title": "Default sort",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "direction"
+          ],
+          "properties": {
+            "field": {
+              "title": "Sort field",
+              "description": "Column id the grid sorts by when first opened.",
+              "type": "string"
+            },
+            "direction": {
+              "title": "Sort direction",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        },
+        "emptyState": {
+          "title": "Empty-state copy",
+          "description": "Overrides the \"No records found / Try adjusting your search or filter criteria\" panel shown when the grid has no rows. Set it where the default would mislead, i.e. where the grid can be legitimately empty for a reason the filters do not explain.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            }
+          }
+        },
+        "massActions": {
+          "title": "Mass actions",
+          "description": "Either false (disabled) or an array of mass-action descriptors.",
+          "oneOf": [
+            {
+              "type": "boolean",
+              "const": false
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/massAction"
+              }
+            }
+          ]
+        },
+        "massActionIdField": {
+          "title": "Mass-action row id field",
+          "description": "Row data key whose value each mass-action checkbox submits. Defaults to `id`. Set when the row identifier uses a different key (e.g. review_id, indexer_id).",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "rowUrl": {
+          "title": "Whole-row link",
+          "description": "Where a row click goes. Unset is the default and already borrows the row's own opening action, so most grids state nothing. Set an admin route path with `{{field}}` placeholders interpolated from the row, e.g. `sales/order_create/index/customer_id/{{entity_id}}`, when the destination is not the Edit action; `true` is that same default said out loud; `false` opts out of borrowing without making the row inert. Only a GET action, without a confirmation, whose controller action is `edit`, `view`, `new`, `index` or contains `detail` is borrowed — an action that acts rather than opens (a download, a mark-as-read) is skipped. Clicks on interactive cells (links, buttons, checkboxes) are left alone.",
+          "type": [
+            "string",
+            "boolean"
+          ]
+        },
+        "rowClick": {
+          "title": "What a row click does",
+          "description": "`edit` opens the row's edit page (using `rowUrl`, or the row's own opening action when `rowUrl` is unset), `quickEdit` opens the quick-edit drawer, `none` makes the row inert. Unset opens the edit page. The drawer is opt-in: it used to be the default wherever a column happened to be editable, which made the same click mean two different things from one grid to the next. Inline cell editing is unaffected, because a click on an editable cell never reaches the row handler. A mode the grid cannot honour degrades to the next one down rather than rendering a click that does nothing.",
+          "type": "string",
+          "enum": [
+            "edit",
+            "quickEdit",
+            "none"
+          ]
+        },
+        "addButton": {
+          "title": "Add button",
+          "description": "Primary toolbar button. Either a single-URL button or a dropdown of options.",
+          "$ref": "#/$defs/addButton"
+        },
+        "buttons": {
+          "title": "Toolbar action buttons",
+          "description": "Extra action buttons rendered in the grid toolbar (e.g. the cache-management Flush buttons). Each navigates to an admin route on click, with an optional confirmation dialog. Order follows the array.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/gridButton"
+          }
+        },
+        "cardView": {
+          "title": "Mobile card view",
+          "description": "Controls the stacked card presentation shown on narrow screens. Below the breakpoint each row renders as a card; at and above it the (horizontally scrollable) table is kept. Tapping a card or row opens a drawer listing every column.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "breakpoint": {
+              "title": "Card breakpoint",
+              "description": "Render cards below this Tailwind breakpoint, keep the table at and above it. Defaults to md. sm=640, md=768, lg=1024.",
+              "type": "string",
+              "enum": [
+                "sm",
+                "md",
+                "lg"
+              ]
+            },
+            "columns": {
+              "title": "Card face columns (legacy)",
+              "description": "Deprecated flat face list. Prefer the role keys below (primary / badge / secondary), which give the card a title, a status badge and subtitles. Kept for back-compat.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "primary": {
+              "title": "Card title column",
+              "description": "Column id shown as the card's bold title. Defaults to the first non-id text column.",
+              "type": "string"
+            },
+            "badge": {
+              "title": "Card badge column",
+              "description": "Column id rendered as a badge in the card's top-right (Type / Status). Defaults to the first badge column.",
+              "type": "string"
+            },
+            "secondary": {
+              "title": "Card subtitle columns",
+              "description": "Up to two column ids shown as muted subtitle lines under the title. Defaults to the next text columns.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            }
+          }
+        }
+      }
+    },
+    "addButton": {
+      "title": "Add button",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "title": "Label",
+          "description": "Visible button text.",
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "title": "Target URL",
+          "description": "Admin route to navigate to on click. Mutually exclusive with `options`.",
+          "type": "string"
+        },
+        "acl": {
+          "title": "ACL resource",
+          "description": "Optional Magento ACL resource gating the button. When omitted the button is shown to anyone authorized for the grid; when set, the button is hidden unless the admin is allowed this resource (e.g. Magento_Sales::create). Format: Vendor_Module::resource.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_]+::[A-Za-z0-9_:-]+$"
+        },
+        "options": {
+          "title": "Dropdown options",
+          "description": "When set, the button renders as a split dropdown. Mutually exclusive with `url`.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "url"
+            ],
+            "properties": {
+              "label": {
+                "title": "Option label",
+                "type": "string",
+                "minLength": 1
+              },
+              "url": {
+                "title": "Option URL",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "url"
+          ],
+          "not": {
+            "required": [
+              "options"
+            ]
+          }
+        },
+        {
+          "required": [
+            "options"
+          ],
+          "not": {
+            "required": [
+              "url"
+            ]
+          }
+        }
+      ],
+      "description": "The grid's primary create action. In a base definition the label is required; an overlay may carry only the keys it changes — re-pointing `url` while inheriting the base's label is the common case."
+    },
+    "gridButton": {
+      "title": "Toolbar action button",
+      "description": "A grid-toolbar button that navigates to an admin route, optionally behind a confirmation dialog.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "url"
+      ],
+      "properties": {
+        "label": {
+          "title": "Label",
+          "description": "Visible button text.",
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "title": "Target URL",
+          "description": "Admin route navigated to on click, resolved to a full key-bearing admin URL.",
+          "type": "string",
+          "minLength": 1
+        },
+        "variant": {
+          "title": "Style variant",
+          "description": "Visual style. Defaults to `secondary`.",
+          "type": "string",
+          "enum": [
+            "primary",
+            "secondary",
+            "danger"
+          ]
+        },
+        "confirm": {
+          "title": "Confirm message",
+          "description": "When set, a confirmation dialog with this message is shown before navigating.",
+          "type": "string",
+          "minLength": 1
+        },
+        "acl": {
+          "title": "ACL resource",
+          "description": "Optional Magento ACL resource gating the button. When omitted the button is shown to anyone authorized for the grid; when set, the button is hidden unless the admin is allowed this resource. Format: Vendor_Module::resource.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_]+::[A-Za-z0-9_:-]+$"
+        }
+      }
+    },
+    "massAction": {
+      "title": "Mass action",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "url"
+      ],
+      "properties": {
+        "id": {
+          "title": "Action id",
+          "description": "Unique id for the mass action.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "label": {
+          "title": "Label",
+          "description": "Button label shown in the toolbar.",
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "title": "Submit URL",
+          "description": "Admin route the selected ids POST to.",
+          "type": "string",
+          "minLength": 1
+        },
+        "field": {
+          "title": "POST field name",
+          "description": "Name of the POST array the selected ids submit under (rendered as `field[]`). Defaults to `ids`. Reviews uses `reviews`, Cache Management `cache_types`. For ui_component-derived grids whose vendor controller reads the selection through the UI MassAction Filter, use `selected` and set `namespace`.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "namespace": {
+          "title": "UI component namespace",
+          "description": "For ui_component-derived grids only: the stock ui_component name (e.g. search_synonyms_grid). When set, the submit posts a `namespace` param so the vendor controller's Magento\\Ui\\Component\\MassAction\\Filter can resolve the data provider. Pair with field `selected`.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$"
+        },
+        "confirm": {
+          "title": "Confirm message",
+          "description": "If set, shown in a confirmation dialog before submission.",
+          "type": "string"
+        },
+        "developerOnly": {
+          "title": "Developer mode only",
+          "description": "When true, this mass action is only shown while Magento runs in developer mode (hidden in default and production). Use for risky operations such as cache Enable/Disable. Keep at least one action without this flag so a row selection still has an available action in restricted modes.",
+          "type": "boolean"
+        },
+        "additional": {
+          "title": "Additional fields",
+          "description": "Extra parameters submitted alongside the selected ids (e.g. Reviews' Update Status needs a `status`). Rendered as inputs inside the confirmation modal and POSTed by their `name`.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "label",
+              "type"
+            ],
+            "properties": {
+              "name": {
+                "title": "POST field name",
+                "description": "Name the value is POSTed under.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "label": {
+                "title": "Field label",
+                "description": "Label shown above the input in the modal.",
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "title": "Input type",
+                "description": "Input widget rendered in the modal.",
+                "type": "string",
+                "enum": [
+                  "select"
+                ]
+              },
+              "options": {
+                "title": "Inline options",
+                "description": "For type=select: map of value -> label rendered as-is. Mutually exclusive with optionsSource.",
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "optionsSource": {
+                "title": "Options source alias",
+                "description": "For type=select: alias registered in an option-source registry, resolved to a value -> label map server-side. Mutually exclusive with options.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$"
+              }
+            },
+            "oneOf": [
+              {
+                "required": [
+                  "options"
+                ],
+                "not": {
+                  "required": [
+                    "optionsSource"
+                  ]
+                }
+              },
+              {
+                "required": [
+                  "optionsSource"
+                ],
+                "not": {
+                  "required": [
+                    "options"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "column": {
+      "title": "Column",
+      "description": "A column definition. Every column needs either a built-in `type` or a `renderer` (a snippet reference). In a BASE definition every column needs `label` and `position`; in an overlay a column is a partial patch onto the base's column of the same id, so neither is required — see the root allOf.",
+      "allOf": [
+        {
+          "title": "A picker filter must name its source",
+          "description": "Written as anyOf/not rather than if/then for the same reason as the root rule: the validator behind `bin/magento nebula:lint` ignores the conditional keywords, so an if/then here would be no rule at all. Reads as: either this is not a picker filter, or filterSource is set. A picker without a source has nothing to search and would render an inert box.",
+          "anyOf": [
+            {
+              "not": {
+                "required": [
+                  "filter"
+                ],
+                "properties": {
+                  "filter": {
+                    "const": "picker"
+                  }
+                }
+              }
+            },
+            {
+              "required": [
+                "filterSource"
+              ]
+            }
+          ]
+        }
+      ],
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "label": {
+          "title": "Header label",
+          "description": "Column header text. Empty string is allowed for the trailing actions column.",
+          "type": "string"
+        },
+        "type": {
+          "title": "Built-in column type",
+          "description": "One of the built-in column renderers. Mutually exclusive with `renderer`.",
+          "type": "string",
+          "enum": [
+            "text",
+            "select",
+            "date",
+            "price",
+            "thumbnail",
+            "badge",
+            "boolean",
+            "link",
+            "html",
+            "actions"
+          ]
+        },
+        "renderer": {
+          "title": "Snippet renderer",
+          "description": "Reference to a snippet that renders the cell, e.g. snippet.custom_renderer. For simple static option sets use type:badge with inline options instead. Mutually exclusive with `type`.",
+          "type": "string",
+          "pattern": "^snippet\\.[a-z][a-z0-9_]*$"
+        },
+        "editable": {
+          "$ref": "#/$defs/columnEditable"
+        },
+        "emptyText": {
+          "title": "Fallback for a blank cell",
+          "description": "Text rendered when the row's value for this column is null or an empty string, e.g. \"Guest\" for a visitor with no customer account. It is substituted into the row before the column renderer runs, so it is escaped and wrapped exactly like a real value. Keep it to text-like columns: a badge or date renderer would try to interpret it.",
+          "type": "string"
+        },
+        "position": {
+          "title": "Position",
+          "description": "Integer controlling column order. Lower numbers render first. Use 999 for the trailing actions column.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "hideBelow": {
+          "title": "Responsive hide breakpoint",
+          "description": "Hide this column (header, cell and filter) below the given Tailwind breakpoint, so lower-priority columns drop on narrow screens. Omit to always show. sm=640, md=768, lg=1024, xl=1280.",
+          "type": "string",
+          "enum": [
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ]
+        },
+        "index": {
+          "title": "DB field",
+          "description": "DB field the generic provider filters/searches/sorts on when it differs from the column key (e.g. key `status` backed by `status_id`). Used as fallback for both filter_index and sortIndex.",
+          "type": "string"
+        },
+        "filter_index": {
+          "title": "Filter DB expression",
+          "description": "Fully-qualified expression the generic provider filters/searches on (e.g. `rt.status_id`) when a join/alias qualifier is needed. Overrides `index` for filtering and searching.",
+          "type": "string"
+        },
+        "sortIndex": {
+          "title": "Sort DB expression",
+          "description": "DB expression the generic provider sorts on. Overrides `index` for ORDER BY.",
+          "type": "string"
+        },
+        "sortable": {
+          "title": "Sortable",
+          "description": "Whether the column header toggles sort on click.",
+          "type": "boolean"
+        },
+        "searchable": {
+          "title": "Searchable",
+          "description": "Whether the global search box includes this column.",
+          "type": "boolean"
+        },
+        "hideable": {
+          "title": "User-hideable",
+          "description": "Whether this column appears in the toolbar column picker and can be hidden by the user (persisted per grid in localStorage). Defaults to true; set false to pin a column always visible. The trailing actions column is never hideable.",
+          "type": "boolean"
+        },
+        "hiddenByDefault": {
+          "title": "Hidden until shown",
+          "description": "Start this column hidden, the equivalent of a ui_component column's <visible>false</visible>. The column is still declared, filterable and listed in the toolbar column picker; it is simply off screen the first time an admin opens the grid. Ignored once that admin has made their own choice, which localStorage keeps per grid. Has no effect on a column with hideable:false.",
+          "type": "boolean"
+        },
+        "filter": {
+          "title": "Filter widget",
+          "description": "Which filter widget to render under the header. `false` disables filtering.",
+          "oneOf": [
+            {
+              "type": "boolean",
+              "const": false
+            },
+            {
+              "type": "string",
+              "enum": [
+                "text",
+                "select",
+                "range",
+                "date",
+                "picker"
+              ]
+            }
+          ]
+        },
+        "filterOptions": {
+          "title": "Inline filter options",
+          "description": "For filter=select: map of value -> label rendered as-is.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "filterSource": {
+          "title": "Picker filter source alias",
+          "description": "For filter=picker: alias registered in SelectionSourceRegistry (e.g. catalog_category). The filter becomes a search box served by nebula/selection/search rather than a list of options rendered into the page, which is what an option set that grows with the merchant's data needs. The source's own ACL guards the endpoint. Required whenever filter is picker.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "filterOptionsSource": {
+          "title": "Filter options source alias",
+          "description": "For filter=select: alias registered in FilterOptionSourceRegistry (e.g. magento.store.system). The pattern below rejects a class name, so a hand-written definition must register an alias in etc/di.xml. The runtime resolver does accept a class name, but only as the fallback for definitions the UI Bridge generates, where no alias exists to point at.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$"
+        },
+        "timezone": {
+          "title": "Convert to the store timezone",
+          "description": "For type=date. Default true: a stored datetime is UTC and is shown in `general/locale/timezone`, as every core grid does. Set false for a column stored as a datetime but meant as a calendar date (a coupon expiry held at midnight), where converting would show the day before. A value with no time of day is never converted regardless, so a plain `date` column needs no flag.",
+          "type": "boolean"
+        },
+        "format": {
+          "title": "Date output format",
+          "description": "For type=date: a PHP `date()` format string. Defaults to `M j, Y`. Set it where the column carries a time worth showing — a backup is identified by the minute it was taken, not the day.",
+          "type": "string"
+        },
+        "href": {
+          "title": "Link target",
+          "description": "For type=link: the anchor target, with `{key}` placeholders interpolated from the row. A value that names an admin route is built through the URL builder, so it carries the secret key — a raw admin path would silently redirect to the dashboard. Anything already absolute, protocol-relative, root-relative or a bare `#` is passed through untouched. The cell renders no anchor at all when the value is empty.",
+          "type": "string"
+        },
+        "options": {
+          "title": "Badge options",
+          "description": "For type=badge: map of cell value -> {label, class}. Convention: for simple static option sets (status, enabled/disabled, visibility) declare options inline here instead of using renderer: snippet.*. Dynamic option sets should use filterOptionsSource.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "class"
+            ],
+            "properties": {
+              "label": {
+                "title": "Badge label",
+                "type": "string"
+              },
+              "class": {
+                "title": "Badge visual class",
+                "type": "string",
+                "enum": [
+                  "success",
+                  "error",
+                  "warning",
+                  "info",
+                  "neutral"
+                ]
+              }
+            }
+          }
+        },
+        "actions": {
+          "title": "Row actions",
+          "description": "For type=actions: list of row-level links.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "url"
+            ],
+            "properties": {
+              "id": {
+                "title": "Action id",
+                "description": "Merge key for overlays, and the reason this property is not optional decoration. Model\\Definition\\Merger merges a sequential array by id when the entries carry one, and REPLACES the base array outright when they do not. The email template listing relies on it: the free content pack contributes `edit`, Pro's overlay contributes `open_in_builder`, and both survive only because the ids match up. Drop the ids and Pro's overlay silently deletes Edit. Same contract as a massAction id.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "label": {
+                "title": "Action label",
+                "type": "string",
+                "minLength": 1
+              },
+              "url": {
+                "title": "Action URL template",
+                "description": "May contain {{field}} placeholders substituted from the row.",
+                "type": "string",
+                "minLength": 1
+              },
+              "method": {
+                "title": "HTTP method",
+                "description": "get (default) renders a link; post submits a form-key POST to the url (for HttpPostActionInterface controllers).",
+                "type": "string",
+                "enum": [
+                  "get",
+                  "post"
+                ]
+              },
+              "confirm": {
+                "title": "Confirm message",
+                "description": "When set, the action asks for confirmation before proceeding.",
+                "type": "string",
+                "minLength": 1
+              },
+              "when": {
+                "title": "Row condition",
+                "description": "Shows the action only on rows whose `field` matches: `in` lists the values that show it, `notIn` the values that hide it. Values compare as strings, so `1` matches `\"1\"`. Give exactly one of `in` or `notIn`. A row without the field counts as the empty string. The condition is evaluated per row at render time, so it hides the button and nothing else: the controller must still refuse the action on a row that does not qualify.",
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["field"],
+                "properties": {
+                  "field": {"type": "string", "minLength": 1},
+                  "in": {"type": "array", "minItems": 1, "items": {"type": ["string", "number", "boolean"]}},
+                  "notIn": {"type": "array", "minItems": 1, "items": {"type": ["string", "number", "boolean"]}}
+                },
+                "oneOf": [{"required": ["in"]}, {"required": ["notIn"]}]
+              }
+            }
+          }
+        },
+        "$remove": {
+          "title": "Remove flag",
+          "description": "Overlay-only: removes this node from the merged definition (Merger honours `$remove` on any keyed object and on any list item with an id).",
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "not": {
+        "title": "type and renderer are mutually exclusive",
+        "description": "True everywhere, base or overlay: a column renders through a built-in `type` OR a snippet `renderer`, never both.",
+        "allOf": [
+          {
+            "required": [
+              "type"
+            ]
+          },
+          {
+            "required": [
+              "renderer"
+            ]
+          }
+        ]
+      }
+    },
+    "columnComplete": {
+      "title": "Column (in a base definition)",
+      "description": "A column in a standalone grid: the definition is the whole truth, so the header text and the render order have to be in it.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/column"
+        },
+        {
+          "required": [
+            "label",
+            "position"
+          ]
+        },
+        {
+          "title": "A base column must say how it renders",
+          "anyOf": [
+            {
+              "required": [
+                "type"
+              ]
+            },
+            {
+              "required": [
+                "renderer"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "addButtonComplete": {
+      "title": "Add button (in a base definition)",
+      "allOf": [
+        {
+          "$ref": "#/$defs/addButton"
+        },
+        {
+          "required": [
+            "label"
+          ]
+        }
+      ]
+    }
+  }
+}

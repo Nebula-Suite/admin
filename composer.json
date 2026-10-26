@@ -1,0 +1,85 @@
+{
+    "name": "nebula/module-component",
+    "description": "Nebula_Component — Part of the Nebula admin theme for Magento Open Source and MageOS.",
+    "type": "magento2-module",
+    "version": "1.3.0",
+    "license": "proprietary",
+    "authors": [
+        {
+            "name": "Qoliber",
+            "homepage": "https://qoliber.com"
+        },
+        {
+            "name": "Siteation",
+            "homepage": "https://siteation.dev"
+        }
+    ],
+    "require": {
+        "justinrainbow/json-schema": "^6.12",
+        "magento/framework": "~103.0.9",
+        "magento/module-authorization": "*",
+        "magento/module-backend": "*",
+        "magento/module-catalog": "*",
+        "magento/module-catalog-rule": "*",
+        "magento/module-cms": "*",
+        "magento/module-config": "*",
+        "magento/module-customer": "*",
+        "magento/module-directory": "*",
+        "magento/module-rule": "*",
+        "magento/module-sales": "*",
+        "magento/module-sales-rule": "*",
+        "magento/module-store": "*",
+        "magento/module-tax": "*",
+        "magento/module-theme": "*",
+        "magento/module-ui": "*",
+        "magento/module-url-rewrite": "*",
+        "nebula/module-core": "^1.0",
+        "nebula/module-form": "^1.0",
+        "nebula/module-grid": "^1.0",
+        "nebula/module-skin": "^1.0",
+        "php": "~8.3.0 || ~8.4.0 || ~8.5.0",
+        "symfony/process": "^6.4 || ^7.0 || ^8.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Nebula\\Component\\": ""
+        },
+        "files": [
+            "registration.php"
+        ]
+    },
+    "extra": {
+        "nebula-license": {
+            "name": "Nebula Community License",
+            "version": "1.0",
+            "file": "LICENSE.md"
+        },
+        "nebula-release": "1.3.0"
+    },
+    "conflict": {
+        "qoliber/module-nebula-component": "*"
+    },
+    "archive": {
+        "exclude": [
+            "/Test",
+            "/tests",
+            "/docs",
+            "/dev",
+            "/node_modules",
+            "/web/node_modules",
+            "/web/coverage",
+            "/web/test-results",
+            "/web/playwright-report",
+            "/web/.vite",
+            "/.github",
+            "/.gitlab-ci.yml",
+            "/phpunit.xml*",
+            "/phpstan*.neon*"
+        ]
+    },
+    "homepage": "https://gitlab.qoliber.dev/nebula/module-component",
+    "support": {
+        "source": "https://gitlab.qoliber.dev/nebula/module-component",
+        "issues": "https://gitlab.qoliber.dev/nebula/module-component/-/issues"
+    }
+}
