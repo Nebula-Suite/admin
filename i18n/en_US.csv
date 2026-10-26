@@ -1,0 +1,24 @@
+"An unexpected error occurred.","An unexpected error occurred."
+"Widget type is required.","Widget type is required."
+"Enter the ID manually.","Enter the ID manually."
+"The ""%1"" option is not supported in the Nebula widget picker yet.","The ""%1"" option is not supported in the Nebula widget picker yet."
+"Please add at least one condition to this widget.","Please add at least one condition to this widget."
+"Insert Variable","Insert Variable"
+Cancel,Cancel
+"Search by keyword","Search by keyword"
+"Loading variables…","Loading variables…"
+Select,Select
+"Variable Name","Variable Name"
+Type,Type
+Code,Code
+"No variables found.","No variables found."
+"Insert Widget","Insert Widget"
+"Inserting a widget does not create a widget instance.","Inserting a widget does not create a widget instance."
+"Widget Type","Widget Type"
+"-- Please Select --","-- Please Select --"
+"Loading widget options…","Loading widget options…"
+No,No
+Yes,Yes
+"None selected","None selected"
+Change…,Change…
+Pick…,Pick…

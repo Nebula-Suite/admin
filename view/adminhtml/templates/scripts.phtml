@@ -1,0 +1,299 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Nebula\Directive\Block\Adminhtml\Assets $block */
+$configJson = $block->getConfigJson();
+$bundleJs  = $block->getViewFileUrl('js/dist/nebula-directive.js');
+$bundleCss = $block->getViewFileUrl('js/dist/nebula-directive.css');
+?>
+<link rel="stylesheet" href="<?= $escaper->escapeUrl($bundleCss) ?>">
+<script src="<?= /* @noEscape */ $bundleJs ?>"></script>
+
+<!-- Variable picker singleton -->
+<div
+    x-data="nebulaVariablePicker(<?= $escaper->escapeHtmlAttr($configJson) ?>)"
+    x-init="init()"
+    class="nebula-directive-picker"
+>
+    <dialog x-ref="nebulaVariablePickerModal" class="nebula-modal"
+        x-effect="isOpen ? (!$el.open && $el.showModal()) : ($el.open && $el.close())"
+        @cancel.prevent="close()"
+        @click.self="close()"
+    >
+        <div
+            class="relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+        >
+            <div class="nebula-modal__head flex items-center justify-between">
+                <h3 class="nebula-modal__title"><?= $escaper->escapeHtml((string) __('Insert Variable')) ?></h3>
+                <div class="flex items-center gap-3">
+                    <button type="button" @click="close()" class="nebula-btn nebula-btn--ghost">
+                        <?= $escaper->escapeHtml((string) __('Cancel')) ?>
+                    </button>
+                    <button
+                        type="button"
+                        @click="insertSelected()"
+                        :disabled="!selected"
+                        class="nebula-btn nebula-btn--primary"
+                    >
+                        <?= $escaper->escapeHtml((string) __('Insert Variable')) ?>
+                    </button>
+                </div>
+            </div>
+
+            <div class="nebula-divider-b px-6 py-3">
+                <div class="relative">
+                    <input
+                        aria-label="<?= $escaper->escapeHtmlAttr((string) __('Search variables')) ?>"
+                        x-model="search"
+                        type="search"
+                        placeholder="<?= $escaper->escapeHtmlAttr((string) __('Search by keyword')) ?>"
+                        class="nebula-control"
+                    >
+                    <svg width="16" height="16" class="nebula-input-icon absolute end-3 top-1/2 -translate-y-1/2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>
+                </div>
+            </div>
+
+            <div class="min-h-0 flex-1 overflow-auto">
+                <div x-show="loading" x-cloak class="nebula-upload-status px-6 py-4"><?= $escaper->escapeHtml((string) __('Loading variables…')) ?></div>
+
+                <table class="nebula-doc-table">
+                    <thead class="sticky top-0">
+                        <tr>
+                            <th class="w-10"><?= $escaper->escapeHtml((string) __('Select')) ?></th>
+                            <th><?= $escaper->escapeHtml((string) __('Variable Name')) ?></th>
+                            <th class="w-28"><?= $escaper->escapeHtml((string) __('Type')) ?></th>
+                            <th class="w-64"><?= $escaper->escapeHtml((string) __('Code')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template x-for="variable in filtered" :key="variable.code + '_' + variable.type">
+                            <?php /* Row selects. `tabindex` and keydown rather than `role="button"`, so the
+                                 row keeps its table semantics and becomes operable instead of relabelled. */ ?>
+                            <tr
+                                @click="select(variable)"
+                                @keydown.enter.prevent="select(variable)"
+                                @keydown.space.prevent="select(variable)"
+                                tabindex="0"
+                                class="cursor-pointer transition"
+                                :class="selected && selected.code === variable.code && selected.type === variable.type && 'is-selected'"
+                            >
+                                <td class="px-4 py-3">
+                                    <input
+                        :aria-label="variable.name || variable.code"
+                                        type="radio"
+                                        :checked="selected && selected.code === variable.code && selected.type === variable.type"
+                                        @click.stop="select(variable)"
+                                        class="nebula-checkbox"
+                                    >
+                                </td>
+                                <td>
+                                    <span x-text="variable.group ? variable.group + ' / ' + variable.label : variable.label"></span>
+                                </td>
+                                <td class="px-4 py-3">
+                                    <span
+                                        class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold"
+                                        :class="variable.type === 'custom' ? 'nebula-chip nebula-chip--warning' : 'nebula-chip nebula-chip--muted'"
+                                        x-text="variable.type"
+                                    ></span>
+                                </td>
+                                <td class="nebula-mini-table__mono" x-text="variable.code"></td>
+                            </tr>
+                        </template>
+                        <tr x-show="!loading && filtered.length === 0">
+                            <td colspan="4" class="nebula-empty-hint">
+                                <?= $escaper->escapeHtml((string) __('No variables found.')) ?>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </dialog>
+</div>
+
+<!-- Widget picker singleton -->
+<div
+    x-data="nebulaWidgetPicker(<?= $escaper->escapeHtmlAttr($configJson) ?>)"
+    x-init="init()"
+    class="nebula-directive-picker"
+    @chooser:selected.window="handleChooserSelected($event.detail)"
+>
+    <dialog x-ref="nebulaWidgetPickerModal" class="nebula-modal"
+        x-effect="isOpen ? (!$el.open && $el.showModal()) : ($el.open && $el.close())"
+        @cancel.prevent="close()"
+        @click.self="close()"
+    >
+        <div
+            class="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+        >
+            <div class="nebula-modal__head flex items-center justify-between">
+                <h3 class="nebula-modal__title"><?= $escaper->escapeHtml((string) __('Insert Widget')) ?></h3>
+                <div class="flex items-center gap-3">
+                    <button type="button" @click="close()" class="nebula-btn nebula-btn--ghost">
+                        <?= $escaper->escapeHtml((string) __('Cancel')) ?>
+                    </button>
+                    <button
+                        type="button"
+                        @click="insertSelected()"
+                        :disabled="!selectedType || loading"
+                        class="nebula-btn nebula-btn--primary"
+                    >
+                        <?= $escaper->escapeHtml((string) __('Insert Widget')) ?>
+                    </button>
+                </div>
+            </div>
+
+            <div class="min-h-0 flex-1 overflow-auto px-6 py-5 space-y-5">
+                <div class="nebula-alert nebula-alert--info">
+                    <?= $escaper->escapeHtml((string) __('Inserting a widget does not create a widget instance.')) ?>
+                </div>
+
+                <div x-show="errorMessage" x-cloak class="nebula-alert nebula-alert--error" x-text="errorMessage"></div>
+
+                <div>
+                    <label for="nebula-directive-widget-type" class="nebula-form-row__label mb-1 block">
+                        <?= $escaper->escapeHtml((string) __('Widget Type')) ?>
+                        <span class="nebula-req">*</span>
+                    </label>
+                    <select
+                        id="nebula-directive-widget-type"
+                        x-model="selectedType"
+                        @change="onTypeChange()"
+                        class="nebula-control"
+                    >
+                        <option value=""><?= $escaper->escapeHtml((string) __('-- Please Select --')) ?></option>
+                        <template x-for="type in types" :key="type.code">
+                            <option :value="type.code" x-text="type.name"></option>
+                        </template>
+                    </select>
+                    <p x-show="selectedType" x-cloak class="nebula-form-row__note" x-text="types.find((type) => type.code === selectedType)?.description || ''"></p>
+                </div>
+
+                <div x-show="loading" x-cloak class="nebula-upload-status"><?= $escaper->escapeHtml((string) __('Loading widget options…')) ?></div>
+
+                <template x-if="params.length > 0">
+                    <div class="space-y-4">
+                        <template x-for="param in params" :key="param.name">
+                            <div x-show="isFieldVisible(param)"
+                                 x-data="{ fieldId: 'nebula-directive-param-' + param.name }">
+                                <label :for="fieldId" class="nebula-form-row__label mb-1 block">
+                                    <span x-text="param.label"></span>
+                                    <span x-show="param.required" class="nebula-req">*</span>
+                                </label>
+
+                                <template x-if="param.type === 'select' && !param.multiple">
+                                    <select
+                        :id="fieldId"
+                                        :name="param.name"
+                                        x-init="$el.value = getFieldValue(param.name)"
+                                        x-effect="$el.value = getFieldValue(param.name)"
+                                        @change="setFieldValue(param.name, $event.target.value)"
+                                        class="nebula-control"
+                                    >
+                                        <option value=""></option>
+                                        <template x-for="opt in param.options" :key="opt.value">
+                                            <option :value="opt.value" :selected="isSelectOptionSelected(param.name, opt.value)" x-text="opt.label"></option>
+                                        </template>
+                                    </select>
+                                </template>
+
+                                <template x-if="param.type === 'select' && param.multiple">
+                                    <div class="nebula-panel-plain space-y-2 px-3 py-2.5">
+                                        <template x-for="opt in param.options" :key="param.name + '_' + opt.value">
+                                            <label class="nebula-option-row">
+                                                <input
+                                                    type="checkbox"
+                                                    :checked="isMultiValueChecked(param.name, opt.value)"
+                                                    @change="toggleMultiValue(param.name, opt.value, $event.target.checked)"
+                                                    class="nebula-checkbox"
+                                                >
+                                                <span x-text="opt.label"></span>
+                                            </label>
+                                        </template>
+                                    </div>
+                                </template>
+
+                                <template x-if="param.type === 'boolean'">
+                                    <select
+                        :id="fieldId"
+                                        :name="param.name"
+                                        x-init="$el.value = getFieldValue(param.name)"
+                                        x-effect="$el.value = getFieldValue(param.name)"
+                                        @change="setFieldValue(param.name, $event.target.value)"
+                                        class="nebula-control"
+                                    >
+                                        <option value="0" :selected="isSelectOptionSelected(param.name, '0')"><?= $escaper->escapeHtml((string) __('No')) ?></option>
+                                        <option value="1" :selected="isSelectOptionSelected(param.name, '1')"><?= $escaper->escapeHtml((string) __('Yes')) ?></option>
+                                    </select>
+                                </template>
+
+                                <template x-if="param.type === 'textarea'">
+                                    <textarea
+                        :id="fieldId"
+                                        :name="param.name"
+                                        x-model="values[param.name]"
+                                        rows="3"
+                                        class="nebula-control"
+                                    ></textarea>
+                                </template>
+
+                                <template x-if="param.type === 'text'">
+                                    <input
+                        :id="fieldId"
+                                        type="text"
+                                        :name="param.name"
+                                        x-model="values[param.name]"
+                                        :placeholder="param.default"
+                                        class="nebula-control"
+                                    >
+                                </template>
+
+                                <template x-if="param.type === 'chooser' && isChooserAvailable(param.chooser)">
+                                    <div class="flex items-center gap-3">
+                                        <input type="hidden" :name="param.name" :value="getFieldValue(param.name)">
+                                        <span
+                                            class="nebula-subpanel flex-1"
+                                            x-text="getChooserLabel(param) || '<?= $escaper->escapeJs((string) __('None selected')) ?>'"
+                                        ></span>
+                                        <button
+                                            type="button"
+                                            @click="openChooser(param)"
+                                            class="nebula-btn nebula-btn--primary"
+                                        >
+                                            <span x-text="getFieldValue(param.name) ? '<?= $escaper->escapeJs((string) __('Change…')) ?>' : '<?= $escaper->escapeJs((string) __('Pick…')) ?>'"></span>
+                                        </button>
+                                    </div>
+                                </template>
+
+                                <template x-if="param.type === 'chooser' && !isChooserAvailable(param.chooser)">
+                                    <input
+                        :id="fieldId"
+                                        type="text"
+                                        :name="param.name"
+                                        x-model="values[param.name]"
+                                        :placeholder="param.default"
+                                        class="nebula-control"
+                                    >
+                                </template>
+
+                                <template x-if="param.type === 'conditions'">
+                                    <div
+                                        class="nebula-panel-plain p-3"
+                                        x-init="mountRuleEditor($el, param)"
+                                        x-html="renderRuleEditor(param.name)"
+                                    ></div>
+                                </template>
+
+                                <p x-show="param.description" x-cloak class="nebula-form-row__note" x-text="param.description"></p>
+                                <p x-show="param.note" x-cloak class="nebula-form-row__note" x-text="param.note"></p>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </dialog>
+</div>
+
+<?= /* @noEscape */ $block->renderModalChoosers() ?>
