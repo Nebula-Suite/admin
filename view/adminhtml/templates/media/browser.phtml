@@ -1,0 +1,498 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * The media browser: folder tree, file grid, search, pagination, upload, rename, delete, and the
+ * detail panel. No host chrome around it.
+ *
+ * Two hosts render this: the picker dialog that every admin page carries (`scripts.phtml`), and
+ * the standalone Media page. They differ only in what wraps this and whether there is an Insert
+ * action, so the browser lives here once rather than being maintained twice and drifting, which
+ * is the same rule the grid/form renderer pair had to learn (OPEN-WAVES D12).
+ *
+ * IT USED TO BE PULLED IN WITH A RAW `include`, so `$block` here was whichever host was rendering
+ * and there was no block tree inside the browser at all. It is now a real block with a real
+ * template, so the four aliases below exist and anything can fill them from layout XML without
+ * this file knowing who:
+ *
+ *   toolbar_extra     extra toolbar controls
+ *   tile_overlay      per-tile badges and quick actions
+ *   detail_panels     detail sidebar sections
+ *   preview_overlay   a positioned slot over the detail preview image
+ *
+ * CONTRIBUTIONS FILL `nebula.media.browser` (the page), NOT `nebula.media.browser.modal`. Both
+ * instances render on the media page itself, and the always-present picker modal stays a plain
+ * picker on purpose. Wanting a capability in the modal too means adding a second, deliberate
+ * `referenceBlock` for it.
+ *
+ * The component publishes `currentAsset()` for slot contents that need to know which file is
+ * being inspected. That METHOD is the contract, not the property behind it.
+ *
+ * THE CLASS VOCABULARY IS THE ONE THAT USED TO BE NEBULA PRO'S. When the Pro Media Manager page
+ * and this one merged, one of the two had to lose; Pro's describes the merged widget better (it
+ * has a sidebar, a pager and a detail panel, and the picker's did not) and it is what the
+ * Playwright suite asserts against. The rules moved into the theme's
+ * `css/source/components/media-manager.css`. See that file's header.
+ *
+ * @var \Nebula\Media\Block\Adminhtml\Browser $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+?>
+<div class="nebula-media-manager">
+
+    <aside class="nebula-media-sidebar">
+        <div class="nebula-media-sidebar__body">
+            <div class="nebula-media-tree__head">
+                <span class="nebula-media__eyebrow"><?= $escaper->escapeHtml((string) __('Folders')) ?></span>
+                <button type="button" @click="showNewFolder = !showNewFolder" :aria-expanded="showNewFolder"
+                        class="nebula-media__icon-btn" :class="showNewFolder ? 'is-on' : ''"
+                        :title="'<?= $escaper->escapeJs((string) __('New folder')) ?>'">
+                    <i class="fa-solid fa-folder-plus"></i>
+                </button>
+            </div>
+
+            <div x-show="showNewFolder" x-cloak class="nebula-media-tree__new">
+                <div class="nebula-media__inline-form">
+                    <input type="text" x-model="createDirectoryName" @keydown.enter.prevent="createDirectory()"
+                           aria-label="<?= $escaper->escapeHtmlAttr((string) __('New folder name')) ?>"
+                           placeholder="<?= $escaper->escapeHtmlAttr((string) __('New folder name')) ?>"
+                           class="nebula-control nebula-control--sm"/>
+                    <button type="button" @click="createDirectory()" :disabled="busy"
+                            class="nebula-btn nebula-btn--primary nebula-btn--xs">
+                        <i class="fa-solid fa-check"></i>
+                    </button>
+                </div>
+            </div>
+
+            <nav class="nebula-media-tree">
+                <template x-for="node in visibleNodes" :key="node.id">
+                    <?php /*
+                        The tree row is the drop target rather than the label button, so the whole
+                        row accepts a drop and not only the text. `.prevent` on dragover is what
+                        makes a drop possible at all — without it the browser refuses one.
+                    */ ?>
+                    <div class="nebula-media-tree__row" :style="'padding-left:' + (node.depth * 0.875) + 'rem'"
+                         :class="dropTargetId === node.id ? 'is-drop-target' : ''"
+                         @dragover.prevent="canDropInto(node.id, node.writable) && (dropTargetId = node.id)"
+                         @dragleave="dropTargetId === node.id && (dropTargetId = '')"
+                         @drop.prevent="canDropInto(node.id, node.writable) && dropIntoFolder(node.id)">
+                        <button type="button" @click="toggleExpand(node.id)"
+                                class="nebula-media-tree__twisty"
+                                :class="node.hasChildren ? '' : 'is-leaf'"
+                                aria-label="<?= $escaper->escapeHtmlAttr((string) __('Expand or collapse folder')) ?>">
+                            <i class="fa-solid fa-xs" :class="expanded[node.id] ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
+                        </button>
+
+                        <div x-show="editingFolderId !== node.id" class="nebula-media-tree__rename">
+                            <button type="button" @click="openPath(node.id)"
+                                    class="nebula-media-tree__label"
+                                    :class="currentPath.id === node.id ? 'is-active' : ''">
+                                <i class="fa-solid nebula-media-tree__folder-icon" :class="(expanded[node.id] && node.hasChildren) ? 'fa-folder-open' : 'fa-folder'"></i>
+                                <span class="nebula-media-tree__name" x-text="node.name"></span>
+                            </button>
+                            <span x-show="node.depth > 0" class="nebula-media-tree__actions">
+                                <button type="button" @click.stop="startRenameFolder(node)" :disabled="busy"
+                                        class="nebula-media__icon-btn"
+                                        :title="'<?= $escaper->escapeJs((string) __('Rename folder')) ?>'">
+                                    <i class="fa-solid fa-pen fa-xs"></i>
+                                </button>
+                                <button type="button" @click.stop="deleteFolder(node)" :disabled="busy"
+                                        class="nebula-media__icon-btn nebula-media__icon-btn--danger"
+                                        :title="'<?= $escaper->escapeJs((string) __('Delete folder')) ?>'">
+                                    <i class="fa-solid fa-trash-can fa-xs"></i>
+                                </button>
+                            </span>
+                        </div>
+
+                        <div x-show="editingFolderId === node.id" x-cloak class="nebula-media-tree__rename">
+                            <input type="text" x-model="editFolderName"
+                                   aria-label="<?= $escaper->escapeHtmlAttr((string) __('Folder name')) ?>"
+                                   @keydown.enter.prevent="renameFolder(node)" @keydown.escape="cancelRenameFolder()"
+                                   x-effect="editingFolderId === node.id && $el.focus()"
+                                   class="nebula-control nebula-control--sm"/>
+                            <button type="button" @click="renameFolder(node)" :disabled="busy"
+                                    class="nebula-btn nebula-btn--primary nebula-btn--xs">
+                                <i class="fa-solid fa-check"></i>
+                            </button>
+                            <button type="button" @click="cancelRenameFolder()" class="nebula-media__icon-btn"
+                                    aria-label="<?= $escaper->escapeHtmlAttr((string) __('Cancel')) ?>">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    </div>
+                </template>
+                <p x-show="treeLoading && !visibleNodes.length" x-cloak class="nebula-media-tree__empty"><?= $escaper->escapeHtml((string) __('Loading folders…')) ?></p>
+            </nav>
+        </div>
+    </aside>
+
+    <section class="nebula-media-main">
+        <div class="nebula-media-library">
+            <div class="nebula-media-library__head">
+                <nav class="nebula-media-crumbs">
+                    <i class="fa-regular fa-folder-open nebula-media-crumbs__icon"></i>
+                    <template x-for="(crumb, i) in breadcrumbs" :key="crumb.id">
+                        <?php /*
+                            Breadcrumbs take a drop too, because moving a file UP is the common
+                            direction and the parent folder is often scrolled out of the tree.
+                            The last crumb is the current folder, which canDropInto() rejects.
+                        */ ?>
+                        <span class="nebula-media-crumbs__item"
+                              :class="dropTargetId === crumb.id ? 'is-drop-target' : ''"
+                              @dragover.prevent="canDropInto(crumb.id, crumb.writable) && (dropTargetId = crumb.id)"
+                              @dragleave="dropTargetId === crumb.id && (dropTargetId = '')"
+                              @drop.prevent="canDropInto(crumb.id, crumb.writable) && dropIntoFolder(crumb.id)">
+                            <button type="button" @click="openPath(crumb.id)" class="nebula-media-crumbs__link" :class="i === breadcrumbs.length - 1 ? 'is-current' : ''" x-text="crumb.name"></button>
+                            <span x-show="i < breadcrumbs.length - 1" class="nebula-media-crumbs__sep">/</span>
+                        </span>
+                    </template>
+                </nav>
+                <div class="nebula-media-library__tools">
+                    <div class="nebula-media-search">
+                        <i class="fa-solid fa-magnifying-glass nebula-media-search__icon"></i>
+                        <input type="search" x-model="query" @input.debounce.300ms="searchChanged()"
+                               aria-label="<?= $escaper->escapeHtmlAttr((string) __('Search images')) ?>"
+                               placeholder="<?= $escaper->escapeHtmlAttr((string) __('Search images…')) ?>"
+                               :aria-label="kind === 'file' ? '<?= $escaper->escapeJs(__('Search files')) ?>' : '<?= $escaper->escapeJs(__('Search images')) ?>'"
+                               :placeholder="kind === 'file' ? '<?= $escaper->escapeJs(__('Search files…')) ?>' : '<?= $escaper->escapeJs(__('Search images…')) ?>'"
+                               class="nebula-control"/>
+                    </div>
+                    <label class="nebula-btn nebula-btn--primary nebula-media-upload">
+                        <i class="fa-solid fa-upload"></i>
+                        <span x-text="uploading ? '<?= $escaper->escapeJs((string) __('Uploading…')) ?>' : '<?= $escaper->escapeJs((string) __('Upload')) ?>'"></span>
+                        <?php /*
+                            `accept` comes from the `insert` capability, which reads the extension
+                            list this install actually has, so it changes on its own when a package
+                            widens it. It used to be six hardcoded MIME types, three of which the
+                            free backend then refused.
+                        */ ?>
+                        <input x-ref="uploadInput" type="file" multiple
+                               :accept="kind === 'file' ? 'application/pdf' : '<?= $escaper->escapeJs($block->getUploadAccept()) ?>'"
+                               class="nebula-media-upload__input" @change="handleUpload($event)">
+                    </label>
+
+                    <?= /* @noEscape */ $block->getChildHtml('toolbar_extra') ?>
+                </div>
+            </div>
+
+            <div x-show="bulkSelectedCount > 0" x-cloak class="nebula-media-selection">
+                <span class="nebula-media-selection__count"><span x-text="bulkSelectedCount"></span> <?= $escaper->escapeHtml((string) __('selected')) ?></span>
+                <div class="nebula-media-selection__actions">
+                    <button type="button" @click="clearBulkSelection()" class="nebula-btn nebula-btn--soft nebula-btn--xs"><?= $escaper->escapeHtml((string) __('Clear')) ?></button>
+                    <label class="nebula-media-selection__move">
+                        <span class="nebula-media-selection__move-label"><?= $escaper->escapeHtml((string) __('Move to')) ?></span>
+                        <select x-model="moveTargetId" @change="moveSelection()" :disabled="busy" class="nebula-control nebula-control--sm">
+                            <option value="">…</option>
+                            <template x-for="folder in allFolders" :key="folder.id">
+                                <option :value="folder.id" x-text="folder.label" :disabled="folder.id === currentPath.id"></option>
+                            </template>
+                        </select>
+                    </label>
+                    <button type="button" @click="openBulkDeleteDialog()" :disabled="busy" class="nebula-btn nebula-btn--danger-solid nebula-btn--xs">
+                        <i class="fa-solid fa-trash-can"></i><?= $escaper->escapeHtml((string) __('Delete selected')) ?>
+                    </button>
+                </div>
+            </div>
+
+            <?php /*
+                The upload dropzone must stand down while a TILE is being dragged. Both drags are
+                "something over the grid", and without this guard reordering inside the library
+                paints the big "Drop images to upload" overlay over the folder the merchant is
+                aiming at, then tries to upload a file that is already here.
+            */ ?>
+            <div class="nebula-media-grid-wrap"
+                 @dragover.prevent="dragPayload.length || (dragging = true)"
+                 @dragleave.prevent="dragging = false"
+                 @drop.prevent="dragPayload.length || dropUpload($event)">
+
+                <div x-show="dragging" x-cloak class="nebula-media-dropzone">
+                    <span><i class="fa-solid fa-arrow-down-to-bracket"></i> <?= $escaper->escapeHtml((string) __('Drop images to upload')) ?></span>
+                </div>
+
+                <?php /*
+                    "Never indexed" is not "empty folder", though the grid renders them
+                    identically. The listing comes from nebula_media_asset now, so a library that
+                    has never been walked shows nothing at all — and silently showing nothing is
+                    how an index loses a merchant's trust in one afternoon. Says what is wrong and
+                    what to run.
+                */ ?>
+                <div x-show="needsIndexing" x-cloak class="nebula-media__notice">
+                    <strong><?= $escaper->escapeHtml((string) __('The media index is empty.')) ?></strong>
+                    <span><?= $escaper->escapeHtml((string) __('Run bin/magento nebula:media:index to list your library.')) ?></span>
+                </div>
+
+                <p x-show="errorMessage" x-cloak class="nebula-media__error" x-text="errorMessage"></p>
+                <p x-show="loading" x-cloak class="nebula-media__loading"><?= $escaper->escapeHtml((string) __('Loading…')) ?></p>
+
+                <div x-show="!files.length && !loading" x-cloak class="nebula-media__empty">
+                    <span x-show="!query && kind !== 'file'"><?= $escaper->escapeHtml((string) __('No images in this folder. Drag images here or use Upload.')) ?></span>
+                    <span x-show="!query && kind === 'file'" x-cloak><?= $escaper->escapeHtml((string) __('No files in this folder. Drag files here or use Upload.')) ?></span>
+                    <span x-show="query && kind !== 'file'" x-cloak><?= $escaper->escapeHtml((string) __('No images match your search.')) ?></span>
+                    <span x-show="query && kind === 'file'" x-cloak><?= $escaper->escapeHtml((string) __('No files match your search.')) ?></span>
+                </div>
+
+                <?php /*
+                    Folder cards get their OWN class, not `.nebula-media-tile`.
+
+                    They shared it briefly and it was a real defect rather than a cosmetic one:
+                    `.nebula-media-tile` is the selector for "an image in this folder" across the
+                    detail panel, the bulk selection and every test, so a folder answering to it
+                    made "the first tile" mean a folder on any page that has subfolders, and
+                    clicking it navigated instead of inspecting. One class, one meaning.
+                */ ?>
+                <template x-if="directories.length > 0">
+                    <div class="nebula-media-grid nebula-media-grid--folders">
+                        <template x-for="directory in directories" :key="directory.id">
+                            <button type="button" @click="openPath(directory.id)" class="nebula-media-folder">
+                                <span class="nebula-media-folder__frame">
+                                    <i class="fa-solid fa-folder nebula-media-folder__icon"></i>
+                                </span>
+                                <span class="nebula-media-folder__name" x-text="directory.name" :title="directory.relativePath"></span>
+                            </button>
+                        </template>
+                    </div>
+                </template>
+
+                <div class="nebula-media-grid">
+                    <template x-for="file in files" :key="file.id">
+                        <div @click="inspect(file)"
+                             tabindex="0"
+                             role="button"
+                             @keydown.enter.prevent="inspect(file)"
+                             @keydown.space.prevent="inspect(file)"
+                             draggable="true"
+                             @dragstart="startFileDrag(file, $event)"
+                             @dragend="endFileDrag()"
+                             class="nebula-media-tile"
+                             :class="(inspected && inspected.id === file.id) || isBulkSelected(file) ? 'is-selected' : ''">
+                            <div class="nebula-media-tile__frame">
+                                <template x-if="file.thumbUrl">
+                                    <img :src="file.thumbUrl" alt="" @error="$event.target.src = file.url" loading="lazy" class="nebula-media-tile__img"/>
+                                </template>
+                                <template x-if="!file.thumbUrl">
+                                    <i class="fa-solid fa-file-pdf nebula-media-tile__img nebula-media-tile__icon" aria-hidden="true"></i>
+                                </template>
+
+                                <button type="button" @click.stop="toggleBulkSelect(file)"
+                                        class="nebula-media-tile__check"
+                                        :class="isBulkSelected(file) ? 'is-on' : ''"
+                                        :aria-pressed="isBulkSelected(file)"
+                                        aria-label="<?= $escaper->escapeHtmlAttr((string) __('Select image')) ?>">
+                                    <i class="fa-solid fa-check"></i>
+                                </button>
+
+                                <button type="button" @click.stop="openDeleteDialog(file)"
+                                        class="nebula-media__icon-btn nebula-media__icon-btn--danger nebula-media-tile__delete"
+                                        :title="'<?= $escaper->escapeJs((string) __('Delete image')) ?>'">
+                                    <i class="fa-solid fa-trash-can fa-xs"></i>
+                                </button>
+
+                                <?= /* @noEscape */ $block->getChildHtml('tile_overlay') ?>
+                            </div>
+                            <div class="nebula-media-tile__caption">
+                                <p class="nebula-media-tile__name" x-text="file.shortName || file.name" :title="file.name"></p>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <?php /*
+                The index's own state, where a merchant looking at a folder would look for it.
+                Deliberately not a toast: it is not an event, it is a standing fact about how
+                fresh the thing they are reading is.
+            */ ?>
+            <p x-show="freshness && freshness.indexedAt" x-cloak class="nebula-media__indexed-at">
+                <span x-text="'<?= $escaper->escapeJs((string) __('Indexed')) ?> ' + indexedAgo"></span>
+                <span x-show="freshness && freshness.rescanned" x-cloak>
+                    · <?= $escaper->escapeHtml((string) __('this folder was just rescanned')) ?>
+                </span>
+            </p>
+
+            <div x-show="totalPages > 1" x-cloak class="nebula-media-pager">
+                <span x-text="rangeLabel"></span>
+                <div class="nebula-media-pager__controls">
+                    <button type="button" @click="prevPage()" :disabled="page <= 1"
+                            class="nebula-btn nebula-btn--ghost nebula-btn--xs">
+                        <i class="fa-solid fa-chevron-left fa-xs"></i><?= $escaper->escapeHtml((string) __('Prev')) ?>
+                    </button>
+                    <span class="nebula-media-pager__position"><?= $escaper->escapeHtml((string) __('Page')) ?> <span x-text="page"></span> / <span x-text="totalPages"></span></span>
+                    <button type="button" @click="nextPage()" :disabled="page >= totalPages"
+                            class="nebula-btn nebula-btn--ghost nebula-btn--xs">
+                        <?= $escaper->escapeHtml((string) __('Next')) ?><i class="fa-solid fa-chevron-right fa-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <aside x-show="inspected" x-cloak class="nebula-media-detail">
+            <template x-if="inspected">
+                <div class="nebula-media-detail__inner">
+                    <div class="nebula-media-detail__head">
+                        <span class="nebula-media-detail__title"><?= $escaper->escapeHtml((string) __('Details')) ?></span>
+                        <button type="button" @click="clearInspected()" class="nebula-media__icon-btn"
+                                aria-label="<?= $escaper->escapeHtmlAttr((string) __('Close preview')) ?>">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+
+                    <div class="nebula-media-detail__body">
+                        <div class="nebula-media-preview">
+                            <template x-if="inspected.thumbUrl">
+                                <img :src="inspected.url" :alt="selectedAlt" class="nebula-media-preview__img"/>
+                            </template>
+                            <template x-if="!inspected.thumbUrl">
+                                <a :href="inspected.url" target="_blank" rel="noopener" class="nebula-media-preview__file">
+                                    <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
+                                    <span x-text="inspected.name"></span>
+                                </a>
+                            </template>
+
+                            <?php /*
+                                A positioned slot over the preview image, not a `$dispatch` hook.
+                                Focal placement needs getBoundingClientRect() on this exact <img>,
+                                and free must not ship an event no free code listens to; an
+                                unconsumed hook is the decay
+                                docs/ai/knowledge/subsystems/extension-seams.md records.
+                            */ ?>
+                            <?= /* @noEscape */ $block->getChildHtml('preview_overlay') ?>
+                        </div>
+
+                        <label for="nebula-media-detail-name"
+                               class="nebula-media__eyebrow nebula-media-detail__label"><?= $escaper->escapeHtml((string) __('Name')) ?></label>
+                        <div class="nebula-media-detail__form">
+                            <input type="text" id="nebula-media-detail-name" x-model="renameValue"
+                                   @keydown.enter.prevent="renameFile()"
+                                   class="nebula-control nebula-control--sm"/>
+                            <span class="nebula-media-detail__ext" x-text="detailExtension()"></span>
+                            <button type="button" @click="renameFile()" :disabled="busy"
+                                    class="nebula-btn nebula-btn--primary nebula-btn--xs"
+                                    :title="'<?= $escaper->escapeJs((string) __('Rename')) ?>'">
+                                <i class="fa-solid fa-check"></i>
+                            </button>
+                        </div>
+
+                        <dl class="nebula-media-meta">
+                            <div class="nebula-media-meta__row">
+                                <dt class="nebula-media-meta__key"><?= $escaper->escapeHtml((string) __('Dimensions')) ?></dt>
+                                <dd class="nebula-media-meta__value"><span x-text="inspected.width"></span> × <span x-text="inspected.height"></span></dd>
+                            </div>
+                            <div class="nebula-media-meta__row">
+                                <dt class="nebula-media-meta__key"><?= $escaper->escapeHtml((string) __('Size')) ?></dt>
+                                <dd class="nebula-media-meta__value" x-text="formatSize(inspected.size)"></dd>
+                            </div>
+                            <div class="nebula-media-meta__row">
+                                <dt class="nebula-media-meta__key"><?= $escaper->escapeHtml((string) __('Type')) ?></dt>
+                                <dd class="nebula-media-meta__value" x-text="inspected.mimeType || '—'"></dd>
+                            </div>
+                        </dl>
+
+                        <label for="nebula-media-detail-url"
+                               class="nebula-media__eyebrow nebula-media-detail__label"><?= $escaper->escapeHtml((string) __('URL')) ?></label>
+                        <div class="nebula-media-detail__form">
+                            <input type="text" id="nebula-media-detail-url" readonly :value="inspected.url"
+                                   @focus="$event.target.select()"
+                                   class="nebula-control nebula-control--sm"/>
+                            <button type="button" @click="copyUrl(inspected.url)"
+                                    class="nebula-btn nebula-btn--ghost nebula-btn--xs"
+                                    :title="'<?= $escaper->escapeJs((string) __('Copy URL')) ?>'">
+                                <i class="fa-regular fa-copy"></i>
+                            </button>
+                        </div>
+
+                        <?php /*
+                            PICKER ONLY.
+
+                            These describe one USAGE of an image rather than the asset, which is
+                            why they belong to the `insert` capability and not to the library. They
+                            are returned to whatever opened the picker; on the standalone Media page
+                            nothing opened it, there is no Insert action, and nothing reads them, so
+                            rendering them there is four controls that do nothing. They were briefly
+                            in both hosts on the reasoning that the page is "a legitimate place to
+                            copy a sized reference from", which does not survive looking at it: the
+                            page offers no way to copy anything but the URL, which has its own field.
+                        */ ?>
+                        <?php /*
+                            STORED alt text, and deliberately outside the picker-only block below.
+
+                            The field under it is the alt attribute this INSERT will carry, which
+                            only exists when the browser is picking an image for an editor. This one
+                            describes the asset itself and belongs on the media page too, where
+                            there is no insert at all — cataloguing a library is the job, not a
+                            side effect of using one.
+                        */ ?>
+                        <div class="nebula-media-detail__stored-alt" x-show="inspected.thumbUrl">
+                            <label for="nebula-media-stored-alt"
+                                   class="nebula-media__eyebrow nebula-media-detail__label"><?= $escaper->escapeHtml((string) __('Alternative text (saved with the image)')) ?></label>
+                            <div class="nebula-media-detail__stored-alt-row">
+                                <input x-model="storedAlt" type="text" id="nebula-media-stored-alt"
+                                       @keydown.enter.prevent="saveAltText()"
+                                       :disabled="busy"
+                                       placeholder="<?= $escaper->escapeHtmlAttr((string) __('Describe this image')) ?>"
+                                       class="nebula-control nebula-control--sm"/>
+                                <button type="button" @click="saveAltText()" :disabled="busy"
+                                        class="nebula-btn nebula-btn--soft nebula-btn--xs">
+                                    <?= $escaper->escapeHtml((string) __('Save')) ?>
+                                </button>
+                            </div>
+                        </div>
+
+                        <template x-if="isPicker && inspected.thumbUrl">
+                        <div class="nebula-media-detail__insert">
+                            <label for="nebula-media-browser-alt"
+                                   class="nebula-media__eyebrow nebula-media-detail__label"><?= $escaper->escapeHtml((string) __('Alternative text for this insert')) ?></label>
+                            <input x-model="selectedAlt" type="text" class="nebula-control nebula-control--sm"
+                                   id="nebula-media-browser-alt">
+
+                            <span id="nebula-media-browser-alignment"
+                                  class="nebula-media__eyebrow nebula-media-detail__label"><?= $escaper->escapeHtml((string) __('Alignment')) ?></span>
+                            <div class="nebula-media-detail__alignment" role="group" aria-labelledby="nebula-media-browser-alignment">
+                                <button type="button" @click="selectedAlignment = 'left'"
+                                        class="nebula-btn nebula-btn--ghost nebula-btn--xs nebula-media-toggle"
+                                        :class="selectedAlignment === 'left' && 'is-on'">
+                                    <?= $escaper->escapeHtml((string) __('Left')) ?>
+                                </button>
+                                <button type="button" @click="selectedAlignment = 'center'"
+                                        class="nebula-btn nebula-btn--ghost nebula-btn--xs nebula-media-toggle"
+                                        :class="selectedAlignment === 'center' && 'is-on'">
+                                    <?= $escaper->escapeHtml((string) __('Center')) ?>
+                                </button>
+                                <button type="button" @click="selectedAlignment = 'right'"
+                                        class="nebula-btn nebula-btn--ghost nebula-btn--xs nebula-media-toggle"
+                                        :class="selectedAlignment === 'right' && 'is-on'">
+                                    <?= $escaper->escapeHtml((string) __('Right')) ?>
+                                </button>
+                            </div>
+
+                            <div class="nebula-media-detail__size">
+                                <div>
+                                    <label for="nebula-media-browser-width"
+                                           class="nebula-media__eyebrow nebula-media-detail__label"><?= $escaper->escapeHtml((string) __('Width')) ?></label>
+                                    <input x-model="selectedWidth" type="number" min="1"
+                                           class="nebula-control nebula-control--sm" id="nebula-media-browser-width">
+                                </div>
+                                <div>
+                                    <label for="nebula-media-browser-height"
+                                           class="nebula-media__eyebrow nebula-media-detail__label"><?= $escaper->escapeHtml((string) __('Height')) ?></label>
+                                    <input x-model="selectedHeight" type="number" min="1"
+                                           class="nebula-control nebula-control--sm" id="nebula-media-browser-height">
+                                </div>
+                            </div>
+                        </div>
+                        </template>
+
+                        <?= /* @noEscape */ $block->getChildHtml('detail_panels') ?>
+                    </div>
+
+                    <div class="nebula-media-detail__foot">
+                        <button type="button" @click="openDeleteDialog(inspected)" :disabled="busy"
+                                class="nebula-btn nebula-btn--danger">
+                            <i class="fa-solid fa-trash-can"></i><?= $escaper->escapeHtml((string) __('Delete')) ?>
+                        </button>
+                    </div>
+                </div>
+            </template>
+        </aside>
+    </section>
+</div>

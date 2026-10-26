@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <nebula_media>
+            <upload>
+                <pdf_max_size_mb>10</pdf_max_size_mb>
+                <pdf_sanitize>0</pdf_sanitize>
+                <pdf_sanitize_binary></pdf_sanitize_binary>
+            </upload>
+        </nebula_media>
+    </default>
+</config>

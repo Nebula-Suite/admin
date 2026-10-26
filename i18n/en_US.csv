@@ -1,0 +1,53 @@
+"An unexpected media error occurred.","An unexpected media error occurred."
+"The uploaded file name is missing.","The uploaded file name is missing."
+"The new directory path is missing.","The new directory path is missing."
+"The requested folder is invalid.","The requested folder is invalid."
+"A folder named ""%1"" already exists here.","A folder named ""%1"" already exists here."
+"The requested file is invalid.","The requested file is invalid."
+"A file named ""%1"" already exists in this folder.","A file named ""%1"" already exists in this folder."
+"Please provide a valid file name.","Please provide a valid file name."
+"Please provide a valid folder name.","Please provide a valid folder name."
+"The root media folder cannot be modified.","The root media folder cannot be modified."
+"The requested media path is invalid.","The requested media path is invalid."
+"The uploaded file could not be loaded.","The uploaded file could not be loaded."
+"Insert Image","Insert Image"
+"Browse, upload, and insert media without leaving the editor.","Browse, upload, and insert media without leaving the editor."
+"Refresh folders","Refresh folders"
+"Hide folders","Hide folders"
+"Upload image","Upload image"
+"New folder name","New folder name"
+"Create folder","Create folder"
+Reload,Reload
+"Loading media...","Loading media..."
+Folders,Folders
+Images,Images
+"No images in this folder yet. Upload one or pick another directory.","No images in this folder yet. Upload one or pick another directory."
+"Delete image","Delete image"
+"Image details","Image details"
+"Alternative text","Alternative text"
+Alignment,Alignment
+Left,Left
+Center,Center
+Right,Right
+Width,Width
+Height,Height
+"Select an image to edit its insertion details.","Select an image to edit its insertion details."
+Cancel,Cancel
+"Insert file","Insert file"
+"Insert image","Insert image"
+"This removes the file from the media library. This action cannot be undone.","This removes the file from the media library. This action cannot be undone."
+"The PDF is larger than the %1 MB limit.","The PDF is larger than the %1 MB limit."
+"The file is not a valid PDF.","The file is not a valid PDF."
+"PDF size limit (MB)","PDF size limit (MB)"
+"Largest PDF the media library accepts. Defaults to 10.","Largest PDF the media library accepts. Defaults to 10."
+"Media Library","Media Library"
+Uploads,Uploads
+"Sanitize PDFs with Ghostscript","Sanitize PDFs with Ghostscript"
+"Rewrites uploaded PDFs to drop JavaScript, actions and embedded files. Needs Ghostscript on the server; without it the PDF is kept as uploaded and a warning is logged.","Rewrites uploaded PDFs to drop JavaScript, actions and embedded files. Needs Ghostscript on the server; without it the PDF is kept as uploaded and a warning is logged."
+"Ghostscript binary","Ghostscript binary"
+"Full path, such as /opt/homebrew/bin/gs. Leave empty to find gs on PATH, then in /opt/homebrew/bin, /usr/local/bin and /usr/bin.","Full path, such as /opt/homebrew/bin/gs. Leave empty to find gs on PATH, then in /opt/homebrew/bin, /usr/local/bin and /usr/bin."
+"Insert File","Insert File"
+"Search files","Search files"
+"Search files…","Search files…"
+"No files in this folder. Drag files here or use Upload.","No files in this folder. Drag files here or use Upload."
+"No files match your search.","No files match your search."

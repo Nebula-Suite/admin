@@ -1,0 +1,68 @@
+<?xml version="1.0" ?>
+<config
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd"
+>
+    <system>
+        <tab id="nebula" translate="label" sortOrder="900">
+            <label>Nebula</label>
+        </tab>
+        <section
+            id="nebula_media"
+            translate="label"
+            type="text"
+            sortOrder="40"
+            showInDefault="1"
+            showInWebsite="0"
+            showInStore="0"
+        >
+            <label>Media Library</label>
+            <tab>nebula</tab>
+            <resource>Nebula_Core::config</resource>
+            <group
+                id="upload"
+                translate="label"
+                type="text"
+                sortOrder="10"
+                showInDefault="1"
+            >
+                <label>Uploads</label>
+                <field
+                    id="pdf_max_size_mb"
+                    translate="label comment"
+                    type="text"
+                    sortOrder="10"
+                    showInDefault="1"
+                >
+                    <label>PDF size limit (MB)</label>
+                    <comment>Largest PDF the media library accepts. Defaults to 10.</comment>
+                    <validate>validate-digits validate-greater-than-zero</validate>
+                </field>
+                <field
+                    id="pdf_sanitize"
+                    translate="label comment"
+                    type="select"
+                    sortOrder="20"
+                    showInDefault="1"
+                >
+                    <label>Sanitize PDFs with Ghostscript</label>
+                    <comment>Rewrites uploaded PDFs to drop JavaScript, actions and embedded files. Needs Ghostscript on the server; without it the PDF is kept as uploaded and a warning is logged.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field
+                    id="pdf_sanitize_binary"
+                    translate="label comment"
+                    type="text"
+                    sortOrder="30"
+                    showInDefault="1"
+                >
+                    <label>Ghostscript binary</label>
+                    <comment>Full path, such as /opt/homebrew/bin/gs. Leave empty to find gs on PATH, then in /opt/homebrew/bin, /usr/local/bin and /usr/bin.</comment>
+                    <depends>
+                        <field id="pdf_sanitize">1</field>
+                    </depends>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

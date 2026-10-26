@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<!--
+    Media capabilities are registered HERE, in the adminhtml scope, and this file exists because
+    registering them in the global scope was a silent bug.
+
+    Magento merges di.xml files WITHIN a scope, then lets the area scope OVERRIDE the global one
+    argument by argument. It does not merge an array argument across scopes. So free declaring
+    `capabilities` in etc/di.xml and Nebula Image declaring the same argument in its
+    etc/adminhtml/di.xml did not produce four capabilities — it produced three, and the one that
+    disappeared was free's own `insert`.
+
+    Measured 2026-08-21 on a Pro install: the media page's `x-data` carried `focal`, `editor` and
+    `history` and no `insert`. `Browser::getUploadAccept()` therefore read null and fell back to
+    `image/jpeg,image/png,image/gif`, so the file dialog greyed out WebP and AVIF — formats Pro had
+    just finished widening `Storage` to accept. The picker's alignment list went the same way.
+
+    The failure is invisible on a Free install, where nothing else registers and the global
+    declaration survives, which is why it lasted: it only appears once Pro is installed, and it
+    appears as a missing file type rather than as an error.
+
+    Anything contributing a capability must therefore declare it in `etc/adminhtml/di.xml` too. The
+    media surface is admin-only, so there is no scope in which a global declaration is the right
+    answer. Nebula\Media\Test\Unit\Model\MediaCapabilityScopeTest holds this file to it.
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+
+    <type name="Nebula\Media\Model\MediaCapabilityPool">
+        <arguments>
+            <argument name="capabilities" xsi:type="array">
+                <!--
+                    Free's own capability. A pool whose author registers nothing has no consumer
+                    proving it works; two seams in this estate decayed exactly that way. See the
+                    class docblock and docs/ai/knowledge/subsystems/extension-seams.md.
+                -->
+                <item name="insert" xsi:type="object">Nebula\Media\Model\Capability\InsertCapability</item>
+            </argument>
+        </arguments>
+    </type>
+
+</config>

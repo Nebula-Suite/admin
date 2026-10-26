@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<!--
+    The picker modal, on every admin page, so any editor can open it.
+
+    ONE BLOCK, NO CHILDREN, on purpose. `Assets` builds the browser and the delete dialog itself
+    when the host has not declared them (see `Assets::renderPickerPart()`), so declaring them here
+    as well would be a second mechanism doing the same job — and a second mechanism is what caused
+    the bug this file is now shaped to prevent. `module-nebula-cms` declares its own instance of
+    this block for the CMS editor, which runs on the `admin-empty` page layout and therefore has no
+    `before.body.end` for this file to reach. When the browser became a child block, that instance
+    had none, and the editor's picker rendered its head and footer around nothing.
+
+    The standalone Media page is the one host that still declares the browser explicitly, because
+    it needs the stable name `nebula.media.browser` for contributed capabilities to target. See
+    `nebulamedia_gallery_index.xml`.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="before.body.end">
+            <block class="Nebula\Media\Block\Adminhtml\Assets"
+                   name="nebula.media.scripts"
+                   template="Nebula_Media::scripts.phtml"/>
+        </referenceContainer>
+    </body>
+</page>

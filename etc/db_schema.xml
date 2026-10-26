@@ -1,0 +1,316 @@
+<?xml version="1.0"?>
+<!--
+    The media library's own index.
+
+    WHY THIS EXISTS. The media page listed a folder by asking `Storage::getFilesCollection()`,
+    which loops the directory and, per file, does a `stat()`, a thumbnail existence check, and
+    `getimagesizefromstring(fileGetContents(...))`. It reads every byte of every image before
+    anything downstream sees the collection, so pagination applies AFTER the expensive part and a
+    5,000 file folder costs 5,000 full file reads whether the page shows twelve tiles or none.
+    That is the performance ceiling of the whole surface, and no amount of client-side paging
+    moves it.
+
+    WHY NOT `media_gallery_asset`. Core already has an asset table and riding it was the first
+    choice. Four things rule it out, all verified rather than assumed:
+
+      * `module-media-gallery-catalog/etc/directory.xml` excludes `/^catalog\/product/` outright,
+        and Adobe states it as policy. On a real store that is most of pub/media by file count.
+      * `module-media-gallery-synchronization/etc/di.xml` hardcodes the extension list to
+        jpg/jpeg/gif/png, so every WebP and AVIF file Nebula Pro sells never appears.
+      * There is no `crontab.xml` anywhere in core's media stack. Synchronisation is queue-only
+        plus two CLI commands, so on most installs the table is empty or months stale.
+      * `CreateAssetFromFile` takes dimensions from `$driver->getMetadata()`, which Magento does
+        not populate on an ordinary upload, so width and height are 0 on remote storage.
+
+    We still LEFT JOIN it for metadata a merchant may have curated there (see the alt-text
+    decision), but the listing is ours.
+-->
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+
+    <!--
+        One row per file under the media root.
+
+        HEX DIGESTS, NOT RAW BINARY. 32 raw bytes would halve the key size and was the first
+        shape, but Magento's `insertOnDuplicate` interpolates values into the SQL string rather
+        than binding them, and the adapter then refuses any statement its multi-query guard sees a
+        `;` in. A raw sha256 contains 0x3B often enough that a bulk write fails on roughly one
+        batch in eight, which reads as an intermittent index corruption rather than an encoding
+        choice. 64 ASCII bytes is the cost of a write path that works.
+
+        KEYED ON HASHES, NOT PATHS, and this is not premature. An index over
+        (directory VARCHAR(512), basename VARCHAR(255)) is 3,068 bytes under utf8mb4 against
+        InnoDB DYNAMIC's 3,072 byte limit: it either fails at `setup:upgrade` on an install whose
+        collation differs, or it survives with four bytes of headroom so any future widening breaks
+        schema upgrade for every merchant. Core declares `media_gallery_asset.path` as `text`
+        precisely to sidestep this. The readable columns stay for display and joining; the indexed
+        ones are fixed-width binary digests.
+    -->
+    <table name="nebula_media_asset" resource="default" engine="innodb" comment="Nebula media listing index">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="Entity ID"/>
+
+        <column xsi:type="varchar" name="path_hash" length="64" nullable="false" comment="sha256 hex of the media-relative path"/>
+        <column xsi:type="varchar" name="directory_hash" length="64" nullable="false" comment="sha256 hex of the parent directory"/>
+
+        <column xsi:type="varchar" name="path" length="512" nullable="false" comment="Media-relative path, display and join only"/>
+        <column xsi:type="varchar" name="directory" length="512" nullable="false" comment="Parent directory, display only"/>
+        <column xsi:type="varchar" name="basename" length="255" nullable="false" comment="File name with extension"/>
+        <column xsi:type="varchar" name="extension" length="16" nullable="false" default="" comment="Lowercased extension"/>
+        <column xsi:type="varchar" name="mime" length="96" nullable="false" default="" comment="MIME type"/>
+
+        <column xsi:type="bigint" name="size" unsigned="true" nullable="false" default="0" comment="Bytes"/>
+        <column xsi:type="int" name="width" unsigned="true" nullable="true" comment="Intrinsic width"/>
+        <column xsi:type="int" name="height" unsigned="true" nullable="true" comment="Intrinsic height"/>
+        <column xsi:type="int" name="mtime" unsigned="true" nullable="false" default="0" comment="Source mtime"/>
+
+        <!--
+            sha1 of the file contents, written on the UPLOAD path only. The CLI walk leaves it
+            null on purpose: hashing content means reading every byte, which is the cost this
+            whole table exists to avoid. Its consumer is upload-time duplicate prevention, where
+            the bytes are already in memory.
+        -->
+        <column xsi:type="varchar" name="content_hash" length="40" nullable="true" comment="sha1 of contents, upload path only"/>
+
+        <!--
+            Perceptual-hash bands, DECLARED NOW AND UNUSED. Retrospective duplicate detection is a
+            later phase, but adding four columns then means a migration plus a second full-library
+            walk to populate them; adding them now means that phase is a query change. A
+            cryptographic hash only matches byte-identical files and migration duplicates are
+            re-encoded, which is why pHash and not content_hash is what will find them. Four 16-bit
+            bands so candidate pairs are four indexed lookups rather than 1.25 billion Hamming
+            comparisons at 50k assets.
+        -->
+        <column xsi:type="smallint" name="phash_band_0" unsigned="true" nullable="true" comment="pHash band 0, reserved"/>
+        <column xsi:type="smallint" name="phash_band_1" unsigned="true" nullable="true" comment="pHash band 1, reserved"/>
+        <column xsi:type="smallint" name="phash_band_2" unsigned="true" nullable="true" comment="pHash band 2, reserved"/>
+        <column xsi:type="smallint" name="phash_band_3" unsigned="true" nullable="true" comment="pHash band 3, reserved"/>
+
+        <!--
+            Whether the media browser may show this file, decided by AllowedMediaFolders at index
+            time. A predicate on every read, so a listing cannot serve `downloadable/files` or
+            `customer/` even though they sit under the same media root. Raw-bytes actions
+            re-derive the check per request rather than trusting this column, because a config
+            change makes it stale and stale is the wrong side to fail on.
+        -->
+        <column xsi:type="boolean" name="is_browsable" nullable="false" default="false" comment="Inside a configured allowed folder"/>
+
+        <column xsi:type="smallint" name="thumb_state" unsigned="true" nullable="false" default="0" comment="0 unknown, 1 generated, 2 failed"/>
+        <!--
+            Alt text for paths core will not hold.
+
+            The read side prefers `media_gallery_asset.title`, because a merchant who curated a
+            value in core's own UI must not have it silently overridden. But core refuses whole
+            swathes of the media tree through `IsPathExcludedInterface` — and has no row at all for
+            anything its synchronisation has not seen — so without somewhere local to put it, alt
+            text is uneditable for exactly the folders a Nebula install uses most.
+
+            Deliberately NOT a mirror of core's column. Nothing copies core's titles in here, so
+            the two never disagree about the same file: core answers where core has an answer, this
+            answers where it does not.
+        -->
+        <column xsi:type="varchar" name="local_title" length="255" nullable="true" comment="Alt text for paths core will not store"/>
+        <!--
+            Where the pristine original went when the image editor first replaced this asset in
+            place, and when. Null means the asset has never been replaced, which is also the answer
+            to "is there anything to restore".
+
+            Held on the asset row rather than in a table of their own because the policy is one
+            backup per asset: the FIRST replace preserves the original, and later ones do not
+            overwrite that with an already-edited file. A second row could only ever record a worse
+            original.
+
+            Survives a reindex. `AssetIndex::upsert()` names the columns it updates and these are
+            not among them, the same way `local_title` is not, so re-walking a directory refreshes
+            the derivable facts and leaves these alone.
+        -->
+        <column xsi:type="varchar" name="original_copy_path" length="512" nullable="true"
+                onCreate="migrateDataFrom(backup_path)"
+                comment="Media-relative path of the preserved original, null if never replaced"/>
+        <column xsi:type="int" name="original_copy_at" unsigned="true" nullable="true"
+                onCreate="migrateDataFrom(backup_created_at)"
+                comment="When the original was preserved"/>
+        <column xsi:type="int" name="indexed_at" unsigned="true" nullable="false" default="0" comment="When this row was last refreshed"/>
+
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="entity_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="NEBULA_MEDIA_ASSET_PATH_HASH">
+            <column name="path_hash"/>
+        </constraint>
+
+        <!-- The listing: one folder, ordered by whichever column the user sorted on. -->
+        <index referenceId="NEBULA_MEDIA_ASSET_DIR_BASENAME" indexType="btree">
+            <column name="directory_hash"/>
+            <column name="basename"/>
+        </index>
+        <index referenceId="NEBULA_MEDIA_ASSET_DIR_MTIME" indexType="btree">
+            <column name="directory_hash"/>
+            <column name="mtime"/>
+        </index>
+        <index referenceId="NEBULA_MEDIA_ASSET_DIR_SIZE" indexType="btree">
+            <column name="directory_hash"/>
+            <column name="size"/>
+        </index>
+        <!-- Every read filters on this, so it leads. -->
+        <index referenceId="NEBULA_MEDIA_ASSET_BROWSABLE_DIR" indexType="btree">
+            <column name="is_browsable"/>
+            <column name="directory_hash"/>
+        </index>
+        <index referenceId="NEBULA_MEDIA_ASSET_CONTENT_HASH" indexType="btree">
+            <column name="content_hash"/>
+        </index>
+        <index referenceId="NEBULA_MEDIA_ASSET_PHASH_0" indexType="btree">
+            <column name="phash_band_0"/>
+        </index>
+        <index referenceId="NEBULA_MEDIA_ASSET_PHASH_1" indexType="btree">
+            <column name="phash_band_1"/>
+        </index>
+        <index referenceId="NEBULA_MEDIA_ASSET_PHASH_2" indexType="btree">
+            <column name="phash_band_2"/>
+        </index>
+        <index referenceId="NEBULA_MEDIA_ASSET_PHASH_3" indexType="btree">
+            <column name="phash_band_3"/>
+        </index>
+    </table>
+
+    <!--
+        Per-directory freshness, so a browse can tell whether its folder has drifted without
+        walking it.
+
+        A directory's own mtime changes when an entry is added or removed, which is exactly the
+        case that must not be served stale, and reading it is one syscall against a folder whose
+        contents cost thousands. Without this, "I uploaded on the product page and the media
+        manager cannot see it" is a day-one support ticket.
+    -->
+    <table name="nebula_media_directory" resource="default" engine="innodb" comment="Nebula media directory freshness">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="Entity ID"/>
+        <column xsi:type="varchar" name="directory_hash" length="64" nullable="false" comment="sha256 hex of the directory path"/>
+        <column xsi:type="varchar" name="directory" length="512" nullable="false" comment="Media-relative directory"/>
+        <column xsi:type="int" name="source_mtime" unsigned="true" nullable="false" default="0" comment="Directory mtime when last indexed"/>
+        <column xsi:type="int" name="file_count" unsigned="true" nullable="false" default="0" comment="Files indexed in this directory"/>
+        <column xsi:type="int" name="indexed_at" unsigned="true" nullable="false" default="0" comment="When this directory was last walked"/>
+
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="entity_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="NEBULA_MEDIA_DIRECTORY_HASH">
+            <column name="directory_hash"/>
+        </constraint>
+    </table>
+
+    <!--
+        Which derivatives exist for which source.
+
+        Two consumers, one of them not built yet. A move or a delete must purge the derivatives of
+        the old path, and finding them by walking `nebula/cache` is a directory scan of a folder
+        that grows without bound. The other is the weight report: "which images cost the most
+        storefront bytes" is a GROUP BY over this table, and nothing else in the estate knows the
+        answer.
+    -->
+    <table name="nebula_media_derivative" resource="default" engine="innodb" comment="Nebula media derivatives">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="Entity ID"/>
+        <column xsi:type="varchar" name="path_hash" length="64" nullable="false" comment="sha256 hex of the SOURCE media-relative path"/>
+        <column xsi:type="varchar" name="derivative_path" length="512" nullable="false" comment="Media-relative path of the generated file"/>
+        <column xsi:type="varchar" name="derivative_hash" length="64" nullable="false" comment="The engine's cache key"/>
+        <column xsi:type="bigint" name="bytes" unsigned="true" nullable="false" default="0" comment="Size of the generated file"/>
+        <column xsi:type="int" name="created_at" unsigned="true" nullable="false" default="0" comment="When it was generated"/>
+
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="entity_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="NEBULA_MEDIA_DERIVATIVE_HASH">
+            <column name="derivative_hash"/>
+        </constraint>
+        <index referenceId="NEBULA_MEDIA_DERIVATIVE_PATH_HASH" indexType="btree">
+            <column name="path_hash"/>
+        </index>
+    </table>
+
+    <!--
+        Where a moved file used to live.
+
+        Every signed derivative URL already emitted is baked into FPC-cached HTML, a CDN, an email
+        and Google's index. Moving the source invalidates all of them at once, and a 404 is a
+        broken image on a page nobody is looking at. `Render` consults this on a source miss and
+        301s to the new URL for a documented grace period.
+    -->
+    <table name="nebula_media_alias" resource="default" engine="innodb" comment="Nebula media path aliases">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="Entity ID"/>
+        <column xsi:type="varchar" name="old_path_hash" length="64" nullable="false" comment="sha256 hex of the path that moved"/>
+        <column xsi:type="varchar" name="old_path" length="512" nullable="false" comment="Where it used to be"/>
+        <column xsi:type="varchar" name="new_path" length="512" nullable="false" comment="Where it is now"/>
+        <column xsi:type="int" name="created_at" unsigned="true" nullable="false" default="0" comment="When the move happened"/>
+
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="entity_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="NEBULA_MEDIA_ALIAS_OLD_PATH_HASH">
+            <column name="old_path_hash"/>
+        </constraint>
+    </table>
+
+    <!--
+        Path mutations a subscriber failed to apply.
+
+        The bytes move first and subscribers run after, because a subscriber that throws must not
+        fail a request whose filesystem work already succeeded: reporting failure invites a retry
+        against a path that no longer exists. That leaves the subscriber's own rows stale, so the
+        mutation is journalled and `nebula:media:reconcile-paths` can replay it. A pending count
+        surfaces in the freshness panel, because a queue nobody can see is a queue nobody drains.
+    -->
+    <!--
+        Deleted files, recoverable.
+
+        Bulk delete was irreversible, and core's folder delete has a confirmed data-loss defect
+        (magento2#38015), so "are you sure?" was the only thing between a merchant and a library
+        they could not get back. A dialog is not a safety net.
+
+        BATCHED, because the unit a merchant regrets is the ACTION, not the file. Deleting forty
+        images and wanting them back means wanting all forty, and a restore that works one row at
+        a time turns one mistake into forty corrections.
+
+        `retention_days` is stored PER ROW rather than read from config at purge time, so
+        shortening the retention policy cannot retroactively destroy something that was trashed
+        under the old one. A merchant who trashed a file expecting thirty days should get thirty
+        days.
+    -->
+    <table name="nebula_media_trash" resource="default" engine="innodb" comment="Nebula media trash">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="Entity ID"/>
+        <column xsi:type="varchar" name="batch_id" length="32" nullable="false" comment="One delete action"/>
+        <column xsi:type="varchar" name="original_path_hash" length="64" nullable="false" comment="sha256 hex of where it was"/>
+        <column xsi:type="varchar" name="original_path" length="512" nullable="false" comment="Where it was"/>
+        <column xsi:type="varchar" name="trash_path" length="512" nullable="false" comment="Where it is now"/>
+        <column xsi:type="int" name="size" unsigned="true" nullable="false" default="0" comment="Bytes"/>
+        <column xsi:type="int" name="deleted_at" unsigned="true" nullable="false" default="0" comment="When"/>
+        <column xsi:type="smallint" name="retention_days" unsigned="true" nullable="false" default="30" comment="Retention at the time of deletion"/>
+
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="entity_id"/>
+        </constraint>
+        <index referenceId="NEBULA_MEDIA_TRASH_BATCH_ID" indexType="btree">
+            <column name="batch_id"/>
+        </index>
+        <index referenceId="NEBULA_MEDIA_TRASH_DELETED_AT" indexType="btree">
+            <column name="deleted_at"/>
+        </index>
+        <index referenceId="NEBULA_MEDIA_TRASH_ORIGINAL_PATH_HASH" indexType="btree">
+            <column name="original_path_hash"/>
+        </index>
+    </table>
+
+    <table name="nebula_media_path_journal" resource="default" engine="innodb" comment="Nebula media path mutations pending replay">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="Entity ID"/>
+        <column xsi:type="varchar" name="subscriber_code" length="64" nullable="false" comment="Which subscriber failed"/>
+        <column xsi:type="varchar" name="operation" length="32" nullable="false" comment="moved|directoryMoved|deleted|directoryDeleted"/>
+        <column xsi:type="text" name="payload" nullable="false" comment="JSON paths for the operation"/>
+        <column xsi:type="text" name="error" nullable="true" comment="What the subscriber said"/>
+        <column xsi:type="int" name="created_at" unsigned="true" nullable="false" default="0" comment="When it failed"/>
+
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="entity_id"/>
+        </constraint>
+        <index referenceId="NEBULA_MEDIA_PATH_JOURNAL_SUBSCRIBER" indexType="btree">
+            <column name="subscriber_code"/>
+        </index>
+    </table>
+</schema>

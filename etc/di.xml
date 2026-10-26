@@ -1,0 +1,114 @@
+<?xml version="1.0"?>
+<!--
+    The media surface's extension seams.
+
+    Free declares the pools and registers into them; Nebula Pro (and anything else) adds entries
+    from a di.xml of its own. That is the whole of the integration: no plugin on a Pro class from
+    here, no licence check, no conditional. Uninstalling a contributor removes its entries and the
+    page degrades on its own.
+
+    The plugin is declared on the Assets TYPE rather than on Gallery as well, because Gallery
+    extends Assets and Magento's interception covers subclasses. Declaring both would run it twice
+    on the standalone page.
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+
+    <!--
+        The capability pool is filled in etc/adminhtml/di.xml, NOT here. See that file for why;
+        moving it back to this scope silently deletes free's own capability on any Pro install.
+    -->
+
+    <!--
+        PDFs are accepted only for the `file` upload type, which the picker asks for when a field
+        wants a document. The image types stay as they are, so no image upload takes a PDF. Kept
+        in the global scope so it merges with the formats Nebula Pro adds to the same argument.
+
+        A `file` upload must also be a real PDF within the size limit (nebula_media/upload/pdf_max_size_mb).
+    -->
+    <type name="Magento\Cms\Model\Wysiwyg\Images\Storage">
+        <arguments>
+            <argument name="extensions" xsi:type="array">
+                <item name="file_allowed" xsi:type="array">
+                    <item name="pdf" xsi:type="string">application/pdf</item>
+                </item>
+            </argument>
+        </arguments>
+        <plugin name="nebula_media_skip_thumbnail_for_files"
+                type="Nebula\Media\Plugin\SkipThumbnailForFiles"/>
+        <plugin name="nebula_media_validate_pdf_upload"
+                type="Nebula\Media\Plugin\ValidatePdfUpload" sortOrder="10"/>
+        <plugin name="nebula_media_sanitize_pdf_upload"
+                type="Nebula\Media\Plugin\SanitizePdfUpload" sortOrder="20"/>
+    </type>
+
+    <!--
+        Ghostscript sanitizing is opt-in (nebula_media/upload/pdf_sanitize). Swap the preference to
+        bring another implementation; the plugin only knows the interface.
+    -->
+    <preference for="Nebula\Media\Model\Pdf\PdfSanitizerInterface"
+                type="Nebula\Media\Model\Pdf\GhostscriptPdfSanitizer"/>
+
+    <type name="Nebula\Media\Block\Adminhtml\Assets">
+        <plugin name="nebula_media_capability_config"
+                type="Nebula\Media\Plugin\CapabilityConfig"/>
+    </type>
+
+    <!--
+        The media index CLI. Registered in the global di.xml rather than an area file because a
+        console command has no area until it sets one.
+    -->
+    <type name="Magento\Framework\Console\CommandList">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="nebula_media_index" xsi:type="object">Nebula\Media\Console\Command\IndexMediaCommand</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        Thumbnail providers, asked in order, first non-null answer wins.
+
+        Free's route answers for everything, so it is registered LAST on purpose: anything a Pro
+        package can render better gets first refusal. `sortOrder` is the whole negotiation.
+    -->
+    <type name="Nebula\Media\Model\MediaThumbnailPool">
+        <arguments>
+            <argument name="providers" xsi:type="array">
+                <item name="cache" xsi:type="object" sortOrder="100">Nebula\Media\Model\Thumbnail\CachedThumbnailProvider</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        Where a media file can be referenced from.
+
+        Only Source A ships in free: a live read of `media_content_asset`, which core already
+        maintains for CMS pages, blocks, categories and product descriptions. It is registered by
+        name so a Pro package or a merchant's own module can add its own without replacing this one
+        — every source is asked and the results merge.
+
+        Removing this item does not make the media page permissive. An empty pool reports an
+        INCOMPLETE answer, and every destructive action refuses on incomplete.
+    -->
+    <type name="Nebula\Media\Model\Usage\MediaUsagePool">
+        <arguments>
+            <argument name="sources" xsi:type="array">
+                <item name="core_content" xsi:type="object">Nebula\Media\Model\Usage\CoreContentUsageSource</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        Name the image adapter when it is the reason an upload was refused.
+
+        Declared globally rather than in etc/adminhtml/di.xml on purpose: the same validator runs
+        for an import, a CLI resize and anything else that shares MediaStorage's uploader, and a
+        message that only tells the truth in the admin is the shape of bug this plugin exists to
+        remove. It costs nothing when the adapter is fine — it only runs after a rejection.
+    -->
+    <type name="Magento\MediaStorage\Model\File\Validator\Image">
+        <plugin name="nebula_media_name_the_image_adapter_failure"
+                type="Nebula\Media\Plugin\NameTheImageAdapterFailure"/>
+    </type>
+</config>

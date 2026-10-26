@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Nebula\Media\Block\Adminhtml\Assets $block */
+if (!$block->shouldLoadAssets()) {
+    return;
+}
+
+$bundleJs = $block->getViewFileUrl('js/dist/nebula-media.js');
+$bundleCss = $block->getViewFileUrl('js/dist/nebula-media.css');
+$configJson = $block->getConfigJson();
+?>
+<link rel="stylesheet" href="<?= $escaper->escapeUrl($bundleCss) ?>">
+<script src="<?= /* @noEscape */ $bundleJs ?>"></script>
+
+<div
+    x-data="nebulaMediaPicker(<?= $escaper->escapeHtmlAttr($configJson) ?>)"
+    x-init="init()"
+    class="nebula-media-picker"
+>
+    <dialog x-ref="nebulaMediaPickerModal" class="nebula-modal"
+        x-effect="isOpen ? (!$el.open && $el.showModal()) : ($el.open && $el.close())"
+        @cancel.prevent="deleteDialogOpen ? closeDeleteDialog() : close()"
+        @click.self="deleteDialogOpen ? closeDeleteDialog() : close()"
+    >
+        <div
+            class="nebula-modal--frame relative flex max-h-[90vh] w-full max-w-7xl flex-col overflow-hidden"
+        >
+            <div class="nebula-modal__head flex items-center justify-between">
+                <div>
+                    <h3 class="nebula-modal__title" x-text="kind === 'file' ? '<?= $escaper->escapeJs(__('Insert File')) ?>' : '<?= $escaper->escapeJs(__('Insert Image')) ?>'"><?= $escaper->escapeHtml((string) __('Insert Image')) ?></h3>
+                    <p class="nebula-dropzone__text"><?= $escaper->escapeHtml((string) __('Browse, upload, and insert media without leaving the editor.')) ?></p>
+                </div>
+                <button type="button" @click="close()" class="nebula-icon-btn">
+                    <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <?= /* @noEscape */ $block->getBrowserHtml() ?>
+
+            <div class="nebula-modal__footer">
+                <button type="button" @click="close()" class="nebula-btn nebula-btn--ghost">
+                    <?= $escaper->escapeHtml((string) __('Cancel')) ?>
+                </button>
+                <button
+                    type="button"
+                    @click="insertSelected()"
+                    <?php /*
+                        `currentAsset()`, not the `inspected` property behind it.
+
+                        This binding said `!selectedFile` until 2026-08-12 and was missed when the
+                        merge renamed the component's selection state. That is not a small miss:
+                        this template is the picker modal, which `default.xml` puts on EVERY admin
+                        page, so one stale binding threw "selectedFile is not defined" on the
+                        dashboard, the menu manager, the CMS editor and everything else. Binding to
+                        the published method is what makes the component free to rename its own
+                        state again.
+                    */ ?>
+                    :disabled="!currentAsset()"
+                    class="nebula-btn nebula-btn--primary"
+                >
+                    <span x-text="kind === 'file' ? '<?= $escaper->escapeJs(__('Insert file')) ?>' : '<?= $escaper->escapeJs(__('Insert image')) ?>'">
+                        <?= $escaper->escapeHtml((string) __('Insert image')) ?>
+                    </span>
+                </button>
+            </div>
+
+            <?= /* @noEscape */ $block->getDeleteDialogHtml() ?>
+        </div>
+    </dialog>
+</div>
