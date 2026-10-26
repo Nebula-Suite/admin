@@ -1,0 +1,48 @@
+<?php /** @var \Nebula\Grid\Block\Grid $block */ ?>
+<?php
+/*
+ * Generic grid toolbar action buttons, declared in `settings.buttons`.
+ * Each button navigates to an admin route (resolved to a key-bearing URL);
+ * a button with `confirm` shows the Nebula confirm dialog first. Rendered
+ * inside the grid's `nebulaGrid` Alpine scope, so @click works.
+ */
+$buttons = $block->getButtons();
+if (!$buttons) {
+    return;
+}
+
+// Variant -> button modifier. These are component classes in
+// components/buttons.css, so a new variant needs no utility to exist in the
+// bundle first — which is what the old comment here had to worry about.
+$variantClass = static function (string $variant): string {
+    return match ($variant) {
+        'primary' => 'nebula-btn--primary',
+        'danger' => 'nebula-btn--danger',
+        default => 'nebula-btn--ghost',
+    };
+};
+?>
+<?php foreach ($buttons as $button) : ?>
+    <?php
+    if (empty($button['url']) || empty($button['label'])) {
+        continue;
+    }
+    $url = $block->getUrl((string) $button['url']);
+    $label = (string) __((string) $button['label']);
+    $variant = (string) ($button['variant'] ?? 'secondary');
+    $classes = 'nebula-btn ' . $variantClass($variant);
+    $confirm = isset($button['confirm']) ? (string) __((string) $button['confirm']) : '';
+    ?>
+    <?php if ($confirm !== '') : ?>
+        <button type="button"
+                @click.prevent="window.Nebula.confirm({ title: '<?= $escaper->escapeJs($label) ?>', message: '<?= $escaper->escapeJs($confirm) ?>', danger: <?= $variant === 'danger' ? 'true' : 'false' ?> }).then((ok) => { if (ok) { window.location.href = '<?= $escaper->escapeJs($url) ?>'; } })"
+                class="<?= $escaper->escapeHtmlAttr($classes) ?>">
+            <?= $escaper->escapeHtml($label) ?>
+        </button>
+    <?php else : ?>
+        <a href="<?= $escaper->escapeUrl($url) ?>"
+           class="<?= $escaper->escapeHtmlAttr($classes) ?>">
+            <?= $escaper->escapeHtml($label) ?>
+        </a>
+    <?php endif; ?>
+<?php endforeach; ?>

@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="nebula_grid_view" resource="default" engine="innodb" comment="Nebula grid saved views (per admin user)">
+        <column xsi:type="int" name="view_id" unsigned="true" nullable="false" identity="true" comment="View ID"/>
+        <column xsi:type="int" name="admin_user_id" unsigned="true" nullable="false" comment="Admin User ID"/>
+        <column xsi:type="varchar" name="grid_id" nullable="false" length="255" comment="Grid definition id"/>
+        <column xsi:type="varchar" name="name" nullable="false" length="255" comment="View name"/>
+        <column xsi:type="smallint" name="is_default" unsigned="true" nullable="false" default="0" comment="Is default view"/>
+        <column xsi:type="text" name="config" nullable="false" comment="View config JSON"/>
+        <column xsi:type="int" name="sort_order" unsigned="true" nullable="false" default="0" comment="Sort order"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" comment="Created At"/>
+        <column xsi:type="timestamp" name="updated_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="true" comment="Updated At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="view_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="NEBULA_GRID_VIEW_ADMIN_USER_ID_ADMIN_USER_USER_ID"
+                    table="nebula_grid_view" column="admin_user_id"
+                    referenceTable="admin_user" referenceColumn="user_id" onDelete="CASCADE"/>
+        <constraint xsi:type="unique" referenceId="NEBULA_GRID_VIEW_USER_GRID_NAME">
+            <column name="admin_user_id"/>
+            <column name="grid_id"/>
+            <column name="name"/>
+        </constraint>
+        <index referenceId="NEBULA_GRID_VIEW_USER_GRID" indexType="btree">
+            <column name="admin_user_id"/>
+            <column name="grid_id"/>
+        </index>
+    </table>
+</schema>

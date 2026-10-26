@@ -1,0 +1,59 @@
+<?php /** @var \Nebula\Grid\Block\Grid $block */ ?>
+<?php
+
+$definition = $block->getDefinition();
+$addButton = $definition['settings']['addButton'] ?? null;
+if (!$addButton || !$block->isAddButtonAllowed()) {
+    return;
+}
+
+$addLabel = (string) __($addButton['label'] ?? 'Add');
+$options = $addButton['options'] ?? [];
+
+// The plus and the caret were repeated inline three times between the two branches.
+$plusIcon = '<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"'
+    . ' stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round"'
+    . ' stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>';
+$caretIcon = '<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"'
+    . ' stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round"'
+    . ' stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>';
+
+// With options, the first one is also the button's own action.
+$primaryUrl = $options ? ($options[0]['url'] ?? '#') : ($addButton['url'] ?? '#');
+?>
+<?php if ($options) : ?>
+    <div class="nebula-grid__menu-wrap" x-data="{ open: false }">
+        <div class="nebula-grid__split">
+            <a href="<?= $escaper->escapeUrl($block->getUrl($primaryUrl)) ?>" class="nebula-btn nebula-btn--primary">
+                <?= /* @noEscape */ $plusIcon ?>
+                <?= $escaper->escapeHtml($addLabel) ?>
+            </a>
+            <button type="button"
+                    class="nebula-btn nebula-btn--primary"
+                    @click="open = !open"
+                    :aria-expanded="open"
+                    aria-label="<?= $escaper->escapeHtmlAttr((string) __('Open add options')) ?>"
+                    title="<?= $escaper->escapeHtmlAttr((string) __('Open add options')) ?>">
+                <?= /* @noEscape */ $caretIcon ?>
+            </button>
+        </div>
+        <div x-show="open"
+             x-cloak
+             x-transition
+             @click.outside="open = false"
+             @keydown.escape.window="open = false"
+             class="nebula-grid__menu nebula-grid__menu--links">
+            <?php foreach ($options as $option) : ?>
+                <a href="<?= $escaper->escapeUrl($block->getUrl($option['url'] ?? '#')) ?>"
+                   class="nebula-grid__menu-link">
+                    <?= $escaper->escapeHtml((string) __($option['label'] ?? '')) ?>
+                </a>
+            <?php endforeach; ?>
+        </div>
+    </div>
+<?php else : ?>
+    <a href="<?= $escaper->escapeUrl($block->getUrl($primaryUrl)) ?>" class="nebula-btn nebula-btn--primary">
+        <?= /* @noEscape */ $plusIcon ?>
+        <?= $escaper->escapeHtml($addLabel) ?>
+    </a>
+<?php endif; ?>

@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Nebula\Grid\Block\Grid $block */
+
+$columns = $block->getColumns();
+$gridId = $block->getGridId();
+$hasMassActions = $block->hasMassActions();
+$hideableKeysJson = json_encode(array_keys($block->getHideableColumns()));
+$defaultHiddenJson = json_encode($block->getDefaultHiddenColumns());
+
+$hasAnyFilter = false;
+foreach ($columns as $col) {
+    if (!empty($col['filter'])) {
+        $hasAnyFilter = true;
+        break;
+    }
+}
+?>
+
+<div class="nebula-grid"
+     x-data="nebulaGrid({gridId: '<?= $escaper->escapeJs($gridId) ?>', formKey: '<?= $escaper->escapeJs($block->getFormKey()) ?>', filters: '<?= $escaper->escapeJs($block->getFiltersJson()) ?>', hideableColumns: '<?= $escaper->escapeJs((string) $hideableKeysJson) ?>', defaultHiddenColumns: '<?= $escaper->escapeJs((string) $defaultHiddenJson) ?>', savedViews: '<?= $escaper->escapeJs($block->getSavedViewsJson()) ?>', defaultViewId: '<?= $escaper->escapeJs((string) $block->getDefaultViewId()) ?>', saveViewUrl: '<?= $escaper->escapeJs($block->getSaveViewUrl()) ?>', deleteViewUrl: '<?= $escaper->escapeJs($block->getDeleteViewUrl()) ?>', setDefaultViewUrl: '<?= $escaper->escapeJs($block->getSetDefaultViewUrl()) ?>', inlineEditUrl: '<?= $escaper->escapeJs($block->getInlineEditUrl()) ?>', editableColumns: '<?= $escaper->escapeJs($block->getEditableColumnsJson()) ?>', quickEditUrl: '<?= $escaper->escapeJs($block->getQuickEditUrl()) ?>', gridBaseUrl: '<?= $escaper->escapeJs($block->getGridBaseUrl()) ?>', totalCount: '<?= $escaper->escapeJs((string) $block->getTotalCount()) ?>'})"
+     id="nebula-grid-<?= $escaper->escapeHtmlAttr($gridId) ?>">
+
+    <?php if ($block->isInlineEditable()) : ?>
+        <?php include __DIR__ . '/grid/quick-edit.phtml'; ?>
+    <?php endif; ?>
+
+    <?php include __DIR__ . '/grid/toolbar.phtml'; ?>
+
+    <div class="nebula-grid__scroll <?= /* @noEscape */ $block->getTableVisibilityClass() ?>"
+         x-data="{ loading: false }"
+         @click="if ($event.target.tagName === 'A' && $event.target.href) { loading = true; }">
+        <div x-show="loading" x-cloak class="nebula-grid__loading">
+            <svg class="nebula-grid__spinner animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+        </div>
+        <table class="nebula-grid__table">
+            <thead class="nebula-grid__head">
+                <?php include __DIR__ . '/grid/header.phtml'; ?>
+                <?php if ($hasAnyFilter) : ?>
+                    <?php include __DIR__ . '/grid/filters.phtml'; ?>
+                <?php endif; ?>
+            </thead>
+            <tbody>
+                <?php include __DIR__ . '/grid/body.phtml'; ?>
+            </tbody>
+        </table>
+    </div>
+
+    <?php include __DIR__ . '/grid/cards.phtml'; ?>
+
+    <?php include __DIR__ . '/grid/pagination.phtml'; ?>
+    <?php include __DIR__ . '/grid/mass-action-modal.phtml'; ?>
+</div>

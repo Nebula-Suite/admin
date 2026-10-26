@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * The quick-edit drawer.
+ *
+ * A native `<dialog>` styled as a right-hand drawer rather than a hand-rolled
+ * overlay. The element gives the top layer, the `::backdrop` scrim, Esc, an
+ * inert background, focus into the panel and focus return on close — none of
+ * which has to be written, and all of which a `fixed inset-0` div gets wrong.
+ * The drawer *look* is CSS on the dialog; see `.nebula-drawer--dialog`.
+ *
+ * The body is fetched, not rendered here: `nebula/gridEdit/panel` returns the
+ * row's fields as HTML produced by the real form field renderers, so the drawer
+ * shows a date picker or a WYSIWYG wherever the grid declares one. It is
+ * injected into `formContainer` and handed to Alpine — see hydrate() in
+ * ts/grid.ts, and record-manager.ts for why re-running scripts before
+ * initTree() is not optional.
+ *
+ * @var \Nebula\Grid\Block\Grid $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+?>
+<dialog x-ref="quickEditDialog"
+        class="nebula-modal nebula-drawer--dialog"
+        aria-label="<?= $escaper->escapeHtmlAttr((string) __('Quick edit')) ?>"
+        @cancel.prevent="closeQuickEdit()"
+        @click.self="closeQuickEdit()">
+    <div class="nebula-drawer__panel nebula-drawer__panel--full">
+        <div class="nebula-drawer__head">
+            <h2 class="nebula-drawer__title"><?= $escaper->escapeHtml((string) __('Quick edit')) ?></h2>
+            <button type="button"
+                    @click="closeQuickEdit()"
+                    class="nebula-btn nebula-btn--ghost nebula-btn--icon"
+                    aria-label="<?= $escaper->escapeHtmlAttr((string) __('Close')) ?>">
+                <svg class="nebula-grid__btn-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <div class="nebula-drawer__body">
+            <p x-show="quickEditLoading" class="nebula-drawer__status">
+                <?= $escaper->escapeHtml((string) __('Loading…')) ?>
+            </p>
+            <p x-show="quickEditError" x-cloak x-text="quickEditError" class="nebula-drawer__status nebula-drawer__status--error"></p>
+
+            <?php
+            /*
+             * Deliberately NOT wrapped in a <form> of its own. The injected
+             * markup already contains the form shell's `<form>`, and HTML
+             * forbids nesting one form in another — the browser closes the
+             * outer one early and every field after that point is dropped on
+             * submit. That is exactly D20, which cost a whole category form.
+             * saveQuickEdit() finds the injected form instead.
+             */
+?>
+            <div x-ref="quickEditFields"></div>
+        </div>
+
+        <div class="nebula-drawer__foot">
+            <button type="button"
+                    @click="closeQuickEdit()"
+                    :disabled="quickEditSaving"
+                    class="nebula-btn nebula-btn--ghost">
+                <?= $escaper->escapeHtml((string) __('Cancel')) ?>
+            </button>
+            <button type="button"
+                    @click="saveQuickEdit()"
+                    :disabled="quickEditSaving || quickEditLoading"
+                    class="nebula-btn nebula-btn--primary">
+                <span x-show="!quickEditSaving"><?= $escaper->escapeHtml((string) __('Save')) ?></span>
+                <span x-show="quickEditSaving" x-cloak><?= $escaper->escapeHtml((string) __('Saving…')) ?></span>
+            </button>
+        </div>
+    </div>
+</dialog>

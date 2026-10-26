@@ -1,0 +1,57 @@
+<?php
+
+/** @var \Nebula\Grid\Block\Grid $block */ ?>
+
+<template x-if="confirmAction !== null">
+    <dialog class="nebula-modal nebula-modal--sheet max-w-md"
+            x-init="$el.showModal()"
+            @cancel.prevent="confirmAction = null"
+            @click.self="confirmAction = null">
+        <div class="nebula-modal__body">
+            <h3 class="nebula-modal__title"><?= $escaper->escapeHtml((string) __('Confirm Action')) ?></h3>
+            <?php
+            // A mass action may declare its own `confirm` message, which is the
+            // place to say what the controller will refuse to do — the Default
+            // Source cannot be disabled, a source assigned to a stock is not
+            // deleted. Without one, fall back to the generic sentence.
+?>
+            <template x-if="confirmAction.confirm">
+                <p class="nebula-modal__text" x-text="confirmAction.confirm"></p>
+            </template>
+            <template x-if="!confirmAction.confirm">
+                <p class="nebula-modal__text">
+                    <?= $escaper->escapeHtml((string) __('Are you sure you want to')) ?>
+                    <span class="nebula-modal__strong" x-text="confirmAction.label.toLowerCase()"></span>
+                    <span class="nebula-modal__strong" x-text="selectionCount()"></span>
+                    <?= $escaper->escapeHtml((string) __('item(s)?')) ?>
+                </p>
+            </template>
+
+            <?php // Some mass actions need a value as well as a confirmation (e.g. which status).?>
+            <template x-if="confirmAction.additional && confirmAction.additional.length">
+                <div class="nebula-modal__fields">
+                    <template x-for="fld in confirmAction.additional" :key="fld.name">
+                        <div class="nebula-field" x-data="{ fieldId: 'nebula-massaction-' + fld.name }">
+                            <label :for="fieldId" x-text="fld.label"></label>
+                            <select class="nebula-control" x-model="confirmAction.values[fld.name]"
+                             :id="fieldId">
+                                <template x-for="opt in Object.entries(fld.options)" :key="opt[0]">
+                                    <option :value="opt[0]" x-text="opt[1]"></option>
+                                </template>
+                            </select>
+                        </div>
+                    </template>
+                </div>
+            </template>
+        </div>
+
+        <div class="nebula-modal__footer">
+            <button type="button" class="nebula-btn nebula-btn--ghost" @click="confirmAction = null">
+                <?= $escaper->escapeHtml((string) __('Cancel')) ?>
+            </button>
+            <button type="button" class="nebula-btn nebula-btn--primary" @click="executeMassAction()">
+                <?= $escaper->escapeHtml((string) __('Confirm')) ?>
+            </button>
+        </div>
+    </dialog>
+</template>

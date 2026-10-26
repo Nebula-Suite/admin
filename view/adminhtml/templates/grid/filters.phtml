@@ -1,0 +1,238 @@
+<?php /** @var \Nebula\Grid\Block\Grid $block */ ?>
+<?php
+
+$columns = $block->getColumns();
+$hasMassActions = $block->hasMassActions();
+$activeFilters = $block->getActiveFilters();
+?>
+<tr class="nebula-grid__filters">
+    <?php if ($hasMassActions) : ?>
+        <th aria-label="<?= $escaper->escapeHtmlAttr((string) __('Mass action filter column')) ?>"
+            class="nebula-grid__filter-cell"></th>
+    <?php endif; ?>
+
+    <?php foreach ($columns as $key => $col) :
+        $filterColumnLabel = trim((string) ($col['label'] ?? ''));
+        if ($filterColumnLabel === '') {
+            $filterColumnLabel = ucwords(str_replace('_', ' ', (string) $key));
+        }
+        $filterType = $col['filter'] ?? false;
+        $filterValue = $activeFilters[$key] ?? '';
+        $filterFromValue = $activeFilters[$key . '_from'] ?? '';
+        $filterToValue = $activeFilters[$key . '_to'] ?? '';
+        ?>
+        <th data-col="<?= $escaper->escapeHtmlAttr((string) $key) ?>" class="nebula-grid__filter-cell <?= /* @noEscape */ $block->getColumnResponsiveClass($col) ?>"
+            aria-label="<?= $escaper->escapeHtmlAttr((string) __('Filters for %1', $filterColumnLabel)) ?>"
+            title="<?= $escaper->escapeHtmlAttr((string) __('Filters for %1', $filterColumnLabel)) ?>">
+            <?php if ($filterType === 'text') : ?>
+                <input type="text"
+                       value="<?= $escaper->escapeHtmlAttr((string) $filterValue) ?>"
+                       x-model="pendingFilters['<?= $escaper->escapeJs($key) ?>']"
+                       @keydown.enter="applyAllFilters()"
+                       aria-label="<?= $escaper->escapeHtmlAttr((string) __('Filter by %1', $filterColumnLabel)) ?>"
+                       placeholder="<?= $escaper->escapeHtmlAttr((string) __('Filter...')) ?>"
+                       class="nebula-grid-input">
+            <?php elseif ($filterType === 'select') :
+                $selectFilterLabel = (string) ($col['label'] ?? $key);
+                $selectOptions = $col['filterOptions'] ?? [];
+                // Options resolved from a source are merchant data, not
+                // developer strings; ColumnLoader marks them so a category or
+                // store name is not run through the translator.
+                $translateOptions = ($col['filterOptionsTranslate'] ?? true) !== false;
+                // An active value with no option left to match it selects
+                // nothing, so the select reads "All" while the grid is filtered
+                // to almost nothing. A saved view outliving the category it
+                // filters on is the ordinary way to get here.
+                $orphanedValue = (string) $filterValue !== ''
+                    && !array_key_exists((string) $filterValue, $selectOptions);
+                ?>
+                <select x-model="pendingFilters['<?= $escaper->escapeJs($key) ?>']"
+                        @change="applyAllFilters()"
+                        aria-label="<?= $escaper->escapeHtmlAttr((string) __('Filter by %1', $selectFilterLabel)) ?>"
+                        title="<?= $escaper->escapeHtmlAttr((string) __('Filter by %1', $selectFilterLabel)) ?>"
+                        class="nebula-grid-input">
+                    <option value=""><?= $escaper->escapeHtml((string) __('All')) ?></option>
+                    <?php if ($orphanedValue) : ?>
+                        <option value="<?= $escaper->escapeHtmlAttr((string) $filterValue) ?>" selected>
+                            <?= $escaper->escapeHtml((string) __('%1 (no longer listed)', (string) $filterValue)) ?>
+                        </option>
+                    <?php endif; ?>
+                    <?php foreach ($selectOptions as $optValue => $optLabel) : ?>
+                        <option value="<?= $escaper->escapeHtmlAttr((string) $optValue) ?>"
+                            <?= (string) $filterValue === (string) $optValue ? 'selected' : '' ?>>
+                            <?= $escaper->escapeHtml($translateOptions ? (string) __($optLabel) : (string) $optLabel) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            <?php elseif ($filterType === 'picker') :
+                $jsKey = $escaper->escapeJs($key);
+                $model = "pendingFilters['" . $jsKey . "']";
+                $pickerLabel = $block->getPickerLabel($col, (string) $filterValue);
+                // A value the source cannot resolve is named as missing rather
+                // than left blank, so a saved view pointing at a deleted
+                // category reads as a filter that is on, not as no filter.
+                $pickerSummary = $pickerLabel !== ''
+                    ? $pickerLabel
+                    : (string) __('%1 (no longer listed)', (string) $filterValue);
+                $popoverAriaLabel = (string) __('Filter by %1', $filterColumnLabel);
+                $popoverActive = $model;
+                $popoverSummary = "$model ? '" . $escaper->escapeJs($pickerSummary) . "' : '"
+                    . $escaper->escapeJs((string) __('All')) . "'";
+                $popoverWidth = 'w-64';
+                $popoverIcon = '<svg class="nebula-grid__popover-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>';
+                $pickerConfig = json_encode([
+                    'searchUrl' => $block->getSelectionSearchUrl(),
+                    'source' => (string) ($col['filterSource'] ?? ''),
+                ], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+                ob_start();
+                ?>
+                <?php // The picker owns the search only. Choosing writes the filter from the template, where the grid's own scope is in reach.?>
+                <div x-data="nebulaGridFilterPicker(<?= $escaper->escapeHtmlAttr((string) $pickerConfig) ?>)"
+                     x-init="$watch('open', (isOpen) => { if (isOpen) { ensureLoaded(); } })">
+                    <label class="nebula-grid__popover-label"
+                           for="nebula-grid-filter-<?= $escaper->escapeHtmlAttr((string) $key) ?>-search">
+                        <?= $escaper->escapeHtml((string) __('Search')) ?>
+                    </label>
+                    <input type="search"
+                           id="nebula-grid-filter-<?= $escaper->escapeHtmlAttr((string) $key) ?>-search"
+                           x-model="term"
+                           @input.debounce.250ms="search()"
+                           @focus="ensureLoaded()"
+                           @keydown.enter.prevent
+                           placeholder="<?= $escaper->escapeHtmlAttr((string) __('Type to search...')) ?>"
+                           class="nebula-grid-input nebula-grid-input--inline">
+
+                    <p x-show="loading" class="nebula-grid__popover-label mt-2"><?= $escaper->escapeHtml((string) __('Searching...')) ?></p>
+                    <p x-show="error" x-text="error" class="nebula-grid__popover-label mt-2 nebula-text-error"></p>
+                    <p x-show="!loading && !error && loaded && rows.length === 0"
+                       class="nebula-grid__popover-label mt-2"><?= $escaper->escapeHtml((string) __('Nothing matches.')) ?></p>
+
+                    <ul class="nebula-grid__picker-results" x-show="rows.length > 0">
+                        <template x-for="row in rows" :key="row.id">
+                            <li>
+                                <button type="button"
+                                        class="nebula-grid__picker-option"
+                                        :class="String(row.id) === String(<?= /* @noEscape */ $model ?>) ? 'is-selected' : ''"
+                                        @click="<?= /* @noEscape */ $model ?> = String(row.id); open = false; dirty = false; applyAllFilters()"
+                                        x-text="row.label"></button>
+                            </li>
+                        </template>
+                    </ul>
+
+                    <button type="button"
+                            x-show="hasMore"
+                            @click="loadMore()"
+                            class="nebula-grid__popover-clear mt-2"><?= $escaper->escapeHtml((string) __('Load more')) ?></button>
+
+                    <div class="mt-3 flex items-center justify-between">
+                        <button type="button"
+                                @click="<?= /* @noEscape */ $model ?> = ''; open = false; dirty = false; applyAllFilters()"
+                                class="nebula-grid__popover-clear"><?= $escaper->escapeHtml((string) __('Clear')) ?></button>
+                    </div>
+                </div>
+                <?php
+                $popoverBody = ob_get_clean();
+                include $block->getTemplateFile('Nebula_Grid::grid/filter-popover.phtml');
+                ?>
+            <?php elseif ($filterType === 'range') :
+                $jsKey = $escaper->escapeJs($key);
+                $fromModel = "pendingFilters['" . $jsKey . "_from']";
+                $toModel = "pendingFilters['" . $jsKey . "_to']";
+                $rangeInputClass = 'nebula-grid-input nebula-grid-input--inline';
+                $popoverAriaLabel = (string) __('Filter by %1', $filterColumnLabel);
+                $popoverActive = "$fromModel || $toModel";
+                $popoverSummary = "($fromModel || $toModel) ? (($fromModel || '…') + ' " . $escaper->escapeJs((string) __('to')) . " ' + ($toModel || '…')) : '" . $escaper->escapeJs((string) __('Any')) . "'";
+                $popoverWidth = 'w-48';
+                $popoverIcon = '<svg class="nebula-grid__popover-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75"/></svg>';
+                ob_start();
+                ?>
+                <label for="nebula-grid-filter-<?= $escaper->escapeHtmlAttr((string) $key) ?>-from"
+                       class="nebula-grid__popover-label"><?= $escaper->escapeHtml((string) __('From')) ?></label>
+                <input type="number"
+                       id="nebula-grid-filter-<?= $escaper->escapeHtmlAttr((string) $key) ?>-from"
+                       value="<?= $escaper->escapeHtmlAttr((string) $filterFromValue) ?>"
+                       x-model="<?= /* @noEscape */ $fromModel ?>"
+                       @change="dirty = true"
+                       @keydown.enter="open = false; dirty = false; applyAllFilters()"
+                       placeholder="<?= $escaper->escapeHtmlAttr((string) __('From')) ?>"
+                       class="mb-2 <?= /* @noEscape */ $rangeInputClass ?>">
+                <label for="nebula-grid-filter-<?= $escaper->escapeHtmlAttr((string) $key) ?>-to"
+                       class="nebula-grid__popover-label"><?= $escaper->escapeHtml((string) __('To')) ?></label>
+                <input type="number"
+                       id="nebula-grid-filter-<?= $escaper->escapeHtmlAttr((string) $key) ?>-to"
+                       value="<?= $escaper->escapeHtmlAttr((string) $filterToValue) ?>"
+                       x-model="<?= /* @noEscape */ $toModel ?>"
+                       @change="dirty = true"
+                       @keydown.enter="open = false; dirty = false; applyAllFilters()"
+                       placeholder="<?= $escaper->escapeHtmlAttr((string) __('To')) ?>"
+                       class="<?= /* @noEscape */ $rangeInputClass ?>">
+                <div class="mt-3 flex items-center justify-between">
+                    <button type="button"
+                            @click="<?= /* @noEscape */ $fromModel ?> = ''; <?= /* @noEscape */ $toModel ?> = ''; open = false; dirty = false; applyAllFilters()"
+                            class="nebula-grid__popover-clear"><?= $escaper->escapeHtml((string) __('Clear')) ?></button>
+                    <button type="button"
+                            @click="open = false; dirty = false; applyAllFilters()"
+                            class="nebula-btn nebula-btn--primary nebula-btn--xs"><?= $escaper->escapeHtml((string) __('Apply')) ?></button>
+                </div>
+                <?php
+                $popoverBody = ob_get_clean();
+                include $block->getTemplateFile('Nebula_Grid::grid/filter-popover.phtml');
+                ?>
+            <?php elseif ($filterType === 'date') :
+                $dateFilterLabel = (string) ($col['label'] ?? $key);
+                $jsKey = $escaper->escapeJs($key);
+                $fromModel = "pendingFilters['" . $jsKey . "_from']";
+                $toModel = "pendingFilters['" . $jsKey . "_to']";
+                $dateInputClass = 'nebula-grid-input nebula-grid-input--inline';
+                $popoverAriaLabel = (string) __('Filter by %1', $dateFilterLabel);
+                $popoverActive = "$fromModel || $toModel";
+                $popoverSummary = "($fromModel || $toModel) ? (($fromModel || '…') + ' → ' + ($toModel || '…')) : '" . $escaper->escapeJs((string) __('Any date')) . "'";
+                $popoverWidth = 'w-56';
+                $popoverIcon = '<svg class="nebula-grid__popover-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/></svg>';
+                ob_start();
+                ?>
+                <label for="nebula-grid-filter-<?= $escaper->escapeHtmlAttr((string) $key) ?>-from"
+                       class="nebula-grid__popover-label"><?= $escaper->escapeHtml((string) __('From')) ?></label>
+                <input type="date"
+                       id="nebula-grid-filter-<?= $escaper->escapeHtmlAttr((string) $key) ?>-from"
+                       value="<?= $escaper->escapeHtmlAttr((string) $filterFromValue) ?>"
+                       x-model="<?= /* @noEscape */ $fromModel ?>"
+                       @change="dirty = true"
+                       @keydown.enter="open = false; dirty = false; applyAllFilters()"
+                       class="mb-2 <?= /* @noEscape */ $dateInputClass ?>">
+                <label for="nebula-grid-filter-<?= $escaper->escapeHtmlAttr((string) $key) ?>-to"
+                       class="nebula-grid__popover-label"><?= $escaper->escapeHtml((string) __('To')) ?></label>
+                <input type="date"
+                       id="nebula-grid-filter-<?= $escaper->escapeHtmlAttr((string) $key) ?>-to"
+                       value="<?= $escaper->escapeHtmlAttr((string) $filterToValue) ?>"
+                       x-model="<?= /* @noEscape */ $toModel ?>"
+                       @change="dirty = true"
+                       @keydown.enter="open = false; dirty = false; applyAllFilters()"
+                       class="<?= /* @noEscape */ $dateInputClass ?>">
+                <div class="mt-3 flex items-center justify-between">
+                    <button type="button"
+                            @click="<?= /* @noEscape */ $fromModel ?> = ''; <?= /* @noEscape */ $toModel ?> = ''; open = false; dirty = false; applyAllFilters()"
+                            class="nebula-grid__popover-clear"><?= $escaper->escapeHtml((string) __('Clear')) ?></button>
+                    <button type="button"
+                            @click="open = false; dirty = false; applyAllFilters()"
+                            class="nebula-btn nebula-btn--primary nebula-btn--xs"><?= $escaper->escapeHtml((string) __('Apply')) ?></button>
+                </div>
+                <?php
+                $popoverBody = ob_get_clean();
+                include $block->getTemplateFile('Nebula_Grid::grid/filter-popover.phtml');
+                ?>
+            <?php elseif (($col['type'] ?? '') === 'actions') : ?>
+                <button type="button"
+                        @click="applyAllFilters()"
+                        class="nebula-btn nebula-btn--primary nebula-btn--xs nebula-btn--block">
+                    <svg width="14" height="14" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>
+                    <?= $escaper->escapeHtml((string) __('Search')) ?>
+                </button>
+            <?php else : ?>
+                <span class="sr-only">
+                    <?= $escaper->escapeHtml((string) __('No filter for %1', $filterColumnLabel)) ?>
+                </span>
+            <?php endif; ?>
+        </th>
+    <?php endforeach; ?>
+</tr>
