@@ -1,0 +1,117 @@
+{
+  "id": "paypal_settlement_report",
+  "acl": "Magento_Paypal::paypal_settlement_reports",
+  "dataSource": {
+    "provider": "grid.collection",
+    "config": {
+      "collection": "paypal_settlement.collection"
+    }
+  },
+  "settings": {
+    "pageSize": 20,
+    "pageSizes": [10, 20, 50, 100],
+    "defaultSort": {
+      "field": "report_date",
+      "direction": "desc"
+    },
+    "massActions": false
+  },
+  "columns": {
+    "report_date": {
+      "label": "Report Date",
+      "type": "date",
+      "sortable": true,
+      "filter": "date",
+      "index": "report_date",
+      "timezone": false,
+      "position": 10
+    },
+    "account_id": {
+      "label": "Merchant Account",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "index": "account_id",
+      "position": 20
+    },
+    "transaction_id": {
+      "label": "Transaction ID",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "index": "transaction_id",
+      "position": 30
+    },
+    "invoice_id": {
+      "label": "Invoice ID",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "index": "invoice_id",
+      "position": 40
+    },
+    "paypal_reference_id": {
+      "label": "PayPal Reference ID",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "index": "paypal_reference_id",
+      "position": 50
+    },
+    "transaction_event_code": {
+      "label": "Event",
+      "type": "select",
+      "sortable": true,
+      "filter": "select",
+      "filterOptionsSource": "magento.paypal.settlement.event",
+      "index": "transaction_event_code",
+      "position": 60
+    },
+    "transaction_initiation_date": {
+      "label": "Start Date",
+      "type": "date",
+      "sortable": true,
+      "filter": "date",
+      "index": "transaction_initiation_date",
+      "position": 70
+    },
+    "transaction_completion_date": {
+      "label": "Finish Date",
+      "type": "date",
+      "sortable": true,
+      "filter": "date",
+      "index": "transaction_completion_date",
+      "position": 80
+    },
+    "gross_transaction_amount": {
+      "label": "Gross Amount",
+      "type": "price",
+      "sortable": true,
+      "filter": false,
+      "index": "gross_transaction_amount",
+      "position": 90
+    },
+    "fee_amount": {
+      "label": "Fee Amount",
+      "type": "price",
+      "sortable": true,
+      "filter": false,
+      "index": "fee_amount",
+      "position": 100
+    },
+    "actions": {
+      "label": "",
+      "type": "actions",
+      "actions": [
+        {
+          "label": "View",
+          "url": "paypal/paypal_reports/details/id/{{row_id}}"
+        }
+      ],
+      "position": 999
+    }
+  }
+}

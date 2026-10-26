@@ -1,0 +1,113 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+
+    <!--
+        Nebula collection aliases for the Magento Reports + Search module ports.
+
+        Where the stock collection needs setup methods that the legacy block
+        controller used to call (e.g. joinInventoryItem, addSummary, setPeriod,
+        prepareActiveCartItems, prepareForAbandonedReport), we register a thin
+        Nebula subclass that runs that setup in `_beforeLoad()` instead of
+        the underlying vendor class.
+    -->
+    <type name="Nebula\Grid\Model\Registry\CollectionRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item name="report_product_viewed.collection" xsi:type="string">Nebula\Reports\Model\ResourceModel\Report\Product\Viewed\Collection</item>
+                <!--
+                    Refresh Statistics. A Data\Collection of eight report types rather than table
+                    rows, like the backups grid — it goes through the generic provider the same way.
+                    Converting this page is what finally retires the theme's widget/grid/massaction
+                    override: it was the last page rendering core's Widget\Grid with a massaction.
+                    See the D31 addendum.
+                -->
+                <item name="refresh_statistics.collection" xsi:type="string">Magento\Reports\Model\ResourceModel\Refresh\Collection</item>
+                <item name="report_product_lowstock.collection" xsi:type="string">Nebula\Reports\Model\ResourceModel\Product\Lowstock\Collection</item>
+                <item name="report_product_sold.collection" xsi:type="string">Nebula\Reports\Model\ResourceModel\Product\Sold\Collection</item>
+                <item name="report_product_downloads.collection" xsi:type="string">Nebula\Reports\Model\ResourceModel\Product\Downloads\Collection</item>
+                <item name="report_review_customer.collection" xsi:type="string">Magento\Reports\Model\ResourceModel\Review\Customer\Collection</item>
+                <item name="report_review_product.collection" xsi:type="string">Magento\Reports\Model\ResourceModel\Review\Product\Collection</item>
+                <item name="report_review_detail.collection" xsi:type="string">Magento\Reports\Model\ResourceModel\Review\Collection</item>
+                <item name="report_shopcart_product.collection" xsi:type="string">Nebula\Reports\Model\ResourceModel\Shopcart\Product\Collection</item>
+                <item name="report_shopcart_abandoned.collection" xsi:type="string">Nebula\Reports\Model\ResourceModel\Shopcart\Abandoned\Collection</item>
+                <item name="search_term_report.collection" xsi:type="string">Magento\Search\Model\ResourceModel\Query\Collection</item>
+                <item name="report_sales_sales.collection" xsi:type="string">Nebula\Reports\Model\ResourceModel\Sales\Order\Collection</item>
+                <item name="report_sales_tax.collection" xsi:type="string">Nebula\Reports\Model\ResourceModel\Sales\Tax\Collection</item>
+                <item name="report_sales_invoiced.collection" xsi:type="string">Nebula\Reports\Model\ResourceModel\Sales\Invoiced\Collection</item>
+                <item name="report_sales_refunded.collection" xsi:type="string">Nebula\Reports\Model\ResourceModel\Sales\Refunded\Collection</item>
+                <item name="report_sales_shipping.collection" xsi:type="string">Nebula\Reports\Model\ResourceModel\Sales\Shipping\Collection</item>
+                <item name="report_sales_coupons.collection" xsi:type="string">Nebula\Reports\Model\ResourceModel\Sales\Coupons\Collection</item>
+                <item name="report_sales_bestsellers.collection" xsi:type="string">Nebula\Reports\Model\ResourceModel\Sales\Bestsellers\Collection</item>
+                <item name="report_customer_accounts.collection" xsi:type="string">Nebula\Reports\Model\ResourceModel\Customer\Accounts\Collection</item>
+                <item name="report_customer_orders.collection" xsi:type="string">Nebula\Reports\Model\ResourceModel\Customer\Orders\Collection</item>
+                <item name="report_customer_totals.collection" xsi:type="string">Nebula\Reports\Model\ResourceModel\Customer\Totals\Collection</item>
+                <item name="paypal_settlement.collection" xsi:type="string">Magento\Paypal\Model\ResourceModel\Report\Settlement\Row\Collection</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        Products-in-Carts + Abandoned-Carts + Sales report controllers all
+        use $this->_addContent($layout->createBlock(...)) (Shopcart) or
+        rely on a named container block whose template includes the legacy
+        filter form + grid (Sales), so a stock layout-XML <referenceBlock
+        remove> alone can't replace just the grid. Same trick as
+        Nebula_Currency: DI-preference the stock Container class so
+        Magento instantiates our Nebula-aware subclass instead, which renders
+        the Nebula grid (and, for Sales, a date-range filter bar) in place
+        of the stock report rendering. The child blocks the controller
+        references via $layout->getBlock(...) still get created by the
+        parent Container's _prepareLayout(), so controller setters keep
+        working.
+    -->
+    <preference for="Magento\Reports\Block\Adminhtml\Shopcart\Product"
+                type="Nebula\Reports\Block\Adminhtml\Shopcart\Product"/>
+    <preference for="Magento\Reports\Block\Adminhtml\Shopcart\Abandoned"
+                type="Nebula\Reports\Block\Adminhtml\Shopcart\Abandoned"/>
+    <preference for="Magento\Reports\Block\Adminhtml\Sales\Sales"
+                type="Nebula\Reports\Block\Adminhtml\Sales\Sales"/>
+    <preference for="Magento\Reports\Block\Adminhtml\Sales\Tax"
+                type="Nebula\Reports\Block\Adminhtml\Sales\Tax"/>
+    <preference for="Magento\Reports\Block\Adminhtml\Sales\Invoiced"
+                type="Nebula\Reports\Block\Adminhtml\Sales\Invoiced"/>
+    <preference for="Magento\Reports\Block\Adminhtml\Sales\Refunded"
+                type="Nebula\Reports\Block\Adminhtml\Sales\Refunded"/>
+    <preference for="Magento\Reports\Block\Adminhtml\Sales\Shipping"
+                type="Nebula\Reports\Block\Adminhtml\Sales\Shipping"/>
+    <preference for="Magento\Reports\Block\Adminhtml\Sales\Coupons"
+                type="Nebula\Reports\Block\Adminhtml\Sales\Coupons"/>
+    <preference for="Magento\Reports\Block\Adminhtml\Sales\Bestsellers"
+                type="Nebula\Reports\Block\Adminhtml\Sales\Bestsellers"/>
+    <preference for="Magento\Reports\Block\Adminhtml\Customer\Accounts"
+                type="Nebula\Reports\Block\Adminhtml\Customer\Accounts"/>
+    <preference for="Magento\Reports\Block\Adminhtml\Customer\Orders"
+                type="Nebula\Reports\Block\Adminhtml\Customer\Orders"/>
+    <preference for="Magento\Reports\Block\Adminhtml\Customer\Totals"
+                type="Nebula\Reports\Block\Adminhtml\Customer\Totals"/>
+
+    <!-- Moved here from etc/adminhtml/di.xml on 2026-09-13: an engine registry declared in an AREA
+         file replaces the global declaration of the same argument for that area, which silently
+         discarded every third-party registration made in etc/di.xml. Registries are global. -->
+    <!--
+        PayPal Settlement report "Event" column filter. The vendor
+        TransactionEvents source returns a flat [code => label] map; bound in
+        both registries (admin scope, since global bindings are not merged into
+        the adminhtml area). Resolved to labels by OptionSourceResolver's
+        flat-map handling.
+    -->
+    <type name="Nebula\Component\Model\Registry\FilterOptionSourceRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item name="magento.paypal.settlement.event" xsi:type="string">Magento\Paypal\Model\ResourceModel\Report\Settlement\Options\TransactionEvents</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Nebula\Component\Model\Registry\OptionSourceRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item name="magento.paypal.settlement.event" xsi:type="string">Magento\Paypal\Model\ResourceModel\Report\Settlement\Options\TransactionEvents</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

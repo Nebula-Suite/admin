@@ -1,0 +1,37 @@
+"New Accounts Report","New Accounts Report"
+"New customer registrations in the selected date range. The period selector is ignored for this report.","New customer registrations in the selected date range. The period selector is ignored for this report."
+"Customer Orders Report","Customer Orders Report"
+"Customers ranked by number of orders within the selected date range.","Customers ranked by number of orders within the selected date range."
+"Customer Totals Report","Customer Totals Report"
+"Customers ranked by lifetime order total within the selected date range.","Customers ranked by lifetime order total within the selected date range."
+"Best-Selling Products","Best-Selling Products"
+"Top-ordered products per period. Refresh statistics under Reports → Statistics if the data feels stale.","Top-ordered products per period. Refresh statistics under Reports → Statistics if the data feels stale."
+"Coupons Report","Coupons Report"
+"Cart price rule / coupon usage per period. Refresh statistics under Reports → Statistics if the data feels stale.","Cart price rule / coupon usage per period. Refresh statistics under Reports → Statistics if the data feels stale."
+"Invoiced Report","Invoiced Report"
+"Total invoiced vs. paid totals per period. Refresh statistics under Reports → Statistics if the data feels stale.","Total invoiced vs. paid totals per period. Refresh statistics under Reports → Statistics if the data feels stale."
+"Refunds Report","Refunds Report"
+"Refunded order totals per period (online + offline). Refresh statistics under Reports → Statistics if the data feels stale.","Refunded order totals per period (online + offline). Refresh statistics under Reports → Statistics if the data feels stale."
+"Orders Report","Orders Report"
+"Aggregated sales totals per period — excludes canceled orders. Refresh statistics under Reports → Statistics if the data feels stale.","Aggregated sales totals per period — excludes canceled orders. Refresh statistics under Reports → Statistics if the data feels stale."
+"Shipping Report","Shipping Report"
+"Sales shipping totals per period and carrier/method. Refresh statistics under Reports → Statistics if the data feels stale.","Sales shipping totals per period and carrier/method. Refresh statistics under Reports → Statistics if the data feels stale."
+"Tax Report","Tax Report"
+"Order taxes grouped by tax rate. Refresh statistics under Reports → Statistics if the data feels stale.","Order taxes grouped by tax rate. Refresh statistics under Reports → Statistics if the data feels stale."
+"Abandoned Carts","Abandoned Carts"
+"Carts that have items but no order — sortable by customer, items, subtotal, and last update.","Carts that have items but no order — sortable by customer, items, subtotal, and last update."
+"Products in Carts","Products in Carts"
+"Products that currently sit in open shopping carts across active customers.","Products that currently sit in open shopping carts across active customers."
+Period,Period
+Day,Day
+Month,Month
+Year,Year
+From,From
+To,To
+"Show Report","Show Report"
+Marketing,Marketing
+Reviews,Reviews
+Sales,Sales
+Customers,Customers
+Products,Products
+Statistics,Statistics

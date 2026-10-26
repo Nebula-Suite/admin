@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<!--
+    Reviews for one product. Core ships no layout file for this page at all —
+    the controller builds `Reports\Block\Adminhtml\Review\Detail` by hand and
+    _addContent()s it — so there is no named block to remove and
+    RemoveLegacyGridBlocks does the suppression instead, on the strength of a
+    Nebula grid being present.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <!--
+            The legacy container's own header and Back button live in
+            page.main.actions, which survives RemoveLegacyGridBlocks because it
+            is a container rather than the grid. The Nebula grid toolbar carries
+            its own Back, so this would otherwise be a second one.
+        -->
+        <referenceContainer name="page.main.actions" remove="true"/>
+        <referenceContainer name="content" htmlTag="div">
+            <block class="Nebula\Grid\Block\Grid"
+                   name="nebula.report_review_detail"
+                   after="-">
+                <arguments>
+                    <argument name="grid_id" xsi:type="string">report_review_detail</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>
