@@ -1,0 +1,76 @@
+{
+    "id": "vendor_module_comment_listing",
+    "acl": "Vendor_Module::comment",
+    "dataSource": {
+        "provider": "grid.collection",
+        "config": {
+            "collection": "vendor_module_comment.collection"
+        }
+    },
+    "settings": {
+        "pageSize": 20,
+        "pageSizes": [
+            10,
+            20,
+            50
+        ],
+        "defaultSort": {
+            "field": "comment_id",
+            "direction": "asc"
+        },
+        "addButton": {
+            "label": "Add New Comment",
+            "url": "vendor_module/comment/new"
+        },
+        "massActionIdField": "comment_id",
+        "massActions": [
+            {
+                "id": "delete",
+                "label": "Delete",
+                "url": "vendor_module/comment/massDelete",
+                "confirm": "Delete selected?"
+            }
+        ]
+    },
+    "columns": {
+        "comment_id": {
+            "label": "Comment ID",
+            "type": "text",
+            "sortable": true,
+            "position": 10,
+            "filter": "range"
+        },
+        "store_id": {
+            "label": "Store",
+            "type": "text",
+            "sortable": true,
+            "position": 20,
+            "filter": "select",
+            "filterOptionsSource": "nebula.store.view"
+        },
+        "author_id": {
+            "label": "Author",
+            "type": "text",
+            "sortable": true,
+            "position": 30,
+            "filter": "select"
+        },
+        "actions": {
+            "label": "",
+            "type": "actions",
+            "actions": [
+                {
+                    "label": "Edit",
+                    "url": "vendor_module/comment/edit/comment_id/{{comment_id}}"
+                },
+                {
+                    "label": "Delete",
+                    "url": "vendor_module/comment/delete/comment_id/{{comment_id}}",
+                    "method": "post",
+                    "confirm": "Are you sure?"
+                }
+            ],
+            "position": 999
+        }
+    }
+}

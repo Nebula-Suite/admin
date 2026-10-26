@@ -1,0 +1,80 @@
+{
+    "id": "vendor_module_note_listing",
+    "acl": "Vendor_Module::note",
+    "dataSource": {
+        "provider": "grid.collection",
+        "config": {
+            "collection": "vendor_module_note.collection"
+        }
+    },
+    "settings": {
+        "pageSize": 20,
+        "pageSizes": [
+            10,
+            20,
+            50
+        ],
+        "defaultSort": {
+            "field": "note_id",
+            "direction": "asc"
+        },
+        "addButton": {
+            "label": "Add New Note",
+            "url": "vendor_module/note/new"
+        },
+        "massActionIdField": "note_id",
+        "massActions": [
+            {
+                "id": "delete",
+                "label": "Delete",
+                "url": "vendor_module/note/massDelete",
+                "confirm": "Delete selected?"
+            }
+        ]
+    },
+    "columns": {
+        "note_id": {
+            "label": "Note ID",
+            "type": "text",
+            "sortable": true,
+            "position": 10,
+            "filter": "range"
+        },
+        "name": {
+            "label": "Name",
+            "type": "text",
+            "sortable": true,
+            "position": 20,
+            "filter": "text",
+            "searchable": true
+        },
+        "is_active": {
+            "label": "Active",
+            "type": "boolean",
+            "sortable": true,
+            "position": 30,
+            "filter": "select",
+            "filterOptions": {
+                "1": "Yes",
+                "0": "No"
+            }
+        },
+        "actions": {
+            "label": "",
+            "type": "actions",
+            "actions": [
+                {
+                    "label": "Edit",
+                    "url": "vendor_module/note/edit/note_id/{{note_id}}"
+                },
+                {
+                    "label": "Delete",
+                    "url": "vendor_module/note/delete/note_id/{{note_id}}",
+                    "method": "post",
+                    "confirm": "Are you sure?"
+                }
+            ],
+            "position": 999
+        }
+    }
+}

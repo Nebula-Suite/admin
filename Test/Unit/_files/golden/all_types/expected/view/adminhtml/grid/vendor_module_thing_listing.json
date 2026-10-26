@@ -1,0 +1,149 @@
+{
+    "id": "vendor_module_thing_listing",
+    "acl": "Vendor_Module::thing",
+    "dataSource": {
+        "provider": "grid.collection",
+        "config": {
+            "collection": "vendor_module_thing.collection"
+        }
+    },
+    "settings": {
+        "pageSize": 20,
+        "pageSizes": [
+            10,
+            20,
+            50
+        ],
+        "defaultSort": {
+            "field": "thing_id",
+            "direction": "asc"
+        },
+        "addButton": {
+            "label": "Add New Thing",
+            "url": "vendor_module/thing/new"
+        },
+        "massActionIdField": "thing_id",
+        "massActions": [
+            {
+                "id": "delete",
+                "label": "Delete",
+                "url": "vendor_module/thing/massDelete",
+                "confirm": "Delete selected?"
+            }
+        ]
+    },
+    "columns": {
+        "thing_id": {
+            "label": "Thing ID",
+            "type": "text",
+            "sortable": true,
+            "position": 10,
+            "filter": "range"
+        },
+        "quantity": {
+            "label": "Quantity",
+            "type": "text",
+            "sortable": true,
+            "position": 20,
+            "filter": "range"
+        },
+        "small_number": {
+            "label": "Small Number",
+            "type": "text",
+            "sortable": true,
+            "position": 30,
+            "filter": "range"
+        },
+        "big_number": {
+            "label": "Big Number",
+            "type": "text",
+            "sortable": true,
+            "position": 40,
+            "filter": "range"
+        },
+        "priority_level": {
+            "label": "Priority Level",
+            "type": "text",
+            "sortable": true,
+            "position": 50,
+            "filter": "range"
+        },
+        "active": {
+            "label": "Active",
+            "type": "boolean",
+            "sortable": true,
+            "position": 60,
+            "filter": "select",
+            "filterOptions": {
+                "1": "Yes",
+                "0": "No"
+            }
+        },
+        "price": {
+            "label": "Price",
+            "type": "text",
+            "sortable": true,
+            "position": 70,
+            "filter": "range"
+        },
+        "rating": {
+            "label": "Rating",
+            "type": "text",
+            "sortable": true,
+            "position": 80,
+            "filter": "range"
+        },
+        "weight": {
+            "label": "Weight",
+            "type": "text",
+            "sortable": true,
+            "position": 90,
+            "filter": "range"
+        },
+        "reference_code": {
+            "label": "Reference Code",
+            "type": "text",
+            "sortable": true,
+            "position": 100,
+            "filter": "text"
+        },
+        "scheduled_date": {
+            "label": "Scheduled Date",
+            "type": "date",
+            "sortable": true,
+            "position": 110,
+            "filter": "date"
+        },
+        "starts_at": {
+            "label": "Starts At",
+            "type": "date",
+            "sortable": true,
+            "position": 120,
+            "filter": "date"
+        },
+        "published_at": {
+            "label": "Published At",
+            "type": "date",
+            "sortable": true,
+            "position": 130,
+            "filter": "date"
+        },
+        "actions": {
+            "label": "",
+            "type": "actions",
+            "actions": [
+                {
+                    "label": "Edit",
+                    "url": "vendor_module/thing/edit/thing_id/{{thing_id}}"
+                },
+                {
+                    "label": "Delete",
+                    "url": "vendor_module/thing/delete/thing_id/{{thing_id}}",
+                    "method": "post",
+                    "confirm": "Are you sure?"
+                }
+            ],
+            "position": 999
+        }
+    }
+}

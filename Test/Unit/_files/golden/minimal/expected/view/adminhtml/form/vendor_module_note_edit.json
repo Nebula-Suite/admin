@@ -1,0 +1,43 @@
+{
+    "id": "vendor_module_note_edit",
+    "acl": "Vendor_Module::note",
+    "route": "vendor_module_note_edit",
+    "dataSource": {
+        "provider": "vendor_module_note.form",
+        "config": {
+            "identifierParam": "note_id"
+        }
+    },
+    "settings": {
+        "title": "Note",
+        "identifierField": "note_id",
+        "backUrl": "vendor_module/note/index",
+        "saveUrl": "vendor_module/note/save",
+        "deleteUrl": "vendor_module/note/delete"
+    },
+    "fieldsets": {
+        "general": {
+            "label": "General",
+            "position": 10,
+            "open": true,
+            "fields": {
+                "note_id": {
+                    "label": "Note ID",
+                    "type": "hidden",
+                    "position": 10
+                },
+                "name": {
+                    "label": "Name",
+                    "type": "text",
+                    "position": 20,
+                    "required": true
+                },
+                "is_active": {
+                    "label": "Active",
+                    "type": "toggle",
+                    "position": 30
+                }
+            }
+        }
+    }
+}

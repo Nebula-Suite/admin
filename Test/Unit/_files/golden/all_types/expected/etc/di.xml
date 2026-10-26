@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+  <preference for="Vendor\Module\Api\Data\ThingInterface" type="Vendor\Module\Model\Thing"/>
+  <preference for="Vendor\Module\Api\ThingRepositoryInterface" type="Vendor\Module\Model\ThingRepository"/>
+  <preference for="Vendor\Module\Api\Data\ThingSearchResultsInterface" type="Magento\Framework\Api\SearchResults"/>
+  <type name="Nebula\Grid\Model\Registry\CollectionRegistry">
+    <arguments>
+      <argument name="bindings" xsi:type="array">
+        <item name="vendor_module_thing.collection" xsi:type="string">Vendor\Module\Model\ResourceModel\Thing\Collection</item>
+      </argument>
+    </arguments>
+  </type>
+  <type name="Nebula\Component\Model\Registry\DataProviderRegistry">
+    <arguments>
+      <argument name="bindings" xsi:type="array">
+        <item name="vendor_module_thing.form" xsi:type="string">Vendor\Module\Model\DataProvider\ThingFormDataProvider</item>
+      </argument>
+    </arguments>
+  </type>
+</config>

@@ -1,0 +1,80 @@
+{
+    "id": "vendor_module_country_listing",
+    "acl": "Vendor_Module::country",
+    "dataSource": {
+        "provider": "grid.collection",
+        "config": {
+            "collection": "vendor_module_country.collection"
+        }
+    },
+    "settings": {
+        "pageSize": 20,
+        "pageSizes": [
+            10,
+            20,
+            50
+        ],
+        "defaultSort": {
+            "field": "code",
+            "direction": "asc"
+        },
+        "addButton": {
+            "label": "Add New Country",
+            "url": "vendor_module/country/new"
+        },
+        "massActionIdField": "code",
+        "massActions": [
+            {
+                "id": "delete",
+                "label": "Delete",
+                "url": "vendor_module/country/massDelete",
+                "confirm": "Delete selected?"
+            }
+        ]
+    },
+    "columns": {
+        "code": {
+            "label": "Country Code",
+            "type": "text",
+            "sortable": true,
+            "position": 10,
+            "filter": "range"
+        },
+        "name": {
+            "label": "Name",
+            "type": "text",
+            "sortable": true,
+            "position": 20,
+            "filter": "text",
+            "searchable": true
+        },
+        "is_active": {
+            "label": "Active",
+            "type": "boolean",
+            "sortable": true,
+            "position": 30,
+            "filter": "select",
+            "filterOptions": {
+                "1": "Yes",
+                "0": "No"
+            }
+        },
+        "actions": {
+            "label": "",
+            "type": "actions",
+            "actions": [
+                {
+                    "label": "Edit",
+                    "url": "vendor_module/country/edit/code/{{code}}"
+                },
+                {
+                    "label": "Delete",
+                    "url": "vendor_module/country/delete/code/{{code}}",
+                    "method": "post",
+                    "confirm": "Are you sure?"
+                }
+            ],
+            "position": 999
+        }
+    }
+}

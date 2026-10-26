@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="vendor_module_thing" resource="default" engine="innodb" comment="Thing">
+        <column xsi:type="int" name="thing_id" unsigned="true" nullable="false" identity="true" comment="Thing ID"/>
+        <column xsi:type="int" name="quantity" unsigned="true" nullable="false" comment="Quantity"/>
+        <column xsi:type="smallint" name="small_number" unsigned="true" nullable="true" comment="Small Number"/>
+        <column xsi:type="bigint" name="big_number" unsigned="true" nullable="true" comment="Big Number"/>
+        <column xsi:type="tinyint" name="priority_level" unsigned="true" nullable="true" comment="Priority Level"/>
+        <column xsi:type="boolean" name="active" nullable="false" default="1" comment="Active"/>
+        <column xsi:type="decimal" name="price" nullable="true" comment="Price"/>
+        <column xsi:type="float" name="rating" nullable="true" comment="Rating"/>
+        <column xsi:type="double" name="weight" nullable="true" comment="Weight"/>
+        <column xsi:type="varchar" name="reference_code" nullable="true" length="64" comment="Reference Code"/>
+        <column xsi:type="text" name="summary" nullable="true" comment="Summary"/>
+        <column xsi:type="mediumtext" name="body" nullable="true" comment="Body"/>
+        <column xsi:type="longtext" name="notes" nullable="true" comment="Notes"/>
+        <column xsi:type="json" name="metadata" nullable="true" comment="Metadata"/>
+        <column xsi:type="blob" name="attachment" nullable="true" comment="Attachment"/>
+        <column xsi:type="varbinary" name="token" nullable="true" length="64" comment="Token"/>
+        <column xsi:type="date" name="scheduled_date" nullable="true" comment="Scheduled Date"/>
+        <column xsi:type="datetime" name="starts_at" nullable="true" comment="Starts At"/>
+        <column xsi:type="timestamp" name="published_at" nullable="true" comment="Published At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="thing_id"/>
+        </constraint>
+    </table>
+</schema>

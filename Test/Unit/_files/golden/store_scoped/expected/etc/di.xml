@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+  <preference for="Vendor\Module\Api\Data\BannerInterface" type="Vendor\Module\Model\Banner"/>
+  <preference for="Vendor\Module\Api\BannerRepositoryInterface" type="Vendor\Module\Model\BannerRepository"/>
+  <preference for="Vendor\Module\Api\Data\BannerSearchResultsInterface" type="Magento\Framework\Api\SearchResults"/>
+  <type name="Nebula\Grid\Model\Registry\CollectionRegistry">
+    <arguments>
+      <argument name="bindings" xsi:type="array">
+        <item name="vendor_module_banner.collection" xsi:type="string">Vendor\Module\Model\ResourceModel\Banner\Collection</item>
+      </argument>
+    </arguments>
+  </type>
+  <type name="Nebula\Component\Model\Registry\DataProviderRegistry">
+    <arguments>
+      <argument name="bindings" xsi:type="array">
+        <item name="vendor_module_banner.form" xsi:type="string">Vendor\Module\Model\DataProvider\BannerFormDataProvider</item>
+      </argument>
+    </arguments>
+  </type>
+</config>

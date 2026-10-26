@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+  <menu>
+    <add id="Vendor_Module::thing" title="Things" module="Vendor_Module" parent="Magento_Backend::content" sortOrder="10" action="vendor_module/thing/index" resource="Vendor_Module::thing"/>
+  </menu>
+</config>

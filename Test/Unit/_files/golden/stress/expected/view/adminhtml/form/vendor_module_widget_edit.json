@@ -1,0 +1,125 @@
+{
+    "id": "vendor_module_widget_edit",
+    "acl": "Vendor_Module::widget",
+    "route": "vendor_module_widget_edit",
+    "dataSource": {
+        "provider": "vendor_module_widget.form",
+        "config": {
+            "identifierParam": "widget_id"
+        }
+    },
+    "settings": {
+        "title": "Widget",
+        "identifierField": "widget_id",
+        "backUrl": "vendor_module/widget/index",
+        "saveUrl": "vendor_module/widget/save",
+        "deleteUrl": "vendor_module/widget/delete"
+    },
+    "fieldsets": {
+        "general": {
+            "label": "General",
+            "position": 10,
+            "open": true,
+            "fields": {
+                "widget_id": {
+                    "label": "Widget ID",
+                    "type": "hidden",
+                    "position": 10
+                },
+                "quantity": {
+                    "label": "Quantity",
+                    "type": "text",
+                    "position": 20,
+                    "required": true
+                },
+                "small_number": {
+                    "label": "Small Number",
+                    "type": "text",
+                    "position": 30
+                },
+                "big_number": {
+                    "label": "Big Number",
+                    "type": "text",
+                    "position": 40
+                },
+                "tiny_flag": {
+                    "label": "Tiny Flag",
+                    "type": "text",
+                    "position": 50
+                },
+                "is_enabled": {
+                    "label": "Enabled",
+                    "type": "toggle",
+                    "position": 60
+                },
+                "price_decimal": {
+                    "label": "Price",
+                    "type": "text",
+                    "position": 70
+                },
+                "rating_float": {
+                    "label": "Rating",
+                    "type": "text",
+                    "position": 80
+                },
+                "weight_double": {
+                    "label": "Weight",
+                    "type": "text",
+                    "position": 90
+                },
+                "code": {
+                    "label": "Code",
+                    "type": "text",
+                    "position": 100
+                },
+                "short_code": {
+                    "label": "Short Code",
+                    "type": "text",
+                    "position": 110
+                },
+                "summary": {
+                    "label": "Summary",
+                    "type": "textarea",
+                    "position": 120
+                },
+                "body": {
+                    "label": "Body",
+                    "type": "textarea",
+                    "position": 130
+                },
+                "notes": {
+                    "label": "Notes",
+                    "type": "textarea",
+                    "position": 140
+                },
+                "scheduled_date": {
+                    "label": "Scheduled Date",
+                    "type": "date",
+                    "position": 150
+                },
+                "starts_at": {
+                    "label": "Starts At",
+                    "type": "datetime",
+                    "position": 160
+                },
+                "published_at": {
+                    "label": "Published At",
+                    "type": "datetime",
+                    "position": 170
+                },
+                "store_id": {
+                    "label": "Store",
+                    "type": "select",
+                    "position": 180,
+                    "required": true,
+                    "optionsSource": "nebula.store.view"
+                },
+                "data": {
+                    "label": "Data",
+                    "type": "text",
+                    "position": 190
+                }
+            }
+        }
+    }
+}

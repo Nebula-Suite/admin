@@ -1,0 +1,179 @@
+{
+    "id": "vendor_module_widget_listing",
+    "acl": "Vendor_Module::widget",
+    "dataSource": {
+        "provider": "grid.collection",
+        "config": {
+            "collection": "vendor_module_widget.collection"
+        }
+    },
+    "settings": {
+        "pageSize": 20,
+        "pageSizes": [
+            10,
+            20,
+            50
+        ],
+        "defaultSort": {
+            "field": "widget_id",
+            "direction": "asc"
+        },
+        "addButton": {
+            "label": "Add New Widget",
+            "url": "vendor_module/widget/new"
+        },
+        "massActionIdField": "widget_id",
+        "massActions": [
+            {
+                "id": "delete",
+                "label": "Delete",
+                "url": "vendor_module/widget/massDelete",
+                "confirm": "Delete selected?"
+            }
+        ]
+    },
+    "columns": {
+        "widget_id": {
+            "label": "Widget ID",
+            "type": "text",
+            "sortable": true,
+            "position": 10,
+            "filter": "range"
+        },
+        "quantity": {
+            "label": "Quantity",
+            "type": "text",
+            "sortable": true,
+            "position": 20,
+            "filter": "range"
+        },
+        "small_number": {
+            "label": "Small Number",
+            "type": "text",
+            "sortable": true,
+            "position": 30,
+            "filter": "range"
+        },
+        "big_number": {
+            "label": "Big Number",
+            "type": "text",
+            "sortable": true,
+            "position": 40,
+            "filter": "range"
+        },
+        "tiny_flag": {
+            "label": "Tiny Flag",
+            "type": "text",
+            "sortable": true,
+            "position": 50,
+            "filter": "range"
+        },
+        "is_enabled": {
+            "label": "Enabled",
+            "type": "boolean",
+            "sortable": true,
+            "position": 60,
+            "filter": "select",
+            "filterOptions": {
+                "1": "Yes",
+                "0": "No"
+            }
+        },
+        "price_decimal": {
+            "label": "Price",
+            "type": "text",
+            "sortable": true,
+            "position": 70,
+            "filter": "range"
+        },
+        "rating_float": {
+            "label": "Rating",
+            "type": "text",
+            "sortable": true,
+            "position": 80,
+            "filter": "range"
+        },
+        "weight_double": {
+            "label": "Weight",
+            "type": "text",
+            "sortable": true,
+            "position": 90,
+            "filter": "range"
+        },
+        "code": {
+            "label": "Code",
+            "type": "text",
+            "sortable": true,
+            "position": 100,
+            "filter": "text",
+            "searchable": true
+        },
+        "short_code": {
+            "label": "Short Code",
+            "type": "text",
+            "sortable": true,
+            "position": 110,
+            "filter": "text"
+        },
+        "scheduled_date": {
+            "label": "Scheduled Date",
+            "type": "date",
+            "sortable": true,
+            "position": 120,
+            "filter": "date"
+        },
+        "starts_at": {
+            "label": "Starts At",
+            "type": "date",
+            "sortable": true,
+            "position": 130,
+            "filter": "date"
+        },
+        "published_at": {
+            "label": "Published At",
+            "type": "date",
+            "sortable": true,
+            "position": 140,
+            "filter": "date"
+        },
+        "touched_at": {
+            "label": "Touched At",
+            "type": "date",
+            "sortable": true,
+            "position": 150,
+            "filter": "date"
+        },
+        "store_id": {
+            "label": "Store",
+            "type": "text",
+            "sortable": true,
+            "position": 160,
+            "filter": "select",
+            "filterOptionsSource": "nebula.store.view"
+        },
+        "data": {
+            "label": "Data",
+            "type": "text",
+            "sortable": true,
+            "position": 170,
+            "filter": "text"
+        },
+        "actions": {
+            "label": "",
+            "type": "actions",
+            "actions": [
+                {
+                    "label": "Edit",
+                    "url": "vendor_module/widget/edit/widget_id/{{widget_id}}"
+                },
+                {
+                    "label": "Delete",
+                    "url": "vendor_module/widget/delete/widget_id/{{widget_id}}",
+                    "method": "post",
+                    "confirm": "Are you sure?"
+                }
+            ],
+            "position": 999
+        }
+    }
+}
