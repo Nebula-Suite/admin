@@ -1,0 +1,61 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Snippet: theme_preview
+ *
+ * Serves two callers, and reads the same two keys from both. `record` is the
+ * row in a grid cell and the entity data in a form section; `nebula_context`
+ * says which asked. It used to sniff for `item` versus `form_block` and dig the
+ * theme id out of two different shapes — which worked, and meant the next
+ * snippet shared this way would have had to invent the same branch. The two
+ * renderers now agree on that much (OPEN-WAVES D12).
+ *
+ * The branch that remains is a real difference and not a shape difference: a
+ * grid cell wants a thumbnail, the theme view page wants it full size and
+ * clickable, because there it is the point of the section.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Store\ViewModel\ThemePreview) {
+    throw new \RuntimeException(
+        'Nebula snippet "theme_preview": view_model was not injected '
+        . '(expected \Nebula\Store\ViewModel\ThemePreview). '
+        . 'Check the SnippetViewModelRegistry binding.'
+    );
+}
+
+$record = $block->getData('record');
+$record = is_array($record) ? $record : [];
+
+$themeId = $record['theme_id'] ?? null;
+$title = (string) ($record['theme_title'] ?? '');
+$isGridCell = $block->getData('nebula_context') === 'grid';
+
+if (!$viewModel->hasPreview($themeId)) :
+    ?>
+    <span class="nebula-tree__note"><?= $escaper->escapeHtml(__('No preview image')) ?></span>
+    <?php
+    return;
+endif;
+
+$previewUrl = $viewModel->getPreviewUrl($themeId);
+$alt = $title !== '' ? $title : (string) __('Theme preview');
+?>
+<?php if ($isGridCell) : ?>
+<img src="<?= $escaper->escapeUrl($previewUrl) ?>"
+     alt="<?= $escaper->escapeHtmlAttr($alt) ?>"
+     class="nebula-image-thumb"
+     loading="lazy">
+<?php else : ?>
+<a href="<?= $escaper->escapeUrl($previewUrl) ?>" target="_blank" rel="noopener">
+    <img src="<?= $escaper->escapeUrl($previewUrl) ?>"
+         alt="<?= $escaper->escapeHtmlAttr($alt) ?>"
+         class="nebula-image-preview"
+         loading="lazy">
+</a>
+<?php endif; ?>

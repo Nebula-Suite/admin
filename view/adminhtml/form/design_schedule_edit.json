@@ -1,0 +1,57 @@
+{
+  "id": "design_schedule_edit",
+  "acl": "Magento_Backend::schedule",
+  "route": "adminhtml_system_design_edit",
+  "replacesClass": [
+    "Magento\\Backend\\Block\\System\\Design\\Edit",
+    "Magento\\Backend\\Block\\System\\Design\\Edit\\Tabs"
+  ],
+  "dataSource": {
+    "provider": "design_schedule.form",
+    "config": {
+      "identifierParam": "id"
+    }
+  },
+  "settings": {
+    "title": "Store Design Change",
+    "identifierField": "design_change_id",
+    "fieldPrefix": "design",
+    "backUrl": "adminhtml/system_design/index",
+    "saveUrl": "adminhtml/system_design/save",
+    "deleteUrl": "adminhtml/system_design/delete"
+  },
+  "fieldsets": {
+    "general": {
+      "label": "General Settings",
+      "position": 10,
+      "open": true,
+      "fields": {
+        "store_id": {
+          "label": "Store",
+          "type": "select",
+          "required": true,
+          "optionsSource": "nebula.store.view",
+          "optionsMethod": "toOptionArrayWithoutAll",
+          "position": 10
+        },
+        "design": {
+          "label": "Custom Design",
+          "type": "select",
+          "required": true,
+          "optionsSource": "magento.theme.label",
+          "position": 20
+        },
+        "date_from": {
+          "label": "Date From",
+          "type": "date",
+          "position": 30
+        },
+        "date_to": {
+          "label": "Date To",
+          "type": "date",
+          "position": 40
+        }
+      }
+    }
+  }
+}

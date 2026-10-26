@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Snippet: theme_files
+ *
+ * Says whether the row's theme directory is installed, in the grid, before anybody selects it.
+ * A row whose files are absent renders as a chip; every other row renders nothing at all, so the
+ * column is blank on a healthy install and the one broken row is the only thing in it.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Store\ViewModel\ThemeFiles) {
+    throw new \RuntimeException(
+        'Nebula snippet "theme_files": view_model was not injected '
+        . '(expected \Nebula\Store\ViewModel\ThemeFiles). '
+        . 'Check the SnippetViewModelRegistry binding.'
+    );
+}
+
+$record = $block->getData('record');
+$record = is_array($record) ? $record : [];
+
+if (!$viewModel->claimsMissingDirectory($record['theme_id'] ?? null)) {
+    return;
+}
+
+/*
+ * The title says what to do about it. The chip alone would read as a status somebody could clear
+ * from this screen, and the one thing that fixes it is installing the theme's files or choosing a
+ * theme whose files exist.
+ */
+$explanation = __(
+    'This theme row names a directory that is not installed on this instance. Selecting it makes'
+    . ' every storefront template lookup fail with "Required parameter \'theme_dir\' was not'
+    . ' passed". Install the theme, or choose one whose files are present.'
+);
+?>
+<span class="nebula-chip nebula-chip--error" title="<?= $escaper->escapeHtmlAttr($explanation) ?>">
+    <?= $escaper->escapeHtml(__('Files not installed')) ?>
+</span>

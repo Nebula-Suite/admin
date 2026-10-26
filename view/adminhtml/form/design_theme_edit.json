@@ -1,0 +1,58 @@
+{
+  "id": "design_theme_edit",
+  "acl": "Magento_Theme::theme",
+  "route": "adminhtml_system_design_theme_edit",
+  "replaces": "theme_edit_tabs",
+  "dataSource": {
+    "provider": "design_theme.form",
+    "config": {
+      "identifierParam": "id"
+    }
+  },
+  "settings": {
+    "title": "Theme",
+    "titleField": "theme_title",
+    "identifierField": "theme_id",
+    "readOnly": true,
+    "backUrl": "adminhtml/system_design_theme/index"
+  },
+  "fieldsets": {
+    "general": {
+      "label": "Theme Settings",
+      "position": 10,
+      "open": true,
+      "fields": {
+        "theme_title": {
+          "label": "Theme Title",
+          "type": "text",
+          "readonly": true,
+          "position": 10
+        },
+        "parent_title": {
+          "label": "Parent Theme",
+          "type": "text",
+          "readonly": true,
+          "position": 20
+        },
+        "theme_path": {
+          "label": "Theme Path",
+          "type": "text",
+          "readonly": true,
+          "position": 30
+        },
+        "area": {
+          "label": "Area",
+          "type": "text",
+          "readonly": true,
+          "position": 40
+        }
+      }
+    },
+    "preview": {
+      "label": "Theme Preview Image",
+      "position": 20,
+      "open": true,
+      "renderer": "snippet.theme_preview"
+    }
+  }
+}

@@ -1,0 +1,310 @@
+{
+  "id": "design_config_form",
+  "acl": "Magento_Config::config_design",
+  "route": "theme_design_config_edit",
+  "dataSource": {
+    "provider": "design_config.form",
+    "config": {
+      "identifierParam": "scope"
+    }
+  },
+  "settings": {
+    "title": "Design Configuration",
+    "identifierField": "scope",
+    "identifierParam": "scope",
+    "backUrl": "theme/design_config/index",
+    "saveUrl": "theme/design_config/save"
+  },
+  "fieldsets": {
+    "theme": {
+      "label": "Default Theme",
+      "position": 10,
+      "open": true,
+      "fields": {
+        "scope": {
+          "type": "hidden",
+          "position": 1
+        },
+        "scope_id": {
+          "type": "hidden",
+          "position": 2
+        },
+        "theme_theme_id": {
+          "label": "Applied Theme",
+          "type": "select",
+          "optionsSource": "magento.theme.label",
+          "optionsMethod": "toOptionArray",
+          "note": "If no value is specified, the system default is used.",
+          "position": 10
+        }
+      }
+    },
+    "head": {
+      "label": "HTML Head",
+      "position": 20,
+      "fields": {
+        "head_shortcut_icon": {
+          "label": "Favicon Icon",
+          "type": "image",
+          "uploadUrl": "theme/design_config_fileUploader/save",
+          "note": "Allowed file types: ico, png, gif, jpg, jpeg, apng, svg. Not all browsers support all these formats.",
+          "position": 5
+        },
+        "head_default_title": {
+          "label": "Default Page Title",
+          "type": "text",
+          "position": 10
+        },
+        "head_title_prefix": {
+          "label": "Page Title Prefix",
+          "type": "text",
+          "position": 20
+        },
+        "head_title_suffix": {
+          "label": "Page Title Suffix",
+          "type": "text",
+          "position": 30
+        },
+        "head_default_description": {
+          "label": "Default Meta Description",
+          "type": "textarea",
+          "position": 40
+        },
+        "head_default_keywords": {
+          "label": "Default Meta Keywords",
+          "type": "textarea",
+          "position": 50
+        },
+        "head_includes": {
+          "label": "Scripts and Style Sheets",
+          "type": "textarea",
+          "position": 60
+        },
+        "head_demonotice": {
+          "label": "Display Demo Store Notice",
+          "type": "select",
+          "optionsSource": "magento.config.yesno",
+          "optionsMethod": "toOptionArray",
+          "position": 70
+        }
+      }
+    },
+    "header": {
+      "label": "Header",
+      "position": 30,
+      "fields": {
+        "header_logo_src": {
+          "label": "Logo Image",
+          "type": "image",
+          "uploadUrl": "theme/design_config_fileUploader/save",
+          "note": "Allowed file types: png, gif, jpg, jpeg, svg.",
+          "position": 5
+        },
+        "header_logo_width": {
+          "label": "Logo Attribute Width",
+          "type": "text",
+          "position": 10
+        },
+        "header_logo_height": {
+          "label": "Logo Attribute Height",
+          "type": "text",
+          "position": 20
+        },
+        "header_logo_alt": {
+          "label": "Logo Image Alt",
+          "type": "text",
+          "position": 30
+        },
+        "header_welcome": {
+          "label": "Welcome Text",
+          "type": "text",
+          "position": 40
+        },
+        "header_translate_title": {
+          "label": "Translate Title",
+          "type": "select",
+          "optionsSource": "magento.config.yesno",
+          "optionsMethod": "toOptionArray",
+          "position": 50
+        }
+      }
+    },
+    "footer": {
+      "label": "Footer",
+      "position": 40,
+      "fields": {
+        "footer_copyright": {
+          "label": "Copyright",
+          "type": "textarea",
+          "position": 10
+        },
+        "footer_absolute_footer": {
+          "label": "Miscellaneous HTML",
+          "type": "textarea",
+          "position": 20
+        },
+        "footer_report_bugs": {
+          "label": "Display Report Bugs Link",
+          "type": "select",
+          "optionsSource": "magento.config.yesno",
+          "optionsMethod": "toOptionArray",
+          "position": 30
+        }
+      }
+    },
+    "search_engine_robots": {
+      "label": "Search Engine Robots",
+      "position": 50,
+      "fields": {
+        "default_robots": {
+          "label": "Default Robots",
+          "type": "select",
+          "optionsSource": "magento.design.robots",
+          "optionsMethod": "toOptionArray",
+          "position": 10
+        },
+        "custom_instructions": {
+          "label": "Edit custom instruction of robots.txt File",
+          "type": "textarea",
+          "position": 20
+        }
+      }
+    },
+    "watermark": {
+      "label": "Product Image Watermarks",
+      "position": 60,
+      "fields": {
+        "watermark_image_image": {
+          "label": "Base Image: Watermark",
+          "type": "image",
+          "uploadUrl": "theme/design_config_fileUploader/save",
+          "position": 5
+        },
+        "watermark_image_imageOpacity": {
+          "label": "Base Image: Watermark Opacity, Percent",
+          "type": "text",
+          "position": 10
+        },
+        "watermark_image_size": {
+          "label": "Base Image: Watermark Size",
+          "type": "text",
+          "note": "Example format: 200x300.",
+          "position": 20
+        },
+        "watermark_image_position": {
+          "label": "Base Image: Watermark Position",
+          "type": "select",
+          "optionsSource": "magento.catalog.watermark.position",
+          "optionsMethod": "toOptionArray",
+          "position": 30
+        },
+        "watermark_small_image_image": {
+          "label": "Small Image: Watermark",
+          "type": "image",
+          "uploadUrl": "theme/design_config_fileUploader/save",
+          "position": 35
+        },
+        "watermark_small_image_imageOpacity": {
+          "label": "Small Image: Watermark Opacity, Percent",
+          "type": "text",
+          "position": 40
+        },
+        "watermark_small_image_size": {
+          "label": "Small Image: Watermark Size",
+          "type": "text",
+          "note": "Example format: 200x300.",
+          "position": 50
+        },
+        "watermark_small_image_position": {
+          "label": "Small Image: Watermark Position",
+          "type": "select",
+          "optionsSource": "magento.catalog.watermark.position",
+          "optionsMethod": "toOptionArray",
+          "position": 60
+        },
+        "watermark_thumbnail_image": {
+          "label": "Thumbnail: Watermark",
+          "type": "image",
+          "uploadUrl": "theme/design_config_fileUploader/save",
+          "position": 65
+        },
+        "watermark_thumbnail_imageOpacity": {
+          "label": "Thumbnail: Watermark Opacity, Percent",
+          "type": "text",
+          "position": 70
+        },
+        "watermark_thumbnail_size": {
+          "label": "Thumbnail: Watermark Size",
+          "type": "text",
+          "note": "Example format: 200x300.",
+          "position": 80
+        },
+        "watermark_thumbnail_position": {
+          "label": "Thumbnail: Watermark Position",
+          "type": "select",
+          "optionsSource": "magento.catalog.watermark.position",
+          "optionsMethod": "toOptionArray",
+          "position": 90
+        }
+      }
+    },
+    "pagination": {
+      "label": "Pagination",
+      "position": 70,
+      "fields": {
+        "pagination_pagination_frame": {
+          "label": "Pagination Frame",
+          "type": "text",
+          "note": "How many links to display at once.",
+          "position": 10
+        },
+        "pagination_pagination_frame_skip": {
+          "label": "Pagination Frame Skip",
+          "type": "text",
+          "note": "If the current frame position does not cover utmost pages, will render link to current position plus/minus this value.",
+          "position": 20
+        },
+        "pagination_anchor_text_for_previous": {
+          "label": "Anchor Text for Previous",
+          "type": "text",
+          "position": 30
+        },
+        "pagination_anchor_text_for_next": {
+          "label": "Anchor Text for Next",
+          "type": "text",
+          "position": 40
+        }
+      }
+    },
+    "transactional_emails": {
+      "label": "Transactional Emails",
+      "position": 80,
+      "fields": {
+        "email_logo": {
+          "label": "Logo Image",
+          "type": "image",
+          "uploadUrl": "theme/design_config_fileUploader/save",
+          "note": "Allowed file types: jpg, jpeg, gif, png. To optimize logo for high-resolution displays, upload an image that is 3x normal size and then specify 1x dimensions below.",
+          "position": 5
+        },
+        "email_logo_alt": {
+          "label": "Logo Image Alt",
+          "type": "text",
+          "position": 10
+        },
+        "email_logo_width": {
+          "label": "Logo Width",
+          "type": "text",
+          "note": "Only necessary if image has been uploaded above. Enter number of pixels, without appending px.",
+          "position": 20
+        },
+        "email_logo_height": {
+          "label": "Logo Height",
+          "type": "text",
+          "note": "Only necessary if image has been uploaded above. Enter number of pixels, without appending px.",
+          "position": 30
+        }
+      }
+    }
+  }
+}

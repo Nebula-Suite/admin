@@ -1,0 +1,4 @@
+{
+  "id": "theme_preview",
+  "template": "Nebula_Store::snippet/theme_preview.phtml"
+}

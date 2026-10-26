@@ -1,0 +1,86 @@
+{
+  "id": "store_group_edit",
+  "acl": "Magento_Backend::store",
+  "route": "adminhtml_system_store_editstore",
+  "routeWhen": {
+    "registry": {
+      "store_type": "group"
+    }
+  },
+  "replaces": "adminhtml_admin_save_confirm",
+  "dataSource": {
+    "provider": "store_group.form",
+    "config": {
+      "identifierParam": "group_id"
+    }
+  },
+  "settings": {
+    "title": "Store",
+    "identifierField": "group[group_id]",
+    "identifierParam": "group_id",
+    "backUrl": "adminhtml/system_store/index",
+    "saveUrl": "adminhtml/system_store/save",
+    "buttons": [
+      {
+        "label": "Delete Store",
+        "url": "adminhtml/system_store/deleteGroupPost",
+        "method": "post",
+        "idParam": "item_id",
+        "class": "danger",
+        "confirmTitle": "Delete this store?",
+        "confirm": "Its store views go with it, along with their orders, customers and configuration values. This cannot be undone."
+      }
+    ]
+  },
+  "hiddenFields": {
+    "store_type": "group",
+    "store_action": "edit"
+  },
+  "fieldsets": {
+    "general": {
+      "label": "General",
+      "position": 10,
+      "open": true,
+      "fields": {
+        "group[group_id]": {
+          "type": "hidden",
+          "position": 1
+        },
+        "group[website_id]": {
+          "label": "Website",
+          "type": "select",
+          "required": true,
+          "optionsSource": "magento.store.system",
+          "optionsMethod": "getWebsiteValuesForForm",
+          "position": 10
+        },
+        "group[name]": {
+          "label": "Name",
+          "type": "text",
+          "required": true,
+          "position": 20
+        },
+        "group[code]": {
+          "label": "Code",
+          "type": "text",
+          "required": true,
+          "position": 30
+        },
+        "group[root_category_id]": {
+          "label": "Root Category",
+          "type": "select",
+          "required": true,
+          "optionsSource": "magento.catalog.root.category",
+          "position": 40
+        },
+        "group[default_store_id]": {
+          "label": "Default Store View",
+          "type": "select",
+          "optionsSource": "nebula.store.view",
+          "optionsMethod": "toOptionArrayWithoutAll",
+          "position": 50
+        }
+      }
+    }
+  }
+}
