@@ -1,0 +1,4 @@
+{
+    "id": "role_template_picker",
+    "template": "Nebula_Roles::snippet/role_template_picker.phtml"
+}

@@ -1,0 +1,64 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+
+    <!--
+        Standard Magento XML-config wiring: a Filesystem reader over every
+        module's etc/roles.xml, validated by etc/roles.xsd, cached under the
+        config cache.
+
+        `fileName` is the only thing that makes this config distinct from any
+        other; the converter and schema locator are this module's own.
+    -->
+    <type name="Nebula\Roles\Model\Config\Reader">
+        <arguments>
+            <argument name="fileName" xsi:type="string">roles.xml</argument>
+            <argument name="converter" xsi:type="object">Nebula\Roles\Model\Config\Converter</argument>
+            <argument name="schemaLocator" xsi:type="object">Nebula\Roles\Model\Config\SchemaLocator</argument>
+        </arguments>
+    </type>
+
+    <!--
+        The picker's ViewModel, resolved by the snippet renderer and injected as
+        `view_model`. Registered here rather than in NebulaUser because the
+        templates are this module's; NebulaUser owns the role form, not the set.
+    -->
+    <type name="Nebula\Component\Model\SnippetViewModelRegistry">
+        <arguments>
+            <argument name="viewModels" xsi:type="array">
+                <item name="role_template_picker" xsi:type="string">Nebula\Roles\ViewModel\RoleTemplatePicker</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        The one map both halves of field-level ACL read.
+
+        Declared as a di.xml argument rather than a bespoke XML config because it
+        already satisfies the requirement that extensions can register their own
+        protected fields — any module can add an item here — and a second XSD
+        subsystem for a two-entry map would be ceremony.
+
+        Attribute codes, not form field ids: the API and import paths never see a
+        form, and they are exactly the paths a form-only gate misses.
+    -->
+    <type name="Nebula\Form\Model\Field\FieldAclGuard">
+        <arguments>
+            <argument name="protectedAttributes" xsi:type="array">
+                <item name="Nebula_Roles::product_price" xsi:type="array">
+                    <item name="price" xsi:type="string">price</item>
+                    <item name="special_price" xsi:type="string">special_price</item>
+                    <item name="special_from_date" xsi:type="string">special_from_date</item>
+                    <item name="special_to_date" xsi:type="string">special_to_date</item>
+                    <item name="cost" xsi:type="string">cost</item>
+                    <item name="msrp" xsi:type="string">msrp</item>
+                </item>
+                <item name="Nebula_Roles::product_inventory" xsi:type="array">
+                    <item name="qty" xsi:type="string">qty</item>
+                    <item name="is_in_stock" xsi:type="string">is_in_stock</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+
+</config>

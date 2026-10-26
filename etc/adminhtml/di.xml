@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * The save-side half of field-level product ACL.
+ *
+ * Scoped per AREA, deliberately, and this is not a detail. Registered globally
+ * it also loads in the `crontab` and `global` (CLI) areas, where there is no
+ * logged-in admin — so Magento's authorization answers "no" to everything and
+ * the guard refuses EVERY programmatic price change: `bin/magento` scripts, data
+ * patches, cron, and CLI imports. Found by trying to restore a product price
+ * from a script and being told the script lacked permission.
+ *
+ * Core scopes its own equivalent (Magento\Catalog\Model\Product\Authorization,
+ * for edit_product_design) to `webapi_rest` only, for exactly this reason.
+ *
+ * The honest consequence: a CLI import is NOT gated by this. Whoever can run
+ * `bin/magento` on the server already has more power than any admin role, so
+ * gating them buys nothing and costs a working import. What IS gated is every
+ * path a person with an admin account can reach — the form POST (adminhtml) and
+ * the REST API (webapi_rest).
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+
+    <!--
+        The admin form saves through the MODEL (Product\Save calls
+        $product->save()), so a repository plugin never sees it. Core solves the
+        same problem by hooking this helper, which runs after the POST is merged
+        into the product and before anything persists it.
+    -->
+    <type name="Magento\Catalog\Controller\Adminhtml\Product\Initialization\Helper">
+        <plugin name="nebula_roles_protect_product_attributes_form"
+                type="Nebula\Roles\Plugin\ProtectProductAttributes"
+                sortOrder="10"/>
+    </type>
+
+    <!-- Still covers anything in adminhtml that does go through the repository. -->
+    <type name="Magento\Catalog\Api\ProductRepositoryInterface">
+        <plugin name="nebula_roles_protect_product_attributes"
+                type="Nebula\Roles\Plugin\ProtectProductAttributes"
+                sortOrder="10"/>
+    </type>
+
+</config>

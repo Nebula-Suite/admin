@@ -1,0 +1,101 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Schema for roles.xml — admin role templates.
+ *
+ * Templates are code, not database rows: they belong in version control and
+ * travel with a deploy. Declaring them per module and merging like every other
+ * Magento XML config means a third-party extension can contribute a template for
+ * its own resources, and the Nebula set is not privileged over anyone else's.
+ */
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+
+    <xs:element name="config">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="template" type="templateType" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+        </xs:complexType>
+
+        <!-- Two modules declaring the same id would merge silently and the later
+             one would win a fight nobody knew was happening. -->
+        <xs:unique name="uniqueTemplateId">
+            <xs:selector xpath="template"/>
+            <xs:field xpath="@id"/>
+        </xs:unique>
+    </xs:element>
+
+    <xs:complexType name="templateType">
+        <xs:sequence>
+            <!--
+                `grant` is the whole permission set. There is deliberately no
+                top-level `deny`: a template describes what a role can do, and the
+                resources it omits are the ones it withholds. A grant and deny
+                pair at the same level invites the two to disagree.
+            -->
+            <xs:element name="grant" type="grantType" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+
+        <xs:attribute name="id" type="templateIdType" use="required"/>
+
+        <!-- Shown to merchants, so it is translatable and can be reworded
+             without touching the id anything else refers to. -->
+        <xs:attribute name="label" type="xs:string" use="required"/>
+
+        <!-- Says plainly what the template does NOT enforce. Magento ACL has no
+             field-level permission, no approval workflow, no store scoping and no
+             monetary limit, so a template that implies any of those has to admit
+             it here rather than in a wiki nobody reads. -->
+        <xs:attribute name="description" type="xs:string" use="required"/>
+
+        <!-- Tier orders the picker; it carries no permission meaning. -->
+        <xs:attribute name="sortOrder" type="xs:int" use="optional"/>
+
+        <!--
+            Version exists so a role can record which template it came from AND
+            at what version, letting the UI say "created from Sales Agent v1,
+            since modified". That provenance has no authority over the role:
+            applying a template copies, it never links, so bumping a version here
+            can never change a permission on a live role.
+        -->
+        <xs:attribute name="version" type="xs:int" use="optional"/>
+    </xs:complexType>
+
+    <!--
+        A grant is one resource, optionally its whole subtree.
+
+        `subtree="true"` is not a convenience. Checking a parent in the role form
+        cascades to every descendant (see the tree snippet's _descendantsOf), so a
+        template that granted only the parent would save a different set than a
+        human doing the visibly identical thing, and the checkbox tree would show
+        the children unticked. Expansion happens against the live ACL tree at
+        resolve time rather than being written out here, so a template does not
+        have to be rewritten every time Magento adds a resource under a node it
+        already grants.
+
+        `except` subtracts from its own parent grant and nothing else — it is a
+        refinement of one subtree, not a second competing list, which is why it
+        does not reintroduce the grant/deny disagreement. It exists because
+        "everything except the four things that break a live site" is a real
+        template (Store Owner) and the alternative is enumerating ~250 ids.
+    -->
+    <xs:complexType name="grantType">
+        <xs:sequence>
+            <xs:element name="except" type="resourceType" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+        <xs:attribute name="resource" type="xs:string" use="required"/>
+        <xs:attribute name="subtree" type="xs:boolean" use="optional"/>
+    </xs:complexType>
+
+    <xs:complexType name="resourceType">
+        <xs:attribute name="resource" type="xs:string" use="required"/>
+    </xs:complexType>
+
+    <xs:simpleType name="templateIdType">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="[a-z][a-z0-9_]*"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+</xs:schema>
