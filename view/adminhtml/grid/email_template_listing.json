@@ -1,0 +1,18 @@
+{
+  "settings": {
+    "addButton": {
+      "url": "nebulaemail/editor"
+    }
+  },
+  "columns": {
+    "actions": {
+      "actions": [
+        {
+          "id": "edit",
+          "label": "Edit",
+          "url": "nebulaemail/editor/index/id/{{template_id}}"
+        }
+      ]
+    }
+  }
+}

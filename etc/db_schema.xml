@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <!--
+        This table belongs to the Pro block builder (Nebula_EmailBlockBuilder), which is
+        the only thing that reads or writes it. It is DECLARED HERE, in the package that is
+        always present, deliberately.
+
+        Measured on 2026-08-24, and the reason this file came back after being deleted for two
+        commits: when the declaration moved to Pro with everything else, the first `setup:upgrade`
+        on an install that already had the free module DROPPED the table. Magento computed the
+        schema before the newly-required Pro module was visible, found nothing declaring
+        nebula_email_document, and removed it — then ran Pro's data patch against a table that no
+        longer existed and failed the upgrade. A second `setup:upgrade` then succeeded and
+        recreated the table with the seven starter documents, which is what made the loss easy to
+        miss: seven rows before, seven rows after, and every merchant-authored block document in
+        between gone.
+
+        Declared here, the table's existence does not depend on when Pro is enabled, and removing
+        Pro cannot destroy content a merchant can no longer see but has not chosen to delete.
+        Pro does NOT also declare it: one declaration, in the package that cannot be absent.
+
+        Free never reads or writes this table. Deleting a template still clears the row, through
+        Api/V1/TemplateDeleteCleanerInterface, which Pro registers into and free only calls.
+    -->
+    <table name="nebula_email_document" resource="default" engine="innodb" comment="Nebula email builder JSON documents">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="Entity ID"/>
+        <column xsi:type="int" name="template_id" unsigned="true" nullable="false" comment="Magento email_template id"/>
+        <column xsi:type="mediumtext" name="document" nullable="false" comment="JSON document"/>
+        <column xsi:type="varchar" name="compiled_hash" length="64" nullable="true" comment="sha1 of the JSON document"/>
+        <column xsi:type="timestamp" name="updated_at" on_update="true" nullable="false" default="CURRENT_TIMESTAMP" comment="Updated at"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="entity_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="NEBULA_EMAIL_DOCUMENT_TEMPLATE_ID">
+            <column name="template_id"/>
+        </constraint>
+    </table>
+</schema>
