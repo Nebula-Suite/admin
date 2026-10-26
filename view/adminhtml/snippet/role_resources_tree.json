@@ -1,0 +1,4 @@
+{
+    "id": "role_resources_tree",
+    "template": "Nebula_Theme::snippet/acl-resource-tree.phtml"
+}

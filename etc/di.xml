@@ -1,0 +1,76 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+
+    <!--
+        Grid collection aliases for the admin users & admin roles listings.
+        Referenced from JSON grid definitions as `"collection": "admin_user.collection"`
+        and `"collection": "admin_role.collection"`.
+    -->
+    <type name="Nebula\Grid\Model\Registry\CollectionRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item name="admin_user.collection" xsi:type="string">Magento\User\Model\ResourceModel\User\Collection</item>
+                <!-- Locked Users: the same collection with `lock_expires IS NOT NULL`. -->
+                <item
+                    name="admin_user_locked.collection"
+                    xsi:type="string"
+                >Magento\User\Model\ResourceModel\User\Locked\Collection</item>
+                <item name="admin_role.collection" xsi:type="string">Magento\Authorization\Model\ResourceModel\Role\Grid\Collection</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        Form data providers for the admin-user and admin-role edit forms.
+        Referenced from JSON form definitions as `"provider": "admin_user.form"`
+        and `"provider": "admin_role.form"`.
+    -->
+    <type name="Nebula\Component\Model\Registry\DataProviderRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item name="admin_user.form" xsi:type="string">Nebula\User\Model\DataProvider\AdminUserProvider</item>
+                <item name="admin_role.form" xsi:type="string">Nebula\User\Model\DataProvider\AdminRoleProvider</item>
+                <item name="admin_account.form" xsi:type="string">Nebula\User\Model\DataProvider\AccountProvider</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        Snippet ViewModel registry — binds the role-edit snippet IDs to the
+        ViewModels that supply data to their phtml templates. The SectionRenderer
+        injects the resolved instance as `view_model` block data when rendering
+        the snippet from a form fieldset's `renderer` declaration.
+    -->
+    <type name="Nebula\Component\Model\SnippetViewModelRegistry">
+        <arguments>
+            <argument name="viewModels" xsi:type="array">
+                <item name="role_resources_tree" xsi:type="string">Nebula\User\ViewModel\RoleResourcesTree</item>
+                <item name="role_users_grid"     xsi:type="string">Nebula\User\ViewModel\RoleUsersGrid</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        The Account Setting screen's diagnostics choice (#325): whether this
+        administrator sees the pill counting legacy calls the root shims
+        swallowed. The console warnings those shims write are never gated on it.
+    -->
+    <type name="Nebula\Component\Model\Registry\OptionSourceRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item name="nebula.inert.notice" xsi:type="string">Nebula\User\Model\OptionSource\InertNoticeChoice</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        Core's account save writes a fixed set of columns, so the field above
+        would be posted and dropped. It belongs in admin_user.extra rather than
+        in a column of its own.
+    -->
+    <type name="Magento\Backend\Controller\Adminhtml\System\Account\Save">
+        <plugin name="nebula_save_inert_notice_choice" type="Nebula\User\Plugin\SaveInertNoticeChoice"/>
+    </type>
+
+</config>

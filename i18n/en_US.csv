@@ -1,0 +1,30 @@
+"No ACL resources are registered in the system.","No ACL resources are registered in the system."
+"Resource Access","Resource Access"
+Custom,Custom
+All,All
+"The role will have unrestricted access to every backend resource.","The role will have unrestricted access to every backend resource."
+"Pick exactly which backend resources the role can access.","Pick exactly which backend resources the role can access."
+"Available Resources","Available Resources"
+"Search resources…","Search resources…"
+"Select all","Select all"
+Clear,Clear
+"Expand all","Expand all"
+"Collapse all","Collapse all"
+"Toggle %1","Toggle %1"
+"Save the role first to assign users to it.","Save the role first to assign users to it."
+"This user is currently assigned to role ""%1"". Adding them here will remove that assignment — Magento allows only one role per user. Continue?","This user is currently assigned to role ""%1"". Adding them here will remove that assignment — Magento allows only one role per user. Continue?"
+"In this role","In this role"
+"All users","All users"
+"Filter users","Filter users"
+"Filter users by name, email or username…","Filter users by name, email or username…"
+Assigned:,Assigned:
+"User Name","User Name"
+Name,Name
+Email,Email
+"Current Role","Current Role"
+Status,Status
+"No admin users exist yet.","No admin users exist yet."
+Active,Active
+Inactive,Inactive
+"This role","This role"
+"Other role","Other role"
