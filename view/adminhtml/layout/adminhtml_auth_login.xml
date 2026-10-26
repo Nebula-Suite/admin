@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="Nebula_Passkey::css/passkey.css"/>
+    </head>
+    <body>
+        <referenceContainer name="form.additional.info">
+            <block class="Nebula\Passkey\Block\Login\PasskeyButton"
+                   name="nebula.passkey.login.button"
+                   template="Nebula_Passkey::login/passkey-button.phtml"/>
+        </referenceContainer>
+    </body>
+</page>

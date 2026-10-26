@@ -1,0 +1,442 @@
+/*
+ * Nebula Passkey, admin stylesheet.
+ *
+ * Plain CSS over the free theme's `--nebula-*` design tokens. No Tailwind at-rules, no build step,
+ * and deliberately no `@source` line in the free package's app.css.
+ *
+ * Why this file exists (D37). Until 2026-08-06 both admin surfaces in this package were built from
+ * raw Tailwind utilities on a `nebula-<n>` colour ramp (`bg-nebula-200`, `text-nebula-700`). The
+ * free theme declares that ramp as `--color-nebula-*` under Tailwind's `@theme`, so the utilities
+ * generate only for files the free build scans, and this package is not on that list. Measured by
+ * `scripts/check_pro_utilities.py`: 28 of the 101 classes across these two templates were emitted
+ * by no stylesheet in the estate and were silently doing nothing.
+ *
+ * The fix is not an `@source` line. That is the coupling D37 exists to remove. The fix is to depend
+ * on the free theme's TOKENS and its COMPONENT VOCABULARY (`.nebula-btn`, `.nebula-btn--ghost`) and
+ * to own the rest here.
+ *
+ * Note on dark mode. Every `dark:` variant in the old markup is gone rather than translated. The
+ * theme's semantic tokens are declared with `light-dark()` under `color-scheme: light dark`, so
+ * `var(--nebula-text-primary)` already resolves per scheme. Restating the dark value would give
+ * this package a second, drifting opinion about the palette.
+ */
+
+/* Same layer as the theme's component partials, below Tailwind's utilities. The order
+   statement pins that order even when this sheet loads before app.css. */
+@layer theme, base, components, utilities;
+
+@layer components {
+    /* ------------------------------------------------------------------ login: the passkey affordance */
+
+    .nebula-passkey-login {
+        margin-top: var(--nebula-spacing-lg);
+    }
+
+    /*
+     * "or" rule between the password form and the passkey button. Two flexible lines with a label
+     * between them, rather than a bordered box, so it reads as a separator and not as a fieldset.
+     */
+    .nebula-passkey-login__divider {
+        display: flex;
+        align-items: center;
+        gap: var(--nebula-spacing-md);
+        margin-bottom: var(--nebula-spacing-lg);
+    }
+
+    .nebula-passkey-login__divider-line {
+        flex: 1 1 0;
+        height: 1px;
+        background: var(--nebula-border-default);
+    }
+
+    .nebula-passkey-login__divider-label {
+        font-size: var(--nebula-font-size-xs);
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--nebula-text-tertiary);
+    }
+
+    /* Sits inside .nebula-btn, which supplies the box; this only adds the loading spin. */
+    .nebula-passkey-login__icon {
+        width: 1rem;
+        height: 1rem;
+        flex: none;
+    }
+
+    .nebula-passkey-login__icon--spinning {
+        animation: nebula-passkey-spin 1s linear infinite;
+    }
+
+    @keyframes nebula-passkey-spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .nebula-passkey-login__icon--spinning {
+            animation: none;
+        }
+    }
+
+    .nebula-passkey-login__error {
+        margin-top: var(--nebula-spacing-sm);
+        text-align: center;
+        font-size: var(--nebula-font-size-sm);
+        color: var(--nebula-color-error);
+    }
+
+    /* ---------------------------------------------------------------- manage: the credential listing */
+
+    .nebula-passkey {
+        padding: var(--nebula-spacing-xl);
+    }
+
+    .nebula-passkey__header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--nebula-spacing-lg);
+        margin-bottom: var(--nebula-spacing-xl);
+    }
+
+    .nebula-passkey__title {
+        font-size: var(--nebula-font-size-lg);
+        font-weight: 600;
+        color: var(--nebula-text-primary);
+    }
+
+    .nebula-passkey__subtitle {
+        margin-top: var(--nebula-spacing-xs);
+        font-size: var(--nebula-font-size-sm);
+        color: var(--nebula-text-secondary);
+    }
+
+    .nebula-passkey__alert {
+        margin-bottom: var(--nebula-spacing-lg);
+        padding: var(--nebula-spacing-md);
+        border: 1px solid color-mix(in srgb, var(--nebula-color-error) 40%, transparent);
+        border-radius: var(--nebula-radius-lg);
+        background: color-mix(in srgb, var(--nebula-color-error) 12%, transparent);
+        font-size: var(--nebula-font-size-sm);
+        color: var(--nebula-color-error);
+    }
+
+    /* Empty state. The dashed border says "a thing belongs here", matching .nebula-btn--dashed. */
+    .nebula-passkey__empty {
+        padding: calc(var(--nebula-spacing-unit) * 12) var(--nebula-spacing-lg);
+        border: 2px dashed var(--nebula-border-default);
+        border-radius: var(--nebula-radius-xl);
+        text-align: center;
+    }
+
+    .nebula-passkey__empty-icon {
+        display: block;
+        width: 2.5rem;
+        height: 2.5rem;
+        margin: 0 auto var(--nebula-spacing-md);
+        color: var(--nebula-text-tertiary);
+    }
+
+    .nebula-passkey__empty-text {
+        font-size: var(--nebula-font-size-sm);
+        color: var(--nebula-text-secondary);
+    }
+
+    .nebula-passkey__empty-hint {
+        margin-top: var(--nebula-spacing-xs);
+        font-size: var(--nebula-font-size-xs);
+        color: var(--nebula-text-tertiary);
+    }
+
+    .nebula-passkey__table-wrap {
+        overflow: hidden;
+        border: 1px solid var(--nebula-border-default);
+        border-radius: var(--nebula-radius-xl);
+    }
+
+    .nebula-passkey__table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: var(--nebula-font-size-sm);
+    }
+
+    .nebula-passkey__table th,
+    .nebula-passkey__table td {
+        padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
+        text-align: left;
+    }
+
+    .nebula-passkey__table th {
+        background: var(--nebula-bg-secondary);
+        border-bottom: 1px solid var(--nebula-border-default);
+        font-weight: 500;
+        color: var(--nebula-text-secondary);
+    }
+
+    .nebula-passkey__table th:last-child,
+    .nebula-passkey__table td:last-child {
+        text-align: right;
+    }
+
+    .nebula-passkey__table tbody tr {
+        background: var(--nebula-bg-primary);
+        border-top: 1px solid var(--nebula-border-light);
+        transition: background 0.15s ease;
+    }
+
+    .nebula-passkey__table tbody tr:first-child {
+        border-top: 0;
+    }
+
+    .nebula-passkey__table tbody tr:hover {
+        background: var(--nebula-bg-hover);
+    }
+
+    .nebula-passkey__name {
+        font-weight: 500;
+        color: var(--nebula-text-primary);
+    }
+
+    .nebula-passkey__meta {
+        color: var(--nebula-text-secondary);
+    }
+
+    /*
+     * The rename field is a plain text input rather than the theme's .nebula-input, because it replaces
+     * a table cell's text in place and has to sit inside the row's padding without changing its height.
+     */
+    .nebula-passkey__rename-input {
+        width: 100%;
+        padding: var(--nebula-spacing-xs) var(--nebula-spacing-sm);
+        border: 1px solid var(--nebula-input-border);
+        border-radius: var(--nebula-input-radius);
+        background: var(--nebula-input-bg);
+        font: inherit;
+        font-size: var(--nebula-font-size-sm);
+        color: var(--nebula-text-primary);
+    }
+
+    .nebula-passkey__rename-input:focus {
+        outline: none;
+        border-color: var(--nebula-input-focus-border);
+        box-shadow: 0 0 0 3px var(--nebula-input-focus-ring);
+    }
+
+    .nebula-passkey__row-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: var(--nebula-spacing-sm);
+    }
+
+    /* Text-weight row actions. Small enough not to compete with the page's Add Passkey button. */
+    .nebula-passkey__action {
+        border: 0;
+        padding: 0;
+        background: none;
+        font: inherit;
+        font-size: var(--nebula-font-size-xs);
+        color: var(--nebula-primary);
+        cursor: pointer;
+        transition: color 0.15s ease;
+    }
+
+    .nebula-passkey__action:hover {
+        color: var(--nebula-primary-hover);
+        text-decoration: underline;
+    }
+
+    .nebula-passkey__action--danger {
+        color: var(--nebula-color-error);
+    }
+
+    .nebula-passkey__action--danger:hover {
+        color: color-mix(in srgb, var(--nebula-color-error) 80%, #000);
+    }
+
+    .nebula-passkey__action--muted {
+        color: var(--nebula-text-secondary);
+    }
+
+    .nebula-passkey__action--muted:hover {
+        color: var(--nebula-text-primary);
+    }
+
+    .nebula-passkey__action-sep {
+        color: var(--nebula-border-strong);
+        user-select: none;
+    }
+
+    /* --------------------------------------------- the security section on the user and customer forms */
+
+    .nebula-passkey-admin-status__summary {
+        margin-bottom: var(--nebula-spacing-sm);
+        color: var(--nebula-text-primary);
+    }
+
+    .nebula-passkey-admin-status__note {
+        margin-bottom: var(--nebula-spacing-lg);
+        font-size: var(--nebula-font-size-sm);
+        color: var(--nebula-text-secondary);
+    }
+
+    /*
+     * Each destructive action is its own form, because they POST to different endpoints. Spacing them
+     * apart rather than letting two buttons sit flush is deliberate: removing every passkey and turning
+     * off two-step verification are different acts, and a row of adjacent red buttons invites the wrong
+     * one being pressed.
+     */
+    .nebula-passkey-admin-status form {
+        margin-bottom: var(--nebula-spacing-md);
+    }
+
+    /* --------------------------------------------- two-step verification, the admin's own page */
+
+    /*
+     * Three states share this page and only one is ever rendered, so the state blocks carry the spacing
+     * rather than the container. A container margin would leave the page top-heavy in the "off" state,
+     * which is the shortest of the three and the one most people see.
+     */
+    .nebula-two-step__state {
+        margin-top: var(--nebula-spacing-lg);
+    }
+
+    .nebula-two-step__status {
+        font-size: var(--nebula-font-size-lg);
+        color: var(--nebula-text-primary);
+        margin-bottom: var(--nebula-spacing-xs);
+    }
+
+    .nebula-two-step__status-detail {
+        font-size: var(--nebula-font-size-sm);
+        color: var(--nebula-text-secondary);
+        margin-bottom: var(--nebula-spacing-lg);
+    }
+
+    .nebula-two-step__steps {
+        margin: 0 0 var(--nebula-spacing-lg);
+        padding-left: var(--nebula-spacing-lg);
+        color: var(--nebula-text-secondary);
+        font-size: var(--nebula-font-size-sm);
+    }
+
+    /*
+     * Bounded rather than left at its natural size. The data URI renders at whatever the encoder chose,
+     * and a QR code that fills half the viewport reads as an error rather than as an instruction.
+     */
+    .nebula-two-step__qr {
+        display: block;
+        width: 200px;
+        height: 200px;
+        margin-bottom: var(--nebula-spacing-lg);
+        padding: var(--nebula-spacing-sm);
+        background: #fff;
+        border: 1px solid var(--nebula-border-default);
+        border-radius: var(--nebula-radius-lg);
+    }
+
+    .nebula-two-step__confirm {
+        margin-bottom: var(--nebula-spacing-lg);
+    }
+
+    .nebula-two-step__label {
+        display: block;
+        margin-bottom: var(--nebula-spacing-xs);
+        font-size: var(--nebula-font-size-sm);
+        color: var(--nebula-text-primary);
+    }
+
+    /*
+     * Wide enough for six digits and no wider. A full-width field invites a sentence into a box that
+     * takes a number.
+     */
+    .nebula-two-step__code-input {
+        width: 8rem;
+        margin-bottom: var(--nebula-spacing-md);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.18em;
+    }
+
+    .nebula-two-step__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--nebula-spacing-md);
+    }
+
+    /*
+     * The recovery codes, shown exactly once.
+     *
+     * Deliberately loud. This is the only moment they exist in clear, and somebody who scrolls past it
+     * has lost their way back into the account without a database write by somebody else.
+     */
+    .nebula-two-step__codes {
+        margin-top: var(--nebula-spacing-lg);
+        padding: var(--nebula-spacing-lg);
+        background: var(--nebula-bg-secondary);
+        border: 1px solid var(--nebula-border-strong);
+        border-radius: var(--nebula-radius-xl);
+    }
+
+    .nebula-two-step__codes-title {
+        margin-bottom: var(--nebula-spacing-xs);
+        font-size: var(--nebula-font-size-lg);
+        color: var(--nebula-text-primary);
+    }
+
+    .nebula-two-step__codes-hint {
+        margin-bottom: var(--nebula-spacing-md);
+        font-size: var(--nebula-font-size-sm);
+        color: var(--nebula-text-secondary);
+    }
+
+    .nebula-two-step__codes-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+        gap: var(--nebula-spacing-sm);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .nebula-two-step__code {
+        padding: var(--nebula-spacing-xs) var(--nebula-spacing-sm);
+        background: var(--nebula-bg-primary);
+        border: 1px solid var(--nebula-border-light);
+        border-radius: var(--nebula-input-radius);
+        /* The theme has no mono token; it ships --nebula-font-family only. Naming a token that does
+           not exist would resolve to nothing, so the stack is written out. */
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: var(--nebula-font-size-sm);
+        color: var(--nebula-text-primary);
+        user-select: all;
+    }
+
+    /*
+     * The challenge box is wider than the enrolment one, because a recovery code is answered in the
+     * same field and is longer than six digits. One endpoint for both is the point; a field sized for
+     * only one of them would say otherwise.
+     */
+    .nebula-two-step__code-input--wide {
+        width: 14rem;
+        letter-spacing: 0.08em;
+    }
+
+    /*
+     * The typable secret. Monospace and spaced out because it is read off a screen and typed into a
+     * phone, which is where an l/1 or an O/0 confusion costs somebody their enrolment.
+     */
+    .nebula-two-step__secret {
+        display: inline-block;
+        margin-bottom: var(--nebula-spacing-lg);
+        padding: var(--nebula-spacing-xs) var(--nebula-spacing-sm);
+        background: var(--nebula-bg-secondary);
+        border: 1px solid var(--nebula-border-light);
+        border-radius: var(--nebula-input-radius);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: var(--nebula-font-size-sm);
+        letter-spacing: 0.12em;
+        color: var(--nebula-text-primary);
+        user-select: all;
+    }
+}

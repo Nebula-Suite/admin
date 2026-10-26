@@ -1,0 +1,20 @@
+{
+    "layout": [
+        {
+            "id": "main_row",
+            "children": [
+                {
+                    "id": "account_col",
+                    "children": [
+                        {
+                            "id": "nebula_passkey_security_section",
+                            "type": "section",
+                            "label": "Sign-in security",
+                            "renderer": "snippet.nebula_passkey_customer_status"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,74 @@
+<?php
+
+/**
+ * Snippet: nebula_passkey_admin_status
+ *
+ * Sign-in security on the admin user form.
+ *
+ * Deliberately offers no "set up a passkey" action for another administrator. A WebAuthn ceremony
+ * is bound to the browser performing it, so enrolling on somebody else's behalf is not something
+ * the specification allows; a button promising it would enrol the wrong person's authenticator.
+ * Revocation is the whole of what one account can do for another.
+ *
+ * Available block data:
+ *   - `entity_data` — the admin user row (user_id is the key field)
+ *   - `view_model`  — \Nebula\Passkey\ViewModel\SecurityStatus
+ */
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+/** @var \Nebula\Passkey\ViewModel\SecurityStatus $viewModel */
+$viewModel = $block->getData('view_model');
+$entity = (array) $block->getData('entity_data');
+$userId = (int) ($entity['user_id'] ?? 0);
+
+if ($viewModel === null) {
+    return;
+}
+
+$passkeys = $viewModel->countAdminPasskeys($userId);
+$isOwn = $viewModel->isOwnAdminRecord($userId);
+?>
+<div class="nebula-passkey-admin-status">
+    <?php if ($userId === 0) : ?>
+        <p class="nebula-passkey-admin-status__note">
+            <?= $escaper->escapeHtml(__('Save this user first. They can then add a passkey themselves from System > My Passkeys.')) ?>
+        </p>
+    <?php else : ?>
+        <p class="nebula-passkey-admin-status__summary">
+            <strong><?= $escaper->escapeHtml(__('Passkeys')) ?>:</strong>
+            <?= $escaper->escapeHtml(
+                $passkeys === 0
+                    ? __('none registered')
+                    : __('%1 registered', $passkeys)
+            ) ?>
+        </p>
+
+        <?php if ($isOwn) : ?>
+            <p>
+                <a class="nebula-btn nebula-btn--ghost"
+                   href="<?= $escaper->escapeUrl($viewModel->getOwnPasskeysUrl()) ?>">
+                    <?= $escaper->escapeHtml(__('Manage my passkeys')) ?>
+                </a>
+            </p>
+        <?php else : ?>
+            <p class="nebula-passkey-admin-status__note">
+                <?= $escaper->escapeHtml(__('A passkey can only be created by the person who will use it, on their own device. You can remove theirs so they can start again.')) ?>
+            </p>
+
+            <?php if ($viewModel->mayRevoke() && $passkeys > 0) : ?>
+                <form method="post"
+                      action="<?= $escaper->escapeUrl($viewModel->getRevokeAdminPasskeysUrl($userId)) ?>">
+                    <input name="form_key" type="hidden"
+                           value="<?= $escaper->escapeHtmlAttr($viewModel->getFormKey()) ?>"/>
+                    <button type="submit" class="nebula-btn nebula-btn--danger">
+                        <?= $escaper->escapeHtml(__('Remove all passkeys')) ?>
+                    </button>
+                </form>
+            <?php endif; ?>
+        <?php endif; ?>
+    <?php endif; ?>
+</div>

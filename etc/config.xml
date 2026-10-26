@@ -1,0 +1,51 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <nebula_passkey>
+            <general>
+                <!--
+                    On by default. A user-verified passkey is possession plus a biometric, a PIN or
+                    a screen unlock, which is two factors; asking for a TOTP code on top is the same
+                    knowledge factor a second time, from the same device. The setting exists because
+                    some installs are under a regime that names its second factors, and that is the
+                    merchant's call rather than this module's.
+
+                    Nothing is waived where the assertion only proved presence: that case never
+                    reaches this flag.
+                -->
+                <passkey_satisfies_2fa>1</passkey_satisfies_2fa>
+            </general>
+            <frontend>
+                <enabled>1</enabled>
+                <!--
+                    Separate from the admin's flag on purpose. A merchant who wants administrators
+                    held to a stricter rule than shoppers has to be able to say so, and one shared
+                    setting would make that impossible.
+                -->
+                <passkey_satisfies_2fa>1</passkey_satisfies_2fa>
+                <enforce_enrolment>0</enforce_enrolment>
+                <enforce_grace_days>14</enforce_grace_days>
+            </frontend>
+        </nebula_passkey>
+        <!--
+            The providers an administrator may set up, defaulted so that a fresh install offers a
+            real choice rather than an empty list.
+
+            Magento ships this empty, and an empty list sends the first administrator to a screen
+            asking them to pick providers for the whole install before they have seen the admin at
+            all. Naming two here answers that question with the two this package can actually
+            deliver, and `canRestore="1"` on the field means a merchant who disagrees clears it in
+            one click.
+
+            Writing another module's default is deliberate rather than careless: the value is a list
+            of provider codes, and one of the codes is only defined because this module is
+            installed.
+        -->
+        <twofactorauth>
+            <general>
+                <force_providers>google,nebula_passkey</force_providers>
+            </general>
+        </twofactorauth>
+    </default>
+</config>

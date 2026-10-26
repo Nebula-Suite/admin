@@ -1,0 +1,43 @@
+<?php
+
+/** @var \Nebula\Passkey\Block\Adminhtml\TwoStepChallenge $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+declare(strict_types=1);
+
+?>
+<div class="nebula-passkey nebula-two-step nebula-two-step--challenge">
+    <p class="nebula-passkey__subtitle">
+        <?= $escaper->escapeHtml(__('Enter the code from your authenticator app to finish signing in.')) ?>
+    </p>
+
+    <form method="post" action="<?= $escaper->escapeUrl($block->getVerifyUrl()) ?>"
+          class="nebula-two-step__confirm">
+        <input name="form_key" type="hidden" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"/>
+
+        <label class="nebula-two-step__label" for="nebula-two-step-challenge-code">
+            <?= $escaper->escapeHtml(__('Code from your app')) ?>
+        </label>
+        <?php /*
+            autofocus, because this page exists for exactly one field and the administrator arrived
+            at it involuntarily. Not `maxlength="6"`: a recovery code is answered in the same box
+            and is longer, which is the whole point of one endpoint for both.
+        */ ?>
+        <input class="nebula-control nebula-two-step__code-input nebula-two-step__code-input--wide"
+               id="nebula-two-step-challenge-code"
+               name="code"
+               type="text"
+               inputmode="text"
+               autocomplete="one-time-code"
+               autofocus
+               required/>
+
+        <button type="submit" class="nebula-btn nebula-btn--primary">
+            <?= $escaper->escapeHtml(__('Verify')) ?>
+        </button>
+    </form>
+
+    <p class="nebula-two-step__status-detail">
+        <?= $escaper->escapeHtml(__('Lost your authenticator? Enter one of your recovery codes in the same box.')) ?>
+    </p>
+</div>

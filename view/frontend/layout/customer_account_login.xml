@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="Nebula_Passkey::css/module.css"/>
+    </head>
+    <body>
+        <!--
+            `form.additional.info`, not `customer.login.container`.
+
+            The container is the two-column wrapper holding "Registered Customers" and "New
+            Customers", so a block appended to it lands beside the form rather than in it: measured
+            on Luma, the button drew alongside the password field and its error region covered the
+            Show Password control, which made the password input unclickable. The form's own slot
+            renders inside the fieldset immediately above the actions toolbar, which is where an
+            alternative to pressing Sign In belongs, and is the same slot the admin login uses.
+        -->
+        <!--
+            The form's own template, not core's.
+
+            Adding a second way to sign in gives the actions area four things with three different
+            weights, and core expresses two of them in ways nothing outside the template can reach:
+            "* Required Fields" is a pseudo-element (`content: attr(data-hasrequired)`), and Sign In
+            and Forgot Your Password share one `.actions-toolbar` box. Three passes at arranging
+            that from the outside each fixed one relationship and broke another. The template is the
+            right layer; the reasoning is in the file's header, including what it costs on upgrade.
+
+            Removing this one line restores core's form, and the layout problems with it.
+        -->
+        <referenceBlock name="customer_form_login"
+                        template="Nebula_Passkey::customer/login-form.phtml"/>
+
+        <referenceContainer name="form.additional.info">
+            <block class="Nebula\Passkey\Block\Customer\LoginButton"
+                   name="nebula.passkey.customer.login"
+                   ifconfig="nebula_passkey/frontend/enabled"
+                   template="Nebula_Passkey::customer/login-button.phtml"/>
+        </referenceContainer>
+    </body>
+</page>

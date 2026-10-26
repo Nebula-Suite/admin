@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      layout="2columns-left"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <!-- The account handle brings the security prompt card, which carries both set-up options. -->
+    <update handle="customer_account"/>
+    <body>
+        <referenceContainer name="content">
+            <block class="Nebula\Passkey\Block\Customer\EnrolmentNotice"
+                   name="nebula.passkey.enrolment.notice"
+                   before="nebula.passkey.security.prompt"
+                   cacheable="false"
+                   template="Nebula_Passkey::customer/enrolment-notice.phtml"/>
+        </referenceContainer>
+    </body>
+</page>

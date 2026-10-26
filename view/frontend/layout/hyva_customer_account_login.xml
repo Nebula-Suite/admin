@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä-only refinements to the login page.
+ *
+ * When a Hyvä theme is active, Hyvä duplicates every layout handle with a `hyva_` prefix, so this
+ * file loads as `hyva_customer_account_login` on Hyvä and on no other theme. Two properties follow
+ * from that and both matter:
+ *
+ *  - It needs no runtime theme check and no dependency on any Hyvä class. Luma and NFT never see
+ *    this file; their rendering is exactly what it was.
+ *  - It merges AFTER `customer_account_login`, so the block declared there already exists and can
+ *    be re-pointed. A `default`-level handle could not do this — the block would not exist yet.
+ *
+ * Only the template changes. The block class, its name, its URLs and the JavaScript contract are
+ * untouched, so this is presentation and nothing else.
+ *
+ * NOTE what is deliberately absent: the `referenceBlock name="customer_form_login"` template swap
+ * that `customer_account_login.xml` performs. That swap exists because core's login form cannot be
+ * arranged from the outside; Hyvä's can, and Hyvä's own form is the one a Hyvä merchant expects to
+ * see. Its template already renders `form_additional_info`, which is the slot this block sits in.
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="nebula.passkey.customer.login"
+                        template="Nebula_Passkey::customer/login-button-hyva.phtml"/>
+    </body>
+</page>

@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <!--
+        The same hook Magento_TwoFactorAuth uses for the admin, for the same reason: there is more
+        than one way to become logged in, and a plugin on the login controller covers exactly one
+        of them.
+    -->
+    <event name="controller_action_predispatch">
+        <observer name="nebula_passkey_require_totp"
+                  instance="Nebula\Passkey\Observer\RequireTotpVerification"/>
+        <observer name="nebula_passkey_require_enrolment"
+                  instance="Nebula\Passkey\Observer\RequireEnrolment"/>
+    </event>
+</config>

@@ -1,0 +1,75 @@
+{
+    "name": "nebula/module-passkey",
+    "description": "Nebula_Passkey — Part of the Nebula admin theme for Magento Open Source and MageOS.",
+    "type": "magento2-module",
+    "version": "1.3.0",
+    "license": "proprietary",
+    "authors": [
+        {
+            "name": "Qoliber",
+            "homepage": "https://qoliber.com"
+        },
+        {
+            "name": "Siteation",
+            "homepage": "https://siteation.dev"
+        }
+    ],
+    "require": {
+        "endroid/qr-code": "^6.0",
+        "magento/framework": "~103.0.9",
+        "magento/module-authorization": "*",
+        "magento/module-backend": "*",
+        "magento/module-config": "*",
+        "magento/module-customer": "*",
+        "magento/module-store": "*",
+        "magento/module-two-factor-auth": "*",
+        "magento/module-user": "*",
+        "nebula/module-component": "^1.0",
+        "nebula/module-theme": "^1.0",
+        "php": "~8.3.0 || ~8.4.0 || ~8.5.0",
+        "spomky-labs/otphp": "^11.2",
+        "web-auth/webauthn-lib": "^5.3"
+    },
+    "autoload": {
+        "psr-4": {
+            "Nebula\\Passkey\\": ""
+        },
+        "files": [
+            "registration.php"
+        ]
+    },
+    "extra": {
+        "nebula-license": {
+            "name": "Nebula Community License",
+            "version": "1.0",
+            "file": "LICENSE.md"
+        },
+        "nebula-release": "1.3.0"
+    },
+    "conflict": {
+        "qoliber/module-nebula-passkey": "*"
+    },
+    "archive": {
+        "exclude": [
+            "/Test",
+            "/tests",
+            "/docs",
+            "/dev",
+            "/node_modules",
+            "/web/node_modules",
+            "/web/coverage",
+            "/web/test-results",
+            "/web/playwright-report",
+            "/web/.vite",
+            "/.github",
+            "/.gitlab-ci.yml",
+            "/phpunit.xml*",
+            "/phpstan*.neon*"
+        ]
+    },
+    "homepage": "https://gitlab.qoliber.dev/nebula/module-passkey",
+    "support": {
+        "source": "https://gitlab.qoliber.dev/nebula/module-passkey",
+        "issues": "https://gitlab.qoliber.dev/nebula/module-passkey/-/issues"
+    }
+}

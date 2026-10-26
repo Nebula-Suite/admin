@@ -1,0 +1,70 @@
+<?php
+
+/** @var \Nebula\Passkey\Block\Adminhtml\Tfa\Select $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+declare(strict_types=1);
+
+$choices = $block->getChoices();
+?>
+<div class="flex min-h-full flex-col justify-center px-8 py-12 lg:px-16">
+
+    <?= $block->getChildHtml('messages') ?>
+
+    <div class="w-full max-w-sm mx-auto">
+        <div class="text-center mb-8">
+            <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-nebula-100">
+                <svg width="32" height="32" class="text-nebula-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/>
+                </svg>
+            </div>
+
+            <h2 class="text-2xl font-bold tracking-tight text-gray-900">
+                <?= $escaper->escapeHtml(__('Secure this account')) ?>
+            </h2>
+            <p class="mt-2 text-sm text-gray-500">
+                <?= $escaper->escapeHtml(__('Your password is not enough on its own. Choose a second step for signing in.')) ?>
+            </p>
+        </div>
+
+        <?php /*
+            One list, and the difference between the entries is stated on the entries themselves. A
+            passkey finishes here; everything else is configured from a link sent by email, and
+            finding that out after the click is the part worth avoiding.
+        */ ?>
+        <ul class="space-y-3">
+            <?php foreach ($choices as $choice) : ?>
+                <li>
+                    <a href="<?= $escaper->escapeUrl($choice['url']) ?>"
+                       class="group flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-4 text-start shadow-sm transition hover:border-nebula-400 hover:bg-nebula-50 focus:outline-none focus:ring-2 focus:ring-nebula-500 focus:ring-offset-2">
+                        <?php if ($choice['icon'] !== '') : ?>
+                            <img src="<?= $escaper->escapeUrl($choice['icon']) ?>" alt="" class="h-8 w-8 shrink-0"/>
+                        <?php endif; ?>
+                        <span class="min-w-0 flex-1">
+                            <span class="block text-sm font-semibold text-gray-900">
+                                <?= $escaper->escapeHtml($choice['name']) ?>
+                            </span>
+                            <span class="block text-xs text-gray-500">
+                                <?php if ($choice['inline']) : ?>
+                                    <?= $escaper->escapeHtml(__('Use Touch ID, Windows Hello or a security key. Set up now.')) ?>
+                                <?php else : ?>
+                                    <?= $escaper->escapeHtml(__('We will email you a link to finish setting this up.')) ?>
+                                <?php endif; ?>
+                            </span>
+                        </span>
+                        <svg width="20" height="20" class="shrink-0 text-gray-300 transition group-hover:text-nebula-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/>
+                        </svg>
+                    </a>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+
+        <div class="mt-6 text-center">
+            <a href="<?= $escaper->escapeUrl($block->getLogoutUrl()) ?>"
+               class="text-sm text-gray-400 hover:text-gray-600 transition">
+                <?= $escaper->escapeHtml(__('Logout')) ?>
+            </a>
+        </div>
+    </div>
+</div>

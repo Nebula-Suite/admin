@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <!--
+            Declared on this handle and nowhere else. The stylesheet was briefly on two handles in
+            another package, and the redundancy hid a defect: a mutation that broke one declaration
+            did not turn the test red, because the other still loaded the file.
+        -->
+        <css src="Nebula_Passkey::css/passkey.css"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="Nebula\Passkey\Block\Adminhtml\TwoStep"
+                   name="nebula.passkey.two_step"
+                   template="Nebula_Passkey::totp/index.phtml"/>
+        </referenceContainer>
+    </body>
+</page>

@@ -1,0 +1,364 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+
+    <!-- Service contract preferences -->
+    <preference for="Nebula\Passkey\Api\V1\AdminCredentialRepositoryInterface"
+                type="Nebula\Passkey\Model\AdminCredentialRepository"/>
+
+    <preference for="Nebula\Passkey\Api\V1\AdminAuthenticationOptionsInterface"
+                type="Nebula\Passkey\Model\Authentication\OptionsGenerator"/>
+
+    <preference for="Nebula\Passkey\Api\V1\AdminAuthenticationVerifierInterface"
+                type="Nebula\Passkey\Model\Authentication\Verifier"/>
+
+    <preference for="Nebula\Passkey\Api\V1\AdminRegistrationOptionsInterface"
+                type="Nebula\Passkey\Model\Registration\OptionsGenerator"/>
+
+    <preference for="Nebula\Passkey\Api\V1\AdminRegistrationVerifierInterface"
+                type="Nebula\Passkey\Model\Registration\Verifier"/>
+
+    <preference for="Nebula\Passkey\Api\V1\Data\AdminCredentialInterface"
+                type="Nebula\Passkey\Model\AdminCredential"/>
+
+    <preference for="Nebula\Passkey\Api\V1\Data\AdminAuthResultInterface"
+                type="Nebula\Passkey\Model\Authentication\AdminAuthResult"/>
+
+    <!-- Storefront customer credentials. Separate table, separate contract, deliberately. -->
+    <preference for="Nebula\Passkey\Api\V1\CustomerCredentialRepositoryInterface"
+                type="Nebula\Passkey\Model\CustomerCredentialRepository"/>
+
+    <preference for="Nebula\Passkey\Api\V1\Data\CustomerCredentialInterface"
+                type="Nebula\Passkey\Model\CustomerCredential"/>
+
+    <!--
+        TOTP storage, bound per subject.
+
+        The two implementations are one class each, configured twice, because what differs between a
+        customer's second factor and an administrator's is the table and the column naming the
+        account and nothing else. The replay guard, the confirmation rule and the single-use claim
+        are properties of TOTP rather than of who is signing in, and they are the parts that must not
+        drift between the areas.
+
+        The CONCRETE type is the customer one. That is deliberate rather than arbitrary: every
+        existing call site type-hints the concrete class and means the customer by it, so this
+        binding leaves all of them saying exactly what they already said. The admin is a virtual
+        type, which cannot be type-hinted, so an admin caller has to name it in di.xml and cannot
+        reach the wrong subject by writing an import.
+    -->
+    <type name="Nebula\Passkey\Model\Totp\TotpSecretStorage">
+        <arguments>
+            <argument name="table" xsi:type="string">customer_totp_secret</argument>
+            <argument name="subjectColumn" xsi:type="string">customer_id</argument>
+        </arguments>
+    </type>
+
+    <type name="Nebula\Passkey\Model\Totp\RecoveryCodes">
+        <arguments>
+            <argument name="table" xsi:type="string">customer_totp_recovery_code</argument>
+            <argument name="subjectColumn" xsi:type="string">customer_id</argument>
+        </arguments>
+    </type>
+
+    <virtualType name="Nebula\Passkey\Model\Totp\AdminTotpSecretStorage"
+                 type="Nebula\Passkey\Model\Totp\TotpSecretStorage">
+        <arguments>
+            <argument name="table" xsi:type="string">admin_totp_secret</argument>
+            <argument name="subjectColumn" xsi:type="string">admin_user_id</argument>
+        </arguments>
+    </virtualType>
+
+    <virtualType name="Nebula\Passkey\Model\Totp\AdminRecoveryCodes"
+                 type="Nebula\Passkey\Model\Totp\RecoveryCodes">
+        <arguments>
+            <argument name="table" xsi:type="string">admin_totp_recovery_code</argument>
+            <argument name="subjectColumn" xsi:type="string">admin_user_id</argument>
+        </arguments>
+    </virtualType>
+
+    <!--
+        The rate limiter counts in this module's own cache type, not in the config cache it used
+        to use. A security counter does not belong in a cache operators are told to clear as
+        routine maintenance: `cache:clean config` lifted every passkey lockout on the install, and
+        with that cache type disabled the limiter degraded into a silent no-op.
+        See Model\Cache\Type\PasskeyThrottle.
+    -->
+    <type name="Nebula\Passkey\Model\Authentication\RateLimiter">
+        <arguments>
+            <argument name="cache" xsi:type="object">Nebula\Passkey\Model\Cache\Type\PasskeyThrottle</argument>
+            <argument name="scope" xsi:type="string">admin</argument>
+        </arguments>
+    </type>
+
+    <!--
+        The storefront's counters, kept apart from the admin's.
+
+        Not a nicety. Every consumer shared one instance and the key was the address alone, so a
+        successful storefront sign-in cleared the ADMIN's failure count for that address, because
+        resetFailures() runs on every success. Registering a customer account was therefore enough
+        to defeat the admin throttle: fail three times against the admin, sign in to your own
+        storefront account, repeat. Each area now counts in its own namespace and cannot clear the
+        other's.
+    -->
+    <virtualType name="Nebula\Passkey\Model\Authentication\CustomerRateLimiter"
+                 type="Nebula\Passkey\Model\Authentication\RateLimiter">
+        <arguments>
+            <argument name="cache" xsi:type="object">Nebula\Passkey\Model\Cache\Type\PasskeyThrottle</argument>
+            <argument name="scope" xsi:type="string">customer</argument>
+        </arguments>
+    </virtualType>
+
+    <type name="Nebula\Passkey\Model\Customer\AuthenticationService">
+        <arguments>
+            <argument name="rateLimiter" xsi:type="object">Nebula\Passkey\Model\Authentication\CustomerRateLimiter</argument>
+        </arguments>
+    </type>
+
+    <!--
+        The two-step path, bound per subject.
+
+        Only one collaborator here genuinely differs between the areas, the session that records
+        whether THIS browser has passed the second factor. Everything else takes the account id as a
+        parameter. So the admin service is the same class with three arguments swapped, and the
+        order of checks, the throttle and the single refusal message cannot drift between areas
+        because there is only one of each.
+    -->
+    <type name="Nebula\Passkey\Model\Totp\TotpVerificationService">
+        <arguments>
+            <argument name="totpSession" xsi:type="object">Nebula\Passkey\Model\Totp\TotpSession</argument>
+            <argument name="rateLimiter" xsi:type="object">Nebula\Passkey\Model\Authentication\CustomerRateLimiter</argument>
+        </arguments>
+    </type>
+
+    <type name="Nebula\Passkey\Model\Totp\PasskeySatisfiesTotp">
+        <arguments>
+            <argument name="totpSession" xsi:type="object">Nebula\Passkey\Model\Totp\TotpSession</argument>
+            <argument name="configPath" xsi:type="string">nebula_passkey/frontend/passkey_satisfies_2fa</argument>
+            <argument name="configScope" xsi:type="string">store</argument>
+        </arguments>
+    </type>
+
+    <!--
+        The same rule for the administrator, reading the admin's own flag.
+        Two settings rather than one, which the config defaults already established: a merchant who
+        wants administrators held to a stricter rule than shoppers has to be able to say so. The
+        scope differs too, and not arbitrarily. The storefront flag is per store view because a
+        multi-store merchant may run different policies per brand; there is one admin, so its flag
+        is a single install-wide value and reading it in store scope would be a lie about what can
+        be configured.
+    -->
+    <virtualType name="Nebula\Passkey\Model\Totp\AdminPasskeySatisfiesTotp"
+                 type="Nebula\Passkey\Model\Totp\PasskeySatisfiesTotp">
+        <arguments>
+            <argument name="secretStorage" xsi:type="object">Nebula\Passkey\Model\Totp\AdminTotpSecretStorage</argument>
+            <argument name="totpSession" xsi:type="object">Nebula\Passkey\Model\Totp\AdminTotpSession</argument>
+            <argument name="configPath" xsi:type="string">nebula_passkey/general/passkey_satisfies_2fa</argument>
+            <argument name="configScope" xsi:type="string">default</argument>
+        </arguments>
+    </virtualType>
+
+    <type name="Nebula\Passkey\Controller\Adminhtml\Auth\Verify">
+        <arguments>
+            <argument name="passkeySatisfiesTotp" xsi:type="object">Nebula\Passkey\Model\Totp\AdminPasskeySatisfiesTotp</argument>
+        </arguments>
+    </type>
+
+    <virtualType name="Nebula\Passkey\Model\Totp\AdminTotpVerificationService"
+                 type="Nebula\Passkey\Model\Totp\TotpVerificationService">
+        <arguments>
+            <argument name="secretStorage" xsi:type="object">Nebula\Passkey\Model\Totp\AdminTotpSecretStorage</argument>
+            <argument name="recoveryCodes" xsi:type="object">Nebula\Passkey\Model\Totp\AdminRecoveryCodes</argument>
+            <argument name="totpSession" xsi:type="object">Nebula\Passkey\Model\Totp\AdminTotpSession</argument>
+            <argument name="rateLimiter" xsi:type="object">Nebula\Passkey\Model\Authentication\RateLimiter</argument>
+        </arguments>
+    </virtualType>
+
+    <!--
+        The administrator's second factor, and the only place the admin bindings are named.
+
+        One binding rather than the same three repeated across five controllers, because the failure
+        a wrong one produces is silent and crosses accounts: an admin action bound to the customer
+        storage would start an enrolment on a CUSTOMER row keyed by the administrator's id.
+    -->
+    <type name="Nebula\Passkey\Model\Totp\AdminTwoStep">
+        <arguments>
+            <argument name="secretStorage" xsi:type="object">Nebula\Passkey\Model\Totp\AdminTotpSecretStorage</argument>
+            <argument name="recoveryCodes" xsi:type="object">Nebula\Passkey\Model\Totp\AdminRecoveryCodes</argument>
+            <argument name="session" xsi:type="object">Nebula\Passkey\Model\Totp\AdminTotpSession</argument>
+        </arguments>
+    </type>
+
+    <!--
+        The admin gate, and the four classes that make it point at the administrator's tables rather
+        than the customer's.
+
+        Four bindings rather than one facade, unlike AdminTwoStep next door, because these are four
+        different classes needing one argument each rather than one set of arguments repeated. A
+        facade here would be an indirection with a single caller.
+    -->
+    <type name="Nebula\Passkey\Model\TwoFactor\AdminTwoStepEnforcement">
+        <arguments>
+            <argument name="secretStorage" xsi:type="object">Nebula\Passkey\Model\Totp\AdminTotpSecretStorage</argument>
+        </arguments>
+    </type>
+
+    <type name="Nebula\Passkey\Observer\RequireAdminTotpVerification">
+        <arguments>
+            <argument name="totpSession" xsi:type="object">Nebula\Passkey\Model\Totp\AdminTotpSession</argument>
+        </arguments>
+    </type>
+
+    <type name="Nebula\Passkey\Controller\Adminhtml\Totp\Challenge">
+        <arguments>
+            <argument name="totpSession" xsi:type="object">Nebula\Passkey\Model\Totp\AdminTotpSession</argument>
+        </arguments>
+    </type>
+
+    <type name="Nebula\Passkey\Controller\Adminhtml\Totp\Verify">
+        <arguments>
+            <argument name="verificationService" xsi:type="object">Nebula\Passkey\Model\Totp\AdminTotpVerificationService</argument>
+        </arguments>
+    </type>
+
+    <!--
+        Snippet view models. Nebula resolves `renderer: "snippet.<id>"` through this registry, so a
+        package contributes a form section by shipping the snippet definition and binding its view
+        model here. The free theme never learns this module exists, which is the direction the
+        dependency has to run: the passkey package requires the theme, not the other way round.
+    -->
+    <type name="Nebula\Component\Model\SnippetViewModelRegistry">
+        <arguments>
+            <argument name="viewModels" xsi:type="array">
+                <item name="nebula_passkey_admin_status" xsi:type="string">Nebula\Passkey\ViewModel\SecurityStatus</item>
+                <item name="nebula_passkey_customer_status" xsi:type="string">Nebula\Passkey\ViewModel\SecurityStatus</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        Two columns on the admin customer grid, contributed through the free theme's
+        CustomerGridExtensionInterface. That seam exists so this package can add a FILTERABLE column
+        without replacing the provider, post-processing the rows (which loses filtering and
+        pagination) or copying it.
+    -->
+    <type name="Nebula\Theme\Model\DataProvider\CustomerGridProvider">
+        <arguments>
+            <argument name="extensions" xsi:type="array">
+                <item name="nebula_passkey_security" xsi:type="object">Nebula\Passkey\Model\Grid\CustomerSecurityColumns</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!-- Register CLI command -->
+    <type name="Magento\Framework\Console\CommandList">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="nebula_passkey_register" xsi:type="object">Nebula\Passkey\Console\Command\RegisterPasskeyCommand</item>
+                <!--
+                    The way back in when an authenticator and its recovery codes are both gone.
+                    Ships with the gate rather than after it: a gate without a reset is a lockout
+                    with extra steps, and the person who could help is behind the same gate.
+                -->
+                <item name="nebula_passkey_reset_two_step" xsi:type="object">Nebula\Passkey\Console\Command\ResetTwoStepCommand</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        Every command is constructed while bin/magento boots, setup:install included, before any
+        website exists. AdminTwoStep holds the backend auth session, whose config reads resolve the
+        default website, so building it eagerly kills setup:install.
+    -->
+    <type name="Nebula\Passkey\Console\Command\ResetTwoStepCommand">
+        <arguments>
+            <argument name="twoStep" xsi:type="object">Nebula\Passkey\Model\Totp\AdminTwoStep\Proxy</argument>
+        </arguments>
+    </type>
+
+    <!--
+        The passkey, registered as one of Magento's two-factor providers.
+
+        A virtual type rather than a class because `Magento\TwoFactorAuth\Model\Provider` already
+        carries everything except the ceremony: the per-user activation record, the enabled check
+        and the reset. Only the engine below is ours.
+
+        The action names are this module's own routes rather than `tfa/...`, and Magento allows them
+        through its gate automatically: `Tfa::getAllowedUrls()` is built from every provider's
+        configure, auth and extra actions, so a provider cannot register a screen its own gate then
+        refuses to serve.
+    -->
+    <virtualType name="Nebula\Passkey\Model\TwoFactor\Provider\Passkey"
+                 type="Magento\TwoFactorAuth\Model\Provider">
+        <arguments>
+            <argument name="engine" xsi:type="object">Nebula\Passkey\Model\TwoFactor\Engine\Passkey</argument>
+            <argument name="code" xsi:type="string">nebula_passkey</argument>
+            <argument name="name" xsi:type="string">Passkey</argument>
+            <argument name="icon" xsi:type="string">Nebula_Passkey::images/providers/passkey.svg</argument>
+            <argument name="configureAction" xsi:type="string">nebulapasskey/tfa/configure</argument>
+            <argument name="authAction" xsi:type="string">nebulapasskey/tfa/auth</argument>
+            <argument name="extraActions" xsi:type="array">
+                <item name="configurepost" xsi:type="string">nebulapasskey/tfa/configurepost</item>
+                <item name="authpost" xsi:type="string">nebulapasskey/tfa/authpost</item>
+                <item name="select" xsi:type="string">nebulapasskey/tfa/select</item>
+                <item name="emaillink" xsi:type="string">nebulapasskey/tfa/emaillink</item>
+                <item name="providerselection" xsi:type="string">tfa/tfa/providerselection</item>
+            </argument>
+            <argument name="canReset" xsi:type="boolean">true</argument>
+        </arguments>
+    </virtualType>
+
+    <type name="Magento\TwoFactorAuth\Api\ProviderPoolInterface">
+        <arguments>
+            <argument name="providers" xsi:type="array">
+                <item name="nebula_passkey" xsi:type="object">Nebula\Passkey\Model\TwoFactor\Provider\Passkey</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <type name="Magento\TwoFactorAuth\Controller\Adminhtml\Tfa\Requestconfig">
+        <plugin name="nebula_passkey_offer_provider_choice"
+                type="Nebula\Passkey\Plugin\OfferProviderChoiceOnFirstEnrolment"/>
+    </type>
+
+    <!--
+        Blocks this module keeps when a storefront theme runs Nebula\LayoutStrip, which drops every
+        //block from base module layout files. Without these the account pages resolve, render the
+        shell and put nothing in them, with nothing logged.
+
+        Strings and booleans only, so this is inert on a store without the strip package.
+        Global etc/di.xml rather than etc/frontend/di.xml, so the CLI build (which sets no area)
+        merges it as well.
+    -->
+    <type name="Nebula\LayoutStrip\Model\StripRules">
+        <arguments>
+            <argument name="keptBlocks" xsi:type="array">
+                <item name="Nebula_Passkey" xsi:type="array">
+                    <item name="customer_account.xml" xsi:type="array">
+                        <item name="nebula.passkey.security.prompt" xsi:type="boolean">true</item>
+                        <item name="customer-account-navigation-nebula-passkey-link" xsi:type="boolean">true</item>
+                        <item name="customer-account-navigation-nebula-totp-link" xsi:type="boolean">true</item>
+                    </item>
+                    <item name="customer_account_login.xml" xsi:type="array">
+                        <item name="nebula.passkey.customer.login" xsi:type="boolean">true</item>
+                    </item>
+                    <item name="hyva_customer_account_login.xml" xsi:type="array">
+                        <item name="nebula.passkey.customer.login" xsi:type="boolean">true</item>
+                    </item>
+                    <item name="nebulapasskey_account_passkey_index.xml" xsi:type="array">
+                        <item name="nebula.passkey.customer.manage" xsi:type="boolean">true</item>
+                    </item>
+                    <item name="nebulapasskey_account_totp_index.xml" xsi:type="array">
+                        <item name="nebula.passkey.customer.totp" xsi:type="boolean">true</item>
+                    </item>
+                    <item name="nebulapasskey_account_enrolment_index.xml" xsi:type="array">
+                        <item name="nebula.passkey.enrolment.notice" xsi:type="boolean">true</item>
+                    </item>
+                    <item name="nebulapasskey_totp_challenge.xml" xsi:type="array">
+                        <item name="nebula.passkey.totp.challenge" xsi:type="boolean">true</item>
+                    </item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+
+</config>

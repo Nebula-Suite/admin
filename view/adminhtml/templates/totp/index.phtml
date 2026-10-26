@@ -1,0 +1,148 @@
+<?php
+
+/** @var \Nebula\Passkey\Block\Adminhtml\TwoStep $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+declare(strict_types=1);
+
+$freshCodes = $block->consumeFreshRecoveryCodes();
+?>
+<?php /*
+    No heading. The controller prepends "Two-step verification" to the page title, which the admin
+    chrome renders above this block, so an <h2> saying the same words would put the phrase on screen
+    twice seventy pixels apart. That is the duplicate-heading defect recorded against the Nebula
+    form pages, and the passkey page next door already avoids it the same way.
+*/ ?>
+<div class="nebula-passkey nebula-two-step">
+
+    <p class="nebula-passkey__subtitle">
+        <?= $escaper->escapeHtml(__('Ask for a code from an authenticator app when you sign in to the admin.')) ?>
+    </p>
+
+    <?php if ($freshCodes !== []) : ?>
+        <?php /*
+            Shown once, here, and never again: the stored form is a hash, so this is the only moment
+            they exist in clear. The block clears them from the session as it reads them, so a
+            refresh does not reprint them.
+        */ ?>
+        <div class="nebula-two-step__codes">
+            <h3 class="nebula-two-step__codes-title"><?= $escaper->escapeHtml(__('Your recovery codes')) ?></h3>
+            <p class="nebula-two-step__codes-hint">
+                <?= $escaper->escapeHtml(__('Save these somewhere safe. Each one works once, and this is the only time they are shown. They are the way back in if you lose your authenticator.')) ?>
+            </p>
+            <ul class="nebula-two-step__codes-list">
+                <?php foreach ($freshCodes as $code) : ?>
+                    <li class="nebula-two-step__code"><?= $escaper->escapeHtml($code) ?></li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($block->isOn()) : ?>
+        <div class="nebula-two-step__state">
+            <p class="nebula-two-step__status">
+                <?= $escaper->escapeHtml(__('Two-step verification is on.')) ?>
+            </p>
+            <p class="nebula-two-step__status-detail">
+                <?= $escaper->escapeHtml(__('Recovery codes remaining: %1', $block->getRemainingRecoveryCodeCount())) ?>
+            </p>
+
+            <div class="nebula-two-step__actions">
+                <form method="post" action="<?= $escaper->escapeUrl($block->getActionUrl('regenerateCodes')) ?>">
+                    <input name="form_key" type="hidden" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"/>
+                    <button type="submit" class="nebula-btn nebula-btn--ghost">
+                        <?= $escaper->escapeHtml(__('Generate new recovery codes')) ?>
+                    </button>
+                </form>
+
+                <form method="post" action="<?= $escaper->escapeUrl($block->getActionUrl('disable')) ?>">
+                    <input name="form_key" type="hidden" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"/>
+                    <button type="submit" class="nebula-btn nebula-btn--danger">
+                        <?= $escaper->escapeHtml(__('Turn off two-step verification')) ?>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+    <?php elseif ($block->isEnrolling()) : ?>
+        <div class="nebula-two-step__state">
+            <ol class="nebula-two-step__steps">
+                <li><?= $escaper->escapeHtml(__('Scan this code with your authenticator app.')) ?></li>
+                <li><?= $escaper->escapeHtml(__('Enter the six-digit code it shows, to prove it worked.')) ?></li>
+            </ol>
+
+            <?php $qr = $block->getQrCodeDataUri(); ?>
+            <?php if ($qr !== null) : ?>
+                <img class="nebula-two-step__qr"
+                     src="<?= $escaper->escapeUrl($qr) ?>"
+                     alt="<?= $escaper->escapeHtmlAttr(__('QR code for your authenticator app')) ?>"/>
+            <?php endif; ?>
+
+            <?php $secret = $block->getEnrolmentSecret(); ?>
+            <?php if ($secret !== null) : ?>
+                <?php /*
+                    The same secret the QR code encodes, for anybody who cannot scan it: no camera,
+                    a desktop authenticator, or a phone that will not focus. The storefront page has
+                    offered this since TOTP shipped there and the admin page should not be the
+                    harder of the two.
+                */ ?>
+                <p class="nebula-two-step__status-detail">
+                    <?= $escaper->escapeHtml(__('Cannot scan it? Enter this key in your app instead:')) ?>
+                </p>
+                <p class="nebula-two-step__secret"><?= $escaper->escapeHtml($secret) ?></p>
+            <?php endif; ?>
+
+            <form method="post" action="<?= $escaper->escapeUrl($block->getActionUrl('confirm')) ?>"
+                  class="nebula-two-step__confirm">
+                <input name="form_key" type="hidden" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"/>
+
+                <?php /*
+                    A real <label for>, not a placeholder and not an aria-label. There is room for a
+                    visible one here, it is clickable, and it does not go stale in translation the
+                    way a duplicated aria-label does. A placeholder would disappear on focus, which
+                    is exactly when the person needs to know what they are typing in.
+                */ ?>
+                <label class="nebula-two-step__label" for="nebula-two-step-code">
+                    <?= $escaper->escapeHtml(__('Code from your app')) ?>
+                </label>
+                <input class="nebula-control nebula-two-step__code-input"
+                       id="nebula-two-step-code"
+                       name="code"
+                       type="text"
+                       inputmode="numeric"
+                       autocomplete="one-time-code"
+                       pattern="[0-9]*"
+                       maxlength="6"
+                       required/>
+
+                <button type="submit" class="nebula-btn nebula-btn--primary">
+                    <?= $escaper->escapeHtml(__('Turn on two-step verification')) ?>
+                </button>
+            </form>
+
+            <form method="post" action="<?= $escaper->escapeUrl($block->getActionUrl('disable')) ?>">
+                <input name="form_key" type="hidden" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"/>
+                <button type="submit" class="nebula-btn nebula-btn--ghost nebula-btn--xs">
+                    <?= $escaper->escapeHtml(__('Cancel this setup')) ?>
+                </button>
+            </form>
+        </div>
+
+    <?php else : ?>
+        <div class="nebula-two-step__state">
+            <p class="nebula-two-step__status">
+                <?= $escaper->escapeHtml(__('Two-step verification is off.')) ?>
+            </p>
+            <p class="nebula-two-step__status-detail">
+                <?= $escaper->escapeHtml(__('You will need an authenticator app such as 1Password, Bitwarden, Google Authenticator or Aegis.')) ?>
+            </p>
+
+            <form method="post" action="<?= $escaper->escapeUrl($block->getActionUrl('setup')) ?>">
+                <input name="form_key" type="hidden" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"/>
+                <button type="submit" class="nebula-btn nebula-btn--primary">
+                    <?= $escaper->escapeHtml(__('Set up two-step verification')) ?>
+                </button>
+            </form>
+        </div>
+    <?php endif; ?>
+</div>
