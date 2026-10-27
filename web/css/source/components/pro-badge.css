@@ -1,0 +1,18 @@
+/* Marks a setting or variant that needs Pro. Rendered in Free inside a disabled field label or a
+   disabled variant pill, so it sets its own colours instead of inheriting the muted disabled ones. */
+.nebula-pro-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px var(--nebula-spacing-md);
+    border-radius: var(--nebula-radius-full);
+    border: 1px solid light-dark(var(--color-nebula-300), var(--color-nebula-700));
+    background: light-dark(var(--color-nebula-200), var(--color-nebula-900));
+    color: light-dark(var(--color-nebula-800), var(--color-nebula-200));
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: .02em;
+    white-space: nowrap;
+    vertical-align: middle;
+    cursor: not-allowed;
+}

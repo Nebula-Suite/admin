@@ -140,6 +140,7 @@
 @import "./components/merchandiser-tab.css" layer(components);
 @import "./components/email-canvas.css" layer(components);
 @import "./components/unsupported-node.css" layer(components);
+@import "./components/pro-badge.css" layer(components);
 
 /* === Magento-generated HTML chrome (selectors we can't change at the template) === */
 @import "./vendor/badges.css" layer(components);
