@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Nebula\Theme\Test\Unit\Model\Selection;
 
+use Magento\Backend\Model\UrlInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Nebula\Theme\Model\OptionSource\CategoryPathOptions;
@@ -50,7 +51,12 @@ class CategorySourceTest extends TestCase
         $categories->method('getLabels')->willReturn(self::PATHS);
         $categories->method('getNames')->willReturn(self::NAMES);
 
-        return new CategorySource($categories);
+        $urlBuilder = $this->createStub(UrlInterface::class);
+        $urlBuilder->method('getUrl')->willReturnCallback(
+            static fn (string $route, array $params): string => '/admin/' . $route . '/id/' . $params['id'] . '/'
+        );
+
+        return new CategorySource($categories, $urlBuilder);
     }
 
     /**
@@ -166,12 +172,18 @@ class CategorySourceTest extends TestCase
     /**
      * A row carries the path as its label, because that is what the filter shows
      * and what makes two categories called Tops tellable apart, and the leaf
-     * name beside it for anything that wants the short form.
+     * name beside it for anything that wants the short form. The url is what
+     * makes it a Cmd-K palette row; without one the palette skips the category.
      */
-    public function testARowCarriesBothThePathAndTheLeafName(): void
+    public function testARowCarriesThePathTheLeafNameAndTheEditUrl(): void
     {
         self::assertSame(
-            [['id' => 4, 'label' => 'Default Category / Gear / Bags', 'name' => 'Bags']],
+            [[
+                'id' => 4,
+                'label' => 'Default Category / Gear / Bags',
+                'name' => 'Bags',
+                'url' => '/admin/catalog/category/edit/id/4/',
+            ]],
             $this->source()->search('bags', 1, 50, [])
         );
     }
@@ -179,7 +191,12 @@ class CategorySourceTest extends TestCase
     public function testResolveNamesAStoredId(): void
     {
         self::assertSame(
-            [['id' => 12, 'label' => 'Default Category / Men / Tops', 'name' => 'Tops']],
+            [[
+                'id' => 12,
+                'label' => 'Default Category / Men / Tops',
+                'name' => 'Tops',
+                'url' => '/admin/catalog/category/edit/id/12/',
+            ]],
             $this->source()->resolve(['12'])
         );
     }

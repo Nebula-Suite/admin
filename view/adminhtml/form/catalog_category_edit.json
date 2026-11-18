@@ -22,18 +22,22 @@
   },
   "layout": [
     {
+      "id": "general_main_row",
       "type": "row",
       "children": [
         {
+          "id": "general_left_column",
           "type": "column",
           "width": "1/2",
           "children": [
             {
+              "id": "general_section",
               "type": "section",
               "label": "General",
               "fields": ["name", "is_active", "include_in_menu"]
             },
             {
+              "id": "content_section",
               "type": "section",
               "label": "Content",
               "fields": ["description", "image", "landing_page"]
@@ -41,23 +45,26 @@
           ]
         },
         {
+          "id": "general_right_column",
           "type": "column",
           "width": "1/2",
           "children": [
             {
+              "id": "display_settings_section",
               "type": "section",
               "label": "Display Settings",
               "children": [
-                { "type": "fields", "fields": ["display_mode", "is_anchor"] },
-                { "type": "snippet", "renderer": "snippet.category_sortby_fields" }
+                { "id": "display_settings_fields", "type": "fields", "fields": ["display_mode", "is_anchor"] },
+                { "id": "sortby_fields", "type": "snippet", "renderer": "snippet.category_sortby_fields" }
               ]
             },
             {
+              "id": "seo_fields_section",
               "type": "section",
               "label": "Search Engine Optimization",
               "children": [
-                { "type": "fields", "fields": ["url_key", "meta_title", "meta_keywords", "meta_description"] },
-                { "type": "snippet", "renderer": "snippet.seo_preview", "entity_type": "category", "entity_noun": "category", "title_placeholder": "Category Name", "url_placeholder": "category-url" }
+                { "id": "seo_fields", "type": "fields", "fields": ["url_key", "meta_title", "meta_keywords", "meta_description"] },
+                { "id": "seo_preview", "type": "snippet", "renderer": "snippet.seo_preview", "entity_type": "category", "entity_noun": "category", "title_placeholder": "Category Name", "url_placeholder": "category-url" }
               ]
             }
           ]
@@ -65,6 +72,7 @@
       ]
     },
     {
+      "id": "category_edit_tabs",
       "type": "tabs",
       "children": [
         {

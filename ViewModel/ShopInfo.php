@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace Nebula\Theme\ViewModel;
 
 use Composer\InstalledVersions;
+use Magento\Framework\App\DeploymentConfig;
 use Magento\Framework\App\ProductMetadataInterface;
 use Magento\Framework\App\State;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 
 /**
  * Environment/version data for the admin "ShopInfo" footer popover:
- * Magento version, Hyvä Theme Module version, Nebula admin theme version and
- * the running deploy mode (developer / production / default).
+ * Magento version, Hyvä Theme Module version, Nebula admin theme version, the
+ * running deploy mode (developer / production / default) and where sessions are stored.
  *
  * Versions come from Composer's runtime API. The Nebula package is normally
  * installed from a dev/path repository, so Composer reports "dev-main"; in that
@@ -76,6 +77,7 @@ class ShopInfo implements ArgumentInterface
     public function __construct(
         private readonly ProductMetadataInterface $productMetadata,
         private readonly State $appState,
+        private readonly DeploymentConfig $deploymentConfig,
     ) {
     }
 
@@ -190,6 +192,57 @@ class ShopInfo implements ArgumentInterface
             State::MODE_DEVELOPER => 'nebula-chip--warning',
             default => 'nebula-chip--muted',
         };
+    }
+
+    /**
+     * The session save handler from env.php: `files`, `redis`, `db` or whatever was set.
+     *
+     * No `session` block means Magento's default, files. Read from the deployment config only,
+     * so the footer never opens a connection to find out.
+     */
+    public function getSessionStorage(): string
+    {
+        return (string) ($this->deploymentConfig->get('session/save') ?: 'files');
+    }
+
+    public function getSessionStorageLabel(): string
+    {
+        return match ($this->getSessionStorage()) {
+            'files' => (string) __('Files'),
+            'redis' => $this->isSessionLockingDisabled()
+                ? (string) __('Redis')
+                : (string) __('Redis, locking'),
+            'db' => (string) __('Database'),
+            default => $this->getSessionStorage(),
+        };
+    }
+
+    /**
+     * Files sessions in production are flagged; anything else is shown neutral.
+     *
+     * PHP keeps an exclusive lock on the session file for the whole request, so two requests a
+     * page fires together queue behind each other: on a production shop the customer-price
+     * request went from about 500 ms alone to 922 to 1114 ms beside customer/section/load.
+     * Files also live on one server's disk. On a developer machine
+     * files are normal, which is why only production mode warns.
+     */
+    public function isSessionStorageWarning(): bool
+    {
+        return $this->getMode() === State::MODE_PRODUCTION && $this->getSessionStorage() === 'files';
+    }
+
+    public function getSessionChipModifier(): string
+    {
+        return $this->isSessionStorageWarning() ? 'nebula-chip--warning' : 'nebula-chip--muted';
+    }
+
+    /**
+     * Cm_RedisSession locks per request by default too, so "Redis" alone does not mean two
+     * requests of one session run side by side.
+     */
+    private function isSessionLockingDisabled(): bool
+    {
+        return (bool) $this->deploymentConfig->get('session/redis/disable_locking');
     }
 
     private function packageVersion(string $package): ?string

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Nebula\Theme\Model\Selection;
 
+use Magento\Backend\Model\UrlInterface;
 use Nebula\Component\Api\V1\SelectionSourceInterface;
 use Nebula\Theme\Model\OptionSource\CategoryPathOptions;
 
@@ -19,14 +20,19 @@ use Nebula\Theme\Model\OptionSource\CategoryPathOptions;
  * Matching is over the **path**, not the name, so "men tops" finds
  * "Default Category / Men / Tops" and never "Default Category / Women / Tops".
  * Terms may arrive in any order and the separators do not have to be typed.
+ *
+ * Rows carry `url`, which is what puts them in the Cmd-K palette: a row there opens the
+ * category's edit page and is titled by its path, the same label the picker shows.
  */
 class CategorySource implements SelectionSourceInterface
 {
     /**
      * @param \Nebula\Theme\Model\OptionSource\CategoryPathOptions $categories
+     * @param \Magento\Backend\Model\UrlInterface $urlBuilder
      */
     public function __construct(
-        private readonly CategoryPathOptions $categories
+        private readonly CategoryPathOptions $categories,
+        private readonly UrlInterface $urlBuilder
     ) {
     }
 
@@ -46,7 +52,7 @@ class CategorySource implements SelectionSourceInterface
      * @param int $page
      * @param int $pageSize
      * @param array<int, string|int> $exclude
-     * @return list<array{id: int, label: string, name: string}>
+     * @return list<array{id: int, label: string, name: string, url: string}>
      */
     public function search(string $query, int $page, int $pageSize, array $exclude): array
     {
@@ -78,7 +84,7 @@ class CategorySource implements SelectionSourceInterface
      * returns nothing, which is how the filter knows to say so.
      *
      * @param array<int, string|int> $values
-     * @return list<array{id: int, label: string, name: string}>
+     * @return list<array{id: int, label: string, name: string, url: string}>
      */
     public function resolve(array $values): array
     {
@@ -97,7 +103,7 @@ class CategorySource implements SelectionSourceInterface
 
     /**
      * @param array<int, int> $ids
-     * @return list<array{id: int, label: string, name: string}>
+     * @return list<array{id: int, label: string, name: string, url: string}>
      */
     private function rows(array $ids): array
     {
@@ -113,6 +119,7 @@ class CategorySource implements SelectionSourceInterface
                 'id' => $id,
                 'label' => $labels[$id],
                 'name' => $names[$id] ?? $labels[$id],
+                'url' => $this->urlBuilder->getUrl('catalog/category/edit', ['id' => $id]),
             ];
         }
 

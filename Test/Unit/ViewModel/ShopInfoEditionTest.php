@@ -37,6 +37,7 @@ class ShopInfoEditionTest extends TestCase
         return new ShopInfo(
             $this->createStub(\Magento\Framework\App\ProductMetadataInterface::class),
             $this->createStub(\Magento\Framework\App\State::class),
+            $this->createStub(\Magento\Framework\App\DeploymentConfig::class),
         );
     }
 

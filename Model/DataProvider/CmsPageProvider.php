@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Nebula\Theme\Model\DataProvider;
 
 use Magento\Cms\Api\PageRepositoryInterface;
+use Magento\Cms\Model\Page;
 use Nebula\Component\Api\V1\DataProviderInterface;
 
 class CmsPageProvider implements DataProviderInterface
@@ -22,9 +23,10 @@ class CmsPageProvider implements DataProviderInterface
             return [];
         }
 
+        /** @var Page $page */
         $page = $this->pageRepository->getById((int) $entityId);
 
-        return [
+        return array_merge($page->getData(), [
             'page_id' => $page->getId(),
             'title' => $page->getTitle(),
             'identifier' => $page->getIdentifier(),
@@ -36,6 +38,6 @@ class CmsPageProvider implements DataProviderInterface
             'meta_keywords' => $page->getMetaKeywords(),
             'meta_description' => $page->getMetaDescription(),
             'page_layout' => $page->getPageLayout(),
-        ];
+        ]);
     }
 }

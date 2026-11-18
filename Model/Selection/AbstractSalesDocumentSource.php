@@ -8,6 +8,7 @@ use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\Data\Collection\AbstractDb;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
+use Nebula\Component\Api\V1\JumpSourceInterface;
 use Nebula\Component\Api\V1\SelectionSourceInterface;
 
 /**
@@ -32,7 +33,7 @@ use Nebula\Component\Api\V1\SelectionSourceInterface;
  * columns make a row recognisable. The search, the paging, the exclude handling and the ACL
  * accessor are here, because that is the part where a copy drifts.
  */
-abstract class AbstractSalesDocumentSource implements SelectionSourceInterface
+abstract class AbstractSalesDocumentSource implements SelectionSourceInterface, JumpSourceInterface
 {
     /**
      * Two of the three grid collections are virtualTypes of `SearchResult` rather than classes, so
@@ -105,6 +106,30 @@ abstract class AbstractSalesDocumentSource implements SelectionSourceInterface
 
         $collection = $this->collection();
         $collection->addFieldToFilter('entity_id', ['in' => $ids]);
+
+        return $this->rows($collection);
+    }
+
+    /**
+     * @param int $id document entity id
+     * @return array<int, array<string, mixed>>
+     */
+    public function findById(int $id): array
+    {
+        return $this->resolve([$id]);
+    }
+
+    /**
+     * Documents whose own increment id is exactly the term, padding included.
+     *
+     * @param string $term
+     * @return array<int, array<string, mixed>>
+     */
+    public function findByNumber(string $term): array
+    {
+        $collection = $this->collection();
+        $collection->addFieldToFilter('increment_id', $term);
+        $collection->setOrder('entity_id', 'DESC');
 
         return $this->rows($collection);
     }

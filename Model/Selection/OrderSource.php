@@ -8,6 +8,7 @@ use Magento\Backend\Model\UrlInterface;
 use Magento\Sales\Model\Order;
 use Magento\Sales\Model\ResourceModel\Order\Collection;
 use Magento\Sales\Model\ResourceModel\Order\CollectionFactory;
+use Nebula\Component\Api\V1\JumpSourceInterface;
 use Nebula\Component\Api\V1\SelectionSourceInterface;
 
 /**
@@ -35,7 +36,7 @@ use Nebula\Component\Api\V1\SelectionSourceInterface;
  * recent one, and the alternative (relevance across a padded numeric string and three name
  * columns) is a score nobody can predict.
  */
-class OrderSource implements SelectionSourceInterface
+class OrderSource implements SelectionSourceInterface, JumpSourceInterface
 {
     /** @var array<int, string> */
     private const SEARCH_FIELDS = ['increment_id', 'customer_email', 'customer_firstname', 'customer_lastname'];
@@ -103,6 +104,30 @@ class OrderSource implements SelectionSourceInterface
 
         $collection = $this->collectionFactory->create();
         $collection->addFieldToFilter('entity_id', ['in' => $ids]);
+
+        return $this->rows($collection);
+    }
+
+    /**
+     * @param int $id order entity id
+     * @return array<int, array<string, mixed>>
+     */
+    public function findById(int $id): array
+    {
+        return $this->resolve([$id]);
+    }
+
+    /**
+     * Orders whose increment id is exactly the term, padding included.
+     *
+     * @param string $term
+     * @return array<int, array<string, mixed>>
+     */
+    public function findByNumber(string $term): array
+    {
+        $collection = $this->collectionFactory->create();
+        $collection->addFieldToFilter('increment_id', $term);
+        $collection->setOrder('entity_id', 'DESC');
 
         return $this->rows($collection);
     }

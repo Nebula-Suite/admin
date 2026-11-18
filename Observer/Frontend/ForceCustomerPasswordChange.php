@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Nebula\Theme\Observer\Frontend;
 
-use Magento\Customer\Api\CustomerRepositoryInterface;
+use Magento\Customer\Model\CustomerRegistry;
 use Magento\Customer\Model\Session as CustomerSession;
 use Magento\Framework\App\ActionFlag;
 use Magento\Framework\App\Response\RedirectInterface;
@@ -53,7 +53,7 @@ class ForceCustomerPasswordChange implements ObserverInterface
 
     /**
      * @param \Magento\Customer\Model\Session $customerSession
-     * @param \Magento\Customer\Api\CustomerRepositoryInterface $customerRepository
+     * @param \Magento\Customer\Model\CustomerRegistry $customerRegistry
      * @param \Magento\Framework\App\Response\RedirectInterface $redirect
      * @param \Magento\Framework\App\ActionFlag $actionFlag
      * @param \Magento\Framework\Message\ManagerInterface $messageManager
@@ -61,7 +61,7 @@ class ForceCustomerPasswordChange implements ObserverInterface
      */
     public function __construct(
         private readonly CustomerSession $customerSession,
-        private readonly CustomerRepositoryInterface $customerRepository,
+        private readonly CustomerRegistry $customerRegistry,
         private readonly RedirectInterface $redirect,
         private readonly ActionFlag $actionFlag,
         private readonly ManagerInterface $messageManager,
@@ -117,6 +117,10 @@ class ForceCustomerPasswordChange implements ObserverInterface
     }
 
     /**
+     * Reads the flag from the registry's customer model. The registry shares one
+     * load per request with core and skips the CustomerRepositoryInterface plugin
+     * chain, which extensions turn into a query on every call.
+     *
      * @param int $customerId
      * @return bool
      */
@@ -127,13 +131,11 @@ class ForceCustomerPasswordChange implements ObserverInterface
         }
 
         try {
-            $customer = $this->customerRepository->getById($customerId);
+            $customer = $this->customerRegistry->retrieve((string) $customerId);
         } catch (NoSuchEntityException $e) {
             return false;
         }
 
-        $attribute = $customer->getCustomAttribute(AddMustChangePasswordAttribute::ATTRIBUTE);
-
-        return $attribute !== null && (bool) $attribute->getValue();
+        return (bool) $customer->getData(AddMustChangePasswordAttribute::ATTRIBUTE);
     }
 }

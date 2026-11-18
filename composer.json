@@ -59,6 +59,7 @@
         "magento/module-tax": "*",
         "magento/module-translation": "*",
         "magento/module-url-rewrite": "*",
+        "magento/module-user": "*",
         "magento/module-widget": "*",
         "magento/module-wishlist": "*",
         "nebula/module-component": "^1.0",

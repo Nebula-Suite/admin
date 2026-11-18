@@ -683,6 +683,11 @@
                 <item name="cms_page" xsi:type="object">Nebula\Theme\Model\Selection\CmsPageSource</item>
                 <item name="cms_block" xsi:type="object">Nebula\Theme\Model\Selection\CmsBlockSource</item>
                 <item name="sales_rule" xsi:type="object">Nebula\Theme\Model\Selection\CartPriceRuleSource</item>
+                <item name="catalog_product_attribute" xsi:type="object">Nebula\Theme\Model\Selection\ProductAttributeSource</item>
+                <item name="customer_group" xsi:type="object">Nebula\Theme\Model\Selection\CustomerGroupSource</item>
+                <item name="url_rewrite" xsi:type="object">Nebula\Theme\Model\Selection\UrlRewriteSource</item>
+                <item name="store" xsi:type="object">Nebula\Theme\Model\Selection\StoreViewSource</item>
+                <item name="admin_user" xsi:type="object">Nebula\Theme\Model\Selection\AdminUserSource</item>
             </argument>
         </arguments>
     </type>

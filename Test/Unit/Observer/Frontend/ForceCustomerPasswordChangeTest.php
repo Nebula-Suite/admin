@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Nebula\Theme\Test\Unit\Observer\Frontend;
 
-use Magento\Customer\Api\CustomerRepositoryInterface;
-use Magento\Customer\Api\Data\CustomerInterface;
+use Magento\Customer\Model\Customer;
+use Magento\Customer\Model\CustomerRegistry;
 use Magento\Customer\Model\Session as CustomerSession;
-use Magento\Framework\Api\AttributeInterface;
 use Magento\Framework\App\ActionFlag;
 use Magento\Framework\App\Response\RedirectInterface;
 use Magento\Framework\App\ResponseInterface;
 use Magento\Framework\DataObject;
 use Magento\Framework\Event;
 use Magento\Framework\Event\Observer;
+use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Message\Factory as MessageFactory;
 use Magento\Framework\Message\ManagerInterface;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -31,6 +31,7 @@ use Nebula\Theme\Setup\Patch\Data\AddMustChangePasswordAttribute;
 class ForceCustomerPasswordChangeTest extends TestCase
 {
     private CustomerSession&MockObject $session;
+    private CustomerRegistry&MockObject $registry;
     private RedirectInterface&MockObject $redirect;
     private ActionFlag&MockObject $actionFlag;
     private ForceCustomerPasswordChange $observer;
@@ -38,12 +39,13 @@ class ForceCustomerPasswordChangeTest extends TestCase
     protected function setUp(): void
     {
         $this->session = $this->createMock(CustomerSession::class);
+        $this->registry = $this->createMock(CustomerRegistry::class);
         $this->redirect = $this->createMock(RedirectInterface::class);
         $this->actionFlag = $this->createMock(ActionFlag::class);
 
         $this->observer = new ForceCustomerPasswordChange(
             $this->session,
-            $this->repository(true),
+            $this->registry,
             $this->redirect,
             $this->actionFlag,
             $this->createMock(ManagerInterface::class),
@@ -51,21 +53,15 @@ class ForceCustomerPasswordChangeTest extends TestCase
         );
     }
 
-    private function repository(bool $mustChange): CustomerRepositoryInterface&MockObject
+    private function sessionCustomer(bool $mustChange): void
     {
-        $attribute = $this->createStub(AttributeInterface::class);
-        $attribute->method('getValue')->willReturn($mustChange ? '1' : '0');
-
-        $customer = $this->createStub(CustomerInterface::class);
-        $customer->method('getCustomAttribute')->willReturnCallback(
-            static fn (string $code): ?AttributeInterface =>
-                $code === AddMustChangePasswordAttribute::ATTRIBUTE ? $attribute : null
+        $customer = $this->createStub(Customer::class);
+        $customer->method('getData')->willReturnCallback(
+            static fn (string $key): ?int =>
+                $key === AddMustChangePasswordAttribute::ATTRIBUTE ? (int) $mustChange : null
         );
 
-        $repository = $this->createMock(CustomerRepositoryInterface::class);
-        $repository->method('getById')->willReturn($customer);
-
-        return $repository;
+        $this->registry->method('retrieve')->with('42')->willReturn($customer);
     }
 
     private function dispatch(string $fullActionName): void
@@ -133,6 +129,7 @@ class ForceCustomerPasswordChangeTest extends TestCase
     {
         $this->session->method('isLoggedIn')->willReturn(true);
         $this->session->method('getCustomerId')->willReturn(42);
+        $this->registry->expects(self::never())->method('retrieve');
         $this->redirect->expects(self::never())->method('redirect');
 
         $this->dispatch($action);
@@ -142,7 +139,7 @@ class ForceCustomerPasswordChangeTest extends TestCase
     {
         $observer = new ForceCustomerPasswordChange(
             $this->session,
-            $this->repository(false),
+            $this->registry,
             $this->redirect,
             $this->actionFlag,
             $this->createMock(ManagerInterface::class),
@@ -151,6 +148,7 @@ class ForceCustomerPasswordChangeTest extends TestCase
 
         $this->session->method('isLoggedIn')->willReturn(true);
         $this->session->method('getCustomerId')->willReturn(42);
+        $this->sessionCustomer(false);
         $this->redirect->expects(self::never())->method('redirect');
 
         $event = new Event([
@@ -175,10 +173,21 @@ class ForceCustomerPasswordChangeTest extends TestCase
         $observer->execute(new Observer(['event' => $event]));
     }
 
+    public function testACustomerMissingFromTheRegistryIsLeftAlone(): void
+    {
+        $this->session->method('isLoggedIn')->willReturn(true);
+        $this->session->method('getCustomerId')->willReturn(42);
+        $this->registry->method('retrieve')->with('42')->willThrowException(new NoSuchEntityException());
+        $this->redirect->expects(self::never())->method('redirect');
+
+        $this->dispatch('cms_index_index');
+    }
+
     public function testACustomerOnSomebodyElsesPasswordIsSentToChangeIt(): void
     {
         $this->session->method('isLoggedIn')->willReturn(true);
         $this->session->method('getCustomerId')->willReturn(42);
+        $this->sessionCustomer(true);
 
         $this->actionFlag->expects(self::once())->method('set')->with('', 'no-dispatch', '1');
         $this->redirect->expects(self::once())
