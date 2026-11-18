@@ -368,6 +368,14 @@
     color: var(--nebula-text-primary);
 }
 
+/* A one-line explanation under the rows, for a chip that warns (files sessions in production) */
+.nebula-shopinfo__note {
+    margin: 0;
+    max-width: 18rem;
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-secondary);
+}
+
 /* ------------------------------------------------------- edition badge (Free / Pro)
 
    Which tier this admin is, beside the sidebar wordmark and in the ShopInfo popover.

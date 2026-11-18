@@ -85,6 +85,38 @@
     background: color-mix(in srgb, var(--nebula-primary) 14%, transparent);
 }
 
+.nebula-palette__row {
+    display: flex;
+    align-items: center;
+}
+
+/* Out of the tab order: Alt+P pins from the search field, so the field keeps focus. */
+.nebula-palette__pin {
+    flex: none;
+    display: inline-flex;
+    padding: var(--nebula-spacing-xs);
+    border: 0;
+    border-radius: var(--nebula-radius-sm);
+    background: none;
+    color: var(--nebula-text-tertiary);
+    opacity: 0;
+    cursor: pointer;
+}
+
+.nebula-palette__item.is-active + .nebula-palette__pin,
+.nebula-palette__pin:hover {
+    opacity: 1;
+}
+
+.nebula-palette__pin[aria-pressed="true"] {
+    opacity: 1;
+    color: var(--nebula-primary);
+}
+
+.nebula-palette__pin[aria-pressed="true"] svg {
+    fill: currentColor;
+}
+
 .nebula-palette__foot {
     display: flex;
     gap: var(--nebula-spacing-md);
@@ -108,4 +140,16 @@
     line-height: 1.4;
     text-align: center;
     color: var(--nebula-text-secondary);
+}
+
+.nebula-palette__hint {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--nebula-spacing-xs) var(--nebula-spacing-md);
+    margin: 0;
+    padding: var(--nebula-spacing-sm) var(--nebula-spacing-lg);
+    border-bottom: 1px solid var(--nebula-border-default);
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-tertiary);
 }

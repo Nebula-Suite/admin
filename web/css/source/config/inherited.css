@@ -13,7 +13,7 @@
 .nebula-config-inherited input,
 .nebula-config-inherited select,
 .nebula-config-inherited textarea {
-  background: var(--nebula-bg-tertiary) !important;
+  background-color: var(--nebula-bg-tertiary) !important;
   color: var(--nebula-text-secondary) !important;
   border-color: var(--nebula-border-default) !important;
   border-style: dashed !important;

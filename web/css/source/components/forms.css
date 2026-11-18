@@ -54,14 +54,6 @@ textarea.nebula-control {
     resize: vertical;
 }
 
-select.nebula-control {
-    appearance: none;
-    padding-right: 32px;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2.2'><path d='M6 9l6 6 6-6'/></svg>");
-    background-repeat: no-repeat;
-    background-position: right 10px center;
-}
-
 /* ---------------------------------------------------------------- NebulaForm row */
 
 /*
@@ -199,8 +191,8 @@ select.nebula-control {
 }
 
 select.nebula-control--sm {
-    padding-right: 26px;
-    background-position: right 6px center;
+    --nebula-select-caret-inset: 0.375rem;
+    --nebula-select-caret-size: 0.875rem;
 }
 
 /* A control that sits in a sentence rather than in a field: the attribute, operator
@@ -1167,11 +1159,14 @@ body.dark .nebula-page-actions .text-gray-400,
 }
 
 /* Native colour swatch. Left as the browser's control, given a Nebula frame. */
-.nebula-control--color {
-    width: 3.5rem;
-    height: 2.25rem;
+.nebula-color-swatch {
     padding: 2px;
     cursor: pointer;
+    border-color: oklch(55.1% 0.027 264.364);
+}
+
+.dark .nebula-color-swatch {
+    border-color: oklch(70.7% 0.022 261.325);
 }
 
 /* A field holding source, not prose: a snippet in a config field, HTML in an editor's

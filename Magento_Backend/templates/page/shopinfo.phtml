@@ -3,7 +3,7 @@
  * Nebula admin footer "ShopInfo" popover.
  *
  * Consolidates environment/version info behind a single footer button:
- * Magento, Hyvä and Nebula versions plus the running deploy mode (as a chip).
+ * Magento, Hyvä and Nebula versions plus the running deploy mode and the session storage (as chips).
  * Opens upward since the footer sits at the page bottom.
  *
  * @var \Magento\Framework\View\Element\Template $block
@@ -82,6 +82,21 @@ $hyvaVersion = $shopInfo->getHyvaVersion();
                     </span>
                 </dd>
             </div>
+            <div class="nebula-shopinfo__row">
+                <dt class="nebula-shopinfo__term"><?= $escaper->escapeHtml(__('Sessions')) ?></dt>
+                <dd class="m-0">
+                    <span class="nebula-chip <?= $escaper->escapeHtmlAttr($shopInfo->getSessionChipModifier()) ?>">
+                        <?= $escaper->escapeHtml($shopInfo->getSessionStorageLabel()) ?>
+                    </span>
+                </dd>
+            </div>
         </dl>
+        <?php if ($shopInfo->isSessionStorageWarning()) : ?>
+            <div class="nebula-menu__footer">
+                <p class="nebula-shopinfo__note">
+                    <?= $escaper->escapeHtml(__('Sessions in files lock each request and stay on one server. Use Redis in production.')) ?>
+                </p>
+            </div>
+        <?php endif; ?>
     </div>
 </div>

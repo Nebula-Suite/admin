@@ -44,12 +44,13 @@ function classSelectors(css) {
 /**
  * Custom properties declared in one block, in order, keeping the
  * `=== GROUP ===` comment headings tokens.css uses between them.
+ * Quoted strings are skipped whole, so a `;` in a data URI ends no value.
  * @param {string} block
  * @returns {Array<{heading?: string, name?: string, value?: string}>}
  */
 function declarations(block) {
     const items = [];
-    const re = /\/\*\s*===\s*([^=]+?)\s*===[^*]*\*\/|(--[\w-]+)\s*:\s*([^;]+);/g;
+    const re = /\/\*\s*===\s*([^=]+?)\s*===[^*]*\*\/|(--[\w-]+)\s*:\s*((?:"[^"]*"|'[^']*'|[^;"'])+);/g;
     for (const match of block.matchAll(re)) {
         if (match[1]) items.push({ heading: match[1].trim() });
         else items.push({ name: match[2], value: match[3].replace(/\s+/g, ' ').trim() });

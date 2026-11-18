@@ -28,6 +28,7 @@ import { registerLayoutComponent } from './layout';
 import { registerMultiselectField } from './multiselect';
 import { registerNumberField } from './number';
 import { registerSelectField } from './select';
+import { registerStoreScopeField } from './store-scope';
 import { registerTextField } from './text';
 import { registerTextareaField } from './textarea';
 import { registerToggleField } from './toggle';
@@ -44,6 +45,7 @@ export const FIELD_REGISTRATIONS: ReadonlyArray<() => void> = [
     registerTextareaField,
     registerSelectField,
     registerMultiselectField,
+    registerStoreScopeField,
     registerToggleField,
     registerCheckboxField,
     registerNumberField,

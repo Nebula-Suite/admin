@@ -769,8 +769,9 @@
 .nebula-osec .admin__control-textarea {
     width: 100%;
     height: 38px;
-    padding: 0 11px;
-    background: var(--nebula-input-bg);
+    padding-block: 0;
+    padding-inline-start: 11px;
+    background-color: var(--nebula-input-bg);
     border: 1px solid var(--nebula-input-border);
     border-radius: var(--nebula-radius-sm);
     color: var(--nebula-text-primary);
@@ -778,6 +779,7 @@
     box-sizing: border-box;
 }
 
+.nebula-osec .admin__control-text { padding-inline-end: 11px; }
 .nebula-osec .admin__control-textarea { height: auto; min-height: 78px; padding: 9px 11px; }
 
 /* Products panel: declutter the picker's staging chrome to match the mockup

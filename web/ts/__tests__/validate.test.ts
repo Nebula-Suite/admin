@@ -244,6 +244,106 @@ describe('validateForm (DOM)', () => {
     });
 });
 
+describe('validateForm with tabs', () => {
+    /** A form with two tabs; the second is not shown and holds an empty required field. */
+    const tabbedForm = (): { form: HTMLFormElement; field: HTMLInputElement; button: HTMLElement } => {
+        document.body.innerHTML = `
+            <form>
+                <button type="button" id="t-tab-0-button"></button>
+                <button type="button" id="t-tab-1-button"></button>
+                <div id="t-tab-0-panel" data-nebula-tab-panel="0"></div>
+                <div id="t-tab-1-panel" data-nebula-tab-panel="1" style="display: none">
+                    <input data-validate="required" data-validate-label="Price">
+                </div>
+            </form>`;
+        const form = document.querySelector('form') as HTMLFormElement;
+        return {
+            form,
+            field: form.querySelector('input') as HTMLInputElement,
+            button: document.getElementById('t-tab-1-button') as HTMLElement,
+        };
+    };
+
+    beforeEach(() => {
+        installValidate();
+    });
+
+    it('fails on an invalid field in an inactive tab', () => {
+        const { form, field } = tabbedForm();
+        expect(validateForm(form)).toBe(false);
+        expect(field.classList.contains('nebula-field-error')).toBe(true);
+    });
+
+    it('presses the button of the tab that holds the error', () => {
+        const { form, button } = tabbedForm();
+        let pressed = 0;
+        button.addEventListener('click', () => { pressed += 1; });
+        validateForm(form);
+        expect(pressed).toBe(1);
+    });
+
+    it('marks the tab with its error count and clears the mark once fixed', () => {
+        const { form, field, button } = tabbedForm();
+        validateForm(form);
+        expect(button.getAttribute('data-nebula-tab-errors')).toBe('1');
+        field.value = '12';
+        validateForm(form);
+        expect(button.hasAttribute('data-nebula-tab-errors')).toBe(false);
+    });
+
+    it('still skips a field hidden by something other than a tab', () => {
+        const { form, field } = tabbedForm();
+        const wrap = document.createElement('div');
+        wrap.style.display = 'none';
+        field.parentElement?.appendChild(wrap);
+        wrap.appendChild(field);
+        expect(validateForm(form)).toBe(true);
+    });
+});
+
+describe('validateForm with collapsed sections', () => {
+    const collapsedForm = (): { form: HTMLFormElement; field: HTMLInputElement; sections: HTMLDetailsElement[] } => {
+        document.body.innerHTML = `
+            <form>
+                <details open><summary>General</summary><input data-validate="required" data-validate-label="Name" value="x"></details>
+                <details id="outer"><summary>Pricing</summary>
+                    <details id="inner"><summary>Tier</summary>
+                        <input id="price" data-validate="required" data-validate-label="Price">
+                    </details>
+                </details>
+            </form>`;
+        const form = document.querySelector('form') as HTMLFormElement;
+        return {
+            form,
+            field: form.querySelector('#price') as HTMLInputElement,
+            sections: [form.querySelector('#outer'), form.querySelector('#inner')] as HTMLDetailsElement[],
+        };
+    };
+
+    beforeEach(() => {
+        installValidate();
+    });
+
+    it('fails on an invalid field in a collapsed section', () => {
+        const { form, field } = collapsedForm();
+        expect(validateForm(form)).toBe(false);
+        expect(field.classList.contains('nebula-field-error')).toBe(true);
+    });
+
+    it('opens every collapsed section around the field', () => {
+        const { form, sections } = collapsedForm();
+        validateForm(form);
+        expect(sections.map((section) => section.open)).toEqual([true, true]);
+    });
+
+    it('leaves an open section alone and passes when the field is filled', () => {
+        const { form, field, sections } = collapsedForm();
+        field.value = '12';
+        expect(validateForm(form)).toBe(true);
+        expect(sections.map((section) => section.open)).toEqual([false, false]);
+    });
+});
+
 describe('installValidate', () => {
     beforeEach(() => {
         delete (window as Window & { __nebulaValidateInstalled?: boolean }).__nebulaValidateInstalled;

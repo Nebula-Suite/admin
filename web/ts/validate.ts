@@ -140,6 +140,13 @@ const readFieldValue = (field: HTMLElement): string => {
     return '';
 };
 
+const TAB_PANEL = '[data-nebula-tab-panel]';
+
+/**
+ * A field is skipped when it is disabled, a hidden input, or hidden for a reason other than an
+ * inactive tab. A field on an inactive tab still counts: the merchant can reach it, so a save
+ * must not pass over it.
+ */
 const isHiddenOrDisabled = (field: HTMLElement): boolean => {
     if (
         field instanceof HTMLInputElement ||
@@ -149,9 +156,70 @@ const isHiddenOrDisabled = (field: HTMLElement): boolean => {
         if (field.disabled) return true;
         if (field instanceof HTMLInputElement && field.type === 'hidden') return true;
     }
-    const parent = field.closest('[x-show]');
-    if (parent && (field as HTMLElement).offsetParent === null) return true;
+    for (let el: HTMLElement | null = field; el && el.tagName !== 'FORM'; el = el.parentElement) {
+        if (!el.matches(TAB_PANEL) && getComputedStyle(el).display === 'none') return true;
+    }
     return false;
+};
+
+/** The tab panels above a field that are currently not shown, innermost first. */
+const hiddenTabPanels = (field: HTMLElement): HTMLElement[] => {
+    const panels: HTMLElement[] = [];
+    for (let el = field.closest<HTMLElement>(TAB_PANEL); el; el = el.parentElement?.closest<HTMLElement>(TAB_PANEL) ?? null) {
+        if (getComputedStyle(el).display === 'none') panels.push(el);
+    }
+    return panels;
+};
+
+/** The button that shows a tab panel; the form renderer derives both ids from one tab id. */
+const tabButtonFor = (panel: HTMLElement): HTMLElement | null =>
+    panel.id.endsWith('-panel') ? document.getElementById(panel.id.replace(/-panel$/, '-button')) : null;
+
+/**
+ * Mark every tab that holds an invalid field with a count, and clear the mark from the rest.
+ * The count is read from the fields, so it also drops as the merchant fixes them.
+ */
+const markTabErrors = (form: HTMLFormElement): void => {
+    form.querySelectorAll<HTMLElement>(TAB_PANEL).forEach((panel) => {
+        const button = tabButtonFor(panel);
+        if (!button) return;
+        const count = panel.querySelectorAll(`.${ERROR_CLASS}`).length;
+        if (count > 0) {
+            button.setAttribute('data-nebula-tab-errors', String(count));
+        } else {
+            button.removeAttribute('data-nebula-tab-errors');
+        }
+    });
+};
+
+/** Focus a field once Alpine has shown its tab; a field in a hidden panel cannot take focus. */
+const focusWhenShown = (field: HTMLElement, frames = 10): void => {
+    requestAnimationFrame(() => {
+        if (field.offsetParent === null && frames > 0) {
+            focusWhenShown(field, frames - 1);
+            return;
+        }
+        field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        field.focus();
+    });
+};
+
+/** Open every collapsed section on the way to a field, outermost first. */
+const openCollapsedSections = (field: HTMLElement): void => {
+    const sections: HTMLDetailsElement[] = [];
+    for (let el = field.parentElement?.closest('details') ?? null; el; el = el.parentElement?.closest('details') ?? null) {
+        if (!el.open) sections.push(el);
+    }
+    sections.reverse().forEach((section) => { section.open = true; });
+};
+
+/**
+ * Show a field: switch to every inactive tab on the way by pressing its button, as a merchant
+ * would, and open the collapsed sections around it.
+ */
+const revealField = (field: HTMLElement): void => {
+    hiddenTabPanels(field).reverse().forEach((panel) => tabButtonFor(panel)?.click());
+    openCollapsedSections(field);
 };
 
 const validateField = (field: HTMLElement): boolean => {
@@ -229,11 +297,13 @@ const validateForm = (form: HTMLFormElement): boolean => {
     });
 
     errors.push(...runSnippetValidators(form));
+    markTabErrors(form);
 
     if (errors.length > 0) {
         if (firstError) {
-            (firstError as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'center' });
-            (firstError as HTMLElement).focus();
+            const target = firstError as HTMLElement;
+            revealField(target);
+            focusWhenShown(target);
         }
         if (window.nebulaToast) {
             window.nebulaToast(
@@ -279,6 +349,8 @@ export function installValidate(): void {
             const target = e.target as HTMLElement | null;
             if (target && target.classList && target.classList.contains(ERROR_CLASS)) {
                 clearFieldError(target);
+                const form = target.closest('form');
+                if (form) markTabErrors(form);
             }
         },
         true,

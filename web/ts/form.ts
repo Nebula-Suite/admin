@@ -19,14 +19,22 @@ interface FormState {
     saveAndContinue: boolean;
     saveWithBack(form: HTMLFormElement | null, back: string | boolean): void;
     saveWithNext(form: HTMLFormElement | null, nextId: string): void;
-    submitTo(form: HTMLFormElement | null, url: string, confirm?: string, confirmTitle?: string): Promise<void>;
+    submitTo(
+        form: HTMLFormElement | null,
+        url: string,
+        confirm?: string,
+        confirmTitle?: string,
+        danger?: boolean,
+        confirmText?: string
+    ): Promise<void>;
     submitToModal(form: HTMLFormElement | null, url: string, title?: string): void;
     postTo(
         url: string,
         fields: Record<string, string>,
         confirm?: string,
         confirmTitle?: string,
-        danger?: boolean
+        danger?: boolean,
+        confirmText?: string
     ): Promise<void>;
 }
 
@@ -162,7 +170,9 @@ export function createForm(): FormState {
             form: HTMLFormElement | null,
             url: string,
             confirm?: string,
-            confirmTitle?: string
+            confirmTitle?: string,
+            danger = true,
+            confirmText = ''
         ): Promise<void> {
             if (!form || !url) {
                 return;
@@ -172,7 +182,8 @@ export function createForm(): FormState {
                 const ok = await window.Nebula.confirm({
                     title: confirmTitle || confirm,
                     message: confirmTitle ? confirm : '',
-                    danger: true,
+                    danger,
+                    ...(confirmText ? { confirmText } : {}),
                 });
                 if (!ok) {
                     return;
@@ -245,7 +256,8 @@ export function createForm(): FormState {
             fields: Record<string, string>,
             confirm?: string,
             confirmTitle?: string,
-            danger = false
+            danger = false,
+            confirmText = ''
         ): Promise<void> {
             if (!url) {
                 return;
@@ -256,6 +268,7 @@ export function createForm(): FormState {
                     title: confirmTitle || confirm,
                     message: confirmTitle ? confirm : '',
                     danger,
+                    ...(confirmText ? { confirmText } : {}),
                 });
                 if (!ok) {
                     return;

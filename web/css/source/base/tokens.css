@@ -191,9 +191,7 @@
   /* === FORM INPUTS === */
   /* bg: white in light, gray-700 in dark — intentionally darker than page bg for contrast */
   --nebula-input-bg: light-dark(#ffffff, #374151);
-  /* dark border strengthened (#4b5563 → #6b7280) so fields read as crisp,
-     bounded inputs instead of edgeless gray blocks (modal + all dark inputs) */
-  --nebula-input-border: light-dark(#d1d5db, #6b7280);
+  --nebula-input-border: light-dark(#80868f, #8b95a5);
   --nebula-input-focus-border: var(--color-nebula-500);
   --nebula-input-focus-ring: color-mix(
     in oklab,
@@ -201,6 +199,8 @@
     transparent
   );
   --nebula-input-radius: var(--nebula-radius-lg);
+  /* Gray-400 reads on both input backgrounds, so one caret serves light and dark. */
+  --nebula-select-caret: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2.2'><path d='M6 9l6 6 6-6'/></svg>");
 
   /* === SIDEBAR === */
   --nebula-sidebar-from: var(--color-nebula-950);

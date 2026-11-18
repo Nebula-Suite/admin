@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Validate VAT Number button on Stores > Configuration > General > Store Information.
+ *
+ * Core's copy prints `require(['prototype'], …)` around a `new Ajax.Request(…)`. Neither
+ * RequireJS nor Prototype is loaded here, so the button did nothing and the console logged a
+ * dead require. This one posts to the same controller with fetch, through the
+ * `nebulaValidateVat` Alpine factory, which also shows the button for an EU merchant country
+ * (core's config js.phtml did that, and Nebula removes it). The answer still lands in
+ * `#validation_result`. `country_filter` is injected in Nebula_Theme's adminhtml di.xml;
+ * without it the button stays hidden instead of fataling the config page.
+ *
+ * @var \Magento\Customer\Block\Adminhtml\System\Config\Validatevat $block
+ * @var \Magento\Config\ViewModel\CountryFilter|null $countryFilter
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$countryFilter = $block->getData('country_filter');
+$config = json_encode([
+    'url' => $block->getAjaxUrl(),
+    'countryField' => $block->getMerchantCountryField(),
+    'vatField' => $block->getMerchantVatNumberField(),
+    'euCountries' => $countryFilter instanceof \Magento\Config\ViewModel\CountryFilter
+        ? array_values($countryFilter->getEuCountryList())
+        : [],
+    'errorMessage' => (string) __('Error during VAT Number verification.'),
+], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+?>
+<div class="actions actions-validate-vat" x-data="nebulaValidateVat(<?= $escaper->escapeHtmlAttr($config) ?>)">
+    <p class="admin__field-error hidden" id="validation_result"></p>
+    <button class="action-validate-vat" type="button" id="<?= $escaper->escapeHtmlAttr($block->getHtmlId()) ?>"
+            style="display:none" @click.prevent="validate()">
+        <span><?= $escaper->escapeHtml($block->getButtonLabel()) ?></span>
+    </button>
+</div>

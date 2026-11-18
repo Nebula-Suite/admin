@@ -135,6 +135,11 @@
     margin-top: 0.25rem;
 }
 
+select.nebula-grid-input:not(.nebula-grid-input--toolbar) {
+    --nebula-select-caret-inset: 0.375rem;
+    --nebula-select-caret-size: 0.875rem;
+}
+
 /* Two-input filters (range, date) live behind a popover so they cost one button of
    width in the filter row instead of two inputs. */
 .nebula-grid__popover-label {

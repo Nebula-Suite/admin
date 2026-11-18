@@ -18,6 +18,7 @@ Configuration,Configuration
 "Confirm & Activate","Confirm & Activate"
 Customers,Customers
 "Data will appear here once available","Data will appear here once available"
+Database,Database
 "Delete row","Delete row"
 Drag,Drag
 "Drag to reorder row","Drag to reorder row"
@@ -27,6 +28,7 @@ Drag,Drag
 "Enter your email address and we'll send you a link to reset your password.","Enter your email address and we'll send you a link to reset your password."
 "Enter your password","Enter your password"
 "Enter your username","Enter your username"
+Files,Files
 Flush,Flush
 "Flush Catalog Images Cache","Flush Catalog Images Cache"
 "Flush JavaScript/CSS Cache","Flush JavaScript/CSS Cache"
@@ -73,6 +75,8 @@ Products,Products
 "Rate from %1 to %2","Rate from %1 to %2"
 "Recent Orders","Recent Orders"
 "Recent Searches","Recent Searches"
+Redis,Redis
+"Redis, locking","Redis, locking"
 "Refresh Statistics","Refresh Statistics"
 "Reload captcha","Reload captcha"
 "Reset your password","Reset your password"
@@ -86,6 +90,8 @@ Scope:,Scope:
 "Select Visible","Select Visible"
 Select...,Select...
 Sending...,Sending...
+Sessions,Sessions
+"Sessions in files lock each request and stay on one server. Use Redis in production.","Sessions in files lock each request and stay on one server. Use Redis in production."
 "Set Up Google Authenticator","Set Up Google Authenticator"
 ShopInfo,ShopInfo
 "Sign Out","Sign Out"

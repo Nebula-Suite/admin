@@ -137,6 +137,7 @@
 @import "./components/order-create.css" layer(components);
 @import "./components/stepper.css" layer(components);
 @import "./components/consent-history.css" layer(components);
+@import "./components/scope-picker.css" layer(components);
 @import "./components/merchandiser-tab.css" layer(components);
 @import "./components/email-canvas.css" layer(components);
 @import "./components/unsupported-node.css" layer(components);
@@ -171,3 +172,5 @@
 @import "./dark/admin-bridge.css" layer(components);
 @import "./dark/reports.css" layer(components);
 @import "./dark/inputs.css" layer(components);
+
+@import "./base/select.css" layer(components);

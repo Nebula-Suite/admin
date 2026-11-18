@@ -15,7 +15,9 @@
 
     <?= $block->getBlockHtml('formkey') ?>
 
-    <div class="nebula-config-sections">
+    <div class="nebula-config-sections"
+         x-data='nebulaConfigRegion(<?= $block->escapeHtmlAttr(json_encode($block->getUrl("directory/json/countryRegion"))) ?>)'
+         @change="onChange($event)">
         <?= $block->getChildHtml('form') ?>
     </div>
 </form>

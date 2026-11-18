@@ -258,6 +258,7 @@ $nebulaIsBare = (bool) array_intersect(
             window.Nebula = window.Nebula || {};
             window.Nebula.developerMode = <?= $nebulaIsDeveloper ? 'true' : 'false' ?>;
             window.Nebula.inertNotice = <?= $nebulaInertNotice ? 'true' : 'false' ?>;
+            window.FORM_KEY = <?= /* @noEscape */ json_encode($nebulaRootViewModel->getFormKey(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
         <?php $nebulaModeScript = ob_get_clean(); ?>
         <?= /* @noEscape */ $secureRenderer->renderTag('script', [], $nebulaModeScript, false) ?>
         <?= /* @noEscape */ $headContent ?>

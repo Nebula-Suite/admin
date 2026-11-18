@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createForm, handleNebulaFormSubmit, registerForm, serializeModels } from '../form';
 
 describe('createForm', () => {
@@ -231,6 +231,60 @@ describe('registerForm — serialize on a real submit event (Enter / requestSubm
         form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
 
         expect(serializeAll).not.toHaveBeenCalled();
+    });
+});
+
+describe('submitTo confirm options', () => {
+    let originalNebula: typeof window.Nebula;
+
+    beforeEach(() => {
+        originalNebula = window.Nebula;
+    });
+
+    afterEach(() => {
+        if (originalNebula) {
+            window.Nebula = originalNebula;
+        } else {
+            delete window.Nebula;
+        }
+    });
+
+    function setup(ok = true) {
+        const confirm = vi.fn().mockResolvedValue(ok);
+        (window as unknown as { Nebula: unknown }).Nebula = { confirm };
+        const form = document.createElement('form');
+        form.requestSubmit = vi.fn();
+        return { state: createForm(), form, confirm };
+    }
+
+    it('passes danger and a custom label to the dialog', async () => {
+        const { state, form, confirm } = setup();
+
+        await state.submitTo(form, '/approve', 'Body', 'Approve this request?', false, 'Approve');
+
+        expect(confirm).toHaveBeenCalledWith({
+            title: 'Approve this request?',
+            message: 'Body',
+            danger: false,
+            confirmText: 'Approve',
+        });
+        expect(form.requestSubmit).toHaveBeenCalledOnce();
+    });
+
+    it('stays destructive without a label when danger is left at its default', async () => {
+        const { state, form, confirm } = setup();
+
+        await state.submitTo(form, '/delete', 'Body', 'Delete?');
+
+        expect(confirm).toHaveBeenCalledWith({ title: 'Delete?', message: 'Body', danger: true });
+    });
+
+    it('does not submit when the dialog is cancelled', async () => {
+        const { state, form } = setup(false);
+
+        await state.submitTo(form, '/approve', 'Body', 'Title', false, 'Approve');
+
+        expect(form.requestSubmit).not.toHaveBeenCalled();
     });
 });
 
