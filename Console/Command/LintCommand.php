@@ -38,6 +38,9 @@ class LintCommand extends Command
         'component'    => 'component.schema.json',
     ];
 
+    /** @var array<string, list<array{path: string, data: \stdClass}>>|null component name => definitions in module load order */
+    private ?array $componentChain = null;
+
     public function __construct(
         private readonly DirReader $dirReader,
         private readonly FileDriver $fileDriver,
@@ -269,6 +272,11 @@ class LintCommand extends Command
 
         $dataArr = json_decode($raw, true);
 
+        if ($kind === 'component' && $dataObj instanceof \stdClass) {
+            $dataObj = $this->withUpstreamComponents($file, $dataObj);
+            $dataArr = json_decode((string) json_encode($dataObj), true);
+        }
+
         $schemaKey = $kind;
         if ($kind === 'form' && is_array($dataArr) && ($dataArr['type'] ?? null) === 'eav') {
             $schemaKey = 'form_eav';
@@ -350,6 +358,94 @@ class LintCommand extends Command
         unset($strict);
 
         return $errors;
+    }
+
+    /**
+     * Overlay a component definition on the same-named definitions of the modules loaded
+     * before it, the way the Registry deep-merges them at runtime, so an override stub
+     * (a module swapping only the template) lints as the definition that actually ships.
+     *
+     * @param string $file
+     * @param \stdClass $definition
+     * @return \stdClass
+     */
+    private function withUpstreamComponents(string $file, \stdClass $definition): \stdClass
+    {
+        if (!isset($definition->name) || !is_string($definition->name)) {
+            return $definition;
+        }
+
+        $self   = realpath($file) ?: $file;
+        $merged = null;
+        foreach ($this->componentChain()[$definition->name] ?? [] as $upstream) {
+            if ($upstream['path'] === $self) {
+                return $merged === null ? $definition : $this->mergeJson($merged, $definition);
+            }
+            $merged = $merged === null ? $upstream['data'] : $this->mergeJson($merged, $upstream['data']);
+        }
+
+        // Not part of any enabled module (a loose --path file): nothing to overlay.
+        return $definition;
+    }
+
+    /**
+     * Collect every enabled module's component definitions by name, in module load order.
+     *
+     * @return array<string, list<array{path: string, data: \stdClass}>>
+     */
+    private function componentChain(): array
+    {
+        if ($this->componentChain !== null) {
+            return $this->componentChain;
+        }
+
+        $this->componentChain = [];
+        foreach ($this->collectFilesFromModules() as $file => $kind) {
+            if ($kind !== 'component') {
+                continue;
+            }
+            try {
+                $data = json_decode($this->fileDriver->fileGetContents($file));
+            } catch (\Throwable) {
+                continue;
+            }
+            if (!$data instanceof \stdClass || !isset($data->name) || !is_string($data->name)) {
+                continue;
+            }
+            $this->componentChain[$data->name][] = ['path' => realpath($file) ?: $file, 'data' => $data];
+        }
+
+        return $this->componentChain;
+    }
+
+    /**
+     * Mirror array_replace_recursive on decoded JSON while keeping objects and lists apart,
+     * so an empty `{}` still validates as an object.
+     *
+     * @param mixed $base
+     * @param mixed $overlay
+     * @return mixed
+     */
+    private function mergeJson(mixed $base, mixed $overlay): mixed
+    {
+        if ($base instanceof \stdClass && $overlay instanceof \stdClass) {
+            $result = clone $base;
+            foreach (get_object_vars($overlay) as $key => $value) {
+                $result->$key = property_exists($result, (string) $key)
+                    ? $this->mergeJson($result->$key, $value)
+                    : $value;
+            }
+            return $result;
+        }
+
+        if (is_array($base) && is_array($overlay)) {
+            foreach ($overlay as $index => $value) {
+                $base[$index] = array_key_exists($index, $base) ? $this->mergeJson($base[$index], $value) : $value;
+            }
+            return $base;
+        }
+
+        return $overlay;
     }
 
     private function toJsonPointer(string $property): string

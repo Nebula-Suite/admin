@@ -143,6 +143,26 @@ class MergerTest extends TestCase
         $this->assertSame('New Row', $result['layout'][1]['label']);
     }
 
+    public function testOverlayAddsReplacesAndRemovesButtonsById(): void
+    {
+        $base = ['settings' => ['buttons' => [
+            ['id' => 'approve', 'label' => 'Approve', 'class' => 'primary'],
+            ['id' => 'reject', 'label' => 'Reject', 'class' => 'danger'],
+            ['id' => 'archive', 'label' => 'Archive'],
+        ]]];
+        $overlay = ['settings' => ['buttons' => [
+            ['id' => 'retry', 'label' => 'Retry'],
+            ['id' => 'reject', 'class' => 'ghost'],
+            ['id' => 'archive', '$remove' => true],
+        ]]];
+        $buttons = $this->merger->merge([$base, $overlay])['settings']['buttons'];
+
+        $this->assertSame(['approve', 'reject', 'retry'], array_column($buttons, 'id'));
+        $this->assertSame('Reject', $buttons[1]['label']);
+        $this->assertSame('ghost', $buttons[1]['class']);
+        $this->assertSame('Approve', $buttons[0]['label']);
+    }
+
     public function testIdBasedMergeUpdatesExistingNode(): void
     {
         $base = [

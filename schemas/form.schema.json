@@ -512,10 +512,31 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": [
-              "label"
+            "anyOf": [
+              {
+                "required": [
+                  "label"
+                ]
+              },
+              {
+                "required": [
+                  "id"
+                ]
+              }
             ],
             "properties": {
+              "id": {
+                "title": "Button id",
+                "description": "Lets an overlay add, replace or remove this button without repeating the others. A list whose items carry an id merges item by item; without ids the overlay's list replaces the shipped one. An overlay item that matches an existing id may omit `label`.",
+                "type": "string",
+                "minLength": 1
+              },
+              "$remove": {
+                "title": "Remove flag",
+                "description": "Overlay-only: removes the button with this id from the merged definition.",
+                "type": "boolean",
+                "const": true
+              },
               "label": {
                 "type": "string",
                 "minLength": 1
@@ -570,6 +591,11 @@
                 "type": "string"
               },
               "confirmTitle": {
+                "type": "string"
+              },
+              "confirmText": {
+                "title": "Confirm button label",
+                "description": "Label of the confirmation dialog's action button. Defaults to Delete for a danger button and Confirm otherwise.",
                 "type": "string"
               },
               "idParam": {

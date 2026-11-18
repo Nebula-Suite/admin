@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Nebula\Component\ViewModel;
 
 use Magento\Framework\App\State;
+use Magento\Framework\Data\Form\FormKey;
 use Magento\Framework\UrlInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Nebula\Component\Model\Css\ProjectStylesheet;
@@ -27,7 +28,8 @@ class Root implements ArgumentInterface
         private readonly ModuleStylesheets $moduleStylesheets,
         private readonly ProjectStylesheet $projectStylesheet,
         private readonly UrlInterface $url,
-        private readonly InertNoticePreference $inertNoticePreference
+        private readonly InertNoticePreference $inertNoticePreference,
+        private readonly FormKey $formKey
     ) {
     }
 
@@ -78,6 +80,17 @@ class Root implements ArgumentInterface
     public function isDeveloperMode(): bool
     {
         return $this->appState->getMode() === State::MODE_DEVELOPER;
+    }
+
+    /**
+     * The admin form key, for `window.FORM_KEY` as the stock admin sets it.
+     *
+     * Third-party admin JS reads the global to build POST bodies; the hidden input is not an
+     * option for code that runs before the DOM is parsed.
+     */
+    public function getFormKey(): string
+    {
+        return $this->formKey->getFormKey();
     }
 
     /**
