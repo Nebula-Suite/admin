@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Nebula\Core\ViewModel;
 
+use Magento\Backend\Model\Auth\Session as AuthSession;
 use Magento\Backend\Model\Menu;
 use Magento\Backend\Model\Menu\Config as MenuConfig;
 use Magento\Backend\Model\Menu\Filter\IteratorFactory;
@@ -79,6 +80,24 @@ use Nebula\Component\Model\Selection\SelectionSourceRegistry;
  * entry that makes the alias searchable, so adding an entity to the palette is one source class
  * and two lines of DI. The palette itself knows about no entity in particular; with an empty map
  * it behaves exactly as it did before records existed.
+ *
+ * PINS AND RECENTS live in the browser, keyed per admin user ({@see self::getStorageKey()}), and
+ * are checked against this page's lists every time the palette opens. A stored page counts only
+ * while it is still among {@see self::getItems()}; a stored record only while its source is still
+ * in {@see self::getRecordSources()} and `nebula/selection/resolve` still returns it. Only keys
+ * are stored (a page's menu key, a record's source and ref), so the label and URL shown are always
+ * the live ones and no record data such as a customer's name or email is left in the browser.
+ *
+ * THE JUMP answers a pasted admin URL, an exact increment id or an exact SKU with the one record it
+ * names, over `nebula/selection/jump` ({@see \Nebula\Component\Model\Selection\JumpResolver}).
+ * Each hit is checked server side against its source's declared resource, and its URL is built for
+ * this session, so a URL pasted from another session opens with a valid key. The idea comes from
+ * BigBridge QuickNav (MIT); no QuickNav code was copied.
+ *
+ * LIMITER KEYWORDS: `$recordPrefixes` maps a source alias to a short prefix, so `o: 1000123` searches
+ * orders alone. The prefix rides on the source entry {@see self::getRecordSources()} returns, so the
+ * hint lists only the prefixes of sources this role may search. The idea comes from BigBridge
+ * QuickNav (MIT); no QuickNav code was copied.
  */
 class CommandPalette implements ArgumentInterface
 {
@@ -106,6 +125,7 @@ class CommandPalette implements ArgumentInterface
 
     /**
      * @param array<string, string> $recordSources selection-source alias => group label
+     * @param array<string, string> $recordPrefixes selection-source alias => limiter keyword
      */
     public function __construct(
         private readonly MenuConfig $menuConfig,
@@ -114,7 +134,9 @@ class CommandPalette implements ArgumentInterface
         private readonly UrlInterface $urlBuilder,
         private readonly SelectionSourceRegistry $selectionSources,
         private readonly AuthorizationInterface $authorization,
-        private readonly array $recordSources = []
+        private readonly AuthSession $authSession,
+        private readonly array $recordSources = [],
+        private readonly array $recordPrefixes = []
     ) {
     }
 
@@ -142,11 +164,15 @@ class CommandPalette implements ArgumentInterface
      * it, and a launcher that offers a group which never returns anything is worse than one that
      * does not offer it.
      *
-     * @return array<int, array{alias: string, label: string}>
+     * A prefix is kept only when it is lowercase letters and not already taken by an earlier
+     * source, so typing one can never mean two sources; a source without one is searched as usual.
+     *
+     * @return array<int, array{alias: string, label: string, prefix: string}>
      */
     public function getRecordSources(): array
     {
         $sources = [];
+        $taken = [];
 
         foreach ($this->recordSources as $alias => $label) {
             $alias = (string) $alias;
@@ -159,10 +185,31 @@ class CommandPalette implements ArgumentInterface
                 continue;
             }
 
-            $sources[] = ['alias' => $alias, 'label' => (string) __($label)];
+            $prefix = (string) ($this->recordPrefixes[$alias] ?? '');
+            if (!preg_match('/^[a-z]+$/', $prefix) || isset($taken[$prefix])) {
+                $prefix = '';
+            }
+            $taken[$prefix] = true;
+
+            $sources[] = ['alias' => $alias, 'label' => (string) __($label), 'prefix' => $prefix];
         }
 
         return $sources;
+    }
+
+    /**
+     * The localStorage key for this admin's pins and recents, or '' when no admin is logged in.
+     *
+     * Per user because two admins can share a browser, and one admin's history is not another's.
+     *
+     * @return string
+     */
+    public function getStorageKey(): string
+    {
+        $user = $this->authSession->getUser();
+        $id = $user !== null ? (int) $user->getId() : 0;
+
+        return $id > 0 ? 'nebula.palette.' . $id : '';
     }
 
     public function getConfigJson(): string
@@ -172,6 +219,10 @@ class CommandPalette implements ArgumentInterface
                 'items' => $this->getItems(),
                 'sources' => $this->getRecordSources(),
                 'searchUrl' => $this->urlBuilder->getUrl('nebula/selection/search'),
+                'resolveUrl' => $this->urlBuilder->getUrl('nebula/selection/resolve'),
+                'jumpUrl' => $this->urlBuilder->getUrl('nebula/selection/jump'),
+                'jumpLabel' => (string) __('Exact matches'),
+                'storageKey' => $this->getStorageKey(),
                 'minChars' => self::MIN_QUERY_LENGTH,
                 'perSource' => self::RESULTS_PER_SOURCE,
             ],

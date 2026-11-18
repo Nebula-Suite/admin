@@ -236,7 +236,10 @@ class Fieldset extends \Magento\Config\Block\System\Config\Form\Fieldset
 
         libxml_use_internal_errors(true);
         $doc = new \DOMDocument();
-        $doc->loadHTML('<?xml encoding="UTF-8"><div>' . $html . '</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+        $doc->loadHTML(
+            '<?xml encoding="UTF-8"><div>' . $this->expandAlpineEventShorthand($html) . '</div>',
+            LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD
+        );
         libxml_clear_errors();
 
         $xpath = new \DOMXPath($doc);
@@ -258,5 +261,30 @@ class Fieldset extends \Magento\Config\Block\System\Config\Form\Fieldset
         }
 
         return trim($inner);
+    }
+
+    /**
+     * libxml silently drops attribute names it cannot parse, Alpine's `@click` shorthand among
+     * them, so a vendor-rendered control lost its handlers here. `x-on:` is the same binding.
+     */
+    private function expandAlpineEventShorthand(string $html): string
+    {
+        if (!str_contains($html, '@')) {
+            return $html;
+        }
+
+        // A PCRE failure (JIT stack exhausted on a tag with thousands of attributes) returns null;
+        // keep the markup unrewritten rather than blank the control.
+        $rewritten = preg_replace_callback(
+            '/<[a-zA-Z][^\s\/>]*(?:\s+[^\s=\/>]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+))?)*\s*\/?>/',
+            static fn (array $tag): string => preg_replace_callback(
+                '/"[^"]*"|\'[^\']*\'|(?<=\s)@(?=[a-zA-Z])/',
+                static fn (array $m): string => $m[0] === '@' ? 'x-on:' : $m[0],
+                $tag[0]
+            ) ?? $tag[0],
+            $html
+        );
+
+        return $rewritten === null || $rewritten === '' ? $html : $rewritten;
     }
 }

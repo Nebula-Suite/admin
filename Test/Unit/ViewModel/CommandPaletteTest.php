@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Nebula\Core\Test\Unit\ViewModel;
 
+use Magento\Backend\Model\Auth\Session as AuthSession;
 use Magento\Backend\Model\Menu;
 use Magento\Backend\Model\Menu\Config as MenuConfig;
 use Magento\Backend\Model\Menu\Filter\IteratorFactory;
@@ -14,6 +15,7 @@ use Magento\Config\Model\Config\Structure\Element\Group;
 use Magento\Config\Model\Config\Structure\Element\Section;
 use Magento\Config\Model\Config\Structure\Element\Tab;
 use Magento\Framework\AuthorizationInterface;
+use Magento\User\Model\User;
 use PHPUnit\Framework\TestCase;
 use Nebula\Core\ViewModel\CommandPalette;
 use Nebula\Component\Api\V1\SelectionSourceInterface;
@@ -91,7 +93,8 @@ class CommandPaletteTest extends TestCase
             $this->structure([]),
             $this->urlBuilder(),
             $this->registry([]),
-            $this->authorization([])
+            $this->authorization([]),
+            $this->session(7)
         );
     }
 
@@ -172,6 +175,35 @@ class CommandPaletteTest extends TestCase
         return $group;
     }
 
+    /**
+     * A session whose user has the given id, or no user at all for null.
+     *
+     * `getUser()` is not declared on the session; it resolves through `__call`, so a stub cannot
+     * override it and the double is a subclass.
+     *
+     * @param int|null $userId
+     * @return AuthSession
+     */
+    private function session(?int $userId): AuthSession
+    {
+        $user = null;
+        if ($userId !== null) {
+            $user = $this->createMock(User::class);
+            $user->method('getId')->willReturn($userId);
+        }
+
+        return new class ($user) extends AuthSession {
+            public function __construct(private readonly ?User $stubUser)
+            {
+            }
+
+            public function getUser(): ?User
+            {
+                return $this->stubUser;
+            }
+        };
+    }
+
     private function urlBuilder(): UrlInterface
     {
         $url = $this->createMock(UrlInterface::class);
@@ -199,7 +231,8 @@ class CommandPaletteTest extends TestCase
             $this->structure($tabs),
             $this->urlBuilder(),
             $this->registry([]),
-            $this->authorization([])
+            $this->authorization([]),
+            $this->session(7)
         );
     }
 
@@ -209,9 +242,14 @@ class CommandPaletteTest extends TestCase
      * @param array<string, string> $registered alias => acl resource
      * @param array<string, string> $declared   alias => group label
      * @param array<int, string>    $denied     acl resources this role does not hold
+     * @param array<string, string> $prefixes   alias => limiter keyword
      */
-    private function recordPalette(array $registered, array $declared, array $denied = []): CommandPalette
-    {
+    private function recordPalette(
+        array $registered,
+        array $declared,
+        array $denied = [],
+        array $prefixes = []
+    ): CommandPalette {
         $config = $this->createMock(MenuConfig::class);
         $config->method('getMenu')->willReturn(
             $this->menu([$this->item('Dashboard', 'https://admin/dashboard/')])
@@ -227,7 +265,9 @@ class CommandPaletteTest extends TestCase
             $this->urlBuilder(),
             $this->registry($registered),
             $this->authorization($denied),
-            $declared
+            $this->session(7),
+            $declared,
+            $prefixes
         );
     }
 
@@ -292,7 +332,8 @@ class CommandPaletteTest extends TestCase
             $this->structure([]),
             $this->urlBuilder(),
             $this->registry([]),
-            $this->authorization([])
+            $this->authorization([]),
+            $this->session(7)
         );
 
         $palette->getItems();
@@ -383,9 +424,46 @@ class CommandPaletteTest extends TestCase
         );
 
         self::assertSame(
-            [['alias' => 'customer', 'label' => 'Customers']],
+            [['alias' => 'customer', 'label' => 'Customers', 'prefix' => '']],
             $palette->getRecordSources()
         );
+    }
+
+    public function testADeclaredPrefixRidesOnItsSource(): void
+    {
+        $palette = $this->recordPalette(
+            ['customer' => 'Magento_Customer::manage', 'sales_order' => 'Magento_Sales::actions_view'],
+            ['customer' => 'Customers', 'sales_order' => 'Orders'],
+            [],
+            ['customer' => 'c', 'sales_order' => 'o']
+        );
+
+        self::assertSame(['c', 'o'], array_column($palette->getRecordSources(), 'prefix'));
+    }
+
+    public function testThePrefixOfASourceTheRoleLacksIsNeverListed(): void
+    {
+        $palette = $this->recordPalette(
+            ['customer' => 'Magento_Customer::manage', 'sales_order' => 'Magento_Sales::actions_view'],
+            ['customer' => 'Customers', 'sales_order' => 'Orders'],
+            ['Magento_Sales::actions_view'],
+            ['customer' => 'c', 'sales_order' => 'o']
+        );
+
+        self::assertSame(['c'], array_column($palette->getRecordSources(), 'prefix'));
+    }
+
+    public function testAMalformedOrRepeatedPrefixIsDropped(): void
+    {
+        // A repeat would make one keyword mean two sources; the first declared keeps it.
+        $palette = $this->recordPalette(
+            ['customer' => 'a', 'sales_order' => 'b', 'cms_page' => 'c'],
+            ['customer' => 'Customers', 'sales_order' => 'Orders', 'cms_page' => 'Pages'],
+            [],
+            ['customer' => 'c', 'sales_order' => 'c', 'cms_page' => 'P 1']
+        );
+
+        self::assertSame(['c', '', ''], array_column($palette->getRecordSources(), 'prefix'));
     }
 
     public function testASourceWhoseResourceTheRoleLacksIsNeverQueried(): void
@@ -449,5 +527,54 @@ class CommandPaletteTest extends TestCase
             '#row_dev_front_end_development_workflow',
             $palette->getItems()[1]['url']
         );
+    }
+
+    public function testPinsAndRecentsAreStoredUnderAKeyForThisAdmin(): void
+    {
+        $decoded = json_decode(
+            $this->recordPalette([], [])->getConfigJson(),
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+
+        self::assertSame('nebula.palette.7', $decoded['storageKey']);
+        // Recent records are re-read through this endpoint rather than followed by their stored
+        // URL, whose secret key belonged to an earlier session.
+        self::assertSame('https://admin/nebula/selection/resolve/', $decoded['resolveUrl']);
+    }
+
+    public function testTheJumpEndpointIsShipped(): void
+    {
+        $decoded = json_decode(
+            $this->recordPalette([], [])->getConfigJson(),
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+
+        // Without it a pasted URL, increment id or SKU silently finds nothing.
+        self::assertSame('https://admin/nebula/selection/jump/', $decoded['jumpUrl']);
+        self::assertNotSame('', $decoded['jumpLabel']);
+    }
+
+    public function testWithoutAnAdminThereIsNoStorageKey(): void
+    {
+        $config = $this->createMock(MenuConfig::class);
+        $config->method('getMenu')->willReturn($this->menu([]));
+        $factory = $this->createMock(IteratorFactory::class);
+        $factory->method('create')->willReturnCallback(static fn (array $a) => $a['iterator']);
+
+        $palette = new CommandPalette(
+            $config,
+            $factory,
+            $this->structure([]),
+            $this->urlBuilder(),
+            $this->registry([]),
+            $this->authorization([]),
+            $this->session(null)
+        );
+
+        self::assertSame('', $palette->getStorageKey());
     }
 }

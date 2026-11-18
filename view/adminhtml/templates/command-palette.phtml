@@ -32,6 +32,30 @@ declare(strict_types=1);
  * jane@example.com"), so the list reads as one list and needs no second row component, no section
  * headers and no stylesheet change.
  *
+ * PINS AND RECENTS fill the list while the query is empty: pins first, then the last eight
+ * destinations and records this admin opened, stored in localStorage under the per-user key the
+ * ViewModel ships. Only keys are stored, never labels, paths or URLs: a page is its menu key, a
+ * record its source and ref (for customers a name or email would otherwise sit in the browser).
+ * A page is shown only while it is still among this page's `items` (which the role's ACL already
+ * filtered), with the label and URL from there. A record is shown only while its source
+ * is still in `sources` and `nebula/selection/resolve` still returns it. Whatever fails either
+ * check is removed from storage; a source whose request merely failed keeps its entries for next
+ * time. The idea comes from BigBridge QuickNav (MIT); no QuickNav code was copied.
+ *
+ * THE JUMP takes a pasted admin URL, an exact increment id or an exact SKU straight to the record.
+ * `nebula/selection/jump` answers with the record wave and its hits lead the records, so they never
+ * move a page row; when no page matches (the usual case for a pasted URL or a number) the hit is
+ * row 0 and Enter opens it. The server checks each hit against its source's ACL and builds its URL
+ * for this session, so a pasted URL is never followed as typed: its secret key belongs to whoever
+ * copied it. A pasted URL of a page in `items` matches that page on the keystroke, compared without
+ * its key. A hit opened is remembered like any record, as its source and ref. The idea comes from
+ * BigBridge QuickNav (MIT); no QuickNav code was copied.
+ *
+ * LIMITER KEYWORDS: a query starting with a source's prefix (`o: 1000123`) searches that source
+ * alone and no pages. An unknown prefix is plain text, so a pasted URL still searches as before.
+ * The empty palette lists the prefixes this role has, from `sources`. The idea comes from BigBridge
+ * QuickNav (MIT); no QuickNav code was copied.
+ *
  * @var \Magento\Framework\View\Element\Template $block
  * @var \Magento\Framework\Escaper $escaper
  * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
@@ -60,6 +84,15 @@ $paletteScript = <<<'SCRIPT'
                 searchUrl: initial.searchUrl || '',
                 minChars: initial.minChars || 3,
                 perSource: initial.perSource || 5,
+                resolveUrl: initial.resolveUrl || '',
+                jumpUrl: initial.jumpUrl || '',
+                jumpLabel: initial.jumpLabel || '',
+                storageKey: initial.storageKey || '',
+
+                // Recents shown under the pins, and recents kept. More are kept than shown so that
+                // pinning a few recent entries does not shorten the list below them.
+                recentShown: 8,
+                recentKept: 20,
 
                 query: '',
                 active: 0,
@@ -71,6 +104,14 @@ $paletteScript = <<<'SCRIPT'
                 // and the palette used to render them identically — see the note below.
                 unavailable: [],
 
+                // The empty-query list: pins then recents, resolved against this page. Built on
+                // open and shown only once complete, so a recent record resolving late never moves
+                // a row the cursor is already on.
+                history: [],
+                historyReady: false,
+                pins: [],
+                _historySeq: 0,
+
                 // Stamped on each request and compared when it resolves. A response carrying a
                 // stale stamp is dropped rather than rendered: abort() is a request to stop, not
                 // a guarantee that nothing already in flight will resolve, and a slow answer for
@@ -81,6 +122,15 @@ $paletteScript = <<<'SCRIPT'
 
                 init: function() {
                     var self = this;
+
+                    this.items.forEach(function(item) { item.key = self.pageKey(item.url); });
+
+                    // Visiting a page counts as a recent however the admin got there. Records are
+                    // recorded only when opened from the palette, which is the one place their
+                    // source and id are known.
+                    var here = this.pageKey(window.location.href);
+                    var current = this.items.find(function(item) { return item.key === here; });
+                    if (current) this.remember(current);
 
                     // Cmd-K on macOS, Ctrl-K elsewhere. Captured on the window so
                     // it works wherever focus happens to be, and preventDefault
@@ -105,9 +155,37 @@ $paletteScript = <<<'SCRIPT'
                     this.cancel();
                 },
 
+                // The source a leading `prefix:` names, and the term after it.
+                get scope() {
+                    var q = this.query.trim();
+                    var m = /^([a-z]+):\s*(.*)$/i.exec(q);
+                    var prefix = m ? m[1].toLowerCase() : '';
+                    var source = prefix
+                        ? this.sources.find(function(s) { return s.prefix === prefix; })
+                        : null;
+                    return source ? { source: source, term: m[2].trim() } : { source: null, term: q };
+                },
+
+                get prefixed() {
+                    return this.sources.filter(function(s) { return s.prefix; });
+                },
+
+                searchedSources: function() {
+                    return this.scope.source ? [this.scope.source] : this.sources;
+                },
+
                 get pages() {
+                    if (this.scope.source) return [];
                     var q = this.query.trim().toLowerCase();
-                    if (!q) return this.items.slice(0, 12);
+                    if (!q) {
+                        if (!this.historyReady) return [];
+                        return this.history.length ? this.history : this.items.slice(0, 12);
+                    }
+
+                    if (this.isUrl(q)) {
+                        var key = this.pageKey(this.query.trim());
+                        return this.items.filter(function(item) { return item.key === key; }).slice(0, 1);
+                    }
 
                     // Every space-separated word must appear somewhere in the
                     // label or its breadcrumb, so "ord cred" finds
@@ -138,11 +216,11 @@ $paletteScript = <<<'SCRIPT'
 
                 schedule: function() {
                     var self = this;
-                    var q = this.query.trim();
+                    var q = this.scope.term;
 
                     this.cancel();
 
-                    if (!this.sources.length || q.length < this.minChars) {
+                    if (!this.searchedSources().length || q.length < this.minChars) {
                         this.loading = false;
                         return;
                     }
@@ -174,57 +252,85 @@ $paletteScript = <<<'SCRIPT'
                     var seq = ++this._seq;
                     this._abort = controller;
 
-                    Promise.all(this.sources.map(function(source) {
-                        return fetch(self.endpoint(source.alias, q), { signal: controller.signal })
-                            .then(function(response) {
-                                if (!response.ok) throw new Error('HTTP ' + response.status);
-                                return response.json();
-                            })
-                            .then(function(data) {
-                                return { source: source, items: (data && data.items) || [], failed: false };
-                            })
-                            // A source that fails costs its own rows and nothing else. The palette
-                            // is a launcher: the pages half still answers, and an error banner over
-                            // a list someone is typing into helps no one.
-                            //
-                            // BUT SWALLOWING IT SILENTLY TURNS A HARD FAILURE INTO A WRONG ANSWER.
-                            // A source throwing on every query renders as a group with no rows,
-                            // which is the same pixels and the same clean console as a term that
-                            // matched nothing. That is not hypothetical: the cart price rule source
-                            // selected a column Magento 2 does not have, and would have reported
-                            // "nothing matches" for every query anyone ever typed. So the failure
-                            // is carried out of here and said quietly in the footer. Absorbing a
-                            // fault is only safe when something outside can still tell it happened.
-                            .catch(function(error) {
-                                return {
-                                    source: source,
-                                    items: [],
-                                    // Our own cancellation is not a fault. Reporting an aborted
-                                    // request would light the notice up on every keystroke.
-                                    failed: error.name !== 'AbortError',
-                                };
-                            });
-                    })).then(function(groups) {
+                    // A pasted URL names no customer or order, so it goes to the jump alone. A term
+                    // with a space is no increment id or SKU, so it skips the jump.
+                    var jump = this.jumpUrl && !/\s/.test(q)
+                        ? this.request(this.withParams(this.jumpUrl, 'q=' + encodeURIComponent(q)), controller, { label: this.jumpLabel })
+                        : Promise.resolve(null);
+                    var searches = (this.isUrl(q) ? [] : this.searchedSources()).map(function(source) {
+                        return self.request(self.endpoint(source.alias, q), controller, source);
+                    });
+
+                    Promise.all([jump].concat(searches)).then(function(groups) {
                         if (seq !== self._seq) return;
 
+                        var jumped = groups.shift();
+                        var seen = {};
+                        var keep = function(row) { return row !== null && !seen[row.key] && (seen[row.key] = true); };
+
+                        // Jump hits lead the records and push nothing above them: pages stay put. With a
+                        // prefix active only that source's hits count, so `p:` plus an order URL finds nothing.
+                        var hits = jumped ? jumped.items.map(function(hit) {
+                            var source = hit && self.searchedSources().find(function(s) { return s.alias === hit.source; });
+                            return source ? self.record(source, hit.item) : null;
+                        }).filter(keep) : [];
+
                         self.loading = false;
-                        self.unavailable = groups
+                        self.unavailable = (jumped ? [jumped] : []).concat(groups)
                             .filter(function(group) { return group.failed; })
                             .map(function(group) { return group.source.label; });
                         self.records = groups.reduce(function(rows, group) {
                             return rows.concat(group.items
                                 .map(function(item) { return self.record(group.source, item); })
-                                .filter(function(row) { return row !== null; }));
-                        }, []);
+                                .filter(keep));
+                        }, hits);
                     });
                 },
 
+                request: function(url, controller, source) {
+                    return fetch(url, { signal: controller.signal })
+                        .then(function(response) {
+                            if (!response.ok) throw new Error('HTTP ' + response.status);
+                            return response.json();
+                        })
+                        .then(function(data) {
+                            return { source: source, items: (data && data.items) || [], failed: false };
+                        })
+                        // A source that fails costs its own rows and nothing else. The palette
+                        // is a launcher: the pages half still answers, and an error banner over
+                        // a list someone is typing into helps no one.
+                        //
+                        // BUT SWALLOWING IT SILENTLY TURNS A HARD FAILURE INTO A WRONG ANSWER.
+                        // A source throwing on every query renders as a group with no rows,
+                        // which is the same pixels and the same clean console as a term that
+                        // matched nothing. That is not hypothetical: the cart price rule source
+                        // selected a column Magento 2 does not have, and would have reported
+                        // "nothing matches" for every query anyone ever typed. So the failure
+                        // is carried out of here and said quietly in the footer. Absorbing a
+                        // fault is only safe when something outside can still tell it happened.
+                        .catch(function(error) {
+                            return {
+                                source: source,
+                                items: [],
+                                // Our own cancellation is not a fault. Reporting an aborted
+                                // request would light the notice up on every keystroke.
+                                failed: error.name !== 'AbortError',
+                            };
+                        });
+                },
+
                 endpoint: function(alias, q) {
-                    return this.searchUrl
-                        + (this.searchUrl.indexOf('?') === -1 ? '?' : '&')
-                        + 'source=' + encodeURIComponent(alias)
+                    return this.withParams(this.searchUrl, 'source=' + encodeURIComponent(alias)
                         + '&q=' + encodeURIComponent(q)
-                        + '&limit=' + encodeURIComponent(this.perSource);
+                        + '&limit=' + encodeURIComponent(this.perSource));
+                },
+
+                withParams: function(url, params) {
+                    return url + (url.indexOf('?') === -1 ? '?' : '&') + params;
+                },
+
+                isUrl: function(q) {
+                    return /^(https?:\/\/|\/)\S+$/i.test(q);
                 },
 
                 // A selection source row becomes a palette row when it carries a url. The title
@@ -236,11 +342,191 @@ $paletteScript = <<<'SCRIPT'
                     var label = item.label || item.name || item.title || '';
                     if (!label) return null;
 
+                    // `ref` is what the source's resolve() takes back, for sources whose stored
+                    // value is not the row id (products resolve by SKU).
+                    var ref = item.ref !== undefined ? item.ref : item.id;
+
                     return {
                         label: label,
                         path: item.meta ? source.label + ' › ' + item.meta : source.label,
                         url: item.url,
+                        source: source.alias,
+                        id: ref,
+                        key: 'r:' + source.alias + ':' + ref,
                     };
+                },
+
+                // A page URL without origin, the `/key/…/` segment (a per-session hash, or the
+                // `$route$` placeholder the menu ships; either way not part of the page) or trailing default `index`
+                // segments, so `customer/index/index` and the `customer/` the browser shows match.
+                pageKey: function(url) {
+                    var a = document.createElement('a');
+                    a.href = url;
+                    var path = a.pathname.replace(/\/key\/(\$[^$]*\$|[^/]+)(?=\/|$)/, '').replace(/\/+$/, '');
+                    while (/\/index$/.test(path)) path = path.slice(0, -6);
+                    return 'p:' + path + a.search + a.hash;
+                },
+
+                // Storage holds no record data: a record is its source, its ref and when it was
+                // opened, and a page is its key. Anything else an entry carries (the labels and
+                // paths earlier versions stored, customer names among them) is dropped on read.
+                clean: function(e) {
+                    if (!e || typeof e !== 'object') return null;
+                    var at = typeof e.at === 'number' ? e.at : 0;
+                    if (typeof e.source === 'string' && e.source) {
+                        var ref = e.ref !== undefined ? e.ref : e.id;
+                        if (typeof ref !== 'string' && typeof ref !== 'number') return null;
+                        return { source: e.source, ref: ref, at: at };
+                    }
+                    if (typeof e.key === 'string' && e.key.indexOf('p:') === 0) return { key: e.key, at: at };
+                    return null;
+                },
+
+                keyOf: function(e) {
+                    return e.source ? 'r:' + e.source + ':' + e.ref : e.key;
+                },
+
+                load: function() {
+                    var self = this;
+                    var raw = null;
+                    var data = null;
+                    try {
+                        raw = this.storageKey ? localStorage.getItem(this.storageKey) : null;
+                        data = raw ? JSON.parse(raw) : null;
+                    } catch (e) {
+                        data = null;
+                    }
+                    data = data || {};
+                    var clean = function(list) {
+                        return Array.isArray(list) ? list.map(self.clean).filter(Boolean) : [];
+                    };
+                    var result = { pins: clean(data.pins), recents: clean(data.recents) };
+                    if (raw !== null && JSON.stringify(result) !== raw) this.save(result);
+                    return result;
+                },
+
+                save: function(data) {
+                    if (!this.storageKey) return;
+                    try {
+                        localStorage.setItem(this.storageKey, JSON.stringify(data));
+                    } catch (e) {
+                        // Storage full or blocked: the palette still works, it just forgets.
+                    }
+                },
+
+                entry: function(item) {
+                    return item.source
+                        ? { source: item.source, ref: item.id, at: Date.now() }
+                        : { key: item.key, at: Date.now() };
+                },
+
+                remember: function(item) {
+                    if (!item || !item.key) return;
+                    var self = this;
+                    var data = this.load();
+                    data.recents = [this.entry(item)]
+                        .concat(data.recents.filter(function(e) { return self.keyOf(e) !== item.key; }))
+                        .slice(0, this.recentKept);
+                    this.save(data);
+                },
+
+                isPinned: function(item) {
+                    return !!item && this.pins.indexOf(item.key) !== -1;
+                },
+
+                togglePin: function(item) {
+                    if (!item || !item.key) return;
+                    var self = this;
+                    var data = this.load();
+                    var pinned = data.pins.some(function(e) { return self.keyOf(e) === item.key; });
+                    data.pins = pinned
+                        ? data.pins.filter(function(e) { return self.keyOf(e) !== item.key; })
+                        : data.pins.concat([this.entry(item)]);
+                    this.save(data);
+                    this.pins = data.pins.map(this.keyOf);
+                    if (!this.query.trim()) this.loadHistory();
+                },
+
+                onInputKey: function(e) {
+                    // `code`, not `key`: Alt+P types "π" on a Mac keyboard.
+                    if (e.altKey && e.code === 'KeyP') {
+                        e.preventDefault();
+                        this.togglePin(this.results[this.active]);
+                    }
+                },
+
+                loadHistory: function() {
+                    var self = this;
+                    var seq = ++this._historySeq;
+                    var data = this.load();
+                    var pages = {};
+                    var sources = {};
+                    var wanted = {};
+
+                    this.pins = data.pins.map(this.keyOf);
+                    this.items.forEach(function(item) { pages[item.key] = item; });
+                    this.sources.forEach(function(source) { sources[source.alias] = source; });
+
+                    data.pins.concat(data.recents).forEach(function(e) {
+                        if (e.source && sources[e.source]) {
+                            (wanted[e.source] = wanted[e.source] || []).push(e.ref);
+                        }
+                    });
+
+                    var aliases = Object.keys(wanted);
+                    if (!aliases.length || !this.resolveUrl) {
+                        this.showHistory(data, pages, {}, {});
+                        return;
+                    }
+
+                    Promise.all(aliases.map(function(alias) {
+                        var url = self.resolveUrl
+                            + (self.resolveUrl.indexOf('?') === -1 ? '?' : '&')
+                            + 'source=' + encodeURIComponent(alias)
+                            + '&values=' + encodeURIComponent(wanted[alias].join(','));
+                        return fetch(url)
+                            .then(function(response) {
+                                if (!response.ok) throw new Error('HTTP ' + response.status);
+                                return response.json();
+                            })
+                            .then(function(body) { return { alias: alias, items: (body && body.items) || [] }; })
+                            .catch(function() { return { alias: alias, items: [], failed: true }; });
+                    })).then(function(groups) {
+                        if (seq !== self._historySeq) return;
+                        var rows = {};
+                        var failed = {};
+                        groups.forEach(function(group) {
+                            if (group.failed) failed[group.alias] = true;
+                            group.items.forEach(function(item) {
+                                var row = self.record(sources[group.alias], item);
+                                if (row) rows[row.key] = row;
+                            });
+                        });
+                        self.showHistory(data, pages, rows, failed);
+                    });
+                },
+
+                showHistory: function(data, pages, rows, failed) {
+                    var self = this;
+                    var live = function(e) { return e.source ? rows[self.keyOf(e)] : pages[e.key]; };
+                    var keep = function(e) { return !!live(e) || (!!e.source && !!failed[e.source]); };
+
+                    var pins = data.pins.filter(keep);
+                    var recents = data.recents.filter(keep);
+                    if (pins.length !== data.pins.length || recents.length !== data.recents.length) {
+                        this.save({ pins: pins, recents: recents });
+                    }
+
+                    var pinKeys = pins.map(this.keyOf);
+                    this.pins = pinKeys;
+                    this.history = pins.map(live).filter(Boolean).concat(
+                        recents
+                            .filter(function(e) { return pinKeys.indexOf(self.keyOf(e)) === -1; })
+                            .map(live)
+                            .filter(Boolean)
+                            .slice(0, this.recentShown)
+                    );
+                    this.historyReady = true;
                 },
 
                 reset: function() {
@@ -257,6 +543,8 @@ $paletteScript = <<<'SCRIPT'
                     if (!dialog || dialog.open) return;
 
                     this.reset();
+                    this.historyReady = false;
+                    this.loadHistory();
                     dialog.showModal();
                     this.$nextTick(function() {
                         if (this.$refs.input) this.$refs.input.focus();
@@ -281,7 +569,9 @@ $paletteScript = <<<'SCRIPT'
 
                 go: function(index) {
                     var item = this.results[typeof index === 'number' ? index : this.active];
-                    if (item) window.location.href = item.url;
+                    if (!item) return;
+                    this.remember(item);
+                    window.location.href = item.url;
                 },
             };
         });
@@ -314,13 +604,27 @@ SCRIPT;
                    @keydown.arrow-down.prevent="move(1)"
                    @keydown.arrow-up.prevent="move(-1)"
                    @keydown.enter.prevent="go()"
+                   @keydown="onInputKey($event)"
                    class="nebula-control nebula-palette__input"
                    placeholder="<?= $escaper->escapeHtmlAttr(__('Jump to a page, a customer, an order…')) ?>">
         </div>
 
+        <p class="nebula-palette__hint" x-show="!query.trim() && prefixed.length" x-cloak>
+            <?= $escaper->escapeHtml(__('Limit to one kind:')) ?>
+            <template x-for="source in prefixed" :key="source.alias">
+                <span><kbd class="nebula-kbd" x-text="source.prefix + ':'"></kbd> <span x-text="source.label"></span></span>
+            </template>
+        </p>
+        <p class="nebula-palette__hint" x-show="scope.source" x-cloak>
+            <?= $escaper->escapeHtml(__('Searching only:')) ?>
+            <span x-text="scope.source ? scope.source.label : ''"></span>
+            <span x-show="scope.term.length < minChars"
+                  x-text="<?= $escaper->escapeHtmlAttr(json_encode((string) __('(type at least %1 characters)'), JSON_THROW_ON_ERROR)) ?>.replace('%1', minChars)"></span>
+        </p>
+
         <ul class="nebula-palette__list" x-ref="list">
             <template x-for="(item, i) in results" :key="item.url">
-                <li>
+                <li class="nebula-palette__row">
                     <button type="button"
                             class="nebula-picker-row nebula-palette__item"
                             :class="i === active ? 'is-active' : ''"
@@ -331,11 +635,24 @@ SCRIPT;
                             <span class="nebula-picker-row__meta" x-show="item.path" x-text="item.path"></span>
                         </span>
                     </button>
+                    <button type="button"
+                            class="nebula-palette__pin"
+                            tabindex="-1"
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('Pin to the top')) ?>"
+                            :aria-pressed="isPinned(item) ? 'true' : 'false'"
+                            @mouseenter="active = i"
+                            @click="togglePin(item)">
+                        <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+                             fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                  d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/>
+                        </svg>
+                    </button>
                 </li>
             </template>
         </ul>
 
-        <p class="nebula-picker-empty" x-show="results.length === 0 && !loading && unavailable.length === 0" x-cloak>
+        <p class="nebula-picker-empty" x-show="results.length === 0 && !loading && unavailable.length === 0 && (historyReady || query.trim()) && !(scope.source && scope.term.length < minChars)" x-cloak>
             <?= $escaper->escapeHtml(__('Nothing matches that.')) ?>
         </p>
 
@@ -348,6 +665,7 @@ SCRIPT;
             <span><kbd class="nebula-kbd">↑</kbd><kbd class="nebula-kbd">↓</kbd> <?= $escaper->escapeHtml(__('to move')) ?></span>
             <span><kbd class="nebula-kbd">↵</kbd> <?= $escaper->escapeHtml(__('to open')) ?></span>
             <span><kbd class="nebula-kbd">esc</kbd> <?= $escaper->escapeHtml(__('to close')) ?></span>
+            <span><kbd class="nebula-kbd">alt</kbd><kbd class="nebula-kbd">P</kbd> <?= $escaper->escapeHtml(__('to pin')) ?></span>
             <span x-show="loading" x-cloak><?= $escaper->escapeHtml(__('searching records…')) ?></span>
             <span x-show="unavailable.length" x-cloak>
                 <?= $escaper->escapeHtml(__('could not search:')) ?>
