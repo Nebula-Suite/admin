@@ -11,7 +11,7 @@ use Nebula\Skin\Model\Contrast;
 /**
  * Every skin's primary fill has a readable foreground, in both modes.
  *
- * The nineteen text tones are checked against their surfaces; the colour ON a primary fill was a
+ * The text tones are checked against their surfaces; the colour ON a primary fill was a
  * literal `#fff` in eleven stylesheets, so it was not a token and nothing checked it. It was wrong
  * on eighteen of the thirty-six pairs — `high-contrast` at 1.91:1 on its own primary, `siteation`
  * at 1.92:1 in dark (#124).
@@ -27,22 +27,17 @@ class OnPrimaryContrastTest extends TestCase
     /**
      * Fills no foreground can rescue, and why they are recorded rather than nudged.
      *
-     * Neither white nor the ink clears AA on these four, so the fill itself has to change — and
-     * three of the four are not ours to change. `#5e81ac` is `nord10` from the published Nord
-     * palette and `#6366f1` is Tailwind's `indigo-500`; a skin that quotes a palette stops being
-     * that palette the moment the value is edited, which is a brand decision and not a rounding
-     * one. All four are within 0.1 of the floor, so this is a real defect at the tightest end
-     * rather than a broken screen.
+     * Neither white nor the ink clears AA here, so the fill itself has to change, and it is not
+     * ours to change: `#6366f1` is Tailwind's `indigo-500`, and a skin that quotes a palette stops
+     * being that palette the moment the value is edited. It sits within 0.1 of the floor, a real
+     * defect at the tightest end rather than a broken screen.
      *
      * Delete an entry when its skin picks a new fill, not before. #124 carries the numbers.
      *
      * @var array<string, float> skin/mode => the ratio measured when it was recorded
      */
     private const AWAITING_A_NEW_FILL = [
-        'flat/dark' => 4.47,
         'indigo/dark' => 4.47,
-        'indigo-compact/dark' => 4.47,
-        'nord/custom' => 4.40,
     ];
 
     private Contrast $contrast;
@@ -134,13 +129,13 @@ class OnPrimaryContrastTest extends TestCase
     }
 
     /**
-     * The provider is the gate's coverage, so an empty one is a silent pass. Nineteen skins in two
-     * modes; the floor is deliberately below that so adding a skin does not fail here.
+     * The provider is the gate's coverage, so an empty one is a silent pass. Six skins in two
+     * modes; adding a skin does not fail here.
      */
     public function testEverySkinIsActuallyCovered(): void
     {
         $this->assertGreaterThanOrEqual(
-            36,
+            12,
             count(self::skinPrimaries()),
             'Fewer primary fills found than skins ship. A skin that stopped declaring '
             . self::PRIMARY_VAR . ' is not being checked.'

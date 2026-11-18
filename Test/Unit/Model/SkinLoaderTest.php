@@ -21,8 +21,8 @@ use Nebula\Skin\Model\Source\SkinList;
  * This runs on every admin page render, so the interesting cases are the ones
  * where a file is wrong rather than the ones where it is right. A malformed
  * skin in any installed module must not take the admin down, and an unknown
- * active skin must produce no CSS rather than a broken rule — the difference
- * between "the theme looks default" and "the theme looks destroyed".
+ * active skin must fall back to Slate rather than emit a broken rule — the
+ * difference between "the theme looks default" and "the theme looks destroyed".
  *
  * Written against real files in a temp directory, because the discovery is
  * `glob()` and stubbing that away would leave the actual scan untested.
@@ -175,7 +175,20 @@ class SkinLoaderTest extends TestCase
 
     public function testTheConfiguredSkinWins(): void
     {
-        $this->assertSame('ocean', $this->loader([], 'ocean')->getActiveSkinId());
+        $this->writeSkin('Vendor_One', 'ocean.json', '{"id":"ocean"}');
+
+        $this->assertSame('ocean', $this->loader(['Vendor_One'], 'ocean')->getActiveSkinId());
+    }
+
+    /** A saved id whose module is gone, such as a skin from the separate skins package. */
+    public function testASavedSkinNoModuleShipsFallsBackToSlate(): void
+    {
+        $this->writeSkin('Vendor_One', 'slate.json', '{"id":"slate","colors":{"--c":"#475569"}}');
+
+        $loader = $this->loader(['Vendor_One'], 'dracula');
+
+        $this->assertSame('slate', $loader->getActiveSkinId());
+        $this->assertSame(':root{--c:#475569}', $loader->getInlineCss());
     }
 
     /**
@@ -214,11 +227,11 @@ class SkinLoaderTest extends TestCase
     }
 
     /**
-     * An active skin that no module ships. Returning nothing leaves the built
-     * stylesheet's own defaults in place; emitting an empty or partial rule
-     * would override them with nothing.
+     * An active skin that no module ships, with no Slate to fall back to either.
+     * Returning nothing leaves the built stylesheet's own defaults in place;
+     * emitting an empty or partial rule would override them with nothing.
      */
-    public function testAnUnknownActiveSkinProducesNoCss(): void
+    public function testAnUnknownActiveSkinWithoutSlateProducesNoCss(): void
     {
         $this->writeSkin('Vendor_One', 'ocean.json', '{"id":"ocean","colors":{"--c":"#fff"}}');
 

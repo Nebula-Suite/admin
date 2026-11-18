@@ -10,7 +10,7 @@ php bin/magento setup:upgrade
 
 Version 1.0.0 is the initial Nebula release. Distributed under the [Nebula Community License (NCL) v1.0](LICENSE.md); source available, with original author and third-party notices retained. Composer uses `proprietary` because NCL has no registered SPDX identifier.
 
-All 19 supplied skins define these grid tokens in both `custom` (light) and
+All six supplied skins define these grid tokens in both `custom` (light) and
 `dark`. Third-party skins inherit defaults from the theme and can override them:
 
 | Token | Purpose |

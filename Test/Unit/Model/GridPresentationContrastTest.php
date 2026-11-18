@@ -40,6 +40,6 @@ class GridPresentationContrastTest extends TestCase
 
     public function testBothModesOfEveryShippedSkinAreCovered(): void
     {
-        $this->assertGreaterThanOrEqual(38, count(self::skinModes()));
+        $this->assertGreaterThanOrEqual(12, count(self::skinModes()));
     }
 }

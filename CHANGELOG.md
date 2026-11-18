@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+- Six skins ship: Slate (default), Indigo, Tokyo Night, High Contrast and the two colour blind presets. The other thirteen moved to the separate `nebula/module-admin-skins` package (`Nebula-Suite/nebula-admin-skins`).
+- A saved skin that no installed module ships falls back to Slate instead of rendering unskinned.
+
 ## [1.0.0] - Initial release
 
 Initial release of `nebula/module-skin`.

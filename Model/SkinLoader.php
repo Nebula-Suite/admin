@@ -34,9 +34,11 @@ class SkinLoader
      */
     private const MAX_SKIN_SIZE = 262144; // 256 KiB
 
+    private const DEFAULT_SKIN = 'slate';
+
     /**
-     * The variable every skin fills a primary surface with — nineteen of nineteen declare it in
-     * both their light and dark sets — and the foreground computed to sit on it.
+     * The variable every skin fills a primary surface with — every shipped skin declares it in
+     * both its light and dark sets — and the foreground computed to sit on it.
      */
     private const PRIMARY_VAR = '--nebula-button-primary-bg';
     private const FOREGROUND_VAR = '--nebula-on-primary';
@@ -89,9 +91,19 @@ class SkinLoader
         return $this->skins;
     }
 
+    /**
+     * The configured skin when an installed module ships it, otherwise Slate.
+     *
+     * A store can hold an id whose module was removed (such as a skin
+     * from the separate skins package); it falls back rather than rendering unskinned.
+     *
+     * @return string
+     */
     public function getActiveSkinId(): string
     {
-        return $this->scopeConfig->getValue('nebula/theme/skin') ?: 'slate';
+        $configured = (string) $this->scopeConfig->getValue('nebula/theme/skin');
+
+        return isset($this->getAvailableSkins()[$configured]) ? $configured : self::DEFAULT_SKIN;
     }
 
     /**
