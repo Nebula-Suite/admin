@@ -9,6 +9,8 @@ use Magento\Backend\Model\Auth\Session as BackendAuthSession;
 use Magento\Framework\App\Action\HttpGetActionInterface;
 use Magento\Framework\Controller\ResultFactory;
 use Magento\TwoFactorAuth\Api\TfaInterface;
+use Magento\TwoFactorAuth\Api\TfaProviderSessionInterface;
+use Nebula\Passkey\Model\TwoFactor\AdminSetupGate;
 
 /**
  * The one screen an administrator sees before they have any second factor: which one to set up.
@@ -18,7 +20,9 @@ class Select extends AbstractPasskeyTfaAction implements HttpGetActionInterface
     public function __construct(
         Context $context,
         TfaInterface $tfa,
-        BackendAuthSession $authSession
+        BackendAuthSession $authSession,
+        private readonly TfaProviderSessionInterface $tfaProviderSession,
+        private readonly AdminSetupGate $setupGate
     ) {
         parent::__construct($context, $tfa, $authSession);
     }
@@ -32,6 +36,12 @@ class Select extends AbstractPasskeyTfaAction implements HttpGetActionInterface
         // happens next, in the controller that already owns it.
         if ($user !== null && $this->tfa->getProvidersToActivate((int) $user->getId()) === []) {
             return $this->_redirect('tfa/tfa/index');
+        }
+
+        // Reached from the grace banner, Magento's gate has not run and so has not allowed a first
+        // provider yet. It would allow one for exactly this administrator, so this does the same.
+        if ($user !== null && $this->setupGate->needsSetup((int) $user->getId())) {
+            $this->tfaProviderSession->setNewProviderConfigurationAllowed(TfaProviderSessionInterface::ALLOW);
         }
 
         return $this->resultFactory->create(ResultFactory::TYPE_PAGE);

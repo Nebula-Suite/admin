@@ -10,7 +10,6 @@ use Magento\Framework\Controller\Result\Redirect;
 use Magento\Framework\Controller\Result\RedirectFactory;
 use Magento\TwoFactorAuth\Api\TfaInterface;
 use Magento\TwoFactorAuth\Controller\Adminhtml\Tfa\Requestconfig;
-use Nebula\Passkey\Controller\Adminhtml\Tfa\Emaillink;
 
 /**
  * Offers the choice of second factor before falling back to emailing a link.
@@ -22,10 +21,10 @@ use Nebula\Passkey\Controller\Adminhtml\Tfa\Emaillink;
  * is a detour; on an install whose mail goes nowhere it is a dead end, and it is the whole of the
  * first-run experience.
  *
- * This sends them to the selection screen first. Nothing is bypassed by doing so: the screen's only
- * inline option is the passkey, whose enrolment proves possession of the authenticator live, and
- * every other provider is a link back to this controller with the choice recorded, at which point
- * the email is sent exactly as before.
+ * This sends them to the selection screen first. The passkey and the authenticator app are set up
+ * there in the same session; every other provider, and the emailed link as a fallback, goes through
+ * `Tfa\Emaillink`, which calls the same sender this controller would have and says on the screen
+ * whether the mail went.
  *
  * WHY A PLUGIN AND NOT AN OBSERVER
  *
@@ -62,10 +61,6 @@ class OfferProviderChoiceOnFirstEnrolment
 
     private function shouldOfferChoice(): bool
     {
-        if ($this->authSession->getData(Emaillink::CHOSE_EMAIL)) {
-            return false;
-        }
-
         if (!$this->authSession->isLoggedIn()) {
             return false;
         }

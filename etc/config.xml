@@ -15,6 +15,7 @@
                     reaches this flag.
                 -->
                 <passkey_satisfies_2fa>1</passkey_satisfies_2fa>
+                <admin_setup_grace_hours>24</admin_setup_grace_hours>
             </general>
             <frontend>
                 <enabled>1</enabled>

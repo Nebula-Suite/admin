@@ -301,6 +301,7 @@
                 <item name="authpost" xsi:type="string">nebulapasskey/tfa/authpost</item>
                 <item name="select" xsi:type="string">nebulapasskey/tfa/select</item>
                 <item name="emaillink" xsi:type="string">nebulapasskey/tfa/emaillink</item>
+                <item name="authenticator" xsi:type="string">nebulapasskey/tfa/authenticator</item>
                 <item name="providerselection" xsi:type="string">tfa/tfa/providerselection</item>
             </argument>
             <argument name="canReset" xsi:type="boolean">true</argument>
@@ -312,6 +313,19 @@
             <argument name="providers" xsi:type="array">
                 <item name="nebula_passkey" xsi:type="object">Nebula\Passkey\Model\TwoFactor\Provider\Passkey</item>
             </argument>
+        </arguments>
+    </type>
+
+    <!-- Checked on every admin request: the grace window comes from `admin_user.created`, so it
+         closes on the first request after it ends rather than at the next sign-in. -->
+    <type name="Magento\TwoFactorAuth\Observer\ControllerActionPredispatch">
+        <plugin name="nebula_passkey_allow_admin_during_setup_grace"
+                type="Nebula\Passkey\Plugin\AllowAdminDuringSetupGrace"/>
+    </type>
+
+    <type name="Nebula\Passkey\Block\Adminhtml\Tfa\GraceBanner">
+        <arguments>
+            <argument name="setupGate" xsi:type="object">Nebula\Passkey\Model\TwoFactor\AdminSetupGate\Proxy</argument>
         </arguments>
     </type>
 

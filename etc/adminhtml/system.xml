@@ -22,6 +22,11 @@
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                     <comment><![CDATA[Only applies when Magento_TwoFactorAuth is enabled, and only to sign-ins where the authenticator actually performed user verification (a biometric, a PIN or a screen unlock) rather than merely confirming somebody was present. Such a sign-in is possession plus inherence, which is two factors. Set to No if a compliance regime names the specific second factors you must use.]]></comment>
                 </field>
+                <field id="admin_setup_grace_hours" translate="label comment" type="text" sortOrder="40" showInDefault="1" canRestore="1">
+                    <label>Two-factor setup grace period (hours)</label>
+                    <validate>validate-digits validate-zero-or-greater</validate>
+                    <comment>How long a new administrator may sign in with a password alone before setting up a passkey or an authenticator app, counted from when the account was created. Every admin page shows the time left. 0 requires setup at the first sign-in.</comment>
+                </field>
             </group>
             <group id="frontend" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
                 <label>Storefront</label>

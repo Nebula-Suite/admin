@@ -5,7 +5,12 @@
 
 declare(strict_types=1);
 
+use Nebula\Passkey\Model\TwoFactor\Engine\Passkey;
+use Nebula\Passkey\Model\TwoFactor\SetupMailNotice;
+
 $choices = $block->getChoices();
+$notice = $block->getMailNotice();
+$graceLeft = $block->getGraceSecondsLeft();
 ?>
 <div class="flex min-h-full flex-col justify-center px-8 py-12 lg:px-16">
 
@@ -25,12 +30,52 @@ $choices = $block->getChoices();
             <p class="mt-2 text-sm text-gray-500">
                 <?= $escaper->escapeHtml(__('Your password is not enough on its own. Choose a second step for signing in.')) ?>
             </p>
+            <?php if ($graceLeft > 0) : ?>
+                <p class="mt-2 text-sm text-gray-500">
+                    <?= $escaper->escapeHtml(__('You can do this later: %1 left.', $block->formatTimeLeft($graceLeft))) ?>
+                    <a href="<?= $escaper->escapeUrl($block->getDashboardUrl()) ?>"
+                       class="font-medium text-nebula-600 hover:text-nebula-500">
+                        <?= $escaper->escapeHtml(__('Continue to the dashboard')) ?>
+                    </a>
+                </p>
+            <?php else : ?>
+                <p class="mt-2 text-sm font-medium text-amber-700">
+                    <?= $escaper->escapeHtml(__('Set up a second step now to continue to the admin.')) ?>
+                </p>
+            <?php endif; ?>
         </div>
+
+        <?php if ($notice !== null) : ?>
+            <?php
+            $noticeClass = match ($notice['status']) {
+                SetupMailNotice::STATUS_SENT => 'border-green-200 bg-green-50 text-green-800',
+                SetupMailNotice::STATUS_NOT_PERMITTED => 'border-amber-200 bg-amber-50 text-amber-800',
+                default => 'border-red-200 bg-red-50 text-red-800',
+            };
+            ?>
+            <div class="mb-6 rounded-lg border p-4 text-sm <?= /* @noEscape */ $noticeClass ?>" role="status">
+                <p>
+                    <?php if ($notice['status'] === SetupMailNotice::STATUS_SENT) : ?>
+                        <?= $escaper->escapeHtml(__('We sent a setup link to %1 at %2.', $notice['email'], $notice['time'])) ?>
+                    <?php elseif ($notice['status'] === SetupMailNotice::STATUS_NOT_PERMITTED) : ?>
+                        <?= $escaper->escapeHtml(__('No setup link was sent to %1 at %2, because this account may not configure two-factor authentication. Set up a passkey or an authenticator app below, or ask an administrator.', $notice['email'], $notice['time'])) ?>
+                    <?php else : ?>
+                        <?= $escaper->escapeHtml(__('The setup link to %1 could not be sent at %2. Try again, or set up a passkey or an authenticator app below.', $notice['email'], $notice['time'])) ?>
+                    <?php endif; ?>
+                </p>
+                <form method="post" action="<?= $escaper->escapeUrl($block->getEmailLinkUrl()) ?>" class="mt-3">
+                    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"/>
+                    <button type="submit" class="font-semibold underline">
+                        <?= $escaper->escapeHtml(__('Resend')) ?>
+                    </button>
+                </form>
+            </div>
+        <?php endif; ?>
 
         <?php /*
             One list, and the difference between the entries is stated on the entries themselves. A
-            passkey finishes here; everything else is configured from a link sent by email, and
-            finding that out after the click is the part worth avoiding.
+            passkey and an authenticator app finish here; anything else is configured from a link
+            sent by email, and finding that out after the click is the part worth avoiding.
         */ ?>
         <ul class="space-y-3">
             <?php foreach ($choices as $choice) : ?>
@@ -45,8 +90,10 @@ $choices = $block->getChoices();
                                 <?= $escaper->escapeHtml($choice['name']) ?>
                             </span>
                             <span class="block text-xs text-gray-500">
-                                <?php if ($choice['inline']) : ?>
+                                <?php if ($choice['code'] === Passkey::CODE) : ?>
                                     <?= $escaper->escapeHtml(__('Use Touch ID, Windows Hello or a security key. Set up now.')) ?>
+                                <?php elseif ($choice['inline']) : ?>
+                                    <?= $escaper->escapeHtml(__('Scan a QR code with an authenticator app. Set up now.')) ?>
                                 <?php else : ?>
                                     <?= $escaper->escapeHtml(__('We will email you a link to finish setting this up.')) ?>
                                 <?php endif; ?>
@@ -59,6 +106,16 @@ $choices = $block->getChoices();
                 </li>
             <?php endforeach; ?>
         </ul>
+
+        <?php if ($notice === null) : ?>
+            <form method="post" action="<?= $escaper->escapeUrl($block->getEmailLinkUrl()) ?>" class="mt-4 text-center text-sm text-gray-500">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"/>
+                <?= $escaper->escapeHtml(__('Prefer email?')) ?>
+                <button type="submit" class="font-medium text-nebula-600 hover:text-nebula-500">
+                    <?= $escaper->escapeHtml(__('Email me a setup link')) ?>
+                </button>
+            </form>
+        <?php endif; ?>
 
         <div class="mt-6 text-center">
             <a href="<?= $escaper->escapeUrl($block->getLogoutUrl()) ?>"
