@@ -12,6 +12,10 @@ use Nebula\ProductLabel\Model\Tone;
 /**
  * Labels saved before the palette carry a free background hex. Each gets the tone whose fill is
  * nearest to it; the text colour is dropped, since every tone brings its own legible pair.
+ *
+ * The table comes from the declarative schema, which no patch dependency can express, and
+ * describing a missing table throws. Without the table there is nothing to map. A missing column is
+ * not guarded, so a broken schema fails loudly instead of recording the patch as applied.
  */
 class MapColoursToTones implements DataPatchInterface
 {
@@ -27,7 +31,7 @@ class MapColoursToTones implements DataPatchInterface
     {
         $connection = $this->resource->getConnection();
         $table = $this->resource->getTableName(self::TABLE);
-        if (!$connection->tableColumnExists($table, 'bg_color')) {
+        if (!$connection->isTableExists($table)) {
             return $this;
         }
 
