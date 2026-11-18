@@ -24,15 +24,19 @@
  * So the storefront markup leans on `.action.primary`, `.action.secondary` and `.message` where a
  * theme is overwhelmingly likely to have styled them (Luma and Hyva both do, and they are Magento's
  * own class names rather than any theme's invention), and this file supplies only the layout that no
- * theme can be expected to have an opinion about. Custom properties with fallbacks, so a theme that
- * defines them wins and a theme that does not still renders.
+ * theme can be expected to have an opinion about.
+ *
+ * Colour: the security prompt card (`.nebula-pk-prompt`) and the enrolment notice read the NFT
+ * tokens (`--color-*`) and fall back to CSS system colours, so any theme gets a painted, readable
+ * result. The account list and sign-in rules above it read the same tokens without a fallback and
+ * inherit the theme's own colours when a token is absent.
  */
 
 .nebula-passkey-account,
 .nebula-passkey-challenge,
 .nebula-passkey-twostep {
-    --nebula-pk-border: var(--color-border, var(--color-gray-light, #d1d1d1));
-    --nebula-pk-muted: var(--color-muted, var(--color-text-muted, #575757));
+    --nebula-pk-border: var(--color-border);
+    --nebula-pk-muted: var(--color-muted);
     --nebula-pk-radius: var(--radius-control, 3px);
     --nebula-pk-radius-surface: var(--radius-surface, 3px);
 }
@@ -165,7 +169,7 @@
  */
 .nebula-login__required {
     margin: 0;
-    color: var(--color-error, #e02b27);
+    color: var(--color-error);
     font-size: 0.9em;
 }
 
@@ -199,7 +203,7 @@
 }
 
 .nebula-passkey-login-frontend__divider {
-    color: var(--color-muted, light-dark(#4b5563, #b9c2cf));
+    color: var(--color-muted);
     font-size: var(--nebula-pk-divider-size, 0.85em);
     text-transform: var(--nebula-pk-divider-case, uppercase);
     letter-spacing: var(--nebula-pk-divider-tracking, 0.05em);
@@ -314,31 +318,26 @@
  *    to act and gave them nothing to press. This component brings its own button,
  *    which is what the estate's own rule says a module should do.
  *
- * 2. `--color-primary` is the wrong token to build a control from. In the Nebula
- *    theme the palette is written with CSS `light-dark()`, and most tokens flip:
- *    `--color-surface` is `light-dark(#fff, #111827)`, `--color-fg` is
- *    `light-dark(#111827, #f3f4f6)`. `--color-primary` does NOT. It is a fixed
- *    `#111827`, which is near-black on a white page and *exactly the dark surface
- *    colour* in dark mode, so a filled button and a filled badge both vanished
- *    into the card they sat on.
+ * 2. Filled controls use `--color-primary` with `--color-on-primary`. The pair flips together
+ *    in dark mode and stays readable for any brand colour. `--color-accent` is a lightness
+ *    clamped primary meant for text, borders and rings, so no on-accent token exists and text
+ *    is never drawn on it.
  *
- *    `--color-accent` is the one that flips, and flips the right way: dark in
- *    light mode, light in dark mode. Paired with `--color-bg` for its text, which
- *    flips the opposite way, a filled control has contrast in both schemes without
- *    this file knowing which one is active.
- *
- * Literal fallbacks throughout, so a theme carrying none of these tokens still
- * gets a card and a button rather than a paragraph and a hyperlink.
+ * Colours are the NFT tokens, each falling back to a CSS system colour (AccentColor and
+ * AccentColorText for the filled pair, Canvas and CanvasText for surfaces and text) so a theme
+ * without the tokens still paints a readable badge and button.
  */
 
 .nebula-pk-prompt {
-    --nebula-pk-accent: var(--color-accent, #2f6fed);
-    --nebula-pk-on-accent: var(--color-bg, #ffffff);
-    --nebula-pk-surface: var(--color-surface, #ffffff);
-    --nebula-pk-panel: var(--color-bg, #ffffff);
-    --nebula-pk-line: var(--color-border, #d8dce3);
-    --nebula-pk-text: var(--color-fg, #1b1f26);
-    --nebula-pk-soft: var(--color-muted, #5b6270);
+    --nebula-pk-accent: var(--color-accent, AccentColor);
+    --nebula-pk-fill: var(--color-primary, AccentColor);
+    --nebula-pk-on-fill: var(--color-on-primary, AccentColorText);
+    --nebula-pk-surface: var(--color-surface, Canvas);
+    --nebula-pk-panel: var(--color-bg, Canvas);
+    --nebula-pk-line: var(--color-border, color-mix(in srgb, CanvasText 30%, Canvas));
+    --nebula-pk-text: var(--color-fg, CanvasText);
+    /* Muted text loses contrast on the accent tint, so pull it slightly toward the text colour. */
+    --nebula-pk-soft: color-mix(in srgb, var(--color-muted, color-mix(in srgb, CanvasText 70%, Canvas)) 85%, var(--nebula-pk-text));
     --nebula-pk-radius: var(--radius-surface, 10px);
     --nebula-pk-radius-control: var(--radius-control, 8px);
 
@@ -431,8 +430,8 @@
     line-height: 1.6;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: var(--nebula-pk-on-accent);
-    background: var(--nebula-pk-accent);
+    color: var(--nebula-pk-on-fill);
+    background: var(--nebula-pk-fill);
     border-radius: 999px;
 }
 
@@ -475,17 +474,17 @@
 
 .nebula-pk-btn--primary,
 .nebula-pk-btn--primary:visited {
-    background: var(--nebula-pk-accent);
-    border-color: var(--nebula-pk-accent);
-    color: var(--nebula-pk-on-accent);
+    background: var(--nebula-pk-fill);
+    border-color: var(--nebula-pk-fill);
+    color: var(--nebula-pk-on-fill);
 }
 
 /* Toward the text colour by a little, which darkens on a light scheme and
    lightens on a dark one, because both tokens flip. */
 .nebula-pk-btn--primary:hover {
-    background: color-mix(in srgb, var(--nebula-pk-accent) 85%, var(--nebula-pk-text));
-    border-color: color-mix(in srgb, var(--nebula-pk-accent) 85%, var(--nebula-pk-text));
-    color: var(--nebula-pk-on-accent);
+    background: color-mix(in srgb, var(--nebula-pk-fill) 85%, var(--nebula-pk-text));
+    border-color: color-mix(in srgb, var(--nebula-pk-fill) 85%, var(--nebula-pk-text));
+    color: var(--nebula-pk-on-fill);
 }
 
 .nebula-pk-btn--secondary,
@@ -507,10 +506,10 @@
     gap: 0.75rem 1.5rem;
     margin-block-end: 1.5rem;
     padding: 1rem 1.25rem;
-    border: 1px solid var(--color-border, #d8dce3);
-    border-inline-start: 4px solid var(--color-accent, #2f6fed);
+    border: 1px solid var(--color-border, color-mix(in srgb, CanvasText 30%, Canvas));
+    border-inline-start: 4px solid var(--color-accent, AccentColor);
     border-radius: var(--radius-surface, 10px);
-    color: var(--color-fg, #1b1f26);
+    color: var(--color-fg, CanvasText);
 }
 
 .nebula-pk-enrolment__text {
@@ -523,8 +522,8 @@
 }
 
 .nebula-pk-enrolment .nebula-pk-btn--secondary {
-    --nebula-pk-line: var(--color-border, #d8dce3);
-    --nebula-pk-text: var(--color-fg, #1b1f26);
-    --nebula-pk-accent: var(--color-accent, #2f6fed);
+    --nebula-pk-line: var(--color-border, color-mix(in srgb, CanvasText 30%, Canvas));
+    --nebula-pk-text: var(--color-fg, CanvasText);
+    --nebula-pk-accent: var(--color-accent, AccentColor);
     margin: 0;
 }
