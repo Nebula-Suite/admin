@@ -11,7 +11,7 @@ use Nebula\Skin\Model\Contrast;
 /**
  * Every skin's primary fill has a readable foreground, in both modes.
  *
- * The text tones are checked against their surfaces; the colour ON a primary fill was a
+ * The nineteen text tones are checked against their surfaces; the colour ON a primary fill was a
  * literal `#fff` in eleven stylesheets, so it was not a token and nothing checked it. It was wrong
  * on eighteen of the thirty-six pairs — `high-contrast` at 1.91:1 on its own primary, `siteation`
  * at 1.92:1 in dark (#124).
@@ -23,22 +23,6 @@ use Nebula\Skin\Model\Contrast;
 class OnPrimaryContrastTest extends TestCase
 {
     private const PRIMARY_VAR = '--nebula-button-primary-bg';
-
-    /**
-     * Fills no foreground can rescue, and why they are recorded rather than nudged.
-     *
-     * Neither white nor the ink clears AA here, so the fill itself has to change, and it is not
-     * ours to change: `#6366f1` is Tailwind's `indigo-500`, and a skin that quotes a palette stops
-     * being that palette the moment the value is edited. It sits within 0.1 of the floor, a real
-     * defect at the tightest end rather than a broken screen.
-     *
-     * Delete an entry when its skin picks a new fill, not before. #124 carries the numbers.
-     *
-     * @var array<string, float> skin/mode => the ratio measured when it was recorded
-     */
-    private const AWAITING_A_NEW_FILL = [
-        'indigo/dark' => 4.47,
-    ];
 
     private Contrast $contrast;
 
@@ -52,22 +36,6 @@ class OnPrimaryContrastTest extends TestCase
     {
         $foreground = $this->contrast->foregroundFor($primary);
         $ratio = $this->contrast->ratio($primary, $foreground);
-
-        if (isset(self::AWAITING_A_NEW_FILL[$skin . '/' . $mode])) {
-            $this->assertLessThan(
-                Contrast::AA,
-                $ratio,
-                sprintf(
-                    '%s/%s is recorded as awaiting a new fill but now clears AA at %.2f:1. '
-                    . 'Delete it from AWAITING_A_NEW_FILL.',
-                    $skin,
-                    $mode,
-                    $ratio
-                )
-            );
-
-            return;
-        }
 
         $this->assertGreaterThanOrEqual(
             Contrast::AA,
@@ -109,6 +77,24 @@ class OnPrimaryContrastTest extends TestCase
     {
         $cases = [];
 
+        foreach (self::primaryFills() as $key => [$name, $mode, $primary]) {
+            if (preg_match('/^#([0-9a-f]{3}|[0-9a-f]{6})$/i', $primary)) {
+                $cases[$key] = [$name, $mode, $primary];
+            }
+        }
+
+        return $cases;
+    }
+
+    /**
+     * Every primary fill a skin states.
+     *
+     * @return array<string, array{string, string, string}> skin/mode => [skin, mode, fill]
+     */
+    private static function primaryFills(): array
+    {
+        $fills = [];
+
         foreach (glob(dirname(__DIR__, 3) . '/view/adminhtml/nebula/skin/*.json') ?: [] as $file) {
             $skin = json_decode((string) file_get_contents($file), true);
             $name = basename($file, '.json');
@@ -119,18 +105,18 @@ class OnPrimaryContrastTest extends TestCase
 
             foreach (['custom', 'dark'] as $mode) {
                 $primary = $skin[$mode][self::PRIMARY_VAR] ?? null;
-                if (is_string($primary) && preg_match('/^#([0-9a-f]{3}|[0-9a-f]{6})$/i', $primary)) {
-                    $cases[$name . '/' . $mode] = [$name, $mode, $primary];
+                if (is_string($primary)) {
+                    $fills[$name . '/' . $mode] = [$name, $mode, $primary];
                 }
             }
         }
 
-        return $cases;
+        return $fills;
     }
 
     /**
      * The provider is the gate's coverage, so an empty one is a silent pass. Six skins in two
-     * modes; adding a skin does not fail here.
+     * modes; the floor is deliberately below that so adding a skin does not fail here.
      */
     public function testEverySkinIsActuallyCovered(): void
     {
