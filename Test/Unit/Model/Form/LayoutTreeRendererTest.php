@@ -81,6 +81,19 @@ class LayoutTreeRendererTest extends TestCase
         self::assertSame('', $this->render('simple', [], $node));
     }
 
+    public function testTabsPairEachButtonWithItsPanelByIdForTheValidator(): void
+    {
+        $node = ['type' => 'tabs', 'children' => [
+            ['label' => 'General', 'fields' => ['price']],
+            ['label' => 'Commerce', 'fields' => ['cost']],
+        ]];
+
+        $html = $this->render('simple', ['price', 'cost'], $node);
+
+        self::assertStringContainsString('id="nebula-tabs-1-tab-0-button"', $html);
+        self::assertStringContainsString('id="nebula-tabs-1-tab-1-panel" data-nebula-tab-panel="1" x-show="activeTab === 1"', $html);
+    }
+
     /**
      * @param string[] $applicable attribute codes that apply to the product type
      * @param array<string, mixed>|null $node

@@ -64,6 +64,11 @@ $selected = is_array($fieldValue)
     : array_filter(explode(',', (string) ($fieldValue ?? '')), static fn (string $id): bool => $id !== '');
 $selected = array_values(array_map('strval', $selected));
 
+if (($field['optionsSource'] ?? '') === 'nebula.store.view' && $tree) {
+    include __DIR__ . '/store_scope.phtml';
+    return;
+}
+
 $placeholder = (string) ($field['placeholder'] ?? __('Search...'));
 $fieldLabel = $block->translate((string) ($field['label'] ?? $fKey));
 

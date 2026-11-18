@@ -230,7 +230,7 @@ foreach ($customButtons as $modalCandidate) {
                     </button>
                     <?php elseif ($customButton['submitsForm']) : ?>
                     <button type="button"
-                            @click="submitTo($refs.<?= /* @noEscape */ $formRef ?>, '<?= $escaper->escapeJs($customButton['url']) ?>', '<?= $escaper->escapeJs($customButton['confirm']) ?>', '<?= $escaper->escapeJs($customButton['confirmTitle']) ?>')"
+                            @click="submitTo($refs.<?= /* @noEscape */ $formRef ?>, '<?= $escaper->escapeJs($customButton['url']) ?>', '<?= $escaper->escapeJs($customButton['confirm']) ?>', '<?= $escaper->escapeJs($customButton['confirmTitle']) ?>', <?= $customButton['danger'] ? 'true' : 'false' ?>, '<?= $escaper->escapeJs($customButton['confirmText']) ?>')"
                             class="<?= $escaper->escapeHtmlAttr($customButton['class']) ?>">
                         <?= $escaper->escapeHtml($customButton['label']) ?>
                     </button>
@@ -240,7 +240,7 @@ foreach ($customButtons as $modalCandidate) {
                             $customButton['idParam'] => $customButton['id'],
                         ]); ?>
                     <button type="button"
-                            @click="postTo('<?= $escaper->escapeJs($customButton['url']) ?>', <?= $escaper->escapeHtmlAttr($postFields) ?>, '<?= $escaper->escapeJs($customButton['confirm']) ?>', '<?= $escaper->escapeJs($customButton['confirmTitle']) ?>', <?= $customButton['danger'] ? 'true' : 'false' ?>)"
+                            @click="postTo('<?= $escaper->escapeJs($customButton['url']) ?>', <?= $escaper->escapeHtmlAttr($postFields) ?>, '<?= $escaper->escapeJs($customButton['confirm']) ?>', '<?= $escaper->escapeJs($customButton['confirmTitle']) ?>', <?= $customButton['danger'] ? 'true' : 'false' ?>, '<?= $escaper->escapeJs($customButton['confirmText']) ?>')"
                             class="<?= $escaper->escapeHtmlAttr($customButton['class']) ?>">
                         <?= $escaper->escapeHtml($customButton['label']) ?>
                     </button>

@@ -78,6 +78,7 @@ class Form extends Template
         private readonly \Nebula\Form\Model\Form\PagerResolver $pagerResolver,
         private readonly \Nebula\Form\Model\Form\CustomButtonResolver $customButtonResolver,
         private readonly \Nebula\Component\Model\RendererPool $rendererPool,
+        private readonly \Nebula\Form\Model\Form\StoreScopeAvailability $storeScopeAvailability,
         private readonly array $fieldTemplates = [],
         array $data = []
     ) {
@@ -560,6 +561,17 @@ class Form extends Template
     public function getPager(): ?array
     {
         return $this->pagerResolver->resolve($this->getDefinition(), $this->getEntityId());
+    }
+
+    /**
+     * Store views a store scope field shows as taken, as store view id => reason.
+     *
+     * @param string $fieldKey Field key within this form
+     * @return array<string, string>
+     */
+    public function getTakenStoreViews(string $fieldKey): array
+    {
+        return $this->storeScopeAvailability->getTaken($this->getFormId(), $fieldKey, $this->getEntityId());
     }
 
     /**

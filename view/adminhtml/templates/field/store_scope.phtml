@@ -1,0 +1,145 @@
+<?php
+/**
+ * Store view scope: an "All store views" switch over a grouped checkbox list, each view drawn as a chip.
+ *
+ * Every chip is a visually hidden native checkbox plus its label, rendered here once and never redrawn,
+ * so the form posts `name[]` like a plain checkbox list and keyboard focus never jumps. Alpine
+ * (`nebulaField_storeScope`, ts/fields/store-scope.ts) only keeps the group boxes, counts, summary and
+ * search in step. Included by multiselect.phtml when the option source is `nebula.store.view`.
+ *
+ * @var \Nebula\Form\Block\Form $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var array<string, mixed> $field
+ * @var string $fieldName
+ * @var string $fKey
+ * @var mixed $fieldValue
+ * @var list<array{value: ?string, label: string, depth?: int, group?: bool, all?: bool}> $options
+ * @var list<string> $selected
+ */
+
+$taken = $block->getTakenStoreViews((string) $fKey);
+
+$allValue = null;
+$groups = [];
+$headers = [];
+foreach ($options as $row) {
+    if (!empty($row['all'])) {
+        $allValue = (string) $row['value'];
+        continue;
+    }
+    $depth = (int) ($row['depth'] ?? 0);
+    if (!empty($row['group'])) {
+        $headers = array_slice($headers, 0, $depth);
+        $headers[$depth] = $row['label'];
+        continue;
+    }
+    $path = implode(' / ', array_slice($headers, 0, $depth));
+    $groups[$path] ??= ['label' => $path, 'views' => []];
+    $groups[$path]['views'][] = $row;
+}
+
+$allOn = $allValue !== null && in_array($allValue, $selected, true);
+$viewCount = array_sum(array_map(static fn (array $g): int => count($g['views']), $groups));
+$uid = 'nss-' . substr(md5($fieldName), 0, 8);
+$inputName = $fieldName . '[]';
+$fieldLabel = $block->translate((string) ($field['label'] ?? $fKey));
+
+$configJson = json_encode([
+    'fieldName' => $fieldName,
+    'value' => $selected,
+    'allValue' => $allValue,
+    'total' => $viewCount,
+    'validation' => ($field['validation'] ?? []) + (!empty($field['required']) ? ['required' => true] : []),
+    'text' => [
+        'all' => (string) __('All store views, including ones added later.'),
+        'none' => (string) __('No store view selected yet.'),
+        'some' => (string) __('%1 of %2 store views: %3'),
+        'more' => (string) __('%1 and %2 more'),
+    ],
+], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+
+ob_start();
+?>
+<div x-data="nebulaField_storeScope(<?= $escaper->escapeHtmlAttr($configJson) ?>)"
+     class="nebula-scope-picker"
+     @change="sync($event)"
+     @click="guardTaken($event)">
+    <?php if ($viewCount === 1) :
+        $only = array_values($groups)[0]['views'][0];
+        $onlyId = $uid . '-' . $only['value'];
+        ?>
+        <input type="checkbox" class="nebula-scope-input" id="<?= $escaper->escapeHtmlAttr($onlyId) ?>"
+               name="<?= $escaper->escapeHtmlAttr($inputName) ?>"
+               value="<?= $escaper->escapeHtmlAttr($only['value']) ?>"
+               :disabled="disabled && !postsWhileDisabled" checked>
+        <label class="nebula-scope-chip" for="<?= $escaper->escapeHtmlAttr($onlyId) ?>">
+            <?= $escaper->escapeHtml($only['label']) ?>
+        </label>
+        <p class="nebula-scope-note"><?= $escaper->escapeHtml((string) __('This shop has one store view, so it runs here. Add more under Stores > All Stores to choose between them.')) ?></p>
+    <?php elseif ($allValue !== null) : ?>
+        <label class="nebula-scope-all">
+            <span>
+                <?= $escaper->escapeHtml((string) __('All store views')) ?>
+                <small class="nebula-scope-note"><?= $escaper->escapeHtml((string) __('Every view, also ones added later')) ?></small>
+            </span>
+            <input type="checkbox" role="switch" class="nebula-switch" data-scope-all
+                   name="<?= $escaper->escapeHtmlAttr($inputName) ?>"
+                   value="<?= $escaper->escapeHtmlAttr($allValue) ?>"
+                   :disabled="disabled && !postsWhileDisabled"
+                   <?= $allOn ? 'checked' : '' ?>>
+        </label>
+    <?php endif; ?>
+
+    <?php if ($viewCount !== 1) : ?>
+    <div class="nebula-scope-body" x-show="!allOn">
+        <?php if ($viewCount >= 8) : ?>
+            <input type="search" class="nebula-grid-input"
+                   x-model="search" @input="filter()" @keydown.escape="search = ''; filter()" @keydown.enter.prevent
+                   placeholder="<?= $escaper->escapeHtmlAttr((string) __('Search store views')) ?>"
+                   aria-label="<?= $escaper->escapeHtmlAttr((string) __('Search store views')) ?>">
+        <?php endif; ?>
+        <div role="group" aria-label="<?= $escaper->escapeHtmlAttr($fieldLabel) ?>">
+            <?php foreach ($groups as $gi => $group) : ?>
+                <fieldset class="nebula-scope-site" data-scope-site>
+                    <?php if ($group['label'] !== '') : ?>
+                        <legend>
+                            <label>
+                                <input type="checkbox" class="nebula-checkbox" data-scope-group
+                                       :disabled="disabled">
+                                <?= $escaper->escapeHtml($group['label']) ?>
+                            </label>
+                            <span class="nebula-scope-count" data-scope-count></span>
+                        </legend>
+                    <?php endif; ?>
+                    <ul class="nebula-scope-chips">
+                        <?php foreach ($group['views'] as $view) :
+                            $id = $uid . '-' . $view['value'];
+                            $usedBy = $taken[$view['value']] ?? null;
+                            $search = mb_strtolower($view['label'] . ' ' . $group['label']);
+                            ?>
+                            <li data-q="<?= $escaper->escapeHtmlAttr($search) ?>">
+                                <input type="checkbox" class="nebula-scope-input" id="<?= $escaper->escapeHtmlAttr($id) ?>"
+                                       name="<?= $escaper->escapeHtmlAttr($inputName) ?>"
+                                       value="<?= $escaper->escapeHtmlAttr($view['value']) ?>"
+                                       :disabled="disabled && !postsWhileDisabled"
+                                       <?= $usedBy !== null ? 'aria-disabled="true" aria-describedby="' . $escaper->escapeHtmlAttr($id . '-t') . '"' : '' ?>
+                                       <?= in_array($view['value'], $selected, true) ? 'checked' : '' ?>>
+                                <label class="nebula-scope-chip" for="<?= $escaper->escapeHtmlAttr($id) ?>">
+                                    <?= $escaper->escapeHtml($view['label']) ?>
+                                    <?php if ($usedBy !== null) : ?>
+                                        <span id="<?= $escaper->escapeHtmlAttr($id . '-t') ?>">· <?= $escaper->escapeHtml((string) __('used by %1', $usedBy)) ?></span>
+                                    <?php endif; ?>
+                                </label>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </fieldset>
+            <?php endforeach; ?>
+        </div>
+    </div>
+    <?php endif; ?>
+    <p class="nebula-scope-summary" aria-live="polite" x-text="summary"></p>
+</div>
+<?php
+$fieldControl = (string) ob_get_clean();
+include __DIR__ . '/_row.phtml';

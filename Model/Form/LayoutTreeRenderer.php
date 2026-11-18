@@ -25,6 +25,7 @@ class LayoutTreeRenderer
      * first section in every group is expanded by default and the rest collapse.
      */
     private bool $openNextSection = false;
+    private int $tabsCount = 0;
 
     public function __construct(
         private readonly EavFieldRenderer $fieldRenderer,
@@ -308,6 +309,8 @@ class LayoutTreeRenderer
         $children = $node['children'] ?? [];
         $nav = '';
         $panels = '';
+        // Ids tie a button to its panel, so the validator can show the tab that holds an invalid field.
+        $tabsId = 'nebula-tabs-' . ++$this->tabsCount;
 
         $i = -1;
         foreach ($children as $tab) {
@@ -319,7 +322,8 @@ class LayoutTreeRenderer
             // Each tab is its own group: the first titled section inside it opens by default.
             $this->openNextSection = true;
             $tabLabel = (string) ($tab['label'] ?? ('Tab ' . ($i + 1)));
-            $nav .= '<button type="button" @click="activeTab = ' . (int) $i . '"'
+            $tabId = $tabsId . '-tab-' . $i;
+            $nav .= '<button type="button" id="' . $tabId . '-button" @click="activeTab = ' . (int) $i . '"'
                 . ' :class="activeTab === ' . (int) $i
                 . ' ? \'is-active\' : \'\'"'
                 . ' class="nebula-tab">'
@@ -353,7 +357,8 @@ class LayoutTreeRenderer
                 $panelBody = $this->renderRemainingGroups($block, $layout);
             }
 
-            $panels .= '<div x-show="activeTab === ' . (int) $i . '">' . $panelBody . '</div>';
+            $panels .= '<div id="' . $tabId . '-panel" data-nebula-tab-panel="' . (int) $i . '"'
+                . ' x-show="activeTab === ' . (int) $i . '">' . $panelBody . '</div>';
         }
 
         return '<div x-data="{ activeTab: 0 }" class="mb-6">'
