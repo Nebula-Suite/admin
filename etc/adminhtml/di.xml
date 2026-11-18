@@ -18,4 +18,16 @@
         </arguments>
     </virtualType>
 
+    <!-- Cmd-K jump: a pasted product edit URL names the product (see NebulaTheme's adminhtml di.xml). -->
+    <type name="Nebula\Component\Model\Selection\JumpResolver">
+        <arguments>
+            <argument name="routes" xsi:type="array">
+                <item name="catalog_product_edit" xsi:type="array">
+                    <item name="path" xsi:type="string">catalog/product/edit</item>
+                    <item name="param" xsi:type="string">id</item>
+                    <item name="source" xsi:type="string">catalog_product</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
 </config>

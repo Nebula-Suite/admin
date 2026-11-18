@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Nebula\Grid\Test\Unit\Model\Selection;
 
+use Magento\Backend\Model\UrlInterface;
 use Magento\Catalog\Helper\Image as ImageHelper;
 use Magento\Catalog\Model\ResourceModel\Product\Collection;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
@@ -48,6 +49,11 @@ class ProductSourceTypeFilterTest extends TestCase
         $factory = $this->createStub(CollectionFactory::class);
         $factory->method('create')->willReturn($collection);
 
-        return new ProductSource($factory, $this->createStub(ImageHelper::class), $allowedTypes);
+        return new ProductSource(
+            $factory,
+            $this->createStub(ImageHelper::class),
+            $this->createStub(UrlInterface::class),
+            $allowedTypes
+        );
     }
 }

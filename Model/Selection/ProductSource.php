@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Nebula\Grid\Model\Selection;
 
+use Magento\Backend\Model\UrlInterface;
 use Magento\Catalog\Helper\Image as ImageHelper;
 use Magento\Catalog\Model\ResourceModel\Product\Collection;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
 use Magento\Store\Model\Store;
+use Nebula\Component\Api\V1\JumpSourceInterface;
 use Nebula\Component\Api\V1\SelectionSourceInterface;
 
 /**
@@ -15,17 +17,24 @@ use Nebula\Component\Api\V1\SelectionSourceInterface;
  * The single home for the product picker query: the generic
  * `nebula/selection/search` endpoint and the legacy `nebula/grid/productSearch`
  * both delegate here.
+ *
+ * Rows carry `url`, `meta` and `ref`, which is what puts them in the Cmd-K palette: a row there opens
+ * the product's edit page and is qualified by its SKU, so two products sharing a name stay apart.
+ * `ref` is the SKU because that is what {@see self::resolve()} takes, so a palette recent can be
+ * looked up again. A picker ignores all three keys.
  */
-class ProductSource implements SelectionSourceInterface
+class ProductSource implements SelectionSourceInterface, JumpSourceInterface
 {
     /**
      * @param \Magento\Catalog\Model\ResourceModel\Product\CollectionFactory $collectionFactory
      * @param \Magento\Catalog\Helper\Image $imageHelper
+     * @param \Magento\Backend\Model\UrlInterface $urlBuilder
      * @param string[] $allowedTypes product types a search may return; empty allows every type
      */
     public function __construct(
         private readonly CollectionFactory $collectionFactory,
         private readonly ImageHelper $imageHelper,
+        private readonly UrlInterface $urlBuilder,
         private readonly array $allowedTypes = []
     ) {
     }
@@ -52,22 +61,31 @@ class ProductSource implements SelectionSourceInterface
             return [];
         }
 
-        $collection = $this->collectionFactory->create();
-        $collection->setStoreId(Store::DEFAULT_STORE_ID);
-        $collection->addAttributeToSelect(['name', 'sku', 'type_id']);
-        $collection->addAttributeToFilter('sku', ['in' => $skus]);
+        return $this->lookup('sku', ['in' => $skus]);
+    }
 
-        $rows = [];
-        foreach ($collection as $product) {
-            $rows[] = [
-                'id' => (int) $product->getId(),
-                'sku' => $product->getSku(),
-                'name' => $product->getName(),
-                'type_id' => $product->getTypeId(),
-            ];
-        }
+    /**
+     * The product a pasted edit URL points at. `resolve()` takes SKUs, so the id needs its own way in.
+     *
+     * @param int $id product entity id
+     * @return array<int, array<string, mixed>>
+     */
+    public function findById(int $id): array
+    {
+        return $id > 0 ? $this->lookup('entity_id', $id) : [];
+    }
 
-        return $rows;
+    /**
+     * The product whose SKU is exactly the term.
+     *
+     * @param string $term
+     * @return array<int, array<string, mixed>>
+     */
+    public function findByNumber(string $term): array
+    {
+        $term = trim($term);
+
+        return $term !== '' ? $this->lookup('sku', $term) : [];
     }
 
     public function search(string $query, int $page, int $pageSize, array $exclude): array
@@ -125,10 +143,52 @@ class ProductSource implements SelectionSourceInterface
                 'price' => $product->getPrice() ? (float) $product->getPrice() : null,
                 'type_id' => $product->getTypeId(),
                 'thumbnail' => $thumbUrl,
-            ];
+            ] + $this->paletteKeys($product);
         }
 
         return $items;
+    }
+
+    /**
+     * Named rows for the products matching one attribute condition.
+     *
+     * @param string $attribute
+     * @param mixed $condition
+     * @return array<int, array<string, mixed>>
+     */
+    private function lookup(string $attribute, mixed $condition): array
+    {
+        $collection = $this->collectionFactory->create();
+        $collection->setStoreId(Store::DEFAULT_STORE_ID);
+        $collection->addAttributeToSelect(['name', 'sku', 'type_id']);
+        $collection->addAttributeToFilter($attribute, $condition);
+
+        $rows = [];
+        foreach ($collection as $product) {
+            $rows[] = [
+                'id' => (int) $product->getId(),
+                'sku' => $product->getSku(),
+                'name' => $product->getName(),
+                'type_id' => $product->getTypeId(),
+            ] + $this->paletteKeys($product);
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The keys the Cmd-K palette reads from a row.
+     *
+     * @param \Magento\Catalog\Model\Product $product
+     * @return array{meta: string, ref: string, url: string}
+     */
+    private function paletteKeys($product): array
+    {
+        return [
+            'meta' => (string) $product->getSku(),
+            'ref' => (string) $product->getSku(),
+            'url' => $this->urlBuilder->getUrl('catalog/product/edit', ['id' => (int) $product->getId()]),
+        ];
     }
 
     /**

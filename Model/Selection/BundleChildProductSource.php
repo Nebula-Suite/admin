@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Nebula\Grid\Model\Selection;
 
+use Magento\Backend\Model\UrlInterface;
 use Magento\Catalog\Helper\Image as ImageHelper;
 use Magento\Catalog\Model\ProductTypes\ConfigInterface;
 use Magento\Catalog\Model\ResourceModel\Product\Collection;
@@ -19,14 +20,16 @@ class BundleChildProductSource extends ProductSource
     /**
      * @param \Magento\Catalog\Model\ResourceModel\Product\CollectionFactory $collectionFactory
      * @param \Magento\Catalog\Helper\Image $imageHelper
+     * @param \Magento\Backend\Model\UrlInterface $urlBuilder
      * @param \Magento\Catalog\Model\ProductTypes\ConfigInterface $typeConfig
      */
     public function __construct(
         CollectionFactory $collectionFactory,
         ImageHelper $imageHelper,
+        UrlInterface $urlBuilder,
         private readonly ConfigInterface $typeConfig
     ) {
-        parent::__construct($collectionFactory, $imageHelper);
+        parent::__construct($collectionFactory, $imageHelper, $urlBuilder);
     }
 
     /**

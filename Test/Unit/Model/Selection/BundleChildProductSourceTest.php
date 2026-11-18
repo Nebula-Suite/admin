@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Nebula\Grid\Test\Unit\Model\Selection;
 
+use Magento\Backend\Model\UrlInterface;
 use Magento\Catalog\Helper\Image as ImageHelper;
 use Magento\Catalog\Model\ProductTypes\ConfigInterface;
 use Magento\Catalog\Model\ResourceModel\Product\Collection;
@@ -60,6 +61,11 @@ class BundleChildProductSourceTest extends TestCase
         $config = $this->createStub(ConfigInterface::class);
         $config->method('getType')->willReturnMap([['bundle', ['allowed_selection_types' => $selectionTypes]]]);
 
-        return new BundleChildProductSource($factory, $this->createStub(ImageHelper::class), $config);
+        return new BundleChildProductSource(
+            $factory,
+            $this->createStub(ImageHelper::class),
+            $this->createStub(UrlInterface::class),
+            $config
+        );
     }
 }
