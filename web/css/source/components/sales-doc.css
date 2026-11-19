@@ -44,7 +44,8 @@
     border-bottom: 1px solid var(--nebula-border-default);
 }
 
-.nebula-panel__title {
+.nebula-panel__title,
+.nebula-panel-title {
     font-size: var(--text-sm);
     font-weight: var(--font-weight-semibold);
     color: var(--nebula-text-primary);
@@ -66,7 +67,8 @@
     text-decoration: underline;
 }
 
-.nebula-panel__body {
+.nebula-panel__body,
+.nebula-panel-body {
     padding: var(--nebula-spacing-lg);
 }
 
