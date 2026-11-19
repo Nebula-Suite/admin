@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Nebula\Core\Test\Unit\Block;
 
+use Composer\InstalledVersions;
 use Magento\Backend\Model\Menu;
 use Magento\Backend\Model\Menu\Config as MenuConfig;
 use Magento\Framework\App\Config\ScopeConfigInterface;
@@ -19,30 +20,74 @@ use Nebula\Core\Block\Menu as NebulaMenuBlock;
 use Nebula\Component\Test\Unit\Double\AdminAuthSession;
 
 /**
- * The sidebar footer offers the "What Nebula Pro adds" catalogue, and one switch has to remove it
- * along with every other Pro prompt (#251).
- *
- * The second test is the one that matters. This block caches its rendered HTML for a day, and has
- * been fixed three times for the same reason: a value the output depends on that the cache key does
- * not carry. Pinned items, menu position, and now this flag. A reseller turning the switch off and
- * still being shown the link is not a visible error, it is a stale page that looks fine.
+ * The sidebar footer's version line comes from Composer, and a shop where Composer does not know
+ * the package must show no line at all rather than a bare "Nebula".
  */
-class MenuFooterLinkTest extends TestCase
+class MenuVersionLabelTest extends TestCase
 {
-    public function testTheSwitchDecidesWhetherTheSidebarOffersTheCatalogue(): void
+    private const PACKAGE = 'nebula/admin';
+
+    /** @var array<string, mixed> */
+    private array $composerData;
+
+    /** @var callable Puts Composer's registered vendor lookup back. */
+    private $restoreVendorLookup;
+
+    public function testAReleaseReadsAsAVersion(): void
     {
-        $this->assertTrue($this->block(true)->isProMarketingEnabled());
-        $this->assertFalse($this->block(false)->isProMarketingEnabled());
+        $this->install('1.3.0');
+
+        $this->assertSame('Nebula v1.3.0', $this->block()->getNebulaVersionLabel());
     }
 
-    public function testTheCacheKeyCarriesTheSwitchSoTurningItOffIsVisibleImmediately(): void
+    public function testADevBranchIsShownAsIs(): void
     {
-        $on = $this->block(true)->getCacheKeyInfo();
-        $off = $this->block(false)->getCacheKeyInfo();
+        $this->install('dev-main');
 
-        $this->assertNotSame($on, $off, 'the cached sidebar would survive the switch being turned off');
-        $this->assertContains('promarketing:1', $on);
-        $this->assertContains('promarketing:0', $off);
+        $this->assertSame('Nebula dev-main', $this->block()->getNebulaVersionLabel());
+    }
+
+    public function testAMissingPackageGivesAnEmptyLabel(): void
+    {
+        InstalledVersions::reload(['root' => $this->composerData['root'], 'versions' => []]);
+
+        $this->assertSame('', $this->block()->getNebulaVersionLabel());
+    }
+
+    private function install(string $prettyVersion): void
+    {
+        InstalledVersions::reload([
+            'root' => $this->composerData['root'],
+            'versions' => [self::PACKAGE => [
+                'pretty_version' => $prettyVersion,
+                'version' => $prettyVersion,
+                'reference' => null,
+                'type' => 'metapackage',
+                'install_path' => null,
+                'aliases' => [],
+                'dev_requirement' => false,
+            ]],
+        ]);
+    }
+
+    /**
+     * Makes `reload()` the only source Composer answers from: it lists every registered
+     * autoloader's installed.php first, so on a real install the injected data is shadowed.
+     *
+     * @return callable Restores the previous lookup.
+     */
+    private function disableRegisteredVendorLookup(): callable
+    {
+        $class = new \ReflectionClass(InstalledVersions::class);
+        $canGetVendors = $class->getProperty('canGetVendors');
+        $byVendor = $class->getProperty('installedByVendor');
+        $previous = [$canGetVendors->getValue(), $byVendor->getValue()];
+        $canGetVendors->setValue(null, false);
+
+        return static function () use ($canGetVendors, $byVendor, $previous): void {
+            $canGetVendors->setValue(null, $previous[0]);
+            $byVendor->setValue(null, $previous[1]);
+        };
     }
 
     /**
@@ -54,6 +99,8 @@ class MenuFooterLinkTest extends TestCase
      */
     protected function setUp(): void
     {
+        $this->composerData = InstalledVersions::getRawData();
+        $this->restoreVendorLookup = $this->disableRegisteredVendorLookup();
         $objectManager = $this->createStub(ObjectManagerInterface::class);
         $objectManager->method('get')->willReturnCallback(
             fn (string $type): object => $this->createStub($type)
@@ -67,14 +114,15 @@ class MenuFooterLinkTest extends TestCase
         // the process an object manager that answers everything with a mock.
         $instance = new \ReflectionProperty(AppObjectManager::class, '_instance');
         $instance->setValue(null, null);
+        InstalledVersions::reload($this->composerData);
+        ($this->restoreVendorLookup)();
     }
 
-    private function block(bool $marketingEnabled): NebulaMenuBlock
+    private function block(): NebulaMenuBlock
     {
         $helper = new UnitObjectManagerHelper($this);
 
         $scopeConfig = $this->createStub(ScopeConfigInterface::class);
-        $scopeConfig->method('isSetFlag')->willReturn($marketingEnabled);
         $scopeConfig->method('getValue')->willReturn(null);
 
         // Core declares getUser() only in a docblock, so the double is what makes it mockable.

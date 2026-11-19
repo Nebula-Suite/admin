@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Nebula\Core\Block;
 
+use Composer\InstalledVersions;
 use Magento\Backend\Block\Template\Context;
 use Magento\Backend\Model\Auth\Session;
 use Magento\Backend\Model\Menu\Config as MenuConfig;
@@ -19,13 +20,7 @@ use Nebula\Menu\Model\PinnedItems;
 
 class Menu extends \Magento\Backend\Block\Menu
 {
-    /**
-     * The master switch for every Pro prompt in the admin, owned by Nebula_ProMarketing.
-     * Referenced as a path rather than through that module's class: the theme and this block must
-     * keep working on an install that does not have it, where the flag is simply absent and reads
-     * as off.
-     */
-    private const XML_PRO_MARKETING_ENABLED = 'nebula_pro_marketing/upsell/enabled';
+    private const NEBULA_PACKAGE = 'nebula/admin';
 
     /** @var array<string, int>|null memoised menu badge counts */
     private ?array $menuBadges = null;
@@ -113,11 +108,6 @@ class Menu extends \Magento\Backend\Block\Menu
         // whichever rendered first decides what the other highlights — measured:
         // the order page lit Invoices. Fold in what actually gets rendered.
         $info[] = 'activeurl:' . $this->resolveActiveItemByUrl($this->getMenuModel());
-        // The sidebar footer offers the Pro catalogue only while the marketing switch is on, and
-        // this block's HTML is cached for a day. Without this, a reseller turning the switch off
-        // keeps being shown the link until something unrelated flushes the cache — the same failure
-        // the two lines above already fixed for pinned items and menu position.
-        $info[] = 'promarketing:' . ($this->isProMarketingEnabled() ? '1' : '0');
 
         return $info;
     }
@@ -140,14 +130,25 @@ class Menu extends \Magento\Backend\Block\Menu
     }
 
     /**
-     * Whether the sidebar may point at the "What Nebula Pro adds" catalogue.
+     * The sidebar footer's version line, read from the installed package.
      *
-     * One switch suppresses every Pro prompt in the admin, and a white-label install has to be able
-     * to remove this one too. Absent on an install without the marketing module, which reads as off.
+     * @return string Empty when the package is not known to Composer, so the template shows nothing.
      */
-    public function isProMarketingEnabled(): bool
+    public function getNebulaVersionLabel(): string
     {
-        return $this->scopeConfig->isSetFlag(self::XML_PRO_MARKETING_ENABLED);
+        try {
+            $version = InstalledVersions::isInstalled(self::NEBULA_PACKAGE)
+                ? (string) InstalledVersions::getPrettyVersion(self::NEBULA_PACKAGE)
+                : '';
+        } catch (\Throwable) {
+            return '';
+        }
+
+        if ($version === '') {
+            return '';
+        }
+
+        return 'Nebula ' . (ctype_digit($version[0]) ? 'v' : '') . $version;
     }
 
     /**
