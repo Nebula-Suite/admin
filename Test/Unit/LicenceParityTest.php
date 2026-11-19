@@ -12,8 +12,7 @@ use PHPUnit\Framework\TestCase;
  * The split workflow publishes each prefix in dev-tools/splits.json as its own read-only
  * mirror, and it copies that subtree and nothing else. A LICENSE.md that lives only at the
  * monorepo root therefore reaches nobody who installs a package from its mirror: they get a
- * composer.json saying "proprietary" and no document. The Nebula Community License is a
- * GRANT, so its absence reads as all-rights-reserved — the opposite of the free tier's terms.
+ * composer.json and no licence document.
  */
 final class LicenceParityTest extends TestCase
 {
@@ -71,5 +70,31 @@ final class LicenceParityTest extends TestCase
                 $prefix . '/LICENSE.md has drifted from the root LICENSE.md'
             );
         }
+    }
+
+    public function testEveryPublishedPackageDeclaresTheDualLicence(): void
+    {
+        $wrong = [];
+        foreach ($this->publishedPrefixes() as $prefix) {
+            $manifest = json_decode(
+                (string) file_get_contents($this->packageRoot() . '/' . $prefix . '/composer.json'),
+                true,
+                512,
+                JSON_THROW_ON_ERROR
+            );
+            if (($manifest['license'] ?? null) !== ['OSL-3.0', 'AFL-3.0']) {
+                $wrong[] = $prefix;
+            }
+        }
+
+        $this->assertSame([], $wrong, 'Packages not declaring OSL-3.0 and AFL-3.0: ' . implode(', ', $wrong));
+    }
+
+    public function testTheLicenceTextNamesBothLicencesWithLinks(): void
+    {
+        $text = (string) file_get_contents($this->packageRoot() . '/LICENSE.md');
+
+        $this->assertStringContainsString('https://opensource.org/license/osl-3-0', $text);
+        $this->assertStringContainsString('https://opensource.org/license/afl-3-0', $text);
     }
 }
