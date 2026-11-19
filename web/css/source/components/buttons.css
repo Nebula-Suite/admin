@@ -39,16 +39,19 @@
     cursor: not-allowed;
 }
 
-.nebula-btn--primary {
+.nebula-btn--primary,
+.nebula-btn-primary {
     background: var(--nebula-primary);
     color: var(--nebula-on-primary);
 }
 
-.nebula-btn--primary:hover {
+.nebula-btn--primary:hover,
+.nebula-btn-primary:hover {
     background: var(--nebula-primary-hover, var(--nebula-primary));
 }
 
-.nebula-btn--ghost {
+.nebula-btn--ghost,
+.nebula-btn-ghost {
     background: transparent;
     border-color: var(--nebula-border-default);
     color: var(--nebula-text-secondary);
@@ -66,7 +69,8 @@
     background: color-mix(in srgb, var(--nebula-color-error) 20%, transparent);
 }
 
-.nebula-btn--ghost:hover {
+.nebula-btn--ghost:hover,
+.nebula-btn-ghost:hover {
     background: var(--nebula-bg-hover);
 }
 
