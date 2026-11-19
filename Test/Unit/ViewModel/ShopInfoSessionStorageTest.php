@@ -7,6 +7,7 @@ namespace Nebula\Theme\Test\Unit\ViewModel;
 use Magento\Framework\App\DeploymentConfig;
 use Magento\Framework\App\ProductMetadataInterface;
 use Magento\Framework\App\State;
+use Nebula\Core\Model\Edition;
 use Nebula\Theme\ViewModel\ShopInfo;
 use PHPUnit\Framework\TestCase;
 
@@ -32,7 +33,7 @@ class ShopInfoSessionStorageTest extends TestCase
             static fn (string $path) => $config[$path] ?? null
         );
 
-        return new ShopInfo($this->createStub(ProductMetadataInterface::class), $state, $deploymentConfig);
+        return new ShopInfo($this->createStub(ProductMetadataInterface::class), $state, $deploymentConfig, new Edition());
     }
 
     public function testFilesInProductionWarns(): void

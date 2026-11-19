@@ -10,6 +10,7 @@ use Magento\Framework\App\DistributionMetadataInterface;
 use Magento\Framework\App\ProductMetadataInterface;
 use Magento\Framework\App\State;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
+use Nebula\Core\Model\Edition;
 
 /**
  * Environment/version data for the admin "ShopInfo" footer popover:
@@ -71,7 +72,7 @@ class ShopInfo implements ArgumentInterface
      * free install and one from Pro were previously indistinguishable, and the two get compared
      * constantly while a feature is being placed on one side of the line or the other.
      */
-    private const NEBULA_PRO_PACKAGE = 'nebula/pro';
+    private const NEBULA_PRO_PACKAGE = Edition::PRO_PACKAGE;
 
     private ?string $nebulaVersion = null;
 
@@ -79,6 +80,7 @@ class ShopInfo implements ArgumentInterface
         private readonly ProductMetadataInterface $productMetadata,
         private readonly State $appState,
         private readonly DeploymentConfig $deploymentConfig,
+        private readonly Edition $edition,
     ) {
     }
 
@@ -150,14 +152,7 @@ class ShopInfo implements ArgumentInterface
      */
     public function isPro(): bool
     {
-        try {
-            return InstalledVersions::isInstalled(self::NEBULA_PRO_PACKAGE);
-        } catch (\Throwable) {
-            // An unreadable Composer runtime is not evidence of Pro. Understating the tier is the
-            // safe direction: a Free badge on a Pro install is a wrong label, a Pro badge on a
-            // free one is a wrong sales claim.
-            return false;
-        }
+        return $this->edition->isPro();
     }
 
     /**

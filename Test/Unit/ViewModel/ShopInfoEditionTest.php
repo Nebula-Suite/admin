@@ -6,6 +6,7 @@ namespace Nebula\Theme\Test\Unit\ViewModel;
 
 use Composer\InstalledVersions;
 use PHPUnit\Framework\TestCase;
+use Nebula\Core\Model\Edition;
 use Nebula\Theme\ViewModel\ShopInfo;
 
 /**
@@ -38,6 +39,7 @@ class ShopInfoEditionTest extends TestCase
             $this->createStub(\Magento\Framework\App\ProductMetadataInterface::class),
             $this->createStub(\Magento\Framework\App\State::class),
             $this->createStub(\Magento\Framework\App\DeploymentConfig::class),
+            new Edition(),
         );
     }
 

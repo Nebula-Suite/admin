@@ -8,6 +8,7 @@ use Magento\Framework\App\DeploymentConfig;
 use Magento\Framework\App\DistributionMetadataInterface;
 use Magento\Framework\App\ProductMetadataInterface;
 use Magento\Framework\App\State;
+use Nebula\Core\Model\Edition;
 use Nebula\Theme\ViewModel\ShopInfo;
 use PHPUnit\Framework\TestCase;
 
@@ -82,7 +83,8 @@ class ShopInfoPlatformTest extends TestCase
         return new ShopInfo(
             $metadata,
             $this->createStub(State::class),
-            $this->createStub(DeploymentConfig::class)
+            $this->createStub(DeploymentConfig::class),
+            new Edition()
         );
     }
 }
