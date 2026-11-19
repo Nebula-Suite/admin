@@ -74,7 +74,7 @@ $freshCodes = $block->consumeFreshRecoveryCodes();
             <?php $qr = $block->getQrCodeDataUri(); ?>
             <?php if ($qr !== null) : ?>
                 <img class="nebula-two-step__qr"
-                     src="<?= $escaper->escapeUrl($qr) ?>"
+                     src="<?= $escaper->escapeHtmlAttr($qr) ?>"
                      alt="<?= $escaper->escapeHtmlAttr(__('QR code for your authenticator app')) ?>"/>
             <?php endif; ?>
 
