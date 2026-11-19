@@ -20,7 +20,7 @@ use Nebula\Merchandiser\Model\Config;
  * That is not a convenience, it is the design — a tab that could write
  * assignments would have to carry them in the category form's POST, and that is
  * exactly the mechanism that deleted 247 of a category's 347 products on a
- * rename. See `docs/ai/knowledge/decisions/merchandiser-writes-a-diff.md`.
+ * rename.
  *
  * Replaces `Nebula\Theme\ViewModel\CategoryProducts` for the
  * `category_products` snippet id via this module's `di.xml`. Removing this
