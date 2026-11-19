@@ -88,10 +88,6 @@
         {
           "label": "View Customer",
           "url": "customer/index/edit/id/{{customer_id}}"
-        },
-        {
-          "label": "Unsubscribe",
-          "url": "newsletter/subscriber/unsubscribe/id/{{subscriber_id}}"
         }
       ],
       "position": 999
