@@ -8,8 +8,7 @@
     Magento/backend theme it has, because that theme puts requirejs in the head
     ahead of them.
 
-    Nebula is standalone with no <parent> (see
-    docs/ai/knowledge/decisions/standalone-theme-no-parent.md), so it re-adds the
+    Nebula is standalone with no <parent>, so it re-adds the
     RequireJS bootstrap itself, per page, in the few layouts that still need core
     JS. Nebula_Theme sequences after Magento_Sales and Magento_Customer, so
     its layout merges later and its requirejs <link> lands AFTER their bootstrap

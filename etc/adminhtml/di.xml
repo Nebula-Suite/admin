@@ -132,7 +132,7 @@
     <!--
         Removing the last downloadable link or sample saves as a no-op in core: both update
         handlers skip their delete pass on an empty list. Runs only when the Nebula section
-        posted its marker. See the plugin and docs/ai/knowledge/subsystems/downloadable-section.md.
+        posted its marker. See the plugin.
     -->
     <type name="Magento\Downloadable\Model\Link\UpdateHandler">
         <plugin name="nebula_delete_emptied_downloadable_links"
