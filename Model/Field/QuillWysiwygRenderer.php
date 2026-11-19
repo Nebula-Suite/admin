@@ -8,17 +8,14 @@ use Magento\Backend\Model\UrlInterface as BackendUrl;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Escaper;
 use Magento\Store\Model\StoreManagerInterface;
+use Nebula\Core\Api\V1\TranslatePromptInterface;
 use Nebula\Core\Model\Edition;
 use Nebula\Form\Model\Field\DefaultWysiwygRenderer;
 use Nebula\Form\Model\Field\WysiwygRendererInterface;
-use Nebula\ProMarketing\Model\Upsell;
 use Nebula\Quill\Model\Config\QuillConfig;
 
 class QuillWysiwygRenderer implements WysiwygRendererInterface
 {
-    /** Pro feature key for the in-editor AI translate button. */
-    private const TRANSLATE_FEATURE = 'ai_translate';
-
     /** Pro endpoint that translates a single Quill field (exists only when the Pro module is installed). */
     private const TRANSLATE_ROUTE = 'nebula_ai_translate/quill/translate';
 
@@ -29,7 +26,7 @@ class QuillWysiwygRenderer implements WysiwygRendererInterface
         private readonly RequestInterface $request,
         private readonly BackendUrl $backendUrl,
         private readonly StoreManagerInterface $storeManager,
-        private readonly Upsell $upsell,
+        private readonly TranslatePromptInterface $translatePrompt,
         private readonly Edition $edition
     ) {
     }
@@ -215,10 +212,10 @@ class QuillWysiwygRenderer implements WysiwygRendererInterface
             ];
         }
 
-        if ($this->upsell->isMarketingEnabled()) {
+        if ($this->translatePrompt->isMarketingEnabled()) {
             return [
                 'mode' => 'upsell',
-                'upsell' => $this->upsell->getUpsell(self::TRANSLATE_FEATURE),
+                'upsell' => $this->translatePrompt->getDialogPayload(),
             ];
         }
 

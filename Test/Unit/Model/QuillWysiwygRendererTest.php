@@ -13,9 +13,9 @@ use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\Ui\Model\Config as UiConfig;
 use PHPUnit\Framework\TestCase;
+use Nebula\Core\Api\V1\TranslatePromptInterface;
 use Nebula\Core\Model\Edition;
 use Nebula\Form\Model\Field\DefaultWysiwygRenderer;
-use Nebula\ProMarketing\Model\Upsell;
 use Nebula\Quill\Model\Config\QuillConfig;
 use Nebula\Quill\Model\Field\QuillWysiwygRenderer;
 
@@ -75,9 +75,9 @@ class QuillWysiwygRendererTest extends TestCase
         $storeManager = $this->createStub(StoreManagerInterface::class);
         $storeManager->method('getStore')->willReturn($store);
 
-        $upsell = $this->createStub(Upsell::class);
-        $upsell->method('isMarketingEnabled')->willReturn($marketing);
-        $upsell->method('getUpsell')->willReturn(['title' => 'AI Translate', 'cta' => 'Learn more']);
+        $prompt = $this->createStub(TranslatePromptInterface::class);
+        $prompt->method('isMarketingEnabled')->willReturn($marketing);
+        $prompt->method('getDialogPayload')->willReturn(['title' => 'AI Translate', 'cta' => 'Learn more']);
 
         return new QuillWysiwygRenderer(
             $this->quillConfig($enabled, $selected),
@@ -86,7 +86,7 @@ class QuillWysiwygRendererTest extends TestCase
             $request,
             $backendUrl,
             $storeManager,
-            $upsell,
+            $prompt,
             $this->edition($proInstalled)
         );
     }
@@ -298,7 +298,7 @@ class QuillWysiwygRendererTest extends TestCase
         $request = $this->createStub(RequestInterface::class);
         $request->method('getParam')->willReturn(3);
 
-        $upsell = $this->createStub(Upsell::class);
+        $prompt = $this->createStub(TranslatePromptInterface::class);
 
         $renderer = new QuillWysiwygRenderer(
             $this->quillConfig(true, true),
@@ -307,7 +307,7 @@ class QuillWysiwygRendererTest extends TestCase
             $request,
             $this->createStub(BackendUrl::class),
             $storeManager,
-            $upsell,
+            $prompt,
             $this->edition(true)
         );
 
