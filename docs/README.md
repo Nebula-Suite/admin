@@ -136,8 +136,7 @@ business logic or verify UI rendering. After a successful run:
 ## Generated namespaces are not versioned
 
 The generator emits plain `Api\`/`Api\Data` interfaces, while Nebula's own
-contracts live under `Api\V1` (see
-`docs/ai/knowledge/decisions/api-namespaces-are-versioned.md`). That is
+contracts live under `Api\V1`. That is
 deliberate: generated scaffolding belongs to the consuming module's contract,
 in the consuming module's vendor namespace, and versioning it on their behalf
 would promise stability for code Nebula does not own. One consequence:
