@@ -190,7 +190,7 @@ class QuillWysiwygRenderer implements WysiwygRendererInterface
      * The Translate-button policy for the current request scope:
      * - `available` when the Pro AI-translate module is installed AND a single store view is
      *   being edited (translating only makes sense into one store view's language);
-     * - `upsell` when Pro is absent on a store-view scope and Pro marketing is enabled;
+     * - `upsell` when Pro is absent on a store-view scope and upgrade prompts are enabled;
      * - `hidden` otherwise (default scope / "All Store Views", or marketing disabled) — the button
      *   does not appear, since even with Pro it is hidden off a store view.
      *
