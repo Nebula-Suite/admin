@@ -14,7 +14,7 @@ use Nebula\ThemeSwitcher\Helper\Config;
  * Replaces Nebula\Form\Plugin\SuppressReplacedBlock via preference.
  *
  * In legacy mode nothing takes the place of the blocks a form definition `replaces`, so they render
- * (Siteation/Nebula-Admin#436: the attribute edit page showed only its buttons).
+ * (the attribute edit page showed only its buttons).
  */
 class BridgeSuppressReplacedBlock extends SuppressReplacedBlock
 {

@@ -32,8 +32,8 @@ use PHPUnit\Framework\TestCase;
  * The rest of a form definition's takeover stands down with the injection when a legacy admin theme is chosen.
  *
  * Only `InjectFormLayout` was bridged, so under Magento's backend theme a page lost its core form to the
- * suppressors and got no Nebula form in its place: the attribute edit page showed only its buttons
- * (Siteation/Nebula-Admin#436), and so did 15 other routes with `replaces`. Each bridge is checked both ways:
+ * suppressors and got no Nebula form in its place: the attribute edit page showed only its buttons,
+ * and so did 15 other routes with `replaces`. Each bridge is checked both ways:
  * core's page runs in legacy mode, and Nebula's takeover is untouched in Nebula mode.
  */
 class LegacyFormTakeoverBridgesTest extends TestCase
