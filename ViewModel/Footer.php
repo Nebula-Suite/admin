@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Nebula\Core\ViewModel;
 
+use Magento\Framework\App\DistributionMetadataInterface;
 use Magento\Framework\App\ProductMetadataInterface;
 use Magento\Framework\Module\PackageInfo;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
@@ -13,11 +14,15 @@ use Magento\Framework\View\Element\Block\ArgumentInterface;
  *
  * Two products are on screen and the footer named only one of them. Nebula is the
  * admin the merchant is looking at, and the distribution underneath it is whatever
- * Magento-compatible platform this happens to be — Magento Open Source, Adobe
- * Commerce, Mage-OS. Both are read rather than written down: `ProductMetadata` is
- * the only thing that knows which distribution installed itself, and a version
- * typed into a template is a version that is wrong by the next release. It already
+ * Magento-compatible platform this happens to be: Magento Open Source, Adobe
+ * Commerce, Mage-OS. Both are read rather than written down, and a version typed
+ * into a template is a version that is wrong by the next release. It already
  * was: the sidebar said "v1.0" against a package at 1.0.0-rc1.
+ *
+ * Mage-OS keeps `ProductMetadataInterface` answering as Magento on purpose, so
+ * extensions that check for Magento keep working. Its own name and version are on
+ * `DistributionMetadataInterface`, which only its metadata implements. Where that
+ * is present it wins; elsewhere the Magento answers are used unchanged.
  */
 class Footer implements ArgumentInterface
 {
@@ -43,21 +48,29 @@ class Footer implements ArgumentInterface
     }
 
     /**
-     * The distribution's own name for itself. Magento reports "Magento", Mage-OS
-     * reports "Mage-OS", and anything else reports whatever it chose.
+     * The distribution's own name for itself: "Mage-OS" from its distribution
+     * metadata, otherwise whatever the product metadata calls itself ("Magento").
      */
     public function getDistroName(): string
     {
+        if ($this->productMetadata instanceof DistributionMetadataInterface) {
+            return (string) $this->productMetadata->getDistributionName();
+        }
+
         return (string) $this->productMetadata->getName();
     }
 
     /**
      * Edition as the distribution words it, with Magento's "Community" spelled the
      * way its own marketing does. Empty when the distribution does not use editions,
-     * which is most of them.
+     * which includes Mage-OS: its metadata still reports Magento's "Community".
      */
     public function getDistroEdition(): string
     {
+        if ($this->productMetadata instanceof DistributionMetadataInterface) {
+            return '';
+        }
+
         $edition = (string) $this->productMetadata->getEdition();
 
         return match ($edition) {
@@ -69,6 +82,10 @@ class Footer implements ArgumentInterface
 
     public function getDistroVersion(): string
     {
+        if ($this->productMetadata instanceof DistributionMetadataInterface) {
+            return (string) $this->productMetadata->getDistributionVersion();
+        }
+
         return (string) $this->productMetadata->getVersion();
     }
 
