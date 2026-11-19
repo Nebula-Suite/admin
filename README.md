@@ -12,4 +12,4 @@ Each page has an internal name for the admin and a heading for shoppers. Leave t
 
 Admin integrations manage pages over REST at `/V1/nebula/landing-pages` with the `Nebula_LandingPage::manage` ACL. A storefront reads a page with the `nebulaLandingPage` GraphQL query, which needs `magento/module-graph-ql` and returns only pages the store view serves.
 
-Version 1.0.0 is the initial Nebula release. Distributed under the [Nebula Community License (NCL) v1.0](LICENSE.md); source available, with original author and third-party notices retained. Composer uses `proprietary` because NCL has no registered SPDX identifier.
+Version 1.0.0 is the initial Nebula release. The licence is not decided yet (see [LICENSE.md](LICENSE.md)). Original author and third-party notices are retained.
