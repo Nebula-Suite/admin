@@ -139,8 +139,7 @@ class EavFieldRendererTest extends TestCase
 
     /**
      * Core's category form hands the field [name => basename, url => media URL]. A bare stored filename
-     * posted back as the url is read as a file inside the category dir and renamed to `_1`
-     * (Siteation/Nebula-Admin#536).
+     * posted back as the url is read as a file inside the category dir and renamed to `_1`.
      */
     public function testAStoredCategoryImageIsRenderedAsItsNameAndMediaUrl(): void
     {
@@ -213,7 +212,7 @@ class EavFieldRendererTest extends TestCase
 
     /**
      * Core applies `use_default` only to an attribute in the POST and posts disabled fields itself, so a
-     * field with the box keeps posting when a rule disables it (Siteation/Nebula-Admin#408).
+     * field with the box keeps posting when a rule disables it.
      */
     public function testAFieldWithUseDefaultPostsWhileDisabled(): void
     {

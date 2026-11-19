@@ -10,7 +10,7 @@ use Nebula\Form\Model\FieldNamer;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A multiselect declaring `required` hands it to its model as a rule (Siteation/Nebula-Admin#416).
+ * A multiselect declaring `required` hands it to its model as a rule.
  *
  * Other field templates write `required` into `data-validate` on their control. A multiselect has no control
  * of its own to carry it, so the model's `validation` is the only place it can reach `validate()`.
