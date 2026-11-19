@@ -21,8 +21,8 @@ use Magento\Framework\View\Element\Template\Context;
  * operations behind the error codes the admin ticked.
  *
  * RUNTIME COUPLING: Magento_AsynchronousOperations. `magento/module-asynchronous-operations`
- * was dropped from this package's manifest on 2026-09-18 as one of ten inert requires
- * (Nebula-Admin#214); it arrives with `magento/product-community-edition` regardless, and a
+ * was dropped from this package's manifest on 2026-09-18 as one of ten inert requires;
+ * it arrives with `magento/product-community-edition` regardless, and a
  * require never stopped a merchant DISABLING the module.
  *
  * This one is the easiest of the three to miss, because the coupling is invisible in a type hint:
