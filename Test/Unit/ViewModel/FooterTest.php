@@ -10,7 +10,7 @@ use Nebula\Core\ViewModel\Footer;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The footer names the product as "Nebula" since the Pro rename (Nebula-Admin#487).
+ * The footer names the product as "Nebula" since the Pro rename.
  */
 class FooterTest extends TestCase
 {

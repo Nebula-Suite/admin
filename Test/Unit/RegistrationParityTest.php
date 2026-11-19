@@ -23,7 +23,7 @@ final class RegistrationParityTest extends TestCase
      *   generator so the integration round-trip has real generated classes to exercise.
      *   It must never ship.
      *
-     * `NebulaPageBuilder` (since removed from the package, Siteation/Nebula-Admin#238) was on this
+     * `NebulaPageBuilder` (since removed from the package) was on this
      * list until 2026-08-11, described as "quarantined until its
      * output-escaping review is finished". That review finished on 2026-08-04 and the module has
      * been registered ever since, so the entry was false for a week — and the suite stayed green
