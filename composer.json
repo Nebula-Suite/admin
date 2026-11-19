@@ -56,14 +56,13 @@
             "/web/playwright-report",
             "/web/.vite",
             "/.github",
-            "/.gitlab-ci.yml",
             "/phpunit.xml*",
             "/phpstan*.neon*"
         ]
     },
-    "homepage": "https://gitlab.qoliber.dev/nebula/module-media",
+    "homepage": "https://github.com/Nebula-Suite/nebula-admin",
     "support": {
-        "source": "https://gitlab.qoliber.dev/nebula/module-media",
-        "issues": "https://gitlab.qoliber.dev/nebula/module-media/-/issues"
+        "source": "https://github.com/Nebula-Suite/nebula-admin",
+        "issues": "https://github.com/Nebula-Suite/nebula-admin/issues"
     }
 }
