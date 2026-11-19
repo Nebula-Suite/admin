@@ -13,6 +13,7 @@ use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\Ui\Model\Config as UiConfig;
 use PHPUnit\Framework\TestCase;
+use Nebula\Core\Model\Edition;
 use Nebula\Form\Model\Field\DefaultWysiwygRenderer;
 use Nebula\ProMarketing\Model\Upsell;
 use Nebula\Quill\Model\Config\QuillConfig;
@@ -75,7 +76,6 @@ class QuillWysiwygRendererTest extends TestCase
         $storeManager->method('getStore')->willReturn($store);
 
         $upsell = $this->createStub(Upsell::class);
-        $upsell->method('isFeatureAvailable')->willReturn($proInstalled);
         $upsell->method('isMarketingEnabled')->willReturn($marketing);
         $upsell->method('getUpsell')->willReturn(['title' => 'AI Translate', 'cta' => 'Learn more']);
 
@@ -86,8 +86,17 @@ class QuillWysiwygRendererTest extends TestCase
             $request,
             $backendUrl,
             $storeManager,
-            $upsell
+            $upsell,
+            $this->edition($proInstalled)
         );
+    }
+
+    private function edition(bool $pro): Edition
+    {
+        $edition = $this->createStub(Edition::class);
+        $edition->method('isPro')->willReturn($pro);
+
+        return $edition;
     }
 
     /** The x-data config, decoded back out of the rendered attribute. */
@@ -290,7 +299,6 @@ class QuillWysiwygRendererTest extends TestCase
         $request->method('getParam')->willReturn(3);
 
         $upsell = $this->createStub(Upsell::class);
-        $upsell->method('isFeatureAvailable')->willReturn(true);
 
         $renderer = new QuillWysiwygRenderer(
             $this->quillConfig(true, true),
@@ -299,7 +307,8 @@ class QuillWysiwygRendererTest extends TestCase
             $request,
             $this->createStub(BackendUrl::class),
             $storeManager,
-            $upsell
+            $upsell,
+            $this->edition(true)
         );
 
         $config = $this->renderedConfig($renderer);

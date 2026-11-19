@@ -8,6 +8,7 @@ use Magento\Backend\Model\UrlInterface as BackendUrl;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Escaper;
 use Magento\Store\Model\StoreManagerInterface;
+use Nebula\Core\Model\Edition;
 use Nebula\Form\Model\Field\DefaultWysiwygRenderer;
 use Nebula\Form\Model\Field\WysiwygRendererInterface;
 use Nebula\ProMarketing\Model\Upsell;
@@ -28,7 +29,8 @@ class QuillWysiwygRenderer implements WysiwygRendererInterface
         private readonly RequestInterface $request,
         private readonly BackendUrl $backendUrl,
         private readonly StoreManagerInterface $storeManager,
-        private readonly Upsell $upsell
+        private readonly Upsell $upsell,
+        private readonly Edition $edition
     ) {
     }
 
@@ -204,7 +206,7 @@ class QuillWysiwygRenderer implements WysiwygRendererInterface
             return ['mode' => 'hidden'];
         }
 
-        if ($this->upsell->isFeatureAvailable(self::TRANSLATE_FEATURE)) {
+        if ($this->edition->isPro()) {
             return [
                 'mode' => 'available',
                 'url' => $this->backendUrl->getUrl(self::TRANSLATE_ROUTE),
