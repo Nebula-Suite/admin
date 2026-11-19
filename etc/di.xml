@@ -323,6 +323,24 @@
                 type="Nebula\Passkey\Plugin\AllowAdminDuringSetupGrace"/>
     </type>
 
+    <type name="Nebula\Passkey\Controller\Adminhtml\Passkey\RegistrationVerify">
+        <arguments>
+            <argument name="passkeyFactor" xsi:type="object">Nebula\Passkey\Model\TwoFactor\AdminPasskeyFactor\Proxy</argument>
+        </arguments>
+    </type>
+
+    <type name="Nebula\Passkey\Controller\Adminhtml\Passkey\Delete">
+        <arguments>
+            <argument name="passkeyFactor" xsi:type="object">Nebula\Passkey\Model\TwoFactor\AdminPasskeyFactor\Proxy</argument>
+        </arguments>
+    </type>
+
+    <type name="Nebula\Passkey\Model\Recovery\CredentialRevoker">
+        <arguments>
+            <argument name="passkeyFactor" xsi:type="object">Nebula\Passkey\Model\TwoFactor\AdminPasskeyFactor\Proxy</argument>
+        </arguments>
+    </type>
+
     <type name="Nebula\Passkey\Block\Adminhtml\Tfa\GraceBanner">
         <arguments>
             <argument name="setupGate" xsi:type="object">Nebula\Passkey\Model\TwoFactor\AdminSetupGate\Proxy</argument>

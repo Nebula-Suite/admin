@@ -11,6 +11,7 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Exception\LocalizedException;
 use Nebula\Passkey\Api\V1\AdminRegistrationVerifierInterface;
+use Nebula\Passkey\Model\TwoFactor\AdminPasskeyFactor;
 
 class RegistrationVerify implements HttpPostActionInterface
 {
@@ -27,7 +28,8 @@ class RegistrationVerify implements HttpPostActionInterface
         private readonly BackendAuthSession $authSession,
         private readonly AuthorizationInterface $authorization,
         private readonly JsonFactory $jsonFactory,
-        private readonly RequestInterface $request
+        private readonly RequestInterface $request,
+        private readonly AdminPasskeyFactor $passkeyFactor
     ) {
     }
 
@@ -63,6 +65,8 @@ class RegistrationVerify implements HttpPostActionInterface
                 $attestationResponse,
                 $friendlyName ?: null
             );
+
+            $this->passkeyFactor->registered($adminUserId);
 
             $result->setData([
                 'success' => true,

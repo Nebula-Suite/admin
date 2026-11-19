@@ -12,6 +12,7 @@ use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Nebula\Passkey\Api\V1\AdminCredentialRepositoryInterface;
+use Nebula\Passkey\Model\TwoFactor\AdminPasskeyFactor;
 
 class Delete implements HttpPostActionInterface
 {
@@ -28,7 +29,8 @@ class Delete implements HttpPostActionInterface
         private readonly BackendAuthSession $authSession,
         private readonly AuthorizationInterface $authorization,
         private readonly JsonFactory $jsonFactory,
-        private readonly RequestInterface $request
+        private readonly RequestInterface $request,
+        private readonly AdminPasskeyFactor $passkeyFactor
     ) {
     }
 
@@ -59,6 +61,7 @@ class Delete implements HttpPostActionInterface
             }
 
             $this->credentialRepository->delete($credential);
+            $this->passkeyFactor->removed($adminUserId);
             $result->setData(['success' => true]);
         } catch (NoSuchEntityException $e) {
             $result->setHttpResponseCode(404);

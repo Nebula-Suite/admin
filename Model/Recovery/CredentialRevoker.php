@@ -8,6 +8,7 @@ use Magento\Framework\Event\ManagerInterface as EventManager;
 use Psr\Log\LoggerInterface;
 use Nebula\Passkey\Api\V1\AdminCredentialRepositoryInterface;
 use Nebula\Passkey\Api\V1\CustomerCredentialRepositoryInterface;
+use Nebula\Passkey\Model\TwoFactor\AdminPasskeyFactor;
 use Nebula\Passkey\Model\Totp\RecoveryCodes;
 use Nebula\Passkey\Model\Totp\TotpSecretStorage;
 
@@ -49,7 +50,8 @@ class CredentialRevoker
         private readonly TotpSecretStorage $secretStorage,
         private readonly RecoveryCodes $recoveryCodes,
         private readonly EventManager $eventManager,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly AdminPasskeyFactor $passkeyFactor
     ) {
     }
 
@@ -67,6 +69,7 @@ class CredentialRevoker
             $this->adminCredentials->delete($credential);
         }
 
+        $this->passkeyFactor->removed($adminUserId);
         $this->announce('admin', $adminUserId, $actingAdminUserId, count($credentials), false);
 
         return count($credentials);

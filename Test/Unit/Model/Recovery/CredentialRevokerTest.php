@@ -13,6 +13,7 @@ use Nebula\Passkey\Api\V1\Data\AdminCredentialInterface;
 use Nebula\Passkey\Api\V1\Data\CustomerCredentialInterface;
 use Nebula\Passkey\Model\Recovery\CredentialRevoker;
 use Nebula\Passkey\Model\Totp\RecoveryCodes;
+use Nebula\Passkey\Model\TwoFactor\AdminPasskeyFactor;
 use Nebula\Passkey\Model\Totp\TotpSecretStorage;
 
 /**
@@ -193,7 +194,7 @@ class CredentialRevokerTest extends TestCase
             $this->logged[] = (string) $message;
         });
 
-        return new CredentialRevoker($adminRepo, $customerRepo, $storage, $codes, $events, $logger);
+        return new CredentialRevoker($adminRepo, $customerRepo, $storage, $codes, $events, $logger, $this->createStub(AdminPasskeyFactor::class));
     }
 
     private function adminCredential(int $id): AdminCredentialInterface
