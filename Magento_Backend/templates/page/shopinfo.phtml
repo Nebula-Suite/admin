@@ -44,8 +44,8 @@ $hyvaVersion = $shopInfo->getHyvaVersion();
         </div>
         <dl class="m-0">
             <div class="nebula-shopinfo__row">
-                <dt class="nebula-shopinfo__term"><?= $escaper->escapeHtml(__('Magento')) ?></dt>
-                <dd class="nebula-shopinfo__value"><?= $escaper->escapeHtml($shopInfo->getMagentoVersion()) ?></dd>
+                <dt class="nebula-shopinfo__term"><?= $escaper->escapeHtml($shopInfo->getPlatformName()) ?></dt>
+                <dd class="nebula-shopinfo__value"><?= $escaper->escapeHtml($shopInfo->getPlatformVersion()) ?><?php if ($shopInfo->getBaseMagentoVersion() !== null): ?><?= $escaper->escapeHtml(__(', based on Magento %1', $shopInfo->getBaseMagentoVersion())) ?><?php endif; ?></dd>
             </div>
             <?php if ($hyvaVersion !== null): ?>
             <div class="nebula-shopinfo__row">

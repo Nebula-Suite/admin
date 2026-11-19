@@ -6,8 +6,10 @@
  * Core names one product; two are running. Nebula is the admin on screen and the
  * distribution underneath it is whatever Magento-compatible platform installed
  * itself, which core hardcodes as "Magento Commerce Inc." whether that is true or
- * not. Both names and both versions come from the view model, so a Mage-OS install
- * stops claiming to be Magento and a release stops needing a template edit.
+ * not. Both names and both versions come from the view model, which reads Mage-OS's
+ * distribution metadata where it exists (its product metadata still answers as
+ * Magento on purpose), so a Mage-OS install stops claiming to be Magento and a
+ * release stops needing a template edit.
  *
  * @var \Magento\Backend\Block\Page\Copyright $block
  * @var \Magento\Framework\Escaper $escaper
