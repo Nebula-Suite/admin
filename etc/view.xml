@@ -4,8 +4,7 @@
 
     Core's adminhtml theme declares three product image roles in
     vendor/magento/theme-adminhtml-backend. NEBULA HAS NO PARENT THEME, so it
-    inherits none of them and has to restate them here — see
-    docs/ai/knowledge/decisions/standalone-theme-no-parent.md.
+    inherits none of them and has to restate them here.
 
     Leaving them out did not fail loudly. `Helper\Image` takes the placeholder's
     file name from the role's `type` via `getDestinationSubdir()`, so an
