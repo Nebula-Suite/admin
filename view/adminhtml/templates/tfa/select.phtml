@@ -31,13 +31,19 @@ $graceLeft = $block->getGraceSecondsLeft();
                 <?= $escaper->escapeHtml(__('Your password is not enough on its own. Choose a second step for signing in.')) ?>
             </p>
             <?php if ($graceLeft > 0) : ?>
-                <p class="mt-2 text-sm text-gray-500">
-                    <?= $escaper->escapeHtml(__('You can do this later: %1 left.', $block->formatTimeLeft($graceLeft))) ?>
+                <div class="nebula-alert nebula-passkey-grace" role="status">
+                    <svg width="20" height="20" class="nebula-passkey-grace-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+                    </svg>
+                    <p class="nebula-passkey-grace-text">
+                        <?= $escaper->escapeHtml(__('You can do this later.')) ?>
+                        <strong class="nebula-passkey-grace-time"><?= $escaper->escapeHtml(__('%1 left', $block->formatTimeLeft($graceLeft))) ?></strong>
+                    </p>
                     <a href="<?= $escaper->escapeUrl($block->getDashboardUrl()) ?>"
-                       class="font-medium text-nebula-600 hover:text-nebula-500">
+                       class="nebula-btn nebula-passkey-grace-action">
                         <?= $escaper->escapeHtml(__('Continue to the dashboard')) ?>
                     </a>
-                </p>
+                </div>
             <?php else : ?>
                 <p class="mt-2 text-sm font-medium text-amber-700">
                     <?= $escaper->escapeHtml(__('Set up a second step now to continue to the admin.')) ?>
@@ -108,10 +114,10 @@ $graceLeft = $block->getGraceSecondsLeft();
         </ul>
 
         <?php if ($notice === null) : ?>
-            <form method="post" action="<?= $escaper->escapeUrl($block->getEmailLinkUrl()) ?>" class="mt-4 text-center text-sm text-gray-500">
+            <form method="post" action="<?= $escaper->escapeUrl($block->getEmailLinkUrl()) ?>" class="nebula-passkey-email-link">
                 <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"/>
                 <?= $escaper->escapeHtml(__('Prefer email?')) ?>
-                <button type="submit" class="font-medium text-nebula-600 hover:text-nebula-500">
+                <button type="submit" class="nebula-passkey-email-link-button">
                     <?= $escaper->escapeHtml(__('Email me a setup link')) ?>
                 </button>
             </form>

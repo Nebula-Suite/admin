@@ -439,4 +439,59 @@
         color: var(--nebula-text-primary);
         user-select: all;
     }
+
+    /* ------------------------------------------------------------------ tfa select: grace notice */
+
+    .nebula-alert.nebula-passkey-grace {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        align-items: center;
+        gap: var(--nebula-spacing-sm) var(--nebula-spacing-md);
+        margin-top: var(--nebula-spacing-md);
+        text-align: start;
+        /* --nebula-ink-warning is the raw amber in light mode, 2:1 on a light surface: border and icon carry the warning colour, the text stays primary. */
+        color: var(--nebula-text-primary);
+        background: color-mix(in srgb, var(--nebula-color-warning) 10%, transparent);
+        border-color: color-mix(in srgb, var(--nebula-color-warning) 35%, transparent);
+    }
+
+    .nebula-passkey-grace-text {
+        margin: 0;
+    }
+
+    .nebula-passkey-grace-icon {
+        flex: none;
+        color: var(--nebula-color-warning);
+    }
+
+    .nebula-passkey-grace-time {
+        display: block;
+        font-size: var(--nebula-font-size-lg);
+        font-weight: 700;
+    }
+
+    .nebula-btn.nebula-passkey-grace-action {
+        grid-column: 1 / -1;
+        background: transparent;
+        border-color: var(--nebula-border-default);
+        color: var(--nebula-text-primary);
+    }
+
+    .nebula-passkey-email-link {
+        margin-top: var(--nebula-spacing-md);
+        font-size: var(--nebula-font-size-sm);
+        text-align: center;
+        color: var(--nebula-text-tertiary);
+    }
+
+    .nebula-passkey-email-link-button {
+        font-weight: 600;
+        color: var(--nebula-link);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+
+    .nebula-passkey-email-link-button:hover {
+        text-decoration-thickness: 2px;
+    }
 }
