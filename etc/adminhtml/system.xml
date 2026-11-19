@@ -1,0 +1,93 @@
+<?xml version="1.0" ?>
+<config
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd"
+>
+    <system>
+        <section
+            id="nebula_upgrade"
+            translate="label"
+            type="text"
+            sortOrder="80"
+            showInDefault="1"
+            showInWebsite="0"
+            showInStore="0"
+        >
+            <label>Upgrade prompts</label>
+            <tab>nebula</tab>
+            <resource>Nebula_Core::config</resource>
+            <group
+                id="upsell"
+                translate="label comment"
+                type="text"
+                sortOrder="10"
+                showInDefault="1"
+                showInWebsite="0"
+                showInStore="0"
+            >
+                <label>Pro Upsell</label>
+                <comment>Controls the "this is a Nebula Pro feature" prompts shown in the admin when a paid
+                    feature is not installed. Resellers can rebrand the call to action or turn the prompts off.</comment>
+                <field
+                    id="enabled"
+                    translate="label comment"
+                    type="select"
+                    sortOrder="10"
+                    showInDefault="1"
+                    showInWebsite="0"
+                    showInStore="0"
+                >
+                    <label>Show Pro Upsell Prompts</label>
+                    <comment>Master switch for every Pro upsell affordance in the admin.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field
+                    id="cta_label"
+                    translate="label comment"
+                    type="text"
+                    sortOrder="20"
+                    showInDefault="1"
+                    showInWebsite="0"
+                    showInStore="0"
+                >
+                    <label>Call To Action Label</label>
+                    <comment>Text on the upgrade button in the upsell dialog.</comment>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
+                <field
+                    id="cta_url"
+                    translate="label comment"
+                    type="text"
+                    sortOrder="30"
+                    showInDefault="1"
+                    showInWebsite="0"
+                    showInStore="0"
+                >
+                    <label>Call To Action URL</label>
+                    <comment>Where the upgrade button links to. Point this at your own sales page to white-label.</comment>
+                    <validate>validate-url</validate>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
+                <field
+                    id="message"
+                    translate="label comment"
+                    type="textarea"
+                    sortOrder="40"
+                    showInDefault="1"
+                    showInWebsite="0"
+                    showInStore="0"
+                >
+                    <label>Override Message</label>
+                    <comment>Optional. Replaces the default per-feature description in the upsell dialog with your own copy.</comment>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

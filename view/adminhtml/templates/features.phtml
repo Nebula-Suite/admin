@@ -1,0 +1,104 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * "Free vs Pro" — the whole catalogue on one screen.
+ *
+ * Every class here is one the admin theme already ships. The screen deliberately adds no
+ * stylesheet of its own: a marketing page is not worth a rebuild of the theme's CSS.
+ *
+ * @var \Magento\Backend\Block\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Upgrade\ViewModel\ProFeatures) {
+    throw new \RuntimeException(
+        'Nebula Pro features screen: view_model was not injected '
+        . '(expected \Nebula\Upgrade\ViewModel\ProFeatures). Check the layout wiring.'
+    );
+}
+
+if (!$viewModel->isEnabled()) {
+    return;
+}
+
+$intro = $viewModel->getIntro();
+?>
+<div class="nebula-option-card p-5 mb-6 flex items-start justify-between gap-4">
+    <div class="min-w-0 max-w-3xl">
+        <?php if ($intro !== '') : ?>
+            <p class="text-sm text-gray-600 leading-relaxed"><?= $escaper->escapeHtml($intro) ?></p>
+        <?php else : ?>
+            <p class="text-sm text-gray-600 leading-relaxed">
+                <?= $escaper->escapeHtml(
+                    __(
+                        'Nebula Pro is one licence for everything below: content authoring and '
+                        . 'translation, landing pages, merchandising, media, email and the '
+                        . 'dashboard. It installs into this admin, there is nothing to buy '
+                        . 'feature by feature, and everything you use today keeps working.'
+                    )
+                ) ?>
+            </p>
+        <?php endif; ?>
+    </div>
+    <a class="nebula-btn nebula-btn--primary shrink-0"
+       href="<?= $escaper->escapeUrl($viewModel->getCtaUrl()) ?>"
+       target="_blank"
+       rel="noopener">
+        <?= $escaper->escapeHtml($viewModel->getCtaLabel()) ?>
+    </a>
+</div>
+
+<?php $groupIndex = 0; ?>
+<?php foreach ($viewModel->getGroupedFeatures() as $groupLabel => $features) : ?>
+    <?php $featureCount = count($features); ?>
+    <details class="nebula-panel mb-6"<?= $groupIndex === 0 ? ' open' : '' ?>>
+        <summary class="nebula-panel-summary">
+            <span class="nebula-panel-title"><?= $escaper->escapeHtml($groupLabel) ?></span>
+            <span class="nebula-panel-meta">
+                <span><?= $escaper->escapeHtml($featureCount === 1 ? __('1 feature') : __('%1 features', $featureCount)) ?></span>
+                <svg class="nebula-panel-chevron" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+            </span>
+        </summary>
+        <div class="nebula-panel-body">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <?php foreach ($features as $featureIndex => $feature) : ?>
+                    <?php $spansRow = $featureCount % 2 === 1 && $featureIndex === $featureCount - 1; ?>
+                    <div class="nebula-option-card p-5 flex flex-col gap-3<?= $spansRow ? ' lg:col-span-2' : '' ?>">
+                        <div class="flex items-start justify-between gap-2">
+                            <p class="nebula-option-card__title"><?= $escaper->escapeHtml($feature['title']) ?></p>
+                            <span class="nebula-chip nebula-chip-accent shrink-0"><?= $escaper->escapeHtml(__('Pro')) ?></span>
+                        </div>
+
+                        <p class="text-sm text-gray-600 leading-relaxed"><?= $escaper->escapeHtml($feature['message']) ?></p>
+
+                        <ul class="text-sm text-gray-600 space-y-2">
+                            <?php foreach ($feature['highlights'] as $highlight) : ?>
+                                <li class="flex items-start gap-2">
+                                    <i class="fa-solid fa-check text-xs mt-1 shrink-0" aria-hidden="true"></i>
+                                    <span><?= $escaper->escapeHtml($highlight) ?></span>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+
+                        <?php foreach ($feature['includes'] as $included) : ?>
+                            <p class="text-xs text-gray-500">
+                                <span class="font-medium"><?= $escaper->escapeHtml(__('Includes')) ?>:</span>
+                                <?= $escaper->escapeHtml($included['title']) ?>.
+                                <?= $escaper->escapeHtml($included['message']) ?>
+                            </p>
+                        <?php endforeach; ?>
+
+                        <p class="text-xs text-gray-500 mt-1">
+                            <span class="font-medium"><?= $escaper->escapeHtml(__('Where')) ?>:</span>
+                            <?= $escaper->escapeHtml($feature['surface']) ?>
+                        </p>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </details>
+    <?php $groupIndex++; ?>
+<?php endforeach; ?>
