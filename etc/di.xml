@@ -499,7 +499,7 @@
                 <item name="MageOS_AdminActivityLog::login_activity" xsi:type="array">
                     <item name="class" xsi:type="string">fa-solid fa-right-to-bracket</item>
                 </item>
-                <item name="Nebula_ProMarketing::features" xsi:type="array">
+                <item name="Nebula_Upgrade::features" xsi:type="array">
                     <item name="class" xsi:type="string">fa-solid fa-compass</item>
                 </item>
             </argument>

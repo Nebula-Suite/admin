@@ -81,7 +81,7 @@ class Menu extends \Magento\Backend\Block\Menu
      * rendered HTML for a day keyed only on admin_top_nav + active item + user id + locale, so
      * anything else that changes what renders changes nothing the cache can see, and the sidebar
      * keeps serving yesterday's markup with no error anywhere. That has been found three times, one
-     * value at a time: pinned items, menu position, and the Pro marketing switch. Add the fourth
+     * value at a time: pinned items, menu position, and the upgrade prompts switch. Add the fourth
      * here in the same breath as the feature that reads it, rather than after somebody reports a
      * sidebar that will not change.
      *
