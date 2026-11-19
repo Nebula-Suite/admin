@@ -326,6 +326,13 @@
     <type name="Nebula\Passkey\Controller\Adminhtml\Passkey\RegistrationVerify">
         <arguments>
             <argument name="passkeyFactor" xsi:type="object">Nebula\Passkey\Model\TwoFactor\AdminPasskeyFactor\Proxy</argument>
+            <argument name="tfaSession" xsi:type="object">Magento\TwoFactorAuth\Api\TfaSessionInterface\Proxy</argument>
+        </arguments>
+    </type>
+
+    <type name="Nebula\Passkey\Controller\Adminhtml\Tfa\Configure">
+        <arguments>
+            <argument name="passkeyFactor" xsi:type="object">Nebula\Passkey\Model\TwoFactor\AdminPasskeyFactor\Proxy</argument>
         </arguments>
     </type>
 

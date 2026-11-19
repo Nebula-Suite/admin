@@ -165,7 +165,9 @@ declare(strict_types=1);
                         || '<?= $escaper->escapeJs(__('The passkey could not be registered.')) ?>';
                     this.spent = true;
                 } catch (e) {
-                    if (e && e.name === 'NotAllowedError') {
+                    if (e && e.name === 'InvalidStateError') {
+                        this.error = '<?= $escaper->escapeJs(__('This device already holds a passkey for this account. Reload the page to continue.')) ?>';
+                    } else if (e && e.name === 'NotAllowedError') {
                         // Cancelled at the browser prompt. Nothing was sent, so nothing was spent.
                         this.error = '<?= $escaper->escapeJs(__('That was cancelled. Try again when you are ready.')) ?>';
                     } else {

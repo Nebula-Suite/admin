@@ -55,6 +55,25 @@ class AdminPasskeyFactor
     }
 
     /**
+     * An administrator who already holds a passkey asked to set one up. Registering again on the
+     * same authenticator is refused by the browser, and a second ceremony would prove nothing the
+     * first did not, so the provider is activated and the caller sends them to the challenge.
+     *
+     * @param int $userId
+     * @return bool Whether a passkey existed and the provider is now active
+     */
+    public function adoptExisting(int $userId): bool
+    {
+        if ($this->credentials->countByAdminUserId($userId) === 0) {
+            return false;
+        }
+
+        $this->registered($userId);
+
+        return true;
+    }
+
+    /**
      * A passkey was removed: when it was the last one, reset the provider so the administrator is
      * set up again instead of challenged for a credential they no longer have.
      *

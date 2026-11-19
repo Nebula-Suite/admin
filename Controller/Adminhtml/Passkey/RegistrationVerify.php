@@ -10,6 +10,7 @@ use Magento\Framework\App\RequestInterface;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Exception\LocalizedException;
+use Magento\TwoFactorAuth\Api\TfaSessionInterface;
 use Nebula\Passkey\Api\V1\AdminRegistrationVerifierInterface;
 use Nebula\Passkey\Model\TwoFactor\AdminPasskeyFactor;
 
@@ -29,7 +30,8 @@ class RegistrationVerify implements HttpPostActionInterface
         private readonly AuthorizationInterface $authorization,
         private readonly JsonFactory $jsonFactory,
         private readonly RequestInterface $request,
-        private readonly AdminPasskeyFactor $passkeyFactor
+        private readonly AdminPasskeyFactor $passkeyFactor,
+        private readonly TfaSessionInterface $tfaSession
     ) {
     }
 
@@ -67,6 +69,9 @@ class RegistrationVerify implements HttpPostActionInterface
             );
 
             $this->passkeyFactor->registered($adminUserId);
+            // The provider is active from here on, and this session just proved possession of the
+            // authenticator. Without the grant Magento's gate challenges the very next request.
+            $this->tfaSession->grantAccess();
 
             $result->setData([
                 'success' => true,

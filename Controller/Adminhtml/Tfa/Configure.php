@@ -10,6 +10,7 @@ use Magento\Framework\App\Action\HttpGetActionInterface;
 use Magento\Framework\Controller\ResultFactory;
 use Magento\TwoFactorAuth\Api\TfaInterface;
 use Magento\TwoFactorAuth\Api\TfaProviderSessionInterface;
+use Nebula\Passkey\Model\TwoFactor\AdminPasskeyFactor;
 
 /**
  * Enrolment. Reached from the selection screen, and only while Magento says a new provider may be
@@ -33,7 +34,8 @@ class Configure extends AbstractPasskeyTfaAction implements HttpGetActionInterfa
         Context $context,
         TfaInterface $tfa,
         BackendAuthSession $authSession,
-        private readonly TfaProviderSessionInterface $tfaProviderSession
+        private readonly TfaProviderSessionInterface $tfaProviderSession,
+        private readonly AdminPasskeyFactor $passkeyFactor
     ) {
         parent::__construct($context, $tfa, $authSession);
     }
@@ -46,6 +48,11 @@ class Configure extends AbstractPasskeyTfaAction implements HttpGetActionInterfa
 
         // Already enrolled means the question is "prove it", not "set it up".
         if ($this->isPasskeyActive()) {
+            return $this->_redirect('nebulapasskey/tfa/auth');
+        }
+
+        $user = $this->currentUser();
+        if ($user !== null && $this->passkeyFactor->adoptExisting((int) $user->getId())) {
             return $this->_redirect('nebulapasskey/tfa/auth');
         }
 

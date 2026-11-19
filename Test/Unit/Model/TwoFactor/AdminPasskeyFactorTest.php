@@ -82,6 +82,26 @@ class AdminPasskeyFactorTest extends TestCase
         $this->factor()->removed(self::ADMIN);
     }
 
+    public function testAdministratorWithAPasskeyAlreadyIsEnrolledWithoutANewCeremony(): void
+    {
+        $this->credentials->method('countByAdminUserId')->with(self::ADMIN)->willReturn(1);
+        $this->provider->method('isActive')->willReturn(false);
+        $this->userConfig->method('getDefaultProvider')->willReturn('');
+
+        $this->provider->expects($this->once())->method('activate')->with(self::ADMIN);
+
+        $this->assertTrue($this->factor()->adoptExisting(self::ADMIN));
+    }
+
+    public function testAdministratorWithoutAPasskeyHasNothingToAdopt(): void
+    {
+        $this->credentials->method('countByAdminUserId')->with(self::ADMIN)->willReturn(0);
+
+        $this->provider->expects($this->never())->method('activate');
+
+        $this->assertFalse($this->factor()->adoptExisting(self::ADMIN));
+    }
+
     private function factor(): AdminPasskeyFactor
     {
         $tfa = $this->createMock(TfaInterface::class);
