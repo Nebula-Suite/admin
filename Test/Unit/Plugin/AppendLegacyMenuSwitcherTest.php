@@ -30,7 +30,7 @@ class AppendLegacyMenuSwitcherTest extends TestCase
         . '<div><ul><li>Orders</li></ul></div></li></ul></nav>';
 
     private const NEBULA_VERSION_LINE = '<div class="px-3 pt-2 pb-1 nebula-menu-text">'
-        . '<p>Nebula v1.0</p></div>';
+        . '<p>Nebula v1.3.0</p></div>';
 
     private const NEBULA_MENU = '<div class="nebula-sidebar"><ul><li>Sales</li></ul>'
         . '<div class="nebula-sidebar-footer px-3"><a>Help</a>'
