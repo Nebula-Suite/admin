@@ -12,7 +12,7 @@ use Nebula\Theme\ViewModel\NewDates;
 use PHPUnit\Framework\TestCase;
 
 /**
- * "Set Product as New" at store view posts core's `use_default` flag for each date (Siteation/Nebula-Admin#411).
+ * "Set Product as New" at store view posts core's `use_default` flag for each date.
  *
  * The row is a custom renderer, so the generic "Use Default Value" box never reached it. Core posts
  * `use_default[news_from_date]` and `[news_to_date]`; without them an untouched store-view save wrote a

@@ -40,7 +40,7 @@ class AttributeSetProvider implements GridDataProviderInterface
         $columns = $config['columns'] ?? [];
         // Filter only on a declared column: the key becomes a database identifier, and
         // GridRequestApplier::declaredFilters() is the one place that guarantee lives
-        // (Nebula-Admin#133; CollectionProvider and ProductProvider already hold it).
+        // (CollectionProvider and ProductProvider already hold it).
         $filters = $this->applier->declaredFilters($params, $columns);
         $processedRanges = [];
 

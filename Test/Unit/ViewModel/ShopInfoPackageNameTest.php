@@ -25,7 +25,7 @@ use Nebula\Theme\ViewModel\ShopInfo;
  * root, which has no Nebula package at all, and passed on every developer box. Read as a product
  * defect that reading says the admin footer reports `dev`; measured on 2026-09-18 the constant is
  * exactly `composer.json`'s own `name` and the package resolves at 1.0.0-rc2 wherever Nebula is
- * installed, which is everywhere the admin can run (Nebula-Admin#279). The manifests are the
+ * installed, which is everywhere the admin can run. The manifests are the
  * oracle now, so the tests measure the code in any environment.
  */
 class ShopInfoPackageNameTest extends TestCase
@@ -130,7 +130,7 @@ class ShopInfoPackageNameTest extends TestCase
         $this->assertArrayHasKey(
             'version',
             $data,
-            'A path install resolves `^1.0` only from a declared version; see Nebula-Admin#351.'
+            'A path install resolves `^1.0` only from a declared version.'
         );
         $this->assertStringStartsWith(
             (string) $data['extra']['nebula-release'],

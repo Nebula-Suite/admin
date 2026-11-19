@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * The server-side half of Siteation/Nebula-Admin#390 case 1.
+ * The server-side half of the unchanged-save case.
  *
  * Core reads an unchanged quantity from `stock_data`, which the stock section's script posts. When that script
  * does not run, an unchanged save stored qty 0, out of stock. The preserver fills the stored values in, never

@@ -171,7 +171,7 @@
         is touched least and only by roles that may open it.
 
         Fifteen sources means up to fifteen requests per search, each returning at most five rows.
-        That is the cost of the owner's decisions on Siteation/Nebula-Admin#247 and #820 (the
+        That is the cost of the owner's decisions on the Cmd-K search sources (the
         catalog, then the store setup records of #818). Admin users were ruled out on #247 and
         brought in by #818; each source is gated on the ACL resource of its own edit screen, so a
         role that cannot manage admin users never queries them. Config fields stay out: they would
@@ -211,7 +211,7 @@
         </arguments>
     </type>
     <!--
-        Cmd-K jump (Siteation/Nebula-Admin#817): which admin URL names which record. `path` is the
+        Cmd-K jump: which admin URL names which record. `path` is the
         route as the URL shows it (front name, controller, action; `admin` is the adminhtml front
         name), `param` the path parameter holding the entity id, `source` the selection source that
         answers for it and whose ACL resource gates the hit.

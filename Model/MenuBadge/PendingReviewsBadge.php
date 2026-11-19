@@ -33,8 +33,8 @@ class PendingReviewsBadge implements MenuBadgeProviderInterface
         // badge for a queue nobody can open is noise. Checked here, at the call, so the provider
         // can be constructed (it is bound as a lazy proxy) without touching Review at all.
         //
-        // RETAINED REFERENCE IMPLEMENTATION, NOT LIVE DEFENSIVE CODE. Measured 2026-09-18
-        // (Nebula-Admin#214): on any install that has an admin at all this condition cannot be
+        // RETAINED REFERENCE IMPLEMENTATION, NOT LIVE DEFENSIVE CODE. Measured 2026-09-18:
+        // on any install that has an admin at all this condition cannot be
         // false, so the branch below is unreachable today. It stays because it is the codebase's
         // only worked example of guard-and-degrade, and six other call sites should copy this
         // shape rather than invent one. Do not delete it as dead, and do not trust it as active.

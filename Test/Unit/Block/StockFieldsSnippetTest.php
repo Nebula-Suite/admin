@@ -12,7 +12,7 @@ use Nebula\Theme\ViewModel\StockFields;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What the stock section posts, on a shop with one source and on a shop with two (Siteation/Nebula-Admin#390).
+ * What the stock section posts, on a shop with one source and on a shop with two.
  *
  * With two sources core saves stock only from `sources[assigned_sources]`, and the save guard refills the
  * stored rows unless the section posts its `sources` marker. A renamed field or a dropped marker loses every

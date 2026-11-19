@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
  * Bundle, Grouped and Configurable each add a script that stops `stockbeforedisable`, an event fired only by
  * the legacy form's stock element. Nebula's form never renders that element, and the bundle and grouped
  * scripts call require(), which a Nebula page cannot answer: every product edit page reported two swallowed
- * legacy calls (Siteation/Nebula-Admin#406).
+ * legacy calls.
  */
 class ProductStockDisablersTest extends TestCase
 {

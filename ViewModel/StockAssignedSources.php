@@ -21,7 +21,7 @@ use Magento\InventoryCatalogApi\Api\DefaultStockProviderInterface;
  * worse page than not offering it.
  *
  * RUNTIME COUPLING: the MSI modules. Four `magento/module-inventory-*` requires were dropped
- * from this package's manifest on 2026-09-18 as part of the ten (Nebula-Admin#214): they are
+ * from this package's manifest on 2026-09-18 as part of the ten: they are
  * guaranteed by `magento/inventory-metapackage` under `magento/product-community-edition`, and a
  * require was never what kept them switched on. Single-source merchants routinely disable MSI,
  * which the requires made impossible for anyone installing Nebula, and did not protect against.

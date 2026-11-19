@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * These components live in the catalog-product TS bundle only. An inline copy in the template registers the
  * same Alpine name, and whichever registers last runs: the stock fields inline copy silently overrode the TS
- * one until Siteation/Nebula-Admin#426. `snippet-registration-names.test.ts` pins that the bundle registers
+ * one until the single registration landed. `snippet-registration-names.test.ts` pins that the bundle registers
  * the names asserted here.
  */
 class SnippetAlpineSingleRegistrationTest extends TestCase

@@ -15,8 +15,8 @@ use Psr\Log\LoggerInterface;
  * Keeps a product's stored quantity and stock status when the stock section's script did not post them.
  *
  * Core's ProcessInventoryDataObserver drops a `quantity_and_stock_status` value equal to the stored one and reads
- * `stock_data` instead, so an unchanged save that sends no `stock_data[qty]` stores qty 0, out of stock
- * (Siteation/Nebula-Admin#390). The stock section's script posts both; this fills in whichever is absent from
+ * `stock_data` instead, so an unchanged save that sends no `stock_data[qty]` stores qty 0, out of stock.
+ * The stock section's script posts both; this fills in whichever is absent from
  * the stored stock item. It never replaces a posted value, and an edit still wins because core replaces
  * `stock_data` with the changed `quantity_and_stock_status` values.
  *

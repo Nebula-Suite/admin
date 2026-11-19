@@ -13,7 +13,7 @@ use Nebula\Theme\ViewModel\StockFields;
 use PHPUnit\Framework\TestCase;
 
 /**
- * An unchanged save must not zero a product's stock (Siteation/Nebula-Admin#390, case 1).
+ * An unchanged save must not zero a product's stock.
  *
  * Core's ProcessInventoryDataObserver drops a quantity_and_stock_status value equal to the stored one and
  * expects `stock_data` to carry it, as core's form does. The stock section posted only the use_config flags

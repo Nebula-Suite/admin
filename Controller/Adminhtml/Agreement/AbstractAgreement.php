@@ -20,7 +20,7 @@ use Nebula\Form\Model\Form\SavePipeline;
 /**
  * RUNTIME COUPLING: Magento_CheckoutAgreements. Documented here because the manifest no longer
  * hints it: `magento/module-checkout-agreements` was one of ten inert `magento/module-*` requires
- * dropped on 2026-09-18 (Nebula-Admin#214). Every one of the ten already arrives with
+ * dropped on 2026-09-18. Every one of the ten already arrives with
  * `magento/product-community-edition`, so the requires guaranteed nothing a CE project did not
  * have, while claiming the admin theme cannot be installed without PayPal, reviews and MSI.
  *

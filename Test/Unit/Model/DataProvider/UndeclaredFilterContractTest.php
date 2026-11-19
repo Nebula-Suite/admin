@@ -28,7 +28,7 @@ use Nebula\Theme\Model\Source\StoreView;
 /**
  * Filter only on a declared column. A filter key becomes a database identifier, and
  * `GridRequestApplier::declaredFilters()` is the single place that guarantee lives; these four
- * providers each derived the identifier straight from the request until Nebula-Admin#133. The
+ * providers each derived the identifier straight from the request until they were unified. The
  * assertions are on what reaches the collection, because the response looks identical either way.
  *
  * The applier is the real class, not a stub: the guarantee under test is the shared one.

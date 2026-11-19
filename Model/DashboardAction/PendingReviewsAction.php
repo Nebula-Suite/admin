@@ -31,7 +31,7 @@ class PendingReviewsAction implements DashboardActionProviderInterface
     {
         // Same guard as PendingReviewsBadge: with Magento_Review disabled there is no queue, no
         // route to link to, and nothing to count. Retained reference implementation rather than
-        // live defensive code, for the reason recorded at that one (Nebula-Admin#214): the
+        // live defensive code, for the reason recorded at that one: the
         // condition cannot be false on an install with an admin, and the pattern is worth keeping
         // where a reader will find it.
         if (!$this->moduleManager->isEnabled('Magento_Review')) {
