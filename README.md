@@ -18,4 +18,4 @@ On the NFT storefront the product page block goes in the `gallery.additional` co
 
 The positions a label offers are registered on `Nebula\ProductLabel\Model\PositionPool` in di.xml. This module registers the four corners; another module (nebula-pro) can add more. A stored position no module registers shows in the top left corner. The labels on product cards come from `nebula/module-product-label-nft`, which needs nft-core and is not installed with this module.
 
-Distributed under the [Nebula Community License (NCL) v1.0](LICENSE.md); source available, with original author and third-party notices retained. Composer uses `proprietary` because NCL has no registered SPDX identifier.
+The licence is not decided yet (see [LICENSE.md](LICENSE.md)). Original author and third-party notices are retained.
