@@ -45,8 +45,7 @@ function ownElement<T extends HTMLElement>(root: HTMLElement, selector: string):
  * Whether a field is left out of the submission.
  *
  * A disabled field posts nothing, unless it carries "Use Default Value" at store view: core applies
- * `use_default[<code>]` only to an attribute present in the POST, and its own form posts disabled fields
- * (Siteation/Nebula-Admin#408).
+ * `use_default[<code>]` only to an attribute present in the POST, and its own form posts disabled fields.
  *
  * @param field The field model.
  * @returns True when the field posts nothing.

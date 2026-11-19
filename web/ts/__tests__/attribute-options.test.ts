@@ -1,6 +1,6 @@
 /**
- * The option editor's order, add and remove, which the template used to carry as a second inline copy
- * (Siteation/Nebula-Admin#428). Position is what core saves as the option order.
+ * The option editor's order, add and remove, which the template used to carry as a second inline copy.
+ * Position is what core saves as the option order.
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';

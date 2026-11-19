@@ -10,8 +10,8 @@ import type { NebulaFieldBase, NebulaFieldConfig } from '../types';
  * A field that carries "Use Default Value" at store view keeps posting while a rule disables it.
  *
  * Core applies `use_default[<code>]` only to an attribute present in the POST, and its own form posts
- * disabled fields. A Nebula field disabled by `disabledWhen` posted nothing, so the tick was ignored
- * (Siteation/Nebula-Admin#408). Everywhere else a disabled field still posts nothing.
+ * disabled fields. A Nebula field disabled by `disabledWhen` posted nothing, so the tick was ignored.
+ * Everywhere else a disabled field still posts nothing.
  */
 
 type Factory = (config?: NebulaFieldConfig) => NebulaFieldBase;

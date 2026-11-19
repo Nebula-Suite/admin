@@ -1,5 +1,5 @@
 /**
- * A multiselect runs its own rules (Siteation/Nebula-Admin#416).
+ * A multiselect runs its own rules.
  *
  * A field validates only its own control, and a multiselect's inputs all sit inside the nested
  * `nebulaMultiselectUi` component, so it found no control of its own and passed every save: the first

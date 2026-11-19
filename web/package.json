@@ -23,13 +23,13 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://gitlab.qoliber.dev/nebula/theme-adminhtml-backend.git"
+    "url": "git+https://github.com/Nebula-Suite/nebula-admin.git"
   },
   "keywords": [],
   "author": "Qoliber",
   "license": "SEE LICENSE IN LICENSE.md",
   "bugs": {
-    "url": "https://gitlab.qoliber.dev/nebula/theme-adminhtml-backend/-/issues"
+    "url": "https://github.com/Nebula-Suite/nebula-admin/issues"
   },
   "homepage": "https://qoliber.com",
   "dependencies": {

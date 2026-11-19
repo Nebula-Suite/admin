@@ -1,7 +1,7 @@
 /**
  * Each snippet template names its Alpine component in `x-data`, and the bundle must register that exact name.
- * A rename on one side renders the markup with no component behind it, and nothing errors
- * (Siteation/Nebula-Admin#428). The PHP side, `SnippetAlpineSingleRegistrationTest`, pins the template names.
+ * A rename on one side renders the markup with no component behind it, and nothing errors.
+ * The PHP side, `SnippetAlpineSingleRegistrationTest`, pins the template names.
  */
 
 import { afterEach, describe, expect, it } from 'vitest';

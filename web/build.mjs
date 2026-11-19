@@ -19,8 +19,8 @@ const outDir = join(__dirname, 'js', 'dist');
 const moduleBundles = [
     /*
      * Bundles a module serves out of its own view/adminhtml/web/js/ rather than this theme's
-     * js/dist/. Empty since Nebula_PageBuilder was removed from the free package
-     * (Siteation/Nebula-Admin#238); its stage was the only entry. The mechanism stays because
+     * js/dist/. Empty since Nebula_PageBuilder was removed from the free package;
+     * its stage was the only entry. The mechanism stays because
      * assertOneBundlePerName below still relies on it to tell a module-served bundle from a
      * theme one.
      */
@@ -166,7 +166,7 @@ const moduleBanner = [
     ' * Edit the TypeScript and rebuild; an edit here is overwritten and is not typechecked,',
     ' * not unit tested, and not seen by review.',
     ' *',
-    ' * See Nebula-Admin#168: this component existed twice and the copies diverged in production.',
+    ' * This component existed twice and the copies diverged in production.',
     ' */',
 ].join('\n');
 
@@ -195,14 +195,14 @@ const moduleCssOptions = {
  * The free PageBuilder stage existed twice: this theme built, typechecked and unit tested
  * ts/pages/pagebuilder.ts into js/dist/nebula-pagebuilder.js, which no page ever requested, while
  * every merchant ran a hand-written copy committed inside Nebula_PageBuilder (since
- * removed from the free package, Siteation/Nebula-Admin#238). They
+ * removed from the free package). They
  * diverged, and the divergence reached production — the served copy lacked the form key, so the
  * parse request was redirected, JSON.parse died on an admin page, the stage reported empty and
  * saving wrote an empty content field.
  *
  * The reason it survived review is what this gates: every safeguard read the built file, and the
  * file that shipped was the one nothing looked at. So the build refuses to produce a basename that
- * a module already ships. See Nebula-Admin#168 and #165.
+ * a module already ships.
  *
  * Two pairs of the same shape predated this and were resolved by #211. Both hand-written module
  * copies were dead: nebula-form.js is loaded on every page by Nebula_Form's scripts.phtml

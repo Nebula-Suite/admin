@@ -1,6 +1,6 @@
 /**
  * A new product's SKU and meta fields follow the name through `catalog/fields_masks/*`, as core's
- * import-handler does (Siteation/Nebula-Admin#424).
+ * import-handler does.
  */
 
 import { afterEach, describe, expect, it } from 'vitest';

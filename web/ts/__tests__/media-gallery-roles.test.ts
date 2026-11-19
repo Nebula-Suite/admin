@@ -1,5 +1,5 @@
 /**
- * The gallery's roles at a store view post what core's form posts (Siteation/Nebula-Admin#411).
+ * The gallery's roles at a store view post what core's form posts.
  *
  * A role with no image posts nothing from its radios, so its `use_default[<role>]` flag reached the controller
  * alone: `AttributeFilter` ignores a flag for an attribute missing from the POST, and an untouched save wrote

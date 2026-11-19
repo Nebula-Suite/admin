@@ -1,6 +1,6 @@
 /**
- * A configurable's own Price follows its variations as core's `price-configurable` component does
- * (Siteation/Nebula-Admin#421): disabled, emptied and posted empty while it has variations, an ordinary
+ * A configurable's own Price follows its variations as core's `price-configurable` component does:
+ * disabled, emptied and posted empty while it has variations, an ordinary
  * price without any.
  */
 

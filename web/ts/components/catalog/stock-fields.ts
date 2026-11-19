@@ -4,7 +4,7 @@
  *
  * The quantity and stock status controls also post under `stock_data`, as core's form does: core drops a
  * `quantity_and_stock_status` value equal to the stored one and expects `stock_data` to carry it, so without
- * this an unchanged save stored qty 0, out of stock (Siteation/Nebula-Admin#390). Each control names its second
+ * this an unchanged save stored qty 0, out of stock. Each control names its second
  * field in `data-also-posts-as`, and the model layer posts the control's current value under it on submit.
  *
  * While "Use Config" is ticked a value control is disabled, and core's form still posts the config value in it

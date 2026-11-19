@@ -1,5 +1,5 @@
 /**
- * The stock section posts its quantity and status under `stock_data` too (Siteation/Nebula-Admin#390).
+ * The stock section posts its quantity and status under `stock_data` too.
  *
  * Core drops an unchanged `quantity_and_stock_status` value and reads `stock_data` instead, so a save that left
  * the quantity alone stored 0. The visible controls name their second field; the component's model posts it.
@@ -70,7 +70,7 @@ describe('fields that use config', () => {
     /**
      * Core's form posts the config value of a field whose "Use Config" box is ticked (`valueFromConfig`), so the
      * stock item stores it and unticking later shows it. Nebula's disabled inputs posted nothing, and a new
-     * product stored max_sale_qty 0 instead of the configured 777 (Siteation/Nebula-Admin#424).
+     * product stored max_sale_qty 0 instead of the configured 777.
      */
     it('posts the config value of each field that uses config, and nothing for one that does not', () => {
         expect(configValuePairs({
