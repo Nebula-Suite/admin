@@ -9,10 +9,9 @@ use PHPUnit\Framework\TestCase;
 /**
  * Guards the licence text that reaches a merchant.
  *
- * The split workflow publishes each prefix in dev-tools/splits.json as its own read-only
- * mirror, and it copies that subtree and nothing else. A LICENSE.md that lives only at the
- * monorepo root therefore reaches nobody who installs a package from its mirror: they get a
- * composer.json and no licence document.
+ * Every package under code/ and design/adminhtml/ is installable on its own, so each one needs its
+ * own licence text and manifest. A LICENSE.md that lives only at the repository root reaches nobody
+ * who installs a single package: they get a composer.json and no licence document.
  */
 final class LicenceParityTest extends TestCase
 {
@@ -22,24 +21,28 @@ final class LicenceParityTest extends TestCase
     }
 
     /**
-     * The prefixes the split publishes, relative to the package root.
+     * The package directories, relative to the package root.
      *
-     * Read from splits.json rather than globbed, because that file is already the single
-     * source of truth for what becomes a mirror. A glob would drift from it in either
-     * direction and only one of those directions fails visibly.
+     * Globbed, so a new module is covered the day it appears. CrudFixture is generator output that
+     * is deliberately not a package and never ships.
      *
      * @return list<string>
      */
     private function publishedPrefixes(): array
     {
-        $map = json_decode(
-            (string) file_get_contents($this->packageRoot() . '/dev-tools/splits.json'),
-            true,
-            512,
-            JSON_THROW_ON_ERROR
+        $paths = array_merge(
+            glob($this->packageRoot() . '/code/Nebula/*', GLOB_ONLYDIR) ?: [],
+            glob($this->packageRoot() . '/design/adminhtml/Nebula/*', GLOB_ONLYDIR) ?: []
         );
+        $prefixes = [];
+        foreach ($paths as $path) {
+            if (basename($path) !== 'CrudFixture') {
+                $prefixes[] = substr($path, strlen($this->packageRoot()) + 1);
+            }
+        }
+        sort($prefixes);
 
-        return array_column($map['splits'], 'prefix');
+        return $prefixes;
     }
 
     public function testEveryPublishedPackageCarriesTheLicence(): void
