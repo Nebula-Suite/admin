@@ -1,0 +1,22 @@
+<?php
+
+/** @var \Nebula\Core\Block\Adminhtml\Notice\MageOsModules $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+declare(strict_types=1);
+
+?>
+<div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
+     role="status">
+    <p class="font-semibold"><?= $escaper->escapeHtml(__('Disable the MageOS modules.')) ?></p>
+    <p class="mt-1">
+        <?= $escaper->escapeHtml(__('These modules add admin screens and menu items that Nebula does not support or style, and no Nebula module depends on them.')) ?>
+    </p>
+    <ul class="mt-2 list-inside list-disc">
+        <?php foreach ($block->getModules() as $module) : ?>
+            <li><?= $escaper->escapeHtml($module) ?></li>
+        <?php endforeach; ?>
+    </ul>
+    <p class="mt-2"><?= $escaper->escapeHtml(__('Run this, then clear the cache:')) ?></p>
+    <pre class="mt-1 overflow-x-auto rounded bg-amber-100 px-3 py-2"><code><?= $escaper->escapeHtml($block->getDisableCommand()) ?></code></pre>
+</div>

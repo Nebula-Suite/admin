@@ -32,3 +32,6 @@ Settings,Settings
                         payment method settings are never affected by this.","Show the marketing blocks on Stores > Configuration > Sales > Payment Methods
                         (Mollie ""Hyvä's Top Pick"" and the ""Go to Payment Services"" link). Hidden by default. Your actual
                         payment method settings are never affected by this."
+"Disable the MageOS modules.","Disable the MageOS modules."
+"These modules add admin screens and menu items that Nebula does not support or style, and no Nebula module depends on them.","These modules add admin screens and menu items that Nebula does not support or style, and no Nebula module depends on them."
+"Run this, then clear the cache:","Run this, then clear the cache:"
