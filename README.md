@@ -25,4 +25,4 @@ theme fallback. The project scan includes admin templates, definitions, and PHP
 renderers. Plain `build:css` is restricted to the monorepo to prevent silently
 omitting utilities from sibling Composer modules.
 
-Version 1.0.0 is the initial Nebula release. Distributed under the [Nebula Community License (NCL) v1.0](LICENSE.md); source available, with original author and third-party notices retained. Composer uses `proprietary` because NCL has no registered SPDX identifier.
+Version 1.0.0 is the initial Nebula release. The licence is not decided yet (see [LICENSE.md](LICENSE.md)). Original author and third-party notices are retained.

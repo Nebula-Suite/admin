@@ -3,7 +3,7 @@
     "description": "The Nebula adminhtml theme: design tokens, the component stylesheet and the compiled TypeScript bundle. Developed in the Nebula-Suite/nebula-admin repository.",
     "type": "magento2-theme",
     "version": "1.3.0",
-    "license": "proprietary",
+    "license": ["OSL-3.0", "AFL-3.0"],
     "authors": [
         {
             "name": "Qoliber",
@@ -24,11 +24,6 @@
         ]
     },
     "extra": {
-        "nebula-license": {
-            "name": "Nebula Community License",
-            "version": "1.0",
-            "file": "LICENSE.md"
-        },
         "nebula-release": "1.3.0"
     },
     "conflict": {
