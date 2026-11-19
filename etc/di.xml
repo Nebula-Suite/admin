@@ -237,6 +237,10 @@
                     xsi:type="string"
                 >Magento\Newsletter\Model\ResourceModel\Subscriber\Collection</item>
                 <item
+                    name="newsletter_problem.collection"
+                    xsi:type="string"
+                >Nebula\Theme\Model\ResourceModel\Newsletter\Problem\GridCollection</item>
+                <item
                     name="order_status.collection"
                     xsi:type="string"
                 >Magento\Sales\Model\ResourceModel\Order\Status\Collection</item>

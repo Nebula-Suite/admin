@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!--
+    Newsletter Problems report (newsletter/problem/index). The vendor content
+    block `adminhtml.newsletter.problem.container` is declared in layout XML,
+    so it can be removed by name, together with its legacy Widget\Grid child.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="adminhtml.newsletter.problem.container" remove="true"/>
+        <referenceContainer name="content" htmlTag="div">
+            <block class="Nebula\Grid\Block\Grid"
+                   name="nebula.newsletter_problem_listing"
+                   after="-">
+                <arguments>
+                    <argument name="grid_id" xsi:type="string">newsletter_problem_listing</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>
