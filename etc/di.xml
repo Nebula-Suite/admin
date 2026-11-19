@@ -87,6 +87,13 @@
         </arguments>
     </type>
 
+    <!-- The cron batch sitemap ignores the Composite above, so landing pages join it through its store URL slot. -->
+    <type name="Magento\Sitemap\Model\Batch\Sitemap">
+        <arguments>
+            <argument name="storeUrlProvider" xsi:type="object">Nebula\LandingPage\Model\Sitemap\BatchStoreUrl</argument>
+        </arguments>
+    </type>
+
     <!--
         The CMS page reader, not a virtualType of our own.
 
