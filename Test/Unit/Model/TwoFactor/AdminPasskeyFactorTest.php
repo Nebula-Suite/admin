@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Nebula\Passkey\Test\Unit\Model\TwoFactor;
 
+use Magento\Framework\Module\Manager as ModuleManager;
 use Magento\TwoFactorAuth\Api\ProviderInterface;
 use Magento\TwoFactorAuth\Api\TfaInterface;
 use Magento\TwoFactorAuth\Api\UserConfigManagerInterface;
@@ -102,11 +103,31 @@ class AdminPasskeyFactorTest extends TestCase
         $this->assertFalse($this->factor()->adoptExisting(self::ADMIN));
     }
 
+    public function testRegisteringAndRemovingDoNothingWhenTwoFactorAuthIsDisabled(): void
+    {
+        $tfa = $this->createMock(TfaInterface::class);
+        $tfa->expects($this->never())->method('getProvider');
+        $this->userConfig->expects($this->never())->method('setDefaultProvider');
+        $this->credentials->method('countByAdminUserId')->willReturn(0);
+
+        $factor = new AdminPasskeyFactor($tfa, $this->userConfig, $this->credentials, $this->modules(false));
+        $factor->registered(self::ADMIN);
+        $factor->removed(self::ADMIN);
+    }
+
+    private function modules(bool $enabled): ModuleManager
+    {
+        $modules = $this->createMock(ModuleManager::class);
+        $modules->method('isEnabled')->with('Magento_TwoFactorAuth')->willReturn($enabled);
+
+        return $modules;
+    }
+
     private function factor(): AdminPasskeyFactor
     {
         $tfa = $this->createMock(TfaInterface::class);
         $tfa->method('getProvider')->with(Passkey::CODE)->willReturn($this->provider);
 
-        return new AdminPasskeyFactor($tfa, $this->userConfig, $this->credentials);
+        return new AdminPasskeyFactor($tfa, $this->userConfig, $this->credentials, $this->modules(true));
     }
 }

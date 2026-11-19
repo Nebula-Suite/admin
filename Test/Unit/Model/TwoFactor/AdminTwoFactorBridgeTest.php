@@ -134,6 +134,28 @@ class AdminTwoFactorBridgeTest extends TestCase
         $this->assertFalse($bridge->grantIfPasskeyCountsAsTwoFactors(true));
     }
 
+    public function testRegistrationGrantsNothingAndNeverLooksUpTheSessionWhenTwoFactorAuthIsDisabled(): void
+    {
+        $objectManager = $this->createMock(ObjectManagerInterface::class);
+        $objectManager->expects($this->never())->method('get');
+
+        (new AdminTwoFactorBridge(
+            $this->moduleManager(false),
+            $this->scopeConfig(true),
+            $objectManager,
+            $this->createStub(LoggerInterface::class)
+        ))->grantAfterRegistration();
+    }
+
+    public function testRegistrationGrantsTheSessionWhenTwoFactorAuthIsEnabled(): void
+    {
+        $session = $this->tfaSession();
+
+        $this->bridge($session, moduleEnabled: true, settingOn: false)->grantAfterRegistration();
+
+        $this->assertTrue($session->granted);
+    }
+
     private function bridge(
         object $tfaSession,
         bool $moduleEnabled,

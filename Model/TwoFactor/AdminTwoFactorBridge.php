@@ -66,6 +66,26 @@ class AdminTwoFactorBridge
     }
 
     /**
+     * Called after a passkey was registered in an already authenticated session: that session just
+     * proved possession of the authenticator, so Magento's gate must not challenge it again. Does
+     * nothing when `Magento_TwoFactorAuth` is off, and never throws.
+     */
+    public function grantAfterRegistration(): void
+    {
+        if (!$this->moduleManager->isEnabled(self::TFA_MODULE)) {
+            return;
+        }
+
+        try {
+            $this->objectManager->get(self::TFA_SESSION)->grantAccess();
+        } catch (\Throwable $e) {
+            $this->logger->warning(
+                'Nebula Passkey: could not grant the two-factor session after registration: ' . $e->getMessage()
+            );
+        }
+    }
+
+    /**
      * Called immediately after a passkey sign-in has seated the admin session.
      *
      * Returns whether the two-factor requirement was satisfied by this sign-in, which the caller

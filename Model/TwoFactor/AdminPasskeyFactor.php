@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Nebula\Passkey\Model\TwoFactor;
 
+use Magento\Framework\Module\Manager as ModuleManager;
 use Magento\TwoFactorAuth\Api\TfaInterface;
 use Magento\TwoFactorAuth\Api\UserConfigManagerInterface;
 use Nebula\Passkey\Api\V1\AdminCredentialRepositoryInterface;
@@ -16,19 +17,25 @@ use Nebula\Passkey\Model\TwoFactor\Engine\Passkey;
  * Passkeys counts as a second factor only once the provider is active. The reverse matters more: an
  * active provider with no credential behind it is a challenge nobody can answer.
  *
- * Holds `TfaInterface`, so callers take it as a proxy.
+ * Holds `TfaInterface`, so callers take it as a proxy, and so does this class for the two Magento
+ * services: with `Magento_TwoFactorAuth` disabled they have no preference, and every method here is
+ * then a no-op because there is no provider to keep in step.
  */
 class AdminPasskeyFactor
 {
+    private const TFA_MODULE = 'Magento_TwoFactorAuth';
+
     /**
      * @param \Magento\TwoFactorAuth\Api\TfaInterface $tfa
      * @param \Magento\TwoFactorAuth\Api\UserConfigManagerInterface $userConfig
      * @param \Nebula\Passkey\Api\V1\AdminCredentialRepositoryInterface $credentials
+     * @param \Magento\Framework\Module\Manager $moduleManager
      */
     public function __construct(
         private readonly TfaInterface $tfa,
         private readonly UserConfigManagerInterface $userConfig,
-        private readonly AdminCredentialRepositoryInterface $credentials
+        private readonly AdminCredentialRepositoryInterface $credentials,
+        private readonly ModuleManager $moduleManager
     ) {
     }
 
@@ -41,6 +48,10 @@ class AdminPasskeyFactor
      */
     public function registered(int $userId): void
     {
+        if (!$this->moduleManager->isEnabled(self::TFA_MODULE)) {
+            return;
+        }
+
         $provider = $this->tfa->getProvider(Passkey::CODE);
         if ($provider === null || $provider->isActive($userId)) {
             return;
@@ -82,6 +93,10 @@ class AdminPasskeyFactor
      */
     public function removed(int $userId): void
     {
+        if (!$this->moduleManager->isEnabled(self::TFA_MODULE)) {
+            return;
+        }
+
         if ($this->credentials->countByAdminUserId($userId) > 0) {
             return;
         }
