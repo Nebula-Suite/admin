@@ -16,7 +16,7 @@ use Magento\Framework\View\Element\Block\ArgumentInterface;
  * `Required parameter 'theme_dir' was not passed`, thrown from the view fallback on the first
  * template lookup after such a theme is selected. Nothing in that sentence says the theme's files
  * are missing, and the distance between the two sent a careful reading of the framework as far as
- * a proposed framework patch (`Siteation/nebula-frontend#190`).
+ * a proposed framework patch.
  *
  * The state is manufactured by Magento itself: `Theme\Registration::checkPhysicalThemes()` takes a
  * physical theme whose files have vanished, flips its type to virtual and touches nothing else, so
