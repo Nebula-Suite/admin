@@ -6,6 +6,7 @@ namespace Nebula\Theme\ViewModel;
 
 use Composer\InstalledVersions;
 use Magento\Framework\App\DeploymentConfig;
+use Magento\Framework\App\DistributionMetadataInterface;
 use Magento\Framework\App\ProductMetadataInterface;
 use Magento\Framework\App\State;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
@@ -81,9 +82,40 @@ class ShopInfo implements ArgumentInterface
     ) {
     }
 
-    public function getMagentoVersion(): string
+    /**
+     * Name of the platform the shop runs on: "Mage-OS" where its distribution metadata
+     * is present, otherwise "Magento".
+     */
+    public function getPlatformName(): string
     {
-        return $this->productMetadata->getVersion();
+        if ($this->productMetadata instanceof DistributionMetadataInterface) {
+            return (string) $this->productMetadata->getDistributionName();
+        }
+
+        return 'Magento';
+    }
+
+    /**
+     * The platform's own version: Mage-OS's on Mage-OS, Magento's elsewhere.
+     */
+    public function getPlatformVersion(): string
+    {
+        if ($this->productMetadata instanceof DistributionMetadataInterface) {
+            return (string) $this->productMetadata->getDistributionVersion();
+        }
+
+        return (string) $this->productMetadata->getVersion();
+    }
+
+    /**
+     * Magento version the distribution is built on, or null on plain Magento where
+     * the platform version already is that.
+     */
+    public function getBaseMagentoVersion(): ?string
+    {
+        return $this->productMetadata instanceof DistributionMetadataInterface
+            ? (string) $this->productMetadata->getVersion()
+            : null;
     }
 
     /**
