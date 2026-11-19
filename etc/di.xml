@@ -13,6 +13,11 @@
         type="Nebula\Core\Model\AdminThemeState"
     />
 
+    <preference
+        for="Nebula\Core\Api\V1\TranslatePromptInterface"
+        type="Nebula\Core\Model\NullTranslatePrompt"
+    />
+
     <!--
         Global for the same reason: a role saved from the CLI or a data patch cleans the
         ACL data cache outside adminhtml, and the sidebar it invalidates is the same one.
