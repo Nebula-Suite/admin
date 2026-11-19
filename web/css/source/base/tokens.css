@@ -189,9 +189,10 @@
   --nebula-transition-speed: 200ms;
 
   /* === FORM INPUTS === */
-  /* bg: white in light, gray-700 in dark — intentionally darker than page bg for contrast */
-  --nebula-input-bg: light-dark(#ffffff, #374151);
-  --nebula-input-border: light-dark(#80868f, #8b95a5);
+  /* Built from the skin's surfaces so a skin whose light set is dark (high-contrast) gets a
+     matching field. 85% clears 3:1 against both the page and the input fill on every skin. */
+  --nebula-input-bg: light-dark(var(--nebula-bg-primary), var(--nebula-bg-tertiary));
+  --nebula-input-border: color-mix(in oklab, var(--nebula-text-tertiary) 85%, var(--nebula-bg-primary));
   --nebula-input-focus-border: var(--color-nebula-500);
   --nebula-input-focus-ring: color-mix(
     in oklab,

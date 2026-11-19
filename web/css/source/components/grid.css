@@ -126,11 +126,6 @@
     box-shadow: 0 0 0 2px var(--nebula-input-focus-ring);
 }
 
-/* Date inputs need the calendar picker to follow the theme. */
-.nebula-grid-input[type="date"] {
-    color-scheme: light dark;
-}
-
 .nebula-grid-input--inline {
     margin-top: 0.25rem;
 }
