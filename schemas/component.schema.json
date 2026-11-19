@@ -298,7 +298,7 @@
         },
         "hideWhenParent": {
           "title": "Hide under these parents",
-          "description": "Component names; the field is hidden when the node's parent is one of them. For a setting the PARENT owns rather than the node: a Grid sizes its own tracks, so a width picked on a child multiplies with the track it already sits in and the field can only mislead (nebula-pro#66). Hiding it in the editor is half the answer; the component's template must also stop honouring a value stored before the field went away.",
+          "description": "Component names; the field is hidden when the node's parent is one of them. For a setting the PARENT owns rather than the node: a Grid sizes its own tracks, so a width picked on a child multiplies with the track it already sits in and the field can only mislead. Hiding it in the editor is half the answer; the component's template must also stop honouring a value stored before the field went away.",
           "type": "array",
           "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
           "minItems": 1

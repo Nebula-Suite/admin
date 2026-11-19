@@ -16,7 +16,7 @@ use Throwable;
  * and under Nebula it produces NOTHING: the admin theme does not inherit the Luma-era Less
  * pipeline, so the file is never compiled, nothing errors and nothing is logged. The screen renders
  * unstyled and it reads as the vendor shipping a broken page. Magmodules is where it surfaced
- * (Nebula-Admin#164, contained on one screen by #173); this is the fence so it is a warning rather
+ * (contained on one screen by #173); this is the fence so it is a warning rather
  * than a discovery (#186).
  *
  * **It warns and does not fail**, by owner decision 2026-09-19. Shipping Less is not an error on

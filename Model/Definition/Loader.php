@@ -18,7 +18,7 @@ class Loader
      *
      * The `D` modifier is load-bearing, and is what makes the first line true: without it `$`
      * also matches before a trailing newline, so `product_listing\n` satisfied a pattern
-     * documented as refusing everything but letters, digits and underscore (Nebula-Admin#271).
+     * documented as refusing everything but letters, digits and underscore.
      */
     private const SEGMENT_PATTERN = '/^[A-Za-z0-9_]+$/D';
 

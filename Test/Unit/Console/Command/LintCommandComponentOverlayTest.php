@@ -16,8 +16,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
- * A component override stub lints as the definition the Registry merges at runtime
- * (Siteation/nebula-frontend#1346).
+ * A component override stub lints as the definition the Registry merges at runtime.
  *
  * A downstream module that swaps only `template` carries `name` and `template`; the
  * required `label` and `fields` come from the upstream module. Both directions are
