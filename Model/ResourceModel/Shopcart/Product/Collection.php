@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Nebula\Reports\Model\ResourceModel\Shopcart\Product;
 
+use Magento\Framework\DB\Select;
+
 /**
  * Nebula wrapper around the stock Products-in-Carts collection.
  *
@@ -24,5 +26,27 @@ class Collection extends \Magento\Reports\Model\ResourceModel\Quote\Item\Collect
             $this->preparedActiveCartItems = true;
         }
         return parent::_beforeLoad();
+    }
+
+    /**
+     * Drops the ORDER BY from the count query, whose columns no longer include the sort aliases.
+     *
+     * @return Select
+     */
+    public function getSelectCountSql()
+    {
+        return parent::getSelectCountSql()->reset(Select::ORDER);
+    }
+
+    /**
+     * Ignores a sort on `orders`, which is filled per page after the load and has no column to sort by.
+     *
+     * @param string $field
+     * @param string $direction
+     * @return $this
+     */
+    public function setOrder($field, $direction = self::SORT_ORDER_DESC)
+    {
+        return $field === 'orders' ? $this : parent::setOrder($field, $direction);
     }
 }

@@ -20,13 +20,13 @@
     "product_id": {
       "label": "ID",
       "type": "text",
-      "sortable": false,
+      "sortable": true,
       "position": 10
     },
     "name": {
       "label": "Product",
       "type": "text",
-      "sortable": false,
+      "sortable": true,
       "filter": "text",
       "searchable": true,
       "position": 20
@@ -34,13 +34,13 @@
     "price": {
       "label": "Price",
       "type": "price",
-      "sortable": false,
+      "sortable": true,
       "position": 30
     },
     "carts": {
       "label": "Carts",
       "type": "text",
-      "sortable": false,
+      "sortable": true,
       "filter": "range",
       "position": 40
     },
