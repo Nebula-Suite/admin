@@ -10,7 +10,7 @@
  *
  * The CTA is a link, so the dialog has no "result" — it just opens, and closes
  * on Esc / backdrop / dismiss (or when the user follows the upgrade link). The
- * copy + URL come from the caller (server-side Nebula\ProMarketing\Model\Upsell),
+ * copy + URL come from the caller (server-side Nebula\Upgrade\Model\Upsell),
  * so this file is presentation only.
  */
 

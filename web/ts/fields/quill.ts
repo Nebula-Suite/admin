@@ -35,7 +35,7 @@ interface QuillRefs {
     tableRowsInput?: HTMLInputElement;
 }
 
-/** Upsell copy for the locked Translate button (Pro absent). Mirrors Nebula\ProMarketing\Model\Upsell. */
+/** Upsell copy for the locked Translate button (Pro absent). Mirrors Nebula\Upgrade\Model\Upsell. */
 interface TranslateUpsell {
     title: string;
     message: string;
