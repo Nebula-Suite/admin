@@ -9,6 +9,8 @@ use Magento\Cms\Model\Wysiwyg\Config as WysiwygConfig;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Escaper;
+use Magento\Framework\Translate\InlineInterface;
+use Magento\Framework\ZendEscaper;
 use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\Ui\Model\Config as UiConfig;
@@ -107,13 +109,24 @@ class QuillWysiwygRendererTest extends TestCase
         preg_match('/x-data="nebulaField_quill\((.*?)\)"/s', $html, $m);
         self::assertNotEmpty($m, 'the Alpine config could not be read back out of the markup');
 
-        return (array) json_decode(htmlspecialchars_decode($m[1], ENT_QUOTES), true);
+        return (array) json_decode(html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'), true);
     }
 
-    /** @param array<string, mixed> $config */
+    /**
+     * The config as the real Escaper hands it to the renderer: braces, colons and brackets
+     * become numeric entities (`&#x7B;`), which htmlspecialchars_decode does not decode.
+     *
+     * @param array<string, mixed> $config
+     */
     private function encodedJson(array $config): string
     {
-        return htmlspecialchars((string) json_encode($config), ENT_QUOTES, 'UTF-8');
+        $inline = $this->createStub(InlineInterface::class);
+        $inline->method('isAllowed')->willReturn(false);
+        $escaper = new Escaper();
+        (new \ReflectionProperty(Escaper::class, 'translateInline'))->setValue($escaper, $inline);
+        (new \ReflectionProperty(Escaper::class, 'escaper'))->setValue($escaper, new ZendEscaper());
+
+        return $escaper->escapeHtmlAttr((string) json_encode($config));
     }
 
     // ------------------------------------------------------------- config
@@ -265,7 +278,7 @@ class QuillWysiwygRendererTest extends TestCase
         );
 
         preg_match('/x-data="nebulaField_quill\((.*?)\)"/s', $html, $m);
-        $config = (array) json_decode(htmlspecialchars_decode($m[1], ENT_QUOTES), true);
+        $config = (array) json_decode(html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'), true);
 
         $this->assertSame('field_1', $config['id']);
         $this->assertSame(['bold', 'italic'], $config['toolbar']);

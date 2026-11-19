@@ -166,13 +166,13 @@ class QuillWysiwygRenderer implements WysiwygRendererInterface
 
     /**
      * Merge a `translate` block into the field's Alpine config JSON. The JSON arrives
-     * htmlspecialchars-encoded for the x-data attribute (see EavFieldRenderer::jsonConfig), so
-     * decode, add the block, and re-encode identically. A field with no decodable config is
-     * returned untouched.
+     * escaped for the x-data attribute, with numeric entities such as `&#x7B;` that only
+     * html_entity_decode understands, so decode, add the block, and re-encode. A field with no
+     * decodable config is returned untouched.
      */
     private function withTranslateConfig(string $json): string
     {
-        $decoded = json_decode(htmlspecialchars_decode($json, ENT_QUOTES), true);
+        $decoded = json_decode(html_entity_decode($json, ENT_QUOTES | ENT_HTML5, 'UTF-8'), true);
         if (!is_array($decoded)) {
             return $json;
         }
