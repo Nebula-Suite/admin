@@ -61,6 +61,18 @@ class LandingPage implements ResolverInterface
             throw new GraphQlNoSuchEntityException(new Phrase('The landing page does not exist.'));
         }
 
+        return $this->dataFor($page, $storeId);
+    }
+
+    /**
+     * The GraphQL fields of a page as the given store view shows it. Shared with the `route` query.
+     *
+     * @param LandingPageInterface $page
+     * @param int $storeId
+     * @return array<string, mixed>
+     */
+    public function dataFor(LandingPageInterface $page, int $storeId): array
+    {
         $heading = $this->pageHeading->for($page);
 
         return [
@@ -80,6 +92,7 @@ class LandingPage implements ResolverInterface
             'og_image' => $this->ogImage->url($page->getOgImage()),
             'active_from' => $page->getActiveFrom(),
             'active_to' => $page->getActiveTo(),
+            'redirect_code' => 0,
         ];
     }
 

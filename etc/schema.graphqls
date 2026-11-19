@@ -8,7 +8,7 @@ type Query {
         @cache(cacheIdentity: "Nebula\\LandingPage\\Model\\Resolver\\LandingPage\\Identity")
 }
 
-type NebulaLandingPage @doc(description: "A Nebula landing page as the current store view shows it.") {
+type NebulaLandingPage implements RoutableInterface @doc(description: "A Nebula landing page as the current store view shows it.") {
     page_id: Int @doc(description: "The landing page ID.")
     heading: String @doc(description: "The heading shoppers see, falling back to the page name.")
     url_key: String @doc(description: "The URL key in the current store view.")
@@ -25,4 +25,11 @@ type NebulaLandingPage @doc(description: "A Nebula landing page as the current s
     og_image: String @doc(description: "The share image URL, or null when the page has none.")
     active_from: String @doc(description: "Start of the campaign window in UTC, or null.")
     active_to: String @doc(description: "End of the campaign window in UTC, or null.")
+    relative_url: String @doc(description: "The internal relative URL, set when the page is read through the `route` query.")
+    redirect_code: Int! @doc(description: "Always 0: a landing page URL does not redirect.")
+    type: UrlRewriteEntityTypeEnum @doc(description: "NEBULA_LANDING_PAGE when the page is read through the `route` query.")
+}
+
+enum UrlRewriteEntityTypeEnum {
+    NEBULA_LANDING_PAGE
 }

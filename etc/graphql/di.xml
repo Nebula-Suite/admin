@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <!-- Core registers its type resolvers in this area, and a global item is not reached by the `route` query. -->
+    <type name="Magento\UrlRewriteGraphQl\Model\RoutableInterfaceTypeResolver">
+        <arguments>
+            <argument name="productTypeNameResolvers" xsi:type="array">
+                <item name="nebula_landing_page_type_resolver" xsi:type="object">Nebula\LandingPage\Model\Resolver\RouteTypeResolver</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

@@ -30,7 +30,7 @@
         "php": "~8.3.0 || ~8.4.0 || ~8.5.0"
     },
     "suggest": {
-        "magento/module-graph-ql": "Serves landing pages to the storefront through the nebulaLandingPage query"
+        "magento/module-url-rewrite-graph-ql": "Serves landing pages to the storefront through the nebulaLandingPage and route queries"
     },
     "autoload": {
         "psr-4": {

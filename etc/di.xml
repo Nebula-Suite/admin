@@ -174,4 +174,20 @@
             </argument>
         </arguments>
     </type>
+
+    <!-- The GraphQL `route` query resolves a landing page rewrite (type NEBULA_LANDING_PAGE) through these. -->
+    <type name="Magento\UrlRewriteGraphQl\Model\DataProvider\EntityDataProviderComposite">
+        <arguments>
+            <argument name="dataProviders" xsi:type="array">
+                <item name="nebula_landing_page" xsi:type="object">Nebula\LandingPage\Model\DataProvider\RouteDataProvider</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\UrlRewriteGraphQl\Model\Resolver\UrlRewrite\UrlResolverIdentity">
+        <arguments>
+            <argument name="urlResolverIdentities" xsi:type="array">
+                <item name="nebula_landing_page" xsi:type="object">Nebula\LandingPage\Model\Resolver\LandingPage\Identity</item>
+            </argument>
+        </arguments>
+    </type>
 </config>
