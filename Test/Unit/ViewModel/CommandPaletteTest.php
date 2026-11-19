@@ -47,7 +47,7 @@ use Nebula\Component\Model\Selection\SelectionSourceRegistry;
  *
  * What a unit test still cannot settle is whether the real ACL agrees and whether the endpoint
  * refuses the source it was not asked to answer for. That needs a role that lacks the resource →
- * `docs/ai/knowledge/runbooks/test-an-admin-permission.md`.
+ * an integration run with that role.
  */
 class CommandPaletteTest extends TestCase
 {
