@@ -14,7 +14,7 @@ use Nebula\Merchandiser\Model\Strategy\StrategyPool;
 
 class LockedStrategiesTest extends TestCase
 {
-    private const FLAG = 'nebula_pro_marketing/upsell/enabled';
+    private const FLAG = 'nebula_upgrade/upsell/enabled';
 
     private const LOCKED = [
         'bestsellers_30d' => 'Bestsellers (30 days)',
