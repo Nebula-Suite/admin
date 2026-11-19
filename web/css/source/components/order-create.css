@@ -925,7 +925,8 @@
     background: var(--_chip-surface);
 }
 
-.nebula-chip--accent {
+.nebula-chip--accent,
+.nebula-chip-accent {
     --_chip-tone: var(--nebula-primary);
     color: var(--_chip-ink);
     background: var(--_chip-surface);
