@@ -31,7 +31,7 @@
                 <!--
                     Free's own capability. A pool whose author registers nothing has no consumer
                     proving it works; two seams in this estate decayed exactly that way. See the
-                    class docblock and docs/ai/knowledge/subsystems/extension-seams.md.
+                    class docblock.
                 -->
                 <item name="insert" xsi:type="object">Nebula\Media\Model\Capability\InsertCapability</item>
             </argument>

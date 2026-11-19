@@ -16,8 +16,8 @@ use Nebula\Media\Api\V1\MediaCapabilityInterface;
  * at call time rather than merging whatever arrives.
  *
  * The free package registers `insert`. That is not decoration. A pool whose own author registers
- * nothing has no consumer proving it works, and `docs/ai/knowledge/subsystems/extension-seams.md`
- * records two seams in this estate that decayed exactly that way. The merchandiser precedent
+ * nothing has no consumer proving it works, and two seams in this estate
+ * decayed exactly that way. The merchandiser precedent
  * registers `manual` for the same reason.
  *
  * WHY THE SHAPE IS VALIDATED. `getMergedConfig()` output is serialised into the page's `x-data`
