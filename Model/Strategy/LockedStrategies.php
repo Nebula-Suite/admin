@@ -22,14 +22,14 @@ class LockedStrategies
 {
     /**
      * @param array<string, string|\Stringable> $strategies code => label
-     * @param string|\Stringable $tag short text shown beside each label
+     * @param string $tag short text shown beside each label
      * @param string $enabledFlag config path that must be set for any entry to show, '' for always
      */
     public function __construct(
         private readonly StrategyPool $pool,
         private readonly ScopeConfigInterface $scopeConfig,
         private readonly array $strategies = [],
-        private readonly string|\Stringable $tag = '',
+        private readonly string $tag = '',
         private readonly string $enabledFlag = ''
     ) {
     }
@@ -60,6 +60,6 @@ class LockedStrategies
      */
     public function getTag(): string
     {
-        return (string) $this->tag;
+        return $this->tag;
     }
 }
