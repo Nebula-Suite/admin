@@ -11,6 +11,7 @@ use Nebula\Passkey\Api\V1\Data\AdminAuthResultInterface;
 use Nebula\Passkey\Model\Ceremony\AuthenticationCeremony;
 use Nebula\Passkey\Model\Config\AdminRelyingParty;
 use Nebula\Passkey\Model\WebAuthn\Serializer as WebauthnSerializer;
+use Psr\Log\LoggerInterface;
 
 /**
  * Finish an assertion ceremony and say which administrator it was.
@@ -29,7 +30,8 @@ class Verifier implements AdminAuthenticationVerifierInterface
         private readonly WebauthnSerializer $webauthnSerializer,
         private readonly AdminRelyingParty $relyingParty,
         private readonly ClientIpResolver $clientIpResolver,
-        private readonly AdminAccountGuard $accountGuard
+        private readonly AdminAccountGuard $accountGuard,
+        private readonly LoggerInterface $logger
     ) {
     }
 
@@ -37,6 +39,8 @@ class Verifier implements AdminAuthenticationVerifierInterface
     {
         $ip = $this->clientIpResolver->resolve();
         $this->rateLimiter->checkFailures($ip);
+
+        $claimedId = null;
 
         try {
             $claimedId = $this->ceremony->readClaimedCredentialId($assertionResponseJson);
@@ -77,10 +81,31 @@ class Verifier implements AdminAuthenticationVerifierInterface
             );
         } catch (AuthenticationException $e) {
             $this->rateLimiter->recordFailure($ip);
+            $this->logRefusal($e, $claimedId, $ip);
             throw $e;
         } catch (\Exception $e) {
             $this->rateLimiter->recordFailure($ip);
+            $this->logRefusal($e, $claimedId, $ip);
             throw new AuthenticationException(__('Passkey verification failed.'));
         }
+    }
+
+    /**
+     * The caller only ever sees a 401, so the reason has to land in the log or a refused passkey
+     * cannot be diagnosed (credential lookup miss, bad signature, disabled account).
+     *
+     * @param \Throwable $e
+     * @param string|null $claimedId
+     * @param string $ip
+     * @return void
+     */
+    private function logRefusal(\Throwable $e, ?string $claimedId, string $ip): void
+    {
+        $this->logger->info('Admin passkey login refused', [
+            'reason' => $e->getMessage(),
+            'exception' => $e::class,
+            'credential_id' => $claimedId,
+            'ip' => $ip,
+        ]);
     }
 }

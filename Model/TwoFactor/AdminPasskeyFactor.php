@@ -85,6 +85,34 @@ class AdminPasskeyFactor
     }
 
     /**
+     * An administrator registered a passkey before it counted as a provider, so they hold a credential
+     * and no active provider at all. Anyone with another active provider is left exactly as they are.
+     *
+     * @param int $userId
+     * @return bool Whether the provider was activated
+     */
+    public function adoptStranded(int $userId): bool
+    {
+        if (!$this->moduleManager->isEnabled(self::TFA_MODULE)) {
+            return false;
+        }
+
+        if ($this->credentials->countByAdminUserId($userId) === 0) {
+            return false;
+        }
+
+        foreach ($this->userConfig->getProvidersCodes($userId) as $code) {
+            if ($this->userConfig->isProviderConfigurationActive($userId, (string) $code)) {
+                return false;
+            }
+        }
+
+        $this->registered($userId);
+
+        return true;
+    }
+
+    /**
      * A passkey was removed: when it was the last one, reset the provider so the administrator is
      * set up again instead of challenged for a credential they no longer have.
      *

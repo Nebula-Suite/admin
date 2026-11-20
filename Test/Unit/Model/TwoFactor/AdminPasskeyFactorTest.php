@@ -103,6 +103,41 @@ class AdminPasskeyFactorTest extends TestCase
         $this->assertFalse($this->factor()->adoptExisting(self::ADMIN));
     }
 
+    public function testStrandedPasskeyHolderGetsTheProviderActivated(): void
+    {
+        $this->credentials->method('countByAdminUserId')->with(self::ADMIN)->willReturn(1);
+        $this->userConfig->method('getProvidersCodes')->with(self::ADMIN)->willReturn([]);
+        $this->provider->method('isActive')->willReturn(false);
+        $this->userConfig->method('getDefaultProvider')->willReturn('nebula_passkey');
+        $this->userConfig->method('isProviderConfigurationActive')->willReturn(false);
+
+        $this->provider->expects($this->once())->method('activate')->with(self::ADMIN);
+        $this->userConfig->expects($this->once())->method('setDefaultProvider')->with(self::ADMIN, Passkey::CODE);
+
+        $this->assertTrue($this->factor()->adoptStranded(self::ADMIN));
+    }
+
+    public function testStrandedPatchLeavesAnAdminWithAnActiveProviderAlone(): void
+    {
+        $this->credentials->method('countByAdminUserId')->with(self::ADMIN)->willReturn(1);
+        $this->userConfig->method('getProvidersCodes')->with(self::ADMIN)->willReturn(['google']);
+        $this->userConfig->method('isProviderConfigurationActive')->with(self::ADMIN, 'google')->willReturn(true);
+
+        $this->provider->expects($this->never())->method('activate');
+        $this->userConfig->expects($this->never())->method('setDefaultProvider');
+
+        $this->assertFalse($this->factor()->adoptStranded(self::ADMIN));
+    }
+
+    public function testStrandedPatchSkipsAnAdminWithoutAPasskey(): void
+    {
+        $this->credentials->method('countByAdminUserId')->with(self::ADMIN)->willReturn(0);
+
+        $this->provider->expects($this->never())->method('activate');
+
+        $this->assertFalse($this->factor()->adoptStranded(self::ADMIN));
+    }
+
     public function testRegisteringAndRemovingDoNothingWhenTwoFactorAuthIsDisabled(): void
     {
         $tfa = $this->createMock(TfaInterface::class);
