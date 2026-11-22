@@ -134,18 +134,14 @@ $menuConfig = json_encode([
     <!-- Sidebar Footer -->
     <div class="nebula-sidebar-footer border-t border-nebula-800 px-3 py-3 space-y-0.5">
         <a href="https://experienceleague.adobe.com/docs/commerce-admin/start/admin-workspace.html" target="_blank"
-           class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-nebula-400 hover:bg-nebula-800/30 hover:text-white transition">
+           class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm nebula-sidebar-footer-ink hover:bg-nebula-800/30 transition">
             <i class="fa-solid fa-circle-question w-5 text-center text-xs opacity-60 shrink-0"></i>
             <span class="nebula-menu-text"><?= $block->escapeHtml(__('Help & Support')) ?></span>
         </a>
         <?php $nebulaVersionLabel = $block->getNebulaVersionLabel(); ?>
         <?php if ($nebulaVersionLabel !== '') : ?>
         <div class="px-3 pt-2 pb-1 nebula-menu-text">
-            <?php // `nebula-accent-soft` is only defined under `.nebula-header`, so here it matched
-                  // nothing and the text inherited black on the sidebar's dark gradient: 1.1:1, and
-                  // effectively invisible. `text-nebula-400` is what the two links above this one
-                  // already use on the same surface. Measured 6.1:1.?>
-            <p class="text-nebula-400 text-[10px]"><?= $block->escapeHtml($nebulaVersionLabel) ?></p>
+            <p class="nebula-sidebar-footer-ink text-[10px]"><?= $block->escapeHtml($nebulaVersionLabel) ?></p>
         </div>
         <?php endif; ?>
     </div>

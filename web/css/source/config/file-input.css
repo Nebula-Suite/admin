@@ -9,7 +9,8 @@
 .nebula-config-value select.select80wide {
   display: inline-block !important;
   width: 5rem !important;
-  @apply border border-gray-300 px-2 py-2 text-sm text-gray-900 bg-white;
+  @apply border px-2 py-2 text-sm text-gray-900 bg-white;
+  border-color: var(--nebula-input-border);
   border-radius: var(--nebula-input-radius);
   box-shadow: var(--nebula-shadow-sm);
 }

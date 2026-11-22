@@ -6,7 +6,7 @@
 .dark .nebula-config-value input[type="number"],
 .dark .nebula-config-value textarea {
   background-color: var(--nebula-bg-tertiary);
-  border-color: var(--nebula-border-default);
+  border-color: var(--nebula-input-border);
   color: var(--nebula-text-primary);
 }
 /* .admin__control-* dark overrides removed — vendor/form.css now uses

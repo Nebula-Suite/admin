@@ -87,7 +87,8 @@
 .nebula-config-value input[type="email"],
 .nebula-config-value input[type="url"],
 .nebula-config-value textarea {
-  @apply block w-full border border-gray-300 text-sm text-gray-900 bg-white transition;
+  @apply block w-full border text-sm text-gray-900 bg-white transition;
+  border-color: var(--nebula-input-border);
   padding: var(--nebula-spacing-sm) var(--nebula-spacing-md);
   border-radius: var(--nebula-input-radius);
   box-shadow: var(--nebula-shadow-sm);
@@ -126,6 +127,11 @@
   color: var(--nebula-text-secondary);
   border-color: var(--nebula-border-default);
   cursor: not-allowed;
+}
+
+/* The config search box is a control, so its edge uses the input border token. */
+.nebula-search-input {
+  border-color: var(--nebula-input-border);
 }
 
 /* --- Obscured value reveal (the eye works on unsaved input only) --- */

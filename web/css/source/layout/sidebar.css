@@ -147,6 +147,12 @@ body.sidebar-collapsed .nebula-sidebar-nav li > button[title="Unpin"] {
 }
 
 /* Footer */
+.nebula-sidebar-footer-ink {
+  color: var(--nebula-sidebar-text-muted);
+}
+.nebula-sidebar-footer-ink:hover {
+  color: var(--nebula-sidebar-text-active);
+}
 body.sidebar-collapsed .nebula-sidebar .nebula-sidebar-footer-text {
   @apply hidden;
 }
