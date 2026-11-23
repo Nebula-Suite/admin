@@ -184,13 +184,15 @@ textarea.nebula-control {
 
 /* A control inside a table row, where the standard 38px would set the row height.
    Same look, one size down. */
-.nebula-control--sm {
+.nebula-control--sm,
+.nebula-control-sm {
     height: 30px;
     padding: 0 8px;
     font-size: var(--nebula-font-size-xs);
 }
 
-select.nebula-control--sm {
+select.nebula-control--sm,
+select.nebula-control-sm {
     --nebula-select-caret-inset: 0.375rem;
     --nebula-select-caret-size: 0.875rem;
 }
@@ -199,7 +201,8 @@ select.nebula-control--sm {
    and value pickers on a rule condition. .nebula-control is `width: 100%` because
    it is normally the only thing on its row; here four of them share one line and
    each has to size to its own content. */
-.nebula-control--inline {
+.nebula-control--inline,
+.nebula-control-inline {
     width: auto;
     max-width: 100%;
 }

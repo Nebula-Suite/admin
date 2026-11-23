@@ -105,6 +105,8 @@ export function registerEmailEditor(): void {
             // redirect) so the beforeunload guard doesn't double-prompt over its own move.
             navigatingAway: false,
             forceThemeId: 0,
+            // The preview toolbar shows the theme as a badge; "Change" reveals the force-theme select.
+            themeChangeOpen: false,
             cssMode: 'theme' as CssMode,
             customCss: '',
             varsMode: 'sample' as VarsMode,
@@ -522,10 +524,17 @@ export function registerEmailEditor(): void {
                 }
             },
 
-            /** The theme the selected store view resolves to (for the toolbar label). */
+            /** The theme the selected store view resolves to. */
             get resolvedTheme(): string {
                 const store = this.config?.stores.find((s) => s.id === Number(this.storeId));
                 return store?.themeLabel ?? '';
+            },
+
+            /** The theme the preview renders with: the forced one when set, else the store's. */
+            get previewTheme(): string {
+                const forced = Number(this.forceThemeId);
+                const theme = forced ? this.config?.themes.find((th) => th.id === forced) : undefined;
+                return theme?.label ?? this.resolvedTheme;
             },
 
             // ── Insert helpers (bridge Nebula's existing pickers) ────────────

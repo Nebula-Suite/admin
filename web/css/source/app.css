@@ -140,6 +140,8 @@
 @import "./components/scope-picker.css" layer(components);
 @import "./components/merchandiser-tab.css" layer(components);
 @import "./components/email-canvas.css" layer(components);
+@import "./components/email-editor.css" layer(components);
+@import "./components/record-picker.css" layer(components);
 @import "./components/unsupported-node.css" layer(components);
 @import "./components/pro-badge.css" layer(components);
 @import "./components/upsell.css" layer(components);

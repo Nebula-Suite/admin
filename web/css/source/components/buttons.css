@@ -126,7 +126,7 @@
 .nebula-segment {
     padding: 0.375rem 0.75rem;
     border-radius: var(--nebula-radius-md);
-    border: 1px solid var(--nebula-border-default);
+    border: 1px solid var(--nebula-input-border);
     background: var(--nebula-bg-primary);
     color: var(--nebula-text-secondary);
     font-size: var(--nebula-font-size-xs);
@@ -146,13 +146,21 @@
     color: var(--nebula-on-primary);
 }
 
+/* A segment can be a <label> around a visually hidden radio; the focus ring then belongs on it. */
+.nebula-segment:has(input:focus-visible) {
+    outline: 2px solid var(--nebula-link);
+    outline-offset: 2px;
+}
+
 /* Joined variants square the inner edge; a segment used on its own in a gapped row
    keeps the base radius. */
-.nebula-segment--first {
+.nebula-segment--first,
+.nebula-segment-first {
     border-radius: var(--nebula-radius-md) 0 0 var(--nebula-radius-md);
 }
 
-.nebula-segment--last {
+.nebula-segment--last,
+.nebula-segment-last {
     margin-left: -1px;
     border-radius: 0 var(--nebula-radius-md) var(--nebula-radius-md) 0;
 }

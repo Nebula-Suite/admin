@@ -919,7 +919,8 @@
     opacity: 0.62;
 }
 
-.nebula-chip--ok {
+.nebula-chip--ok,
+.nebula-chip-ok {
     --_chip-tone: var(--nebula-color-success);
     color: var(--_chip-ink);
     background: var(--_chip-surface);
@@ -932,28 +933,33 @@
     background: var(--_chip-surface);
 }
 
-.nebula-chip--muted {
+.nebula-chip--muted,
+.nebula-chip-muted {
     color: var(--nebula-text-tertiary);
     background: var(--nebula-bg-tertiary);
 }
 
 /* Added in phase 3: the EAV form's enabled/disabled pill needs a negative state, which
    previously came from `bg-red-100 text-red-800 ring-red-600/20` inline. */
-.nebula-chip--error {
+.nebula-chip--error,
+.nebula-chip-error {
     --_chip-tone: var(--nebula-color-error);
     color: var(--_chip-ink);
     background: var(--_chip-surface);
 }
 
 /* Grid badges use the same chip, one modifier per canonical tone (see
-   NebulaGrid\Renderer\Column\BadgeRenderer::BADGE_CLASS_MAP). */
-.nebula-chip--warning {
+   NebulaGrid\Renderer\Column\BadgeRenderer::BADGE_CLASS_MAP). Each tone also answers to a
+   flat name (`nebula-chip-info`), which is what new markup uses: no new BEM names. */
+.nebula-chip--warning,
+.nebula-chip-warning {
     --_chip-tone: var(--nebula-color-warning);
     color: var(--_chip-ink);
     background: var(--_chip-surface);
 }
 
-.nebula-chip--info {
+.nebula-chip--info,
+.nebula-chip-info {
     --_chip-tone: var(--nebula-color-info);
     color: var(--_chip-ink);
     background: var(--_chip-surface);

@@ -28,7 +28,7 @@
 @source inline("{mx,my,mt,mr,mb,ml,m}-auto");
 @source inline("-{mt,mr,mb,ml,mx,my}-{1,2,3,4}");
 @source inline("gap-{0,0.5,1,1.5,2,3,4,5,6,8,10,12}");
-@source inline("gap-{x,y}-{1,2,3,4,6,8}");
+@source inline("gap-{x,y}-{1,2,3,4,5,6,8}");
 @source inline("space-{x,y}-{1,2,3,4,6}");
 
 /* Grid and flex. */
