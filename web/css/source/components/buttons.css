@@ -53,7 +53,8 @@
 .nebula-btn--ghost,
 .nebula-btn-ghost {
     background: transparent;
-    border-color: var(--nebula-border-default);
+    /* The border is the only thing marking a ghost button as a control, so it needs 3:1. */
+    border-color: var(--nebula-input-border);
     color: var(--nebula-text-secondary);
 }
 

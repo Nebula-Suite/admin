@@ -5,6 +5,8 @@ import { basicSetup } from 'codemirror';
 import { indentWithTab } from '@codemirror/commands';
 import { html } from '@codemirror/lang-html';
 import { css } from '@codemirror/lang-css';
+import { HighlightStyle, syntaxHighlighting, type TagStyle } from '@codemirror/language';
+import { tags } from '@lezer/highlight';
 import type { CodeEditor } from './types';
 
 export type CodeLanguage = 'html' | 'css';
@@ -79,6 +81,34 @@ const directiveTheme = EditorView.theme({
 });
 
 /**
+ * A theme hue pulled halfway toward the skin's text colour: darker on a light surface, lighter on
+ * a dark one, so one value clears 4.5:1 in both themes on every editor surface.
+ *
+ * @param {string} hue CSS custom property holding the hue, e.g. `--nebula-color-info`.
+ * @returns {string} A CSS colour expression.
+ */
+function ink(hue: string): string {
+    return `color-mix(in oklab, var(${hue}), var(--nebula-text-primary) 50%)`;
+}
+
+/**
+ * Replaces CodeMirror's default highlight style, whose fixed colours are picked for white and
+ * fail on the admin's tinted and dark surfaces.
+ */
+const highlightRules: TagStyle[] = [
+    { tag: [tags.keyword, tags.tagName, tags.className, tags.definitionKeyword, tags.modifier], color: ink('--color-nebula-500') },
+    { tag: [tags.attributeName, tags.propertyName, tags.definition(tags.propertyName)], color: ink('--nebula-color-warning') },
+    { tag: [tags.string, tags.attributeValue, tags.special(tags.string), tags.regexp, tags.url], color: ink('--nebula-color-success') },
+    { tag: [tags.number, tags.unit, tags.atom, tags.bool, tags.color, tags.literal, tags.labelName], color: ink('--nebula-color-info') },
+    { tag: [tags.variableName, tags.typeName, tags.namespace, tags.macroName, tags.character, tags.escape], color: ink('--nebula-color-error') },
+    { tag: [tags.comment, tags.meta, tags.processingInstruction, tags.documentMeta], color: 'var(--nebula-text-tertiary)' },
+    { tag: [tags.angleBracket, tags.punctuation, tags.separator, tags.bracket], color: 'var(--nebula-text-secondary)' },
+    { tag: tags.invalid, color: 'var(--nebula-ink-error)', textDecoration: 'underline wavy' },
+];
+
+const nebulaHighlightStyle = HighlightStyle.define(highlightRules);
+
+/**
  * CodeMirror 6 implementation of {@link CodeEditor} — syntax highlighting, line
  * numbers, bracket matching, undo/history (all via `basicSetup`), for the HTML
  * source and the CSS editors.
@@ -104,6 +134,7 @@ export class CodeMirrorEditor implements CodeEditor {
                 extensions: [
                     basicSetup,
                     languageExtension,
+                    syntaxHighlighting(nebulaHighlightStyle),
                     directiveHighlighter,
                     directiveTheme,
                     EditorView.lineWrapping,
