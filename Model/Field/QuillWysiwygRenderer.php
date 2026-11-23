@@ -7,6 +7,7 @@ namespace Nebula\Quill\Model\Field;
 use Magento\Backend\Model\UrlInterface as BackendUrl;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Escaper;
+use Magento\Framework\UrlInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Nebula\Core\Api\V1\TranslatePromptInterface;
 use Nebula\Core\Model\Edition;
@@ -178,6 +179,7 @@ class QuillWysiwygRenderer implements WysiwygRendererInterface
         }
 
         $decoded['translate'] = $this->buildTranslateConfig();
+        $decoded['mediaUrl'] = $this->mediaBaseUrl();
 
         return htmlspecialchars(
             (string) json_encode($decoded, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
@@ -220,6 +222,15 @@ class QuillWysiwygRenderer implements WysiwygRendererInterface
         }
 
         return ['mode' => 'hidden'];
+    }
+
+    private function mediaBaseUrl(): string
+    {
+        try {
+            return (string) $this->storeManager->getStore()->getBaseUrl(UrlInterface::URL_TYPE_MEDIA);
+        } catch (\Throwable) {
+            return '';
+        }
     }
 
     private function storeLabel(int $storeId): string
