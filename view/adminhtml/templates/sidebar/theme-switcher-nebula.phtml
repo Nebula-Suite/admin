@@ -168,6 +168,35 @@ $switcherStyle = <<<'STYLE'
         width: 220px;
     }
 
+    /* The Magento rail is too narrow for the label, so the switcher is its icon in both rail
+       states. The rail sidebar clips horizontal overflow, so the panel is fixed beside it. */
+    .nebula-sidebar:has(.nebula-rail) .siteation-theme-switcher--nebula {
+        padding-left: 4px;
+        padding-right: 4px;
+    }
+
+    .nebula-sidebar:has(.nebula-rail) .siteation-nebula-sidebar-switcher__toggle {
+        justify-content: center;
+        padding: 10px 0;
+    }
+
+    .nebula-sidebar:has(.nebula-rail) .siteation-nebula-sidebar-switcher__meta,
+    .nebula-sidebar:has(.nebula-rail) .siteation-nebula-sidebar-switcher__chevron {
+        display: none;
+    }
+
+    .nebula-sidebar:has(.nebula-rail) .siteation-nebula-sidebar-switcher__panel {
+        position: fixed;
+        left: calc(var(--nebula-rail-width) + 8px);
+        right: auto;
+        bottom: 8px;
+        width: 220px;
+    }
+
+    body.sidebar-collapsed .nebula-sidebar:has(.nebula-rail) .siteation-nebula-sidebar-switcher__panel {
+        left: calc(var(--nebula-sidebar-collapsed-width) + 8px);
+    }
+
     .siteation-theme-switcher-loading--nebula {
         align-items: center;
         background: rgba(2, 6, 23, 0.52);
@@ -229,9 +258,11 @@ STYLE;
                  it was. `nebulaMenuSidebar.toggle()` does the same thing for a section. The
                  native `<summary>` still opens the panel on the same click, so the flyout is not
                  lost — it just lands in an expanded sidebar with its label visible, which is the
-                 point: this is the one icon in the rail that does not say what it is. */ ?>
+                 point: this is the one icon in the rail that does not say what it is.
+                 The Magento rail shows the switcher as an icon in both states, so expanding it
+                 would only move the menu under the pointer; the panel opens in place there. */ ?>
         <summary class="siteation-nebula-sidebar-switcher__toggle"
-                 @click="$store.nebula?.sidebarCollapsed && $store.nebula.toggleSidebar()"
+                 @click="$store.nebula?.sidebarCollapsed && !$el.closest('.nebula-sidebar:has(.nebula-rail)') && $store.nebula.toggleSidebar()"
                  title="<?= $escaper->escapeHtmlAttr(__('Switch admin theme')) ?>">
             <span class="siteation-nebula-sidebar-switcher__icon" aria-hidden="true">
                 <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
