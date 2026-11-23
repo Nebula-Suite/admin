@@ -17,6 +17,8 @@
     "require": {
         "magento/framework": "~103.0.9",
         "magento/module-catalog": "*",
+        "magento/module-catalog-import-export": "*",
+        "magento/module-catalog-inventory": "*",
         "nebula/module-component": "^1.0",
         "nebula/module-form": "^1.0",
         "nebula/module-theme": "^1.0",

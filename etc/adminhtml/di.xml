@@ -42,4 +42,14 @@
                 sortOrder="10"/>
     </type>
 
+    <!--
+        System > Data Transfer > Import writes with direct SQL, so the two plugins above never see
+        it. Validation is where a row can still be refused with a per-row error.
+    -->
+    <type name="Magento\CatalogImportExport\Model\Import\Product">
+        <plugin name="nebula_roles_protect_product_import"
+                type="Nebula\Roles\Plugin\ProtectProductImport"
+                sortOrder="10"/>
+    </type>
+
 </config>

@@ -9,6 +9,7 @@ use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Framework\Exception\AuthorizationException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Nebula\Form\Model\Field\FieldAclGuard;
+use Nebula\Roles\Model\ValueComparator;
 
 /**
  * The half of field-level product ACL that actually enforces.
@@ -124,7 +125,7 @@ class ProtectProductAttributes
                 continue;
             }
 
-            if (!$this->sameValue($new, $stored[$code] ?? null)) {
+            if (!ValueComparator::same($new, $stored[$code] ?? null)) {
                 return $code;
             }
         }
@@ -226,23 +227,5 @@ class ProtectProductAttributes
         }
 
         return null;
-    }
-
-    /**
-     * Loose on purpose: a form posts "9.9900" where the database holds 9.99, and
-     * "1" where it holds true. A strict comparison would call every save a
-     * change and lock a permitted admin out of their own product.
-     */
-    private function sameValue(mixed $new, mixed $old): bool
-    {
-        if ($new === null || $new === '') {
-            return $old === null || $old === '';
-        }
-
-        if (is_numeric($new) && is_numeric($old)) {
-            return abs((float) $new - (float) $old) < 0.00001;
-        }
-
-        return (string) $new === (string) $old;
     }
 }
