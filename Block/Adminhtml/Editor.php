@@ -43,6 +43,8 @@ class Editor extends Template
     /** @var array<string,mixed>|null memoized {@see buildConfig()} result */
     private ?array $config = null;
 
+    private ?string $recordEntityType = null;
+
     public function __construct(
         Context $context,
         private readonly PreviewStoreList $previewStoreList,
@@ -174,6 +176,10 @@ class Editor extends Template
      */
     public function getRecordEntityType(): string
     {
+        if ($this->recordEntityType !== null) {
+            return $this->recordEntityType;
+        }
+
         $template = $this->buildTemplateData(
             $this->getMode(),
             $this->getRequestedTemplateId(),
@@ -181,7 +187,25 @@ class Editor extends Template
         );
         $origCode = $template['origTemplateCode'] ?? null;
 
-        return (string) $this->entityTypes->resolve(is_string($origCode) ? $origCode : null);
+        return $this->recordEntityType = (string) $this->entityTypes->resolve(
+            is_string($origCode) ? $origCode : null
+        );
+    }
+
+    /**
+     * What one record of {@see getRecordEntityType()} is called: the record picker heads its
+     * number column with it and the trigger reads "Order 000000196 · Emma de Vries". Empty for
+     * customers, whose rows are named by the customer.
+     */
+    public function getRecordNoun(): string
+    {
+        return match ($this->getRecordEntityType()) {
+            'order' => (string) __('Order'),
+            'invoice' => (string) __('Invoice'),
+            'shipment' => (string) __('Shipment'),
+            'creditmemo' => (string) __('Credit Memo'),
+            default => '',
+        };
     }
 
     public function getBackUrl(): string

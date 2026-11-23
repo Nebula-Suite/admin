@@ -12,14 +12,18 @@ use Nebula\EmailTemplateEditor\Model\EntityType\TemplateEntityTypes;
 use Nebula\EmailTemplateEditor\Model\Record\RecordFinder;
 
 /**
- * GET nebulaemail/record/search?entityType=&q=
+ * GET nebulaemail/record/search?entityType=&q=&store=&status=
  *
- * Backs the editor's "load from record" picker (`varsMode=record`): a small,
+ * Backs the shared record picker (`snippet/record_selector.phtml`): a small,
  * read-only, capped search per supported entity type, delegated to
  * {@see RecordFinder}. An unrecognized or missing `entityType` returns an empty
  * result rather than erroring, so the picker can simply hide itself.
  *
- * Response shape: `{"items": [{"id": string, "label": string}]}`.
+ * Response shape:
+ * `{"items": [RecordRow…], "total": int, "filters": {"stores": [{value, label}], "statuses": [{value, label}]}}`.
+ * Each row keeps `id` (the entity id the preview loads) and `label`, and adds the columns the
+ * picker shows; see RecordFinder's RecordRow. The filters travel with every answer so a host that
+ * renders the snippet needs no extra wiring to offer them.
  */
 class Search extends Action implements HttpGetActionInterface
 {
@@ -36,18 +40,29 @@ class Search extends Action implements HttpGetActionInterface
 
     public function execute(): Json
     {
-        $entityType = (string) $this->getRequest()->getParam('entityType', '');
-        $query = trim((string) $this->getRequest()->getParam('q', ''));
+        $request = $this->getRequest();
+        $entityType = (string) $request->getParam('entityType', '');
+        $query = trim((string) $request->getParam('q', ''));
+        $storeId = max(0, (int) $request->getParam('store', 0));
+        $status = trim((string) $request->getParam('status', ''));
 
         // Searching real customer/sales records needs that entity's ACL, not just
         // Magento_Email::template — an unauthorised caller gets an empty result.
         $acl = $this->entityTypes->aclResource($entityType);
         if ($acl !== null && !$this->_authorization->isAllowed($acl)) {
-            return $this->resultJsonFactory->create()->setData(['items' => []]);
+            return $this->resultJsonFactory->create()->setData([
+                'items' => [],
+                'total' => 0,
+                'filters' => ['stores' => [], 'statuses' => []],
+            ]);
         }
 
+        $found = $this->recordFinder->find($entityType, $query, RecordFinder::LIMIT, $storeId, $status);
+
         return $this->resultJsonFactory->create()->setData([
-            'items' => $this->recordFinder->search($entityType, $query),
+            'items' => $found['items'],
+            'total' => $found['total'],
+            'filters' => $this->recordFinder->filters($entityType),
         ]);
     }
 }

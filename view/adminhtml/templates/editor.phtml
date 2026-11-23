@@ -98,10 +98,20 @@ $mode = $block->getMode();
 <?php // Header/footer moved to their own page (Marketing > Email Header & Footer);
       // this editor is now template-only, so no Template/Header/Footer left-nav.?>
 <div class="flex flex-col gap-6 min-w-0">
-        <div class="nebula-panel p-6">
-            <div class="grid gap-x-6 gap-y-5 grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
-                <?php if ($mode === 'template') : ?>
-                <div>
+        <?php
+        /*
+         * The Template panel holds only what is saved with the template. Everything that changes
+         * only the preview (store view, theme, base CSS, preview data, record) lives on the
+         * preview pane's toolbar below, so the two kinds of setting no longer share one grid.
+         */
+?>
+        <?php if ($mode === 'template') : ?>
+        <section class="nebula-panel p-6" aria-labelledby="nebula-email-template-title">
+            <h2 id="nebula-email-template-title" class="nebula-email-panel-title">
+                <?= $escaper->escapeHtml((string) __('Template')) ?>
+            </h2>
+            <div class="nebula-email-template-row">
+                <div class="min-w-0">
                     <label for="nebula-email-name" class="block mb-1 text-sm font-medium">
                         <?= $escaper->escapeHtml((string) __('Template Name')) ?>
                     </label>
@@ -114,7 +124,7 @@ $mode = $block->getMode();
                            class="nebula-control"
                            placeholder="<?= $escaper->escapeHtmlAttr((string) __('Template name')) ?>">
                 </div>
-                <div>
+                <div class="min-w-0">
                     <label for="nebula-email-subject" class="block mb-1 text-sm font-medium">
                         <?= $escaper->escapeHtml((string) __('Subject')) ?>
                     </label>
@@ -127,111 +137,9 @@ $mode = $block->getMode();
                            class="nebula-control"
                            placeholder="<?= $escaper->escapeHtmlAttr((string) __('Email subject')) ?>">
                 </div>
-                <?php endif; ?>
-
-                <div>
-                    <label for="nebula-email-store" class="block mb-1 text-sm font-medium">
-                        <?= $escaper->escapeHtml((string) __('Store view')) ?>
-                    </label>
-                    <select id="nebula-email-store"
-                            data-testid="email-store"
-                            aria-label="<?= $escaper->escapeHtmlAttr((string) __('Store view')) ?>"
-                            x-model.number="storeId"
-                            @change="onStoreChange()"
-                            class="nebula-control">
-                        <?php foreach ($block->getStoreOptions() as $store) : ?>
-                        <option value="<?= (int) $store['id'] ?>"><?= $escaper->escapeHtml($store['name']) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-                <div>
-                    <span class="block mb-1 text-sm font-medium">
-                        <?= $escaper->escapeHtml((string) __('Resolved theme')) ?>
-                    </span>
-                    <div class="nebula-control" data-testid="email-theme" x-text="resolvedTheme"></div>
-                </div>
-
-                <div>
-                    <label for="nebula-email-force-theme" class="block mb-1 text-sm font-medium">
-                        <?= $escaper->escapeHtml((string) __('Force theme')) ?>
-                    </label>
-                    <select id="nebula-email-force-theme"
-                            data-testid="email-force-theme"
-                            aria-label="<?= $escaper->escapeHtmlAttr((string) __('Force theme')) ?>"
-                            x-model.number="forceThemeId"
-                            @change="onThemeChange()"
-                            class="nebula-control">
-                        <option value="0"><?= $escaper->escapeHtml((string) __('Auto (store theme)')) ?></option>
-                        <?php foreach ($block->getThemeOptions() as $theme) : ?>
-                        <option value="<?= (int) $theme['id'] ?>"><?= $escaper->escapeHtml($theme['label']) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-                <div>
-                    <label for="nebula-email-css-mode" class="block mb-1 text-sm font-medium">
-                        <?= $escaper->escapeHtml((string) __('Base CSS')) ?>
-                    </label>
-                    <select id="nebula-email-css-mode"
-                            data-testid="email-css-mode"
-                            aria-label="<?= $escaper->escapeHtmlAttr((string) __('Base CSS')) ?>"
-                            x-model="cssMode"
-                            @change="onCssModeChange()"
-                            class="nebula-control">
-                        <?php // Only Theme vs Theme+Custom: a "custom-only" mode can't strip the
-                              // theme's embedded email.css at render time, so it behaved identically to
-                              // "both" — the redundant option is dropped to avoid the false distinction.?>
-                        <option value="theme"><?= $escaper->escapeHtml((string) __('Theme email.css')) ?></option>
-                        <option value="both"><?= $escaper->escapeHtml((string) __('Theme + Custom')) ?></option>
-                    </select>
-                </div>
-
-                <div>
-                    <label for="nebula-email-vars-mode" class="block mb-1 text-sm font-medium">
-                        <?= $escaper->escapeHtml((string) __('Preview data')) ?>
-                    </label>
-                    <select id="nebula-email-vars-mode"
-                            data-testid="email-vars-mode"
-                            aria-label="<?= $escaper->escapeHtmlAttr((string) __('Preview data')) ?>"
-                            x-model="varsMode"
-                            @change="onVarsModeChange()"
-                            class="nebula-control">
-                        <option value="sample"><?= $escaper->escapeHtml((string) __('Sample data')) ?></option>
-                        <option value="record"><?= $escaper->escapeHtml((string) __('Real record')) ?></option>
-                    </select>
-                </div>
-
-                <?php
-                /*
-                 * The record picker, now the shared snippet rather than ~100 lines inline here.
-                 *
-                 * What was here reached UP into this template's own `x-data` — it read and wrote
-                 * the ancestor's `recordId` and called its `onRecordChange()` directly, because
-                 * Alpine resolves undeclared names against the nearest scope that has them. That
-                 * is why it could not simply be moved when the Pro block builder needed the same
-                 * picker: it only worked inside this one host. The snippet declares everything it
-                 * uses and announces its choice as `nebula:record-selected`, which this scope
-                 * handles below — so the coupling is gone and the markup is shared.
-                 *
-                 * Same endpoint, same testid, same behaviour. `entityType` is now resolved
-                 * server-side by the block instead of mirrored in JS from a map, which removes a
-                 * client-side copy of a server rule rather than keeping the two in step.
-                 */
-                /** @var \Magento\Framework\View\Element\Template $recordPicker */
-                $recordPicker = $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class);
-$recordPicker->setTemplate('Nebula_Component::snippet/record_selector.phtml');
-$recordPicker->setData('search_url', $block->getRecordSearchUrl());
-$recordPicker->setData('entity_type', $block->getRecordEntityType());
-?>
-                <div class="flex items-end"
-                     x-show="varsMode === 'record'"
-                     x-cloak
-                     @nebula:record-selected="recordId = $event.detail.id; onRecordChange()">
-                    <?= /* @noEscape */ $recordPicker->toHtml() ?>
-                </div>
             </div>
-        </div>
+        </section>
+        <?php endif; ?>
 
         <div class="flex flex-wrap items-center justify-between gap-3">
             <nav class="nebula-tabs" aria-label="<?= $escaper->escapeHtmlAttr((string) __('Editor panes')) ?>">
@@ -345,32 +253,156 @@ $recordPicker->setData('entity_type', $block->getRecordEntityType());
                 </div>
             </div>
 
-            <div class="flex flex-col gap-2 min-w-0">
-                <div class="flex items-center justify-end gap-2">
-                    <button type="button"
-                            class="nebula-btn nebula-btn--ghost nebula-btn--xs"
-                            :class="previewWidth === 'desktop' && 'is-active'"
-                            aria-label="<?= $escaper->escapeHtmlAttr((string) __('Desktop preview width')) ?>"
-                            @click="previewWidth = 'desktop'">
-                        <?= $escaper->escapeHtml((string) __('Desktop')) ?>
-                    </button>
-                    <button type="button"
-                            class="nebula-btn nebula-btn--ghost nebula-btn--xs"
-                            :class="previewWidth === 'mobile' && 'is-active'"
-                            aria-label="<?= $escaper->escapeHtmlAttr((string) __('Mobile preview width')) ?>"
-                            @click="previewWidth = 'mobile'">
-                        <?= $escaper->escapeHtml((string) __('Mobile')) ?>
-                    </button>
+            <?php
+            /*
+             * The preview pane and its toolbar. Every control here changes only the preview and
+             * drives the same handler the old settings grid did, so the preview updates exactly as
+             * before. Base CSS and Preview data are radio groups styled as segments: two exclusive
+             * values, with arrow-key movement for free.
+             *
+             * The record picker is the shared snippet. It announces its choice as
+             * `nebula:record-selected`, which this scope handles; `data-record-store-id` tells it
+             * which store view to filter on when it opens. `entityType` and the noun are resolved
+             * server-side by the block.
+             */
+            /** @var \Magento\Framework\View\Element\Template $recordPicker */
+            $recordPicker = $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class);
+$recordPicker->setTemplate('Nebula_Component::snippet/record_selector.phtml');
+$recordPicker->setData('search_url', $block->getRecordSearchUrl());
+$recordPicker->setData('entity_type', $block->getRecordEntityType());
+$recordPicker->setData('record_noun', $block->getRecordNoun());
+$recordPicker->setData('size', 'wide');
+$recordPicker->setData('trigger_class', 'nebula-btn nebula-btn--ghost nebula-btn--xs');
+?>
+            <div class="nebula-email-preview min-w-0">
+                <div class="nebula-email-toolbar"
+                     role="group"
+                     aria-label="<?= $escaper->escapeHtmlAttr((string) __('Preview settings')) ?>">
+                    <div class="nebula-email-toolbar-item">
+                        <label for="nebula-email-store" class="nebula-email-toolbar-label">
+                            <?= $escaper->escapeHtml((string) __('Store')) ?>
+                        </label>
+                        <select id="nebula-email-store"
+                                data-testid="email-store"
+                                aria-label="<?= $escaper->escapeHtmlAttr((string) __('Store view')) ?>"
+                                x-model.number="storeId"
+                                @change="onStoreChange()"
+                                class="nebula-control nebula-control-sm nebula-control-inline">
+                            <?php foreach ($block->getStoreOptions() as $store) : ?>
+                            <option value="<?= (int) $store['id'] ?>"><?= $escaper->escapeHtml($store['name']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <div class="nebula-email-toolbar-item">
+                        <span class="nebula-email-toolbar-label"><?= $escaper->escapeHtml((string) __('Theme')) ?></span>
+                        <span class="nebula-chip nebula-chip-info">
+                            <span data-testid="email-theme" x-text="previewTheme"></span>
+                            <span aria-hidden="true">·</span>
+                            <span x-show="!forceThemeId"><?= $escaper->escapeHtml((string) __('auto')) ?></span>
+                            <span x-show="forceThemeId" x-cloak><?= $escaper->escapeHtml((string) __('forced')) ?></span>
+                        </span>
+                        <button type="button"
+                                class="nebula-email-toolbar-link"
+                                aria-controls="nebula-email-force-theme"
+                                :aria-expanded="themeChangeOpen ? 'true' : 'false'"
+                                @click="themeChangeOpen = !themeChangeOpen">
+                            <?= $escaper->escapeHtml((string) __('Change')) ?>
+                        </button>
+                        <select id="nebula-email-force-theme"
+                                data-testid="email-force-theme"
+                                aria-label="<?= $escaper->escapeHtmlAttr((string) __('Force theme')) ?>"
+                                x-show="themeChangeOpen"
+                                x-cloak
+                                x-model.number="forceThemeId"
+                                @change="onThemeChange()"
+                                class="nebula-control nebula-control-sm nebula-control-inline">
+                            <option value="0"><?= $escaper->escapeHtml((string) __('Auto (store theme)')) ?></option>
+                            <?php foreach ($block->getThemeOptions() as $theme) : ?>
+                            <option value="<?= (int) $theme['id'] ?>"><?= $escaper->escapeHtml($theme['label']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <div class="nebula-email-toolbar-item">
+                        <span id="nebula-email-css-mode-label" class="nebula-email-toolbar-label">
+                            <?= $escaper->escapeHtml((string) __('CSS')) ?>
+                        </span>
+                        <?php // Only Theme vs Theme+Custom: a "custom-only" mode can't strip the
+                              // theme's embedded email.css at render time, so it behaved identically to
+                              // "both" — the redundant option is dropped to avoid the false distinction.?>
+                        <div class="flex"
+                             role="radiogroup"
+                             data-testid="email-css-mode"
+                             aria-label="<?= $escaper->escapeHtmlAttr((string) __('Base CSS')) ?>">
+                            <label class="nebula-segment nebula-segment-first" :class="cssMode === 'theme' && 'is-selected'">
+                                <input type="radio" class="sr-only" name="nebula-email-css-mode" value="theme"
+                                       x-model="cssMode" @change="onCssModeChange()">
+                                <?= $escaper->escapeHtml((string) __('Theme')) ?>
+                            </label>
+                            <label class="nebula-segment nebula-segment-last" :class="cssMode === 'both' && 'is-selected'">
+                                <input type="radio" class="sr-only" name="nebula-email-css-mode" value="both"
+                                       x-model="cssMode" @change="onCssModeChange()">
+                                <?= $escaper->escapeHtml((string) __('+ Custom')) ?>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="nebula-email-toolbar-item">
+                        <span class="nebula-email-toolbar-label"><?= $escaper->escapeHtml((string) __('Data')) ?></span>
+                        <div class="flex"
+                             role="radiogroup"
+                             data-testid="email-vars-mode"
+                             aria-label="<?= $escaper->escapeHtmlAttr((string) __('Preview data')) ?>">
+                            <label class="nebula-segment nebula-segment-first" :class="varsMode === 'sample' && 'is-selected'">
+                                <input type="radio" class="sr-only" name="nebula-email-vars-mode" value="sample"
+                                       x-model="varsMode" @change="onVarsModeChange()">
+                                <?= $escaper->escapeHtml((string) __('Sample')) ?>
+                            </label>
+                            <label class="nebula-segment nebula-segment-last" :class="varsMode === 'record' && 'is-selected'">
+                                <input type="radio" class="sr-only" name="nebula-email-vars-mode" value="record"
+                                       x-model="varsMode" @change="onVarsModeChange()">
+                                <?= $escaper->escapeHtml((string) __('Record')) ?>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="nebula-email-toolbar-item"
+                         x-show="varsMode === 'record'"
+                         x-cloak
+                         :data-record-store-id="storeId"
+                         @nebula:record-selected="recordId = $event.detail.id; onRecordChange()">
+                        <?= /* @noEscape */ $recordPicker->toHtml() ?>
+                    </div>
+
+                    <div class="nebula-email-toolbar-end">
+                        <button type="button"
+                                class="nebula-btn nebula-btn--ghost nebula-btn--xs"
+                                :class="previewWidth === 'desktop' && 'is-active'"
+                                aria-label="<?= $escaper->escapeHtmlAttr((string) __('Desktop preview width')) ?>"
+                                @click="previewWidth = 'desktop'">
+                            <?= $escaper->escapeHtml((string) __('Desktop')) ?>
+                        </button>
+                        <button type="button"
+                                class="nebula-btn nebula-btn--ghost nebula-btn--xs"
+                                :class="previewWidth === 'mobile' && 'is-active'"
+                                aria-label="<?= $escaper->escapeHtmlAttr((string) __('Mobile preview width')) ?>"
+                                @click="previewWidth = 'mobile'">
+                            <?= $escaper->escapeHtml((string) __('Mobile')) ?>
+                        </button>
+                    </div>
                 </div>
-                <iframe data-testid="email-preview"
-                        x-ref="preview"
-                        sandbox="allow-same-origin"
-                        title="<?= $escaper->escapeHtmlAttr((string) __('Email preview')) ?>"
-                        :class="previewWidth === 'mobile' ? 'w-[390px] mx-auto' : 'w-full'"
-                        class="border-0 rounded-md bg-white h-[70vh]"></iframe>
-                <p class="text-[11px] nebula-email-visual-hint">
-                    <?= $escaper->escapeHtml((string) __('Approximate preview — the sent email may differ. Variables, layout blocks and sender data are simulated, not the exact send pipeline.')) ?>
-                </p>
+                <div class="nebula-email-preview-body">
+                    <iframe data-testid="email-preview"
+                            x-ref="preview"
+                            sandbox="allow-same-origin"
+                            title="<?= $escaper->escapeHtmlAttr((string) __('Email preview')) ?>"
+                            :class="previewWidth === 'mobile' ? 'w-[390px] max-w-full mx-auto' : 'w-full'"
+                            class="block border-0 rounded-md bg-white h-[70vh]"></iframe>
+                    <p class="text-[11px] nebula-email-visual-hint">
+                        <?= $escaper->escapeHtml((string) __('Approximate preview — the sent email may differ. Variables, layout blocks and sender data are simulated, not the exact send pipeline.')) ?>
+                    </p>
+                </div>
             </div>
         </div>
     </div>
