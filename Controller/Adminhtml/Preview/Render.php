@@ -71,7 +71,23 @@ class Render extends Action implements HttpPostActionInterface, CsrfAwareActionI
 
             // Live preview: real records may load (ACL-gated inside the resolver).
             // The SEND path (SendTest) calls the SAME resolver with allowRecord=false.
-            [$vars, $entityType] = $this->previewVarsResolver->resolve($body, allowRecord: true);
+            [$vars, $entityType, , $fromRecord] = $this->previewVarsResolver->resolve($body, allowRecord: true);
+
+            // "Real record" chosen but nothing loaded yet (no pick, unknown id, or no ACL):
+            // the resolver fell back to sample arrays, and an entity template calling a
+            // getter such as order.getCustomerName() on those would fail the render.
+            if ($varsMode === 'record' && $entityType !== '' && !$fromRecord) {
+                $recordId = trim((string) ($body['recordId'] ?? ''));
+                $message = $recordId === ''
+                    ? (string) __('Choose a record above to preview this template with real data.')
+                    : (string) __('Record "%1" could not be loaded. Choose another record.', $recordId);
+
+                return $result->setData([
+                    'html' => $this->infoHtml($message),
+                    'warnings' => [$message],
+                    'error' => null,
+                ]);
+            }
 
             $renderRequest = $body;
             $renderRequest['vars'] = $vars;

@@ -97,6 +97,20 @@ class PreviewVarsResolverTest extends TestCase
         self::assertSame('order', $entityType);
     }
 
+    public function testFromRecordIsTrueOnlyWhenARealRecordLoaded(): void
+    {
+        $this->entityTypes->method('aclResource')->willReturn(null);
+        $this->recordVarsProvider->method('provide')
+            ->willReturnCallback(static fn (string $type, string $id): array => $id === '7' ? ['order_id' => 7] : []);
+        $this->sampleDataProvider->method('provide')->willReturn(['order' => ['increment_id' => '100000001']]);
+
+        $body = ['templateId' => null, 'entityType' => 'order', 'varsMode' => 'record', 'storeId' => 1];
+
+        self::assertTrue($this->resolver->resolve($body + ['recordId' => '7'], allowRecord: true)[3]);
+        self::assertFalse($this->resolver->resolve($body + ['recordId' => '8'], allowRecord: true)[3]);
+        self::assertFalse($this->resolver->resolve($body + ['recordId' => null], allowRecord: true)[3]);
+    }
+
     public function testAllowRecordTrueButAclDeniedFallsBackToSampleAndNeverLoadsRecord(): void
     {
         $this->entityTypes->method('aclResource')->with('order')->willReturn('Magento_Sales::sales_order');

@@ -51,8 +51,9 @@ class PreviewVarsResolver
      * @param array<string, mixed> $body        the decoded PreviewRequest body
      * @param bool                 $allowRecord  whether a real business record may load
      *     (Render: true; SendTest: false — sample only, the hard safety rule)
-     * @return array{0: array<string, mixed>, 1: string, 2: array<string, mixed>}
-     *     [$vars, $entityType, $templateArray]
+     * @return array{0: array<string, mixed>, 1: string, 2: array<string, mixed>, 3: bool}
+     *     [$vars, $entityType, $templateArray, $fromRecord]; $fromRecord is true only
+     *     when a real record loaded, false whenever the vars are synthesized samples
      */
     public function resolve(array $body, bool $allowRecord): array
     {
@@ -83,7 +84,8 @@ class PreviewVarsResolver
             $vars = $this->recordVarsProvider->provide($entityType, $recordId, $storeId);
         }
 
-        if ($vars === []) {
+        $fromRecord = $vars !== [];
+        if (!$fromRecord) {
             // Sample mode, an unauthorized/unresolvable record, a non-entity
             // template, or ANY send request: synthesized data only.
             $vars = $this->sampleDataProvider->provide($templateArray);
@@ -95,7 +97,7 @@ class PreviewVarsResolver
         // record/ACL gate above.
         $vars = $this->overrideVarsMerger->merge($vars, $body['overrideVars'] ?? []);
 
-        return [$vars, $entityType, $templateArray];
+        return [$vars, $entityType, $templateArray, $fromRecord];
     }
 
     /**
