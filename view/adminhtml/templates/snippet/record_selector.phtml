@@ -24,7 +24,9 @@ declare(strict_types=1);
  * it. That is why there is no z-index here at all.
  *
  * THE CONTRACT. On pick, the component dispatches `nebula:record-selected` from this root,
- * bubbling, with `detail: { id, label }`. Nothing is written to the host.
+ * bubbling, with `detail: { id, label, display }`. `id` is the record's entity id, `label` the
+ * endpoint's label (the increment id for sales documents) and `display` what the trigger now
+ * reads ("Order 000000196 · Emma de Vries"). Nothing is written to the host.
  *
  *   Alpine host:  <div @nebula:record-selected="recordId = $event.detail.id; onRecordChange()">
  *   Plain host:   el.addEventListener('nebula:record-selected', (e) => { ... e.detail.id ... })
@@ -32,13 +34,31 @@ declare(strict_types=1);
  * Behaviour lives in the theme's `ts/components/record-selector.ts` — vanilla and delegated,
  * because a query box and a result list have no reactive state worth an Alpine component.
  *
+ * THE LIST. One table, rendered by record-selector.ts from the endpoint's rows: number, customer
+ * (email on a second line), date, store view, status and total. The panel is a size container,
+ * and below 640px of its OWN width the same rows restyle as stacked cards. So a phone gets cards,
+ * and so does a narrow host that keeps the default size, without a second markup to keep in step.
+ *
+ * THE FILTERS. A store view select and a status select. Their options come with every search
+ * answer (`filters`), so a host needs no wiring to offer them; an entity type with no filters
+ * (customers) keeps them hidden. The store select opens on the store the nearest
+ * `[data-record-store-id]` names, the editor binds that to its own store view.
+ *
  * BLOCK DATA
- *   search_url          string  required. `GET <url>?entityType=&q=`, read-only and capped.
+ *   search_url          string  required. `GET <url>?entityType=&q=&store=&status=`, read-only
+ *                               and capped.
  *   entity_type         string  what to search. Empty is allowed; the endpoint decides.
- *   value               string  the currently selected id, shown beside the button.
+ *   value               string  the currently selected id, marked in the list.
+ *   value_label         string  what the trigger shows for `value`. Never the id itself: an id
+ *                               is not the number anyone reads on the order.
+ *   record_noun         string  "Order", "Invoice"… heads the number column and prefixes the
+ *                               trigger text. Default "Number" for the column, no prefix.
+ *   size                string  `wide` opens the dialog at about 880px so the table fits. The
+ *                               default keeps the 32rem sheet, which shows cards; the block
+ *                               builder opens this from a side pane and keeps it narrow.
  *   button_label        string  default "Load from record"
  *   modal_title         string  default "Load preview data from a record"
- *   search_placeholder  string  default "Search by number or email..."
+ *   search_placeholder  string  default "Search number, name or email"
  *   empty_label         string  default "No records found."
  *   trigger_class       string  the host owns the surface this sits on, so it owns the button's
  *                               classes. Defaults to the theme ghost button, which is right on an
@@ -57,9 +77,12 @@ declare(strict_types=1);
 $searchUrl = (string) ($block->getData('search_url') ?? '');
 $entityType = (string) ($block->getData('entity_type') ?? '');
 $value = (string) ($block->getData('value') ?? '');
+$valueLabel = (string) ($block->getData('value_label') ?? '');
+$noun = (string) ($block->getData('record_noun') ?? '');
+$wide = ($block->getData('size') ?? '') === 'wide';
 $buttonLabel = (string) ($block->getData('button_label') ?? __('Load from record'));
 $modalTitle = (string) ($block->getData('modal_title') ?? __('Load preview data from a record'));
-$placeholder = (string) ($block->getData('search_placeholder') ?? __('Search by number or email...'));
+$placeholder = (string) ($block->getData('search_placeholder') ?? __('Search number, name or email'));
 $emptyLabel = (string) ($block->getData('empty_label') ?? __('No records found.'));
 $triggerClass = (string) ($block->getData('trigger_class') ?? 'nebula-btn nebula-btn--ghost nebula-btn--block');
 $triggerTestid = (string) ($block->getData('trigger_testid') ?? 'email-record-pick');
@@ -71,14 +94,18 @@ $titleId = 'nebula-record-title-' . substr(sha1($searchUrl . $entityType . $trig
      data-nebula-record-selector
      data-search-url="<?= $escaper->escapeHtmlAttr($searchUrl) ?>"
      data-entity-type="<?= $escaper->escapeHtmlAttr($entityType) ?>"
+     data-record-value="<?= $escaper->escapeHtmlAttr($value) ?>"
+     data-record-noun="<?= $escaper->escapeHtmlAttr($noun) ?>"
+     data-guest-label="<?= $escaper->escapeHtmlAttr((string) __('Guest')) ?>"
+     data-summary="<?= $escaper->escapeHtmlAttr((string) __('Newest first · %1 of %2')) ?>"
      data-option-testid="<?= $escaper->escapeHtmlAttr($optionTestid) ?>">
 
     <button type="button"
             data-record-trigger
             data-testid="<?= $escaper->escapeHtmlAttr($triggerTestid) ?>"
             class="<?= $escaper->escapeHtmlAttr($triggerClass) ?>">
-        <?= $escaper->escapeHtml($buttonLabel) ?>
-        <span data-record-current<?= $value === '' ? ' hidden' : '' ?>><?= $value === '' ? '' : $escaper->escapeHtml('· ' . $value) ?></span>
+        <span data-record-button-label<?= $valueLabel === '' ? '' : ' hidden' ?>><?= $escaper->escapeHtml($buttonLabel) ?></span>
+        <span data-record-current<?= $valueLabel === '' ? ' hidden' : '' ?>><?= $escaper->escapeHtml($valueLabel) ?></span>
     </button>
 
     <?php
@@ -102,13 +129,15 @@ $titleId = 'nebula-record-title-' . substr(sha1($searchUrl . $entityType . $trig
      * `max-height: calc(100dvh - 2rem)` in the components layer, which loads after Tailwind's
      * utilities and so wins the cascade — a `max-h-*` utility on this element is simply ignored.
      * Capping the inner column instead keeps the dialog under `--sheet`'s ceiling, so its
-     * `overflow-y: auto` never engages and the search field stays pinned above a scrolling list.
+     * `overflow-y: auto` never engages and the filters stay pinned above a scrolling list. The cap
+     * and the widths are `.nebula-record-picker` rules (components/record-picker.css), because at
+     * phone width the dialog fills the viewport and the cap has to change with it.
      */
 ?>
     <dialog data-record-dialog
-            class="nebula-modal nebula-modal--sheet max-w-lg"
+            class="nebula-modal nebula-modal--sheet nebula-record-picker<?= $wide ? ' nebula-record-picker-wide' : '' ?>"
             aria-labelledby="<?= $escaper->escapeHtmlAttr($titleId) ?>">
-        <div class="max-h-[70vh] flex flex-col overflow-hidden">
+        <div class="nebula-record-picker-panel flex flex-col overflow-hidden">
             <header class="nebula-modal__head flex items-center justify-between">
                 <h2 id="<?= $escaper->escapeHtmlAttr($titleId) ?>" class="nebula-modal__title">
                     <?= $escaper->escapeHtml($modalTitle) ?>
@@ -119,20 +148,46 @@ $titleId = 'nebula-record-title-' . substr(sha1($searchUrl . $entityType . $trig
                         aria-label="<?= $escaper->escapeHtmlAttr((string) __('Close')) ?>">&times;</button>
             </header>
 
-            <div class="nebula-modal__head">
+            <div class="nebula-modal__head nebula-record-filters">
                 <input type="search"
                        data-record-query
-                       class="nebula-control"
+                       class="nebula-control nebula-record-search"
                        aria-controls="<?= $escaper->escapeHtmlAttr($titleId) ?>-results"
                        aria-label="<?= $escaper->escapeHtmlAttr((string) __('Search records')) ?>"
                        placeholder="<?= $escaper->escapeHtmlAttr($placeholder) ?>">
+                <select data-record-store
+                        class="nebula-control nebula-control-inline"
+                        aria-label="<?= $escaper->escapeHtmlAttr((string) __('Store view')) ?>"
+                        hidden>
+                    <option value="0"><?= $escaper->escapeHtml((string) __('All store views')) ?></option>
+                </select>
+                <select data-record-status
+                        class="nebula-control nebula-control-inline"
+                        aria-label="<?= $escaper->escapeHtmlAttr((string) __('Status')) ?>"
+                        hidden>
+                    <option value=""><?= $escaper->escapeHtml((string) __('Any status')) ?></option>
+                </select>
             </div>
 
-            <div class="flex-1 overflow-y-auto px-4 py-2">
+            <div class="nebula-record-body">
                 <p data-record-empty class="nebula-picker-empty"><?= $escaper->escapeHtml($emptyLabel) ?></p>
-                <?php /* A list of choices is a list. The rows are rendered by record-selector.ts. */ ?>
-                <ul id="<?= $escaper->escapeHtmlAttr($titleId) ?>-results" data-record-results class="list-none m-0 p-0"></ul>
+                <table data-record-table class="nebula-record-table" hidden>
+                    <thead>
+                        <tr>
+                            <th scope="col" class="nebula-record-number"><?= $escaper->escapeHtml($noun !== '' ? $noun : (string) __('Number')) ?></th>
+                            <th scope="col" class="nebula-record-customer"><?= $escaper->escapeHtml((string) __('Customer')) ?></th>
+                            <th scope="col" class="nebula-record-date"><?= $escaper->escapeHtml((string) __('Date')) ?></th>
+                            <th scope="col" class="nebula-record-store"><?= $escaper->escapeHtml((string) __('Store view')) ?></th>
+                            <th scope="col" class="nebula-record-status"><?= $escaper->escapeHtml((string) __('Status')) ?></th>
+                            <th scope="col" class="nebula-record-total"><?= $escaper->escapeHtml((string) __('Total')) ?></th>
+                        </tr>
+                    </thead>
+                    <?php /* The rows are rendered by record-selector.ts. */ ?>
+                    <tbody id="<?= $escaper->escapeHtmlAttr($titleId) ?>-results" data-record-results></tbody>
+                </table>
             </div>
+
+            <footer class="nebula-record-foot" data-record-summary hidden></footer>
         </div>
     </dialog>
 </div>
