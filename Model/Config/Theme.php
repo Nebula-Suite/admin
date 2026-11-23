@@ -87,7 +87,7 @@ class Theme
             $scopeCode
         );
 
-        return $value !== '' ? $value : CategoryViewType::STANDARD;
+        return $value !== '' ? $value : CategoryViewType::TABBED_SIDEBAR;
     }
 
     /**
@@ -114,6 +114,6 @@ class Theme
         ?string $scopeCode = null,
         string $scopeType = ScopeInterface::SCOPE_STORE
     ): bool {
-        return $this->getCategoryViewType($scopeCode, $scopeType) !== CategoryViewType::STANDARD;
+        return $this->getCategoryViewType($scopeCode, $scopeType) !== CategoryViewType::TABBED_SIDEBAR;
     }
 }
