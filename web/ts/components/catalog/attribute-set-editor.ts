@@ -25,6 +25,7 @@ interface AttributeRow {
     entity_id?: number | string | undefined;
     is_user_defined?: boolean | number | undefined;
     is_unassignable?: boolean | undefined;
+    is_configurable?: boolean | undefined;
 }
 
 interface GroupRow {
@@ -45,6 +46,9 @@ const DEFAULT_MESSAGES = {
     groupExists: 'A group with this name already exists.',
     systemAttrsTitle: 'This group cannot be deleted',
     systemAttrs: 'This group contains system attributes. Move them to another group first.',
+    configurableGroup: 'This group contains attributes used in configurable products. Please move these attributes to another group and try again.',
+    configurableAttr: 'This attribute is used in configurable products. You cannot remove it from the attribute set.',
+    configurableTitle: 'Attribute in use',
     confirmDeleteGroup: 'Its attributes will be moved to Unassigned.',
     confirmDeleteGroupTitle: 'Delete this group?',
     confirmDeleteGroupAction: 'Delete group',
@@ -219,6 +223,14 @@ export function registerAttributeSetEditor(): void {
                 async deleteGroup(gIdx: number): Promise<void> {
                     const group = this.groups[gIdx];
                     if (!group) return;
+                    if (group.attributes.some((a) => a.is_configurable)) {
+                        await window.Nebula?.confirm?.({
+                            title: messages.configurableTitle,
+                            message: messages.configurableGroup,
+                            acknowledge: true,
+                        });
+                        return;
+                    }
                     const hasSystem = group.attributes.some((a) => !a.is_unassignable);
                     if (hasSystem) {
                         // A refusal, not a message: there is nothing to decide and the admin
@@ -363,9 +375,17 @@ export function registerAttributeSetEditor(): void {
                     group.attrSearch = '';
                 },
 
-                unassignAttribute(group: GroupRow, aIdx: number): void {
+                async unassignAttribute(group: GroupRow, aIdx: number): Promise<void> {
                     const attr = group.attributes[aIdx];
                     if (!attr) return;
+                    if (attr.is_configurable) {
+                        await window.Nebula?.confirm?.({
+                            title: messages.configurableTitle,
+                            message: messages.configurableAttr,
+                            acknowledge: true,
+                        });
+                        return;
+                    }
                     group.attributes.splice(aIdx, 1);
                     this.unassigned.push({
                         attribute_id: attr.attribute_id,
