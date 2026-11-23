@@ -149,9 +149,9 @@ export function registerAttributeSetEditor(): void {
                 _sortables: [] as SortableInstance[],
 
                 init(): void {
-                    this.groups = (config.groups ?? []).map((g): GroupRow => ({
+                    this.groups = (config.groups ?? []).map((g, index): GroupRow => ({
                         ...g,
-                        collapsed: false,
+                        collapsed: index > 0,
                         editing: false,
                         addingAttribute: false,
                         attrSearch: '',
