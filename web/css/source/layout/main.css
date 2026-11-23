@@ -35,6 +35,10 @@
 .nebula-header-date__sep {
   color: var(--nebula-text-muted);
 }
+.nebula-topbar .nebula-header-date__day,
+.nebula-topbar .nebula-header-date__sep {
+  color: var(--rail-date-fg);
+}
 .nebula-content {
   @apply flex-1;
   padding: var(--nebula-spacing-xl);

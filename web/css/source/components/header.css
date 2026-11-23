@@ -78,3 +78,65 @@
     background: color-mix(in srgb, var(--nebula-button-primary-bg) 22%, var(--color-nebula-950));
     color: var(--color-nebula-100);
 }
+
+.nebula-header-sidebar-toggle:hover {
+    background: var(--color-nebula-800);
+    color: var(--color-white);
+}
+
+/* The top menu bar keeps its own rail colours in light and dark mode, so its
+   controls take a foreground chosen against the rail instead of the light-mode
+   tints above. */
+.nebula-topbar {
+    --rail-fg: var(--color-nebula-100);
+    --rail-date-fg: var(--color-nebula-100);
+}
+
+@supports (color: contrast-color(red)) {
+    .nebula-topbar {
+        --rail-fg: contrast-color(var(--color-nebula-900));
+        /* The date sits mid bar, where the gradient is between its two stops. */
+        --rail-date-fg: contrast-color(color-mix(in srgb, var(--color-nebula-950), var(--color-nebula-900)));
+    }
+}
+
+.nebula-topbar .nebula-header-icon-trigger,
+.nebula-topbar .nebula-notification-trigger,
+.nebula-topbar .nebula-header-sidebar-toggle,
+.nebula-topbar .nebula-user-trigger,
+.nebula-topbar .nebula-user-trigger .nebula-accent-fg {
+    color: var(--rail-fg);
+}
+
+.nebula-topbar .nebula-header-date {
+    color: var(--rail-date-fg);
+}
+
+.nebula-topbar .nebula-header-icon-trigger:hover,
+.nebula-topbar .nebula-notification-trigger:hover,
+.nebula-topbar .nebula-header-sidebar-toggle:hover,
+.nebula-topbar .nebula-user-trigger:hover,
+.nebula-topbar .nebula-header-icon-trigger:focus-visible,
+.nebula-topbar .nebula-notification-trigger:focus-visible,
+.nebula-topbar .nebula-header-sidebar-toggle:focus-visible,
+.nebula-topbar .nebula-user-trigger:focus-visible {
+    background: rgb(255 255 255 / 0.14);
+    color: var(--rail-fg);
+}
+
+.nebula-topbar .nebula-header-icon-trigger:focus-visible,
+.nebula-topbar .nebula-notification-trigger:focus-visible,
+.nebula-topbar .nebula-header-sidebar-toggle:focus-visible,
+.nebula-topbar .nebula-user-trigger:focus-visible {
+    outline: 2px solid var(--rail-fg);
+    outline-offset: 2px;
+}
+
+.nebula-topbar .nebula-header-avatar {
+    background: var(--rail-fg);
+    color: var(--color-nebula-900);
+}
+
+.nebula-topbar .nebula-notification-counter {
+    box-shadow: 0 0 0 2px var(--color-nebula-900);
+}
