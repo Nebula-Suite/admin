@@ -39,12 +39,6 @@
   display: none;
 }
 
-/* A fixed-width rail has no expanded form, so the collapse control is a no-op.
-   The toggle lives in the header, a sibling of the sidebar under the layout. */
-.nebula-admin-layout:has(.nebula-rail) .nebula-header-sidebar-toggle {
-  display: none;
-}
-
 /* --- Rail list --- */
 .nebula-rail {
   width: 100%;
@@ -178,6 +172,35 @@
 .nebula-rail__flyout-link.is-active {
   color: var(--nebula-sidebar-text-active);
   background: var(--nebula-sidebar-active-bg);
+}
+
+/* --- Collapsed: icons only, the label stays as the accessible name.
+   sidebar.css hides every `li > button span` and `ul ul` in the collapsed nav,
+   which would blank the icons and empty the flyouts; these out-specify it. --- */
+body.sidebar-collapsed .nebula-rail .nebula-rail__icon {
+  display: flex;
+}
+body.sidebar-collapsed .nebula-rail .nebula-rail__flyout-list,
+body.sidebar-collapsed .nebula-rail .nebula-rail__flyout-sublist {
+  display: block;
+}
+body.sidebar-collapsed .nebula-rail .nebula-rail__label {
+  display: block;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+body.sidebar-collapsed .nebula-rail .nebula-rail__flyout-link {
+  padding: 0.4rem 1rem;
+}
+body.sidebar-collapsed .nebula-rail .nebula-rail__badge {
+  display: block;
+  top: 0.25rem;
+  right: 0.5rem;
 }
 
 /* --- Mobile: reuse the overlay drawer from sidebar.css. This must out-specify

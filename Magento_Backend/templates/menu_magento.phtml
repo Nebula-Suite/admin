@@ -2,11 +2,14 @@
 /**
  * Nebula — Magento-style icon rail navigation.
  *
- * A narrow (~8.8rem) left column: each top-level section is a centered icon
+ * A narrow (--nebula-rail-width) left column: each top-level section is a centered icon
  * above a small uppercase label, and its children appear in a flyout panel.
  * Used when menu_position = "magento" (see nebula_menu_magento.xml, which swaps
  * this template in for the default sidebar menu.phtml). Colours come from the
  * active skin's --nebula-sidebar-* tokens, so the rail is themed for free.
+ *
+ * Collapsed, only the icons show: a section's flyout heading names it, and a
+ * leaf item gets its label as a tooltip.
  *
  * The flyout is position:fixed and JS-positioned (nebulaMenuMagento): the
  * .nebula-sidebar scroll container clips horizontal overflow, so an absolutely
@@ -103,7 +106,8 @@ $renderFlyoutChildren = function (array $children) use ($block): string {
             <?php else: ?>
                 <li class="nebula-rail__item">
                     <a class="nebula-rail__link<?= $activeClass ?>"
-                       href="<?= $block->escapeHtmlAttr($item['url']) ?>">
+                       href="<?= $block->escapeHtmlAttr($item['url']) ?>"
+                       :title="$store.nebula.sidebarCollapsed ? '<?= $block->escapeHtmlAttr($block->escapeJs($item['title'])) ?>' : null">
                         <span class="nebula-rail__icon"><?= /* @noEscape */ $block->renderIcon($item['id']) ?></span>
                         <span class="nebula-rail__label"><?= /* @noEscape */ $title ?></span>
                         <?= /* @noEscape */ $badgeHtml ?>

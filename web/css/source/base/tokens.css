@@ -223,12 +223,10 @@
      Dimensions of the native-style icon-above-label rail. Colours are NOT here —
      the rail reuses --nebula-sidebar-* so it follows the active skin. A skin can
      override any of these to retune the rail without touching CSS. */
-  --nebula-rail-width: 8.8rem;
-  --nebula-rail-icon-size: 1.5rem;
-  /* 0.75rem, not the 0.6875rem it was: 11px is the smallest text the admin had
-     and the rail label is the one piece of text a collapsed sidebar shows. */
+  --nebula-rail-width: 6.5rem;
+  --nebula-rail-icon-size: 1.125rem;
   --nebula-rail-label-size: 0.75rem;
-  --nebula-rail-item-py: 1rem;
+  --nebula-rail-item-py: 0.75rem;
   --nebula-rail-flyout-width: 14rem;
 
   /* === BACKGROUNDS (light-dark() — resolves via color-scheme) === */
