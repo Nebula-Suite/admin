@@ -65,7 +65,7 @@ class Recurring implements InstallSchemaInterface
             'Nebula: %1 still hold data under the names used before Nebula 1.0, and the new tables Nebula reads'
             . ' do not have it. Back up the database, run'
             . ' "php <Nebula-Admin>/dev-tools/migrate-namespace.php --root=<magento root> --apply",'
-            . ' then run setup:upgrade again. See docs/NAMESPACE-MIGRATION.md.',
+            . ' then run setup:upgrade again. See docs/developer/getting-started/namespace-migration.md.',
             implode(', ', $stranded)
         ));
     }
