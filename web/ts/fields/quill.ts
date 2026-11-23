@@ -4,6 +4,7 @@ import type Embed from 'quill/blots/embed';
 import { createBaseField } from './base';
 import { t } from '../i18n';
 import { collapseForCompare } from './quill-compare';
+import { directivesFromEditorHtml, directivesToEditorHtml, setMediaBaseUrl } from './quill-media';
 import type {
     NebulaDirectiveMeta,
     NebulaDirectiveOpenOptions,
@@ -545,7 +546,7 @@ function buildImageHtml(selection: NebulaMediaSelection): string {
 }
 
 export function renderVisualHtml(sourceHtml: string): string {
-    return sourceHtml.replace(DIRECTIVE_PATTERN, (directive) => buildDirectivePlaceholderHtml(directive));
+    return directivesToEditorHtml(sourceHtml).replace(DIRECTIVE_PATTERN, (directive) => buildDirectivePlaceholderHtml(directive));
 }
 
 /**
@@ -600,7 +601,7 @@ export function serializeEditorHtml(root: HTMLElement): string {
     clone.querySelectorAll('.ql-ui').forEach((element) => element.remove());
     clone.querySelectorAll('[contenteditable]').forEach((element) => element.removeAttribute('contenteditable'));
 
-    return normalizeHtml(clone.innerHTML);
+    return directivesFromEditorHtml(normalizeHtml(clone.innerHTML));
 }
 
 function getImageAlignment(image: HTMLImageElement): 'left' | 'center' | 'right' {
@@ -849,6 +850,8 @@ export function registerQuillField(): void {
                         if (!host || !fallbackInput) {
                             return;
                         }
+
+                        setMediaBaseUrl(asString((config as { mediaUrl?: unknown }).mediaUrl));
 
                         registerDirectiveBlot();
 
