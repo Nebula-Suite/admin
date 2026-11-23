@@ -1,0 +1,85 @@
+<?php
+/**
+ * Config overrides popover, grouped by value. No RequireJS: web/ts/components/scope-hint.ts opens it.
+ *
+ * @var \AvS\ScopeHint\Block\Adminhtml\System\Config\Popover $block
+ */
+$overrides = $block->getOverrides();
+if (!$overrides || $overrides->isEmpty()) {
+    return;
+}
+
+/** @var \Nebula\Theme\ViewModel\ScopeHintOverrides $viewModel */
+$viewModel = $block->getData('overrides_view_model');
+$groups = $viewModel->group($overrides->getOverrides());
+if ($groups === []) {
+    return;
+}
+
+$total = $viewModel->countItems($groups);
+$valueCount = count($groups);
+$unit = $viewModel->hasWebsiteScope($groups) ? __('scopes') : __('store views');
+$panelId = $block->escapeHtmlAttr($block->getFieldHtmlId());
+$badgeText = $valueCount === 1
+    ? (string) __('Set on %1 %2', $total, $unit)
+    : (string) __('%1 values on %2 %3', $valueCount, $total, $unit);
+$mixedWebsites = count(array_unique(array_merge(...array_column($groups, 'websites')))) > 1;
+?>
+<div class="scopehint-popover nebula-scopehint">
+    <button type="button"
+            class="scopehint-trigger"
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-controls="<?= $panelId ?>">
+        <svg class="scopehint-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7h18M3 12h18M3 17h18"/>
+        </svg>
+        <span class="scopehint-badge"><?= $block->escapeHtml($badgeText) ?></span>
+    </button>
+    <div class="scopehint-panel nebula-menu scopehint-menu"
+         id="<?= $panelId ?>"
+         role="dialog"
+         aria-modal="false"
+         aria-label="<?= $block->escapeHtmlAttr(__('Where this setting differs')) ?>"
+         hidden>
+        <div class="scopehint-header">
+            <p class="scopehint-title"><?= $block->escapeHtml(__('Differs from the parent scope')) ?></p>
+            <p class="scopehint-note"><?= $block->escapeHtml(__('Select a store view to mark it here. The scope stays as it is.')) ?></p>
+        </div>
+        <div class="scopehint-groups">
+            <?php foreach ($groups as $group): ?>
+                <?php
+                $count = count($group['items']);
+                $sites = implode(', ', $group['websites']);
+                $meta = $count === 1
+                    ? __('1 scope, %1', $sites)
+                    : __('%1 scopes, %2', $count, $sites);
+                ?>
+                <section class="scopehint-group">
+                    <div class="scopehint-value">
+                        <?= $group['display'] !== '' ? /* @noEscape */ $group['display'] : $block->escapeHtml(__('(empty)')) ?>
+                    </div>
+                    <p class="scopehint-meta"><?= $block->escapeHtml($meta) ?></p>
+                    <ul class="scopehint-chips">
+                        <?php foreach ($group['items'] as $item): ?>
+                            <li>
+                                <button type="button"
+                                        class="scopehint-chip"
+                                        aria-pressed="false"
+                                        data-scope-type="<?= $block->escapeHtmlAttr($item['type']) ?>"
+                                        data-scope-id="<?= (int) $item['id'] ?>">
+                                    <span><?= $block->escapeHtml($item['name']) ?></span>
+                                    <?php if ($mixedWebsites || $item['type'] === 'websites'): ?>
+                                        <span class="scopehint-site">
+                                            <?= $block->escapeHtml($item['type'] === 'websites' ? __('Website') : $item['website']) ?>
+                                        </span>
+                                    <?php endif; ?>
+                                </button>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </section>
+            <?php endforeach; ?>
+        </div>
+    </div>
+</div>

@@ -64,3 +64,124 @@
   margin-block: 0.125rem 0.5rem;
   overflow-wrap: anywhere;
 }
+
+/* Grouped overrides popover (config fields). The rules above still serve the EAV popover. */
+.nebula-scopehint {
+  position: relative;
+  display: inline-block;
+}
+.nebula-scopehint .scopehint-trigger {
+  gap: 0.35rem;
+  height: 1.75rem;
+  padding: 0 0.6rem;
+  border-color: var(--nebula-input-border);
+  background: var(--nebula-bg-primary);
+  font-weight: 500;
+  font-size: var(--nebula-font-size-xs);
+}
+.nebula-scopehint .scopehint-trigger:hover,
+.nebula-scopehint .scopehint-trigger[aria-expanded="true"] {
+  border-color: var(--nebula-link);
+  color: var(--nebula-link);
+}
+.nebula-scopehint .scopehint-trigger:focus-visible,
+.scopehint-chip:focus-visible {
+  outline: 2px solid var(--nebula-link);
+  outline-offset: 2px;
+}
+.scopehint-icon {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+.scopehint-menu:not([hidden]) {
+  display: block;
+}
+.scopehint-menu {
+  position: fixed;
+  margin: 0;
+  width: min(26rem, 90vw);
+  max-width: none;
+  padding: 0;
+  font-size: var(--nebula-font-size-sm);
+}
+.scopehint-header {
+  padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
+  border-bottom: 1px solid var(--nebula-border-light);
+}
+.scopehint-title {
+  margin: 0;
+  font-size: var(--nebula-font-size-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--nebula-text-tertiary);
+}
+.scopehint-note {
+  margin: 0;
+  font-size: var(--nebula-font-size-xs);
+  color: var(--nebula-text-tertiary);
+}
+.scopehint-groups {
+  max-height: 19rem;
+  overflow-y: auto;
+}
+.scopehint-group {
+  padding: 0.6rem var(--nebula-spacing-lg) 0.75rem;
+  border-bottom: 1px solid var(--nebula-border-light);
+}
+.scopehint-group:last-child {
+  border-bottom: 0;
+}
+.scopehint-value {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-weight: 600;
+  color: var(--nebula-text-primary);
+  overflow-wrap: anywhere;
+}
+.scopehint-meta {
+  margin: 0.1rem 0 0.45rem;
+  font-size: var(--nebula-font-size-xs);
+  color: var(--nebula-text-tertiary);
+}
+.scopehint-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.scopehint-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--nebula-input-border);
+  border-radius: 9999px;
+  background: var(--nebula-bg-primary);
+  color: var(--nebula-text-primary);
+  font: inherit;
+  font-size: var(--nebula-font-size-sm);
+  cursor: pointer;
+}
+.scopehint-chip:hover {
+  border-color: var(--nebula-link);
+  background: var(--nebula-bg-hover);
+}
+.scopehint-chip[aria-pressed="true"] {
+  border-color: var(--nebula-link);
+  background: color-mix(in srgb, var(--nebula-primary) 12%, var(--nebula-bg-primary));
+  color: var(--nebula-link);
+  font-weight: 500;
+}
+.dark .scopehint-chip[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--nebula-primary) 22%, var(--color-nebula-950));
+  color: var(--color-nebula-100);
+}
+.scopehint-site {
+  font-size: 0.72rem;
+  color: var(--nebula-text-tertiary);
+}
