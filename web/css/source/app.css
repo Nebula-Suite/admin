@@ -164,6 +164,7 @@
 @import "./config/notice.css" layer(components);
 @import "./config/inline-controls.css" layer(components);
 @import "./config/notes.css" layer(components);
+@import "./config/scope-hint.css" layer(components);
 @import "./config/inherit-toggle.css" layer(components);
 @import "./config/nav.css" layer(components);
 @import "./config/vendor-svg.css" layer(components);

@@ -48,6 +48,7 @@ import { registerStepper } from './components/stepper';
 import { registerStockSources } from './components/stock-sources';
 import { registerWidgetWizard } from './components/widget/wizard';
 import { bootTestConnection } from './components/test-connection';
+import { bootScopeHint } from './components/scope-hint';
 import { bootImagePreview } from './components/image-preview';
 import { installLegacyFormValidate } from './components/legacy-form-validate';
 import { installVendorCompat } from './components/vendor-compat';
@@ -174,6 +175,7 @@ function bootSystemConfig(): void {
     // validator will skip it.
     bootConfigValidation();
     bootTestConnection();
+    bootScopeHint();
     bootImagePreview();
     // Last: the group it opens may contain fields the two boots above just wired.
     bootConfigDeepLink();

@@ -1,0 +1,66 @@
+.scopehint-popover {
+  display: inline;
+  margin-inline-start: 0.25rem;
+  vertical-align: middle;
+  pointer-events: auto;
+}
+.scopehint-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.375rem;
+  border: 1px solid var(--nebula-border-default);
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--nebula-text-secondary);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+.scopehint-trigger:hover,
+.scopehint-trigger[aria-expanded="true"] {
+  border-color: light-dark(var(--color-nebula-600), var(--color-nebula-300));
+  color: light-dark(var(--color-nebula-600), var(--color-nebula-300));
+}
+.scopehint-panel {
+  display: block;
+  margin-block-start: 0.5rem;
+  max-width: 24rem;
+  padding: 0.75rem;
+  border: 1px solid var(--nebula-border-default);
+  border-radius: 0.5rem;
+  background: var(--nebula-bg-primary);
+  color: var(--nebula-text-primary);
+  font-size: 0.75rem;
+}
+.scopehint-panel[hidden] {
+  display: none;
+}
+.scopehint-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.scopehint-panel header {
+  display: flex;
+  justify-content: flex-end;
+}
+.scopehint-close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.scopehint-store-meta {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+.scopehint-store-value {
+  margin-block: 0.125rem 0.5rem;
+  overflow-wrap: anywhere;
+}
