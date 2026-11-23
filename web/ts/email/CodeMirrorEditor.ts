@@ -81,14 +81,14 @@ const directiveTheme = EditorView.theme({
 });
 
 /**
- * A theme hue pulled halfway toward the skin's text colour: darker on a light surface, lighter on
+ * A theme hue pulled 60% toward the skin's text colour: darker on a light surface, lighter on
  * a dark one, so one value clears 4.5:1 in both themes on every editor surface.
  *
  * @param {string} hue CSS custom property holding the hue, e.g. `--nebula-color-info`.
  * @returns {string} A CSS colour expression.
  */
 function ink(hue: string): string {
-    return `color-mix(in oklab, var(${hue}), var(--nebula-text-primary) 50%)`;
+    return `color-mix(in oklab, var(${hue}), var(--nebula-text-primary) 60%)`;
 }
 
 /**
@@ -103,7 +103,7 @@ const highlightRules: TagStyle[] = [
     { tag: [tags.variableName, tags.typeName, tags.namespace, tags.macroName, tags.character, tags.escape], color: ink('--nebula-color-error') },
     { tag: [tags.comment, tags.meta, tags.processingInstruction, tags.documentMeta], color: 'var(--nebula-text-tertiary)' },
     { tag: [tags.angleBracket, tags.punctuation, tags.separator, tags.bracket], color: 'var(--nebula-text-secondary)' },
-    { tag: tags.invalid, color: 'var(--nebula-ink-error)', textDecoration: 'underline wavy' },
+    { tag: tags.invalid, color: ink('--nebula-color-error'), textDecoration: 'underline wavy' },
 ];
 
 const nebulaHighlightStyle = HighlightStyle.define(highlightRules);
