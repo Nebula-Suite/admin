@@ -24,8 +24,8 @@
                 <menu_position>sidebar</menu_position>
                 <config_nav_position>sidebar</config_nav_position>
                 <skin>slate</skin>
-                <category_view_type>standard</category_view_type>
-                <use_tabbed_edit_layouts>0</use_tabbed_edit_layouts>
+                <category_view_type>tabbed_sidebar</category_view_type>
+                <use_tabbed_edit_layouts>1</use_tabbed_edit_layouts>
                 <enable_category_refresh>0</enable_category_refresh>
                 <show_payment_recommendations>0</show_payment_recommendations>
             </theme>
