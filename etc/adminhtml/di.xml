@@ -366,4 +366,11 @@
             </argument>
         </arguments>
     </type>
+    <type name="AvS\ScopeHint\Block\Adminhtml\System\Config\Popover">
+        <arguments>
+            <argument name="data" xsi:type="array">
+                <item name="overrides_view_model" xsi:type="object">Nebula\Theme\ViewModel\ScopeHintOverrides</item>
+            </argument>
+        </arguments>
+    </type>
 </config>
