@@ -29,6 +29,9 @@
                 <enable_category_refresh>0</enable_category_refresh>
                 <show_payment_recommendations>0</show_payment_recommendations>
             </theme>
+            <storefront_only>
+                <show_menu_always>0</show_menu_always>
+            </storefront_only>
             <!--
                 `login` has no defaults here on purpose, and it is the exception
                 the note above does not cover. Those fields are text, not

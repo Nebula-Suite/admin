@@ -65,6 +65,27 @@
         />
     </type>
 
+    <!--
+        Features whose data only the Nebula storefront renders. Landing Pages are not listed: their
+        page renders in the stock `content` container on any theme.
+    -->
+    <type name="Nebula\Core\Model\Storefront\StorefrontOnlyFeatures">
+        <arguments>
+            <argument name="features" xsi:type="array">
+                <item name="Nebula_ProductLabel::manage" xsi:type="array">
+                    <item name="label" xsi:type="string" translate="true">Product labels</item>
+                    <item name="action_prefix" xsi:type="string">nebula_product_label_</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\Backend\Model\Menu\Item">
+        <plugin name="nebula_hide_storefront_only_items" type="Nebula\Core\Plugin\Menu\HideStorefrontOnlyItems"/>
+    </type>
+    <type name="Magento\Backend\Block\Menu">
+        <plugin name="nebula_storefront_only_menu_cache_key" type="Nebula\Core\Plugin\Menu\HideStorefrontOnlyItems"/>
+    </type>
+
     <type name="Magento\Config\Block\System\Config\Form\Field\FieldArray\AbstractFieldArray">
         <plugin
             name="nebula_array_field_render"

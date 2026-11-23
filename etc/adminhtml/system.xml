@@ -253,6 +253,43 @@
                     <base_url type="media" scope_info="1">nebula/admin</base_url>
                 </field>
             </group>
+            <!--
+                Default scope only: the menu and the notice are admin-wide, one admin for every store view.
+            -->
+            <group
+                id="storefront_only"
+                translate="label comment"
+                type="text"
+                sortOrder="40"
+                showInDefault="1"
+            >
+                <label>Storefront-only Features</label>
+                <comment>Some features, such as product labels, save data on any theme but only a Nebula
+                    storefront theme renders it. Their menu items are hidden while no store view uses a
+                    Nebula theme.</comment>
+                <field
+                    id="show_menu_always"
+                    translate="label comment"
+                    type="select"
+                    sortOrder="10"
+                    showInDefault="1"
+                >
+                    <label>Show Menu Items Without a Nebula Storefront</label>
+                    <comment>Set to Yes when your own theme renders this data.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field
+                    id="docs_url"
+                    translate="label comment"
+                    type="text"
+                    sortOrder="20"
+                    showInDefault="1"
+                >
+                    <label>Developer Docs Link</label>
+                    <comment>Where the notice on those pages links for rendering the data in your own theme.
+                        Leave empty to name the docs page without a link.</comment>
+                </field>
+            </group>
         </section>
     </system>
 </config>

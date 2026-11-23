@@ -20,6 +20,7 @@
         </referenceContainer>
         <referenceContainer name="global.notices">
             <block class="Nebula\Core\Block\Adminhtml\Notice\MageOsModules" name="nebula.core.mageos.modules.notice"/>
+            <block class="Nebula\Core\Block\Adminhtml\Notice\StorefrontOnly" name="nebula.core.storefront.only.notice"/>
         </referenceContainer>
     </body>
 </page>

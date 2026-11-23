@@ -1,0 +1,29 @@
+<?php
+
+/** @var \Nebula\Core\Block\Adminhtml\Notice\StorefrontOnly $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+declare(strict_types=1);
+
+$docsUrl = $block->getDocsUrl();
+?>
+<div class="nebula-alert nebula-alert-warning mb-4" role="status" data-testid="storefront-only-notice">
+    <p class="font-semibold">
+        <?= $escaper->escapeHtml(__('%1 only show on store views with a Nebula theme.', $block->getFeatureLabel())) ?>
+    </p>
+    <p class="mt-1"><?= $escaper->escapeHtml(__('These store views use another theme and will not show them:')) ?></p>
+    <ul class="mt-1 list-inside list-disc">
+        <?php foreach ($block->getStoreNames() as $name) : ?>
+            <li><?= $escaper->escapeHtml($name) ?></li>
+        <?php endforeach; ?>
+    </ul>
+    <p class="mt-2">
+        <?php if ($docsUrl !== '') : ?>
+            <a class="underline" href="<?= $escaper->escapeUrl($docsUrl) ?>" target="_blank" rel="noopener">
+                <?= $escaper->escapeHtml(__('Render this data in your own theme')) ?>
+            </a>
+        <?php else : ?>
+            <?= $escaper->escapeHtml(__('To render this data in your own theme, see "Storefront-only features" in the Nebula developer docs.')) ?>
+        <?php endif; ?>
+    </p>
+</div>
