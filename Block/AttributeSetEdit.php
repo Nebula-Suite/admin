@@ -84,6 +84,7 @@ class AttributeSetEdit extends Template
                     'entity_id' => (int) $attr->getEntityAttributeId(),
                     'is_user_defined' => (bool) $attr->getIsUserDefined(),
                     'is_unassignable' => $mapped['is_unassignable'] ?? true,
+                    'is_configurable' => (bool) ($mapped['is_configurable'] ?? false),
                 ];
             }
 
