@@ -16,6 +16,9 @@ use Nebula\Core\Api\V1\AdminThemeStateInterface;
  */
 class Field extends \Magento\Config\Block\System\Config\Form\Field
 {
+    /** Element data key under which a plugin hands over scope hint html for the value cell. */
+    public const SCOPE_HINT = 'nebula_scope_hint';
+
     private ?string $elementHtmlOverride = null;
 
     public function __construct(
@@ -88,6 +91,7 @@ class Field extends \Magento\Config\Block\System\Config\Form\Field
         if ($isCheckboxRequired) {
             $html .= '</div>';
         }
+        $html .= $this->takeScopeHint($element);
         $html .= '</div>';
 
         // Inherit checkbox
@@ -130,6 +134,22 @@ class Field extends \Magento\Config\Block\System\Config\Form\Field
         }
 
         return $html;
+    }
+
+    /**
+     * The scope hint html a plugin left on the element (Nebula_Theme's RenderScopeHint), printed outside
+     * the inherited wrapper so its links stay clickable and at full contrast. Taking it tells the plugin
+     * not to place it itself.
+     *
+     * @param AbstractElement $element
+     * @return string
+     */
+    private function takeScopeHint(AbstractElement $element): string
+    {
+        $hint = (string) $element->getData(self::SCOPE_HINT);
+        $element->unsetData(self::SCOPE_HINT);
+
+        return $hint;
     }
 
     /**
