@@ -70,8 +70,8 @@ class SavePipeline
      * Fire both save events around a persistence step the CALLER owns.
      *
      * Nebula's entity-specific save controllers — ratings, tax rates, tax rules, agreements, custom
-     * variables, grid quick-edit — each persist in a way that is genuinely theirs: a rating writes
-     * its option rows, a tax rule maps class collections, quick edit touches one field. Handing that
+     * variables — each persist in a way that is genuinely theirs: a rating writes
+     * its option rows, a tax rule maps class collections. Handing that
      * to {@see save()} would mean inventing a save handler per entity for no gain. What they were
      * missing is not persistence, it is the events: `nebula_form_save_before` and `_after` were
      * dispatched from nowhere, so an observer could not see the saves that actually happen on this
