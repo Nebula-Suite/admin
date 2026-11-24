@@ -675,8 +675,8 @@
     position: absolute;
     /*
      * TOP-RIGHT, because top-left is the multi-select checkbox and this sat exactly on top of it
-     * with a z-index, so the checkbox was unclickable. The corner is free because the quick-edit
-     * button that used to live here moved into the toolbar with the rest of the editor launch.
+     * with a z-index, so the checkbox was unclickable. The corner is free because the editor
+     * launch lives in the toolbar.
      */
     right: 0.5rem;
     top: 0.5rem;

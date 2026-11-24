@@ -274,8 +274,6 @@ export interface GridConfig {
     inlineEditUrl?: string;
     /** JSON map of column key => per-column edit config, for the columns this grid allows inline editing on. Absent or `{}` means the grid is read-only. */
     editableColumns?: string;
-    /** Endpoint that renders the quick-edit drawer's fields for one row. Falls back to a relative `nebula/gridEdit/panel` when omitted. */
-    quickEditUrl?: string;
 }
 export type ColumnType = 'text' | 'date' | 'price' | 'thumbnail' | 'badge' | 'actions';
 export interface BadgeOption {

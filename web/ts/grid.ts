@@ -5,7 +5,6 @@
  * No domain logic about grid definitions — it consumes a pre-rendered table.
  */
 
-import { serializeModels } from './form';
 import type { GridConfig } from './types';
 import { t } from './i18n';
 
@@ -123,18 +122,6 @@ interface GridState {
     confirmRowAction(url: string, confirmLabel: string, actionLabel?: string): Promise<void>;
     navigate(url: string): void;
     navigateRow(event: MouseEvent, url: string): void;
-    /** Row whose quick-edit drawer is open, or null. One at a time, by construction. */
-    editingRowId: string | null;
-    /** The row's values as the drawer loaded them, to diff a save against. */
-    editOriginal: Record<string, string>;
-    quickEditLoading: boolean;
-    quickEditSaving: boolean;
-    quickEditError: string;
-    openQuickEdit(rowId: string, event?: MouseEvent): Promise<void>;
-    closeQuickEdit(): Promise<void>;
-    saveQuickEdit(): Promise<void>;
-    isQuickEditDirty(): boolean;
-    quickEditValues(): Record<string, string>;
     applyView(view: SavedView): void;
     saveView(name: string): Promise<void>;
     deleteView(id: number): Promise<void>;
@@ -147,8 +134,6 @@ interface GridState {
     $nextTick?: (callback: () => void) => void;
 }
 
-const DEFAULT_INLINE_EDIT_URL = 'nebula/gridEdit/save';
-const DEFAULT_QUICK_EDIT_URL = 'nebula/gridEdit/panel';
 const DEFAULT_SAVE_VIEW_URL = 'nebula/gridView/save';
 const DEFAULT_DELETE_VIEW_URL = 'nebula/gridView/delete';
 const DEFAULT_SET_DEFAULT_VIEW_URL = 'nebula/gridView/setDefault';
@@ -285,81 +270,14 @@ export function warnOnRaggedTable(root: HTMLElement | undefined): void {
 /**
  * True when a click landed on something that handles its own click.
  *
- * A row is clickable as a whole — to navigate, or to open the quick-edit
- * drawer — and it contains controls that mean something else entirely: the Edit
- * action, the mass-action checkbox, a link in a cell. Without this the Edit
- * button opens the drawer instead of the edit form, because the click bubbles
- * to the row. Shared by both row handlers so they cannot drift apart.
+ * A row is clickable as a whole to navigate, and it contains controls that mean
+ * something else entirely: the Edit action, the mass-action checkbox, a link in
+ * a cell. Without this the click bubbles to the row and hijacks them.
  */
 function isInteractiveTarget(event: MouseEvent): boolean {
     const target = event.target as HTMLElement | null;
 
     return !!target?.closest('a, button, input, select, textarea, label, [role="button"]');
-}
-
-interface QuickEditPanel {
-    success: boolean;
-    html: string;
-    message?: string;
-}
-
-/** Guards the panel endpoint's JSON the same way the other responses are guarded. */
-export function parseQuickEditPanel(data: unknown): QuickEditPanel {
-    if (typeof data !== 'object' || data === null) {
-        return { success: false, html: '' };
-    }
-    const rec = data as Record<string, unknown>;
-    const result: QuickEditPanel = {
-        success: rec['success'] === true,
-        html: typeof rec['html'] === 'string' ? rec['html'] : '',
-    };
-    if (typeof rec['message'] === 'string') {
-        result.message = rec['message'];
-    }
-    return result;
-}
-
-/**
- * Makes injected form HTML live.
- *
- * Order matters and none of it is optional. `innerHTML` does not execute
- * `<script>`, so each is swapped for a fresh node that does; only then is the
- * container handed to Alpine, because a script may define what Alpine then
- * initialises. Without `initTree` every Alpine-driven field stays inert — a
- * multiselect falls back to a native `<select>`, a WYSIWYG to a bare
- * `<textarea>`. record-manager.ts hit exactly this and documents it.
- */
-export function hydrateInjectedForm(container: HTMLElement | undefined): void {
-    if (!container) return;
-
-    container.querySelectorAll('script').forEach((oldScript) => {
-        const newScript = document.createElement('script');
-        Array.from(oldScript.attributes).forEach((attr) =>
-            newScript.setAttribute(attr.name, attr.value),
-        );
-        newScript.textContent = oldScript.textContent;
-        oldScript.parentNode?.replaceChild(newScript, oldScript);
-    });
-
-    window.Alpine?.initTree?.(container);
-}
-
-/**
- * Removes the parts of the form shell the drawer supplies itself.
- *
- * The panel endpoint renders a whole Nebula form, header and all, because that
- * is what reusing the form layer buys — the field renderers come with the shell
- * attached. Inside a drawer that shell is a second title and a second set of
- * Save buttons sitting above the drawer's own, so it goes. The fields, the
- * hidden route inputs and the <form> itself all stay.
- *
- * Same approach as record-manager.ts's `stripSelectors`, named here rather than
- * configured because there is exactly one caller.
- */
-export function stripFormShellChrome(container: HTMLElement | undefined): void {
-    container
-        ?.querySelectorAll('.nebula-form-actions-bar')
-        .forEach((element) => element.remove());
 }
 
 interface InlineEditResponse {
@@ -555,11 +473,6 @@ export function createGrid(config: GridConfig): GridState {
         columnsMenuOpen: false,
         views,
         defaultViewId,
-        editingRowId: null,
-        editOriginal: {},
-        quickEditLoading: false,
-        quickEditSaving: false,
-        quickEditError: '',
 
         init(this: GridState): void {
             this.applyColumnVisibility();
@@ -935,186 +848,8 @@ export function createGrid(config: GridConfig): GridState {
         // action buttons keep working.
         navigateRow(this: GridState, event: MouseEvent, url: string): void {
             if (!url) return;
-            // The drawer is modal, so a row click cannot reach here while one
-            // is open. Kept as a guard rather than removed: it costs nothing and
-            // it is the difference between a stale click losing an edit and
-            // doing nothing.
-            if (this.editingRowId !== null) return;
             if (isInteractiveTarget(event)) return;
             this.navigate(url);
-        },
-
-        /**
-         * The values currently in the drawer's fields, keyed by field name.
-         *
-         * Read from the Alpine model store rather than the DOM: a Nebula form
-         * field carries no `name` attribute, its value lives in its model and
-         * only reaches the DOM when serializeModels() writes hidden inputs on
-         * submit. Reading inputs here would see the previous save's leftovers,
-         * or nothing at all.
-         */
-        quickEditValues(this: GridState): Record<string, string> {
-            // The form is the one the shell rendered, inside the injected
-            // markup — the drawer does not add its own, because nesting a form
-            // in a form makes the browser close the outer one early (D20).
-            const form = this.$refs?.quickEditFields?.querySelector('form') ?? undefined;
-            if (!form) return {};
-
-            serializeModels(form);
-
-            const values: Record<string, string> = {};
-            form.querySelectorAll('input[data-nebula-model]').forEach((el) => {
-                const input = el as HTMLInputElement;
-                if (input.name) values[input.name] = input.value;
-            });
-
-            return values;
-        },
-
-        isQuickEditDirty(this: GridState): boolean {
-            const values = this.quickEditValues();
-
-            return Object.keys(values).some((key) => values[key] !== this.editOriginal[key]);
-        },
-
-        async openQuickEdit(this: GridState, rowId: string, event?: MouseEvent): Promise<void> {
-            // The Edit action, the checkbox and any link in the row own their
-            // own clicks; the row must not hijack them.
-            if (event && isInteractiveTarget(event)) return;
-            if (this.editingRowId === rowId) return;
-
-            this.editingRowId = rowId;
-            this.quickEditError = '';
-            this.quickEditLoading = true;
-            this.editOriginal = {};
-
-            const dialog = this.$refs?.quickEditDialog as HTMLDialogElement | undefined;
-            dialog?.showModal?.();
-
-            const fields = this.$refs?.quickEditFields;
-            if (fields) fields.innerHTML = '';
-
-            try {
-                const url = new URL(
-                    config.quickEditUrl ?? DEFAULT_QUICK_EDIT_URL,
-                    window.location.origin,
-                );
-                url.searchParams.set('grid_id', this.gridId);
-                url.searchParams.set('row_id', rowId);
-
-                const resp = await fetch(url.toString(), {
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                });
-                const payload = parseQuickEditPanel(await resp.json());
-
-                if (!payload.success) {
-                    this.quickEditError = payload.message ?? t('Could not open the editor.');
-                    return;
-                }
-
-                if (fields) fields.innerHTML = payload.html;
-                this.$nextTick?.(() => {
-                    hydrateInjectedForm(fields);
-                    stripFormShellChrome(fields);
-                    // Snapshot only after Alpine has booted the fields, or the
-                    // baseline is empty and every field looks changed.
-                    this.editOriginal = this.quickEditValues();
-                });
-            } catch {
-                this.quickEditError = t('Could not open the editor.');
-            } finally {
-                this.quickEditLoading = false;
-            }
-        },
-
-        async closeQuickEdit(this: GridState): Promise<void> {
-            if (this.quickEditSaving) return;
-
-            if (this.isQuickEditDirty()) {
-                const discard = await window.Nebula?.confirm?.({
-                    title: t('Discard your unsaved changes?'),
-                    message: t('The edits in this drawer will be lost.'),
-                    confirmText: t('Discard'),
-                    danger: true,
-                }) ?? false;
-                if (!discard) return;
-            }
-
-            (this.$refs?.quickEditDialog as HTMLDialogElement | undefined)?.close?.();
-            this.editingRowId = null;
-            this.editOriginal = {};
-            this.quickEditError = '';
-            const fields = this.$refs?.quickEditFields;
-            if (fields) fields.innerHTML = '';
-        },
-
-        async saveQuickEdit(this: GridState): Promise<void> {
-            const rowId = this.editingRowId;
-            if (rowId === null || this.quickEditSaving) return;
-
-            const values = this.quickEditValues();
-
-            // Post only what changed. The server merges rather than replaces, so
-            // an untouched field in the payload is a write nobody asked for —
-            // and on a row two admins are both editing, that is the difference
-            // between their edits coexisting and one clobbering the other.
-            const changed: Record<string, string> = {};
-            for (const key of Object.keys(values)) {
-                if (values[key] !== this.editOriginal[key]) changed[key] = values[key] ?? '';
-            }
-
-            if (Object.keys(changed).length === 0) {
-                this.editOriginal = {};
-                (this.$refs?.quickEditDialog as HTMLDialogElement | undefined)?.close?.();
-                this.editingRowId = null;
-                return;
-            }
-
-            this.quickEditSaving = true;
-            this.quickEditError = '';
-
-            try {
-                // Form-encoded, not JSON: Magento's admin form-key validator
-                // reads `form_key` as a request param, and inside a JSON body it
-                // is invisible — the POST comes back as a dashboard redirect
-                // with status 200, so resp.ok is true and nothing looks wrong.
-                const body = new URLSearchParams({
-                    form_key: config.formKey,
-                    grid_id: this.gridId,
-                    row_id: rowId,
-                    data: JSON.stringify(changed),
-                });
-                const resp = await fetch(config.inlineEditUrl ?? DEFAULT_INLINE_EDIT_URL, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/x-www-form-urlencoded',
-                        'X-Requested-With': 'XMLHttpRequest',
-                    },
-                    body,
-                });
-                const result = parseInlineEditResponse(await resp.json());
-
-                if (!result.success) {
-                    // The drawer stays open with the typing intact: discarding
-                    // someone's input to show them an error is its own bug.
-                    this.quickEditError =
-                        Object.values(result.errors)[0] ?? result.message ?? t('Something went wrong.');
-                    return;
-                }
-
-                this.editOriginal = {};
-                this.editingRowId = null;
-                (this.$refs?.quickEditDialog as HTMLDialogElement | undefined)?.close?.();
-                window.nebulaToast?.('success', t('Row saved.'));
-                // Re-render from the server rather than patching cells: the grid
-                // must show what the database holds, through the same renderers
-                // as the first paint.
-                this.navigate(window.location.href);
-            } catch {
-                this.quickEditError = t('Something went wrong.');
-            } finally {
-                this.quickEditSaving = false;
-            }
         },
 
         applyView(this: GridState, view: SavedView): void {

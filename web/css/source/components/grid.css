@@ -237,15 +237,6 @@ select.nebula-grid-input:not(.nebula-grid-input--toolbar) {
     cursor: pointer;
 }
 
-/* ---------- quick edit ---------- */
-
-/* There is no edit button. The row itself is the affordance, so it has to say
-   so on hover — otherwise quick edit is a feature you can only find by clicking
-   something and being surprised. */
-.nebula-grid__row--editable {
-    cursor: pointer;
-}
-
 .nebula-boolean {
     display: inline-flex;
     align-items: center;

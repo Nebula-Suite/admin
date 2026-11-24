@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createGrid } from '../grid';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createGrid, parseInlineEditResponse, warnOnRaggedTable } from '../grid';
 import type { SavedView } from '../grid';
 
 /**
@@ -773,5 +773,84 @@ describe('whole-collection selection changes', () => {
         } finally {
             submit.mockRestore();
         }
+    });
+});
+
+describe('parseInlineEditResponse', () => {
+    it('treats a non-object as a failure rather than a silent success', () => {
+        expect(parseInlineEditResponse('nope')).toEqual({ success: false, errors: {} });
+        expect(parseInlineEditResponse(null)).toEqual({ success: false, errors: {} });
+    });
+
+    it('keeps only string field errors', () => {
+        const parsed = parseInlineEditResponse({
+            success: false,
+            errors: { title: 'Required', bogus: { nested: true }, n: 5 },
+        });
+
+        expect(parsed.errors).toEqual({ title: 'Required' });
+    });
+
+    it('requires success to be exactly true', () => {
+        expect(parseInlineEditResponse({ success: 'true' }).success).toBe(false);
+        expect(parseInlineEditResponse({ success: 1 }).success).toBe(false);
+        expect(parseInlineEditResponse({ success: true }).success).toBe(true);
+    });
+});
+
+describe('warnOnRaggedTable', () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    /** Built node by node rather than from an HTML string: happy-dom's table
+     *  parsing differs from a browser's, and this function's job is counting
+     *  cells, not exercising a parser. */
+    function table(rows: number[], colspanRows: number[] = []): HTMLElement {
+        const root = document.createElement('div');
+        const el = document.createElement('table');
+        rows.forEach((cells, i) => {
+            const tr = document.createElement('tr');
+            for (let c = 0; c < cells; c += 1) {
+                const td = document.createElement('td');
+                if (colspanRows.includes(i)) td.setAttribute('colspan', '9');
+                tr.appendChild(td);
+            }
+            el.appendChild(tr);
+        });
+        root.appendChild(el);
+        return root;
+    }
+
+    it('says nothing when every row has the same cell count', () => {
+        const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        warnOnRaggedTable(table([3, 3, 3]));
+
+        expect(spy).not.toHaveBeenCalled();
+    });
+
+    /**
+     * The bug this exists for: a column added to the header and body but not
+     * the filter row renders fine and breaks the column widths silently.
+     */
+    it('names the mismatch when one row is short', () => {
+        const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        warnOnRaggedTable(table([3, 3, 2]));
+
+        expect(spy).toHaveBeenCalledOnce();
+        expect(String(spy.mock.calls[0]?.[0])).toContain('rows disagree on cell count');
+    });
+
+    it('does not count a full-width empty-state row as a mismatch', () => {
+        const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        warnOnRaggedTable(table([2, 2, 1], [2]));
+
+        expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('is a no-op when the grid has no table', () => {
+        expect(() => warnOnRaggedTable(document.createElement('div'))).not.toThrow();
+        expect(() => warnOnRaggedTable(undefined)).not.toThrow();
     });
 });

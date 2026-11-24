@@ -225,7 +225,7 @@
 }
 
 /*
- * The quick-edit drawer: a <dialog> pinned to the right edge instead of centred.
+ * The side drawer: a <dialog> pinned to the right edge instead of centred.
  *
  * It stays a <dialog> rather than becoming a positioned div because everything
  * that makes an overlay correct comes free from the element — top layer (so no

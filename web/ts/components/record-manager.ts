@@ -9,7 +9,7 @@
  *
  * The form is no longer an overlay at all: it is an inline panel that takes the page
  * over while the grid hides (templates/record/panel.phtml), because these are settings
- * forms rather than quick edits. `modalOpen` still drives it, and the modal mixin is
+ * forms rather than small edits. `modalOpen` still drives it, and the modal mixin is
  * still mixed in, but with no `x-ref="nebulaModal"` in the markup its showModal/close
  * calls no-op by design.
  *
