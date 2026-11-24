@@ -270,10 +270,6 @@ export interface GridConfig {
     deleteViewUrl?: string;
     /** Endpoint that marks a saved view as the default. Falls back to a relative `nebula/gridView/setDefault` when omitted. */
     setDefaultViewUrl?: string;
-    /** Endpoint that saves one inline row edit. Falls back to a relative `nebula/gridEdit/save` when omitted. */
-    inlineEditUrl?: string;
-    /** JSON map of column key => per-column edit config, for the columns this grid allows inline editing on. Absent or `{}` means the grid is read-only. */
-    editableColumns?: string;
 }
 export type ColumnType = 'text' | 'date' | 'price' | 'thumbnail' | 'badge' | 'actions';
 export interface BadgeOption {

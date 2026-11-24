@@ -280,39 +280,6 @@ function isInteractiveTarget(event: MouseEvent): boolean {
     return !!target?.closest('a, button, input, select, textarea, label, [role="button"]');
 }
 
-interface InlineEditResponse {
-    success: boolean;
-    /** Per-column messages, keyed by column. Empty when the failure was not about one cell. */
-    errors: Record<string, string>;
-    message?: string;
-}
-
-/**
- * Guards the GridEdit/Save response the same way the saved-view responses are
- * guarded: a field-error map decides whether the row stays in edit mode, so a
- * malformed one must not be mistaken for "no errors, all good".
- */
-export function parseInlineEditResponse(data: unknown): InlineEditResponse {
-    if (typeof data !== 'object' || data === null) {
-        return { success: false, errors: {} };
-    }
-    const rec = data as Record<string, unknown>;
-    const errors: Record<string, string> = {};
-    const rawErrors = rec['errors'];
-    if (typeof rawErrors === 'object' && rawErrors !== null) {
-        for (const [key, value] of Object.entries(rawErrors as Record<string, unknown>)) {
-            if (typeof value === 'string') {
-                errors[key] = value;
-            }
-        }
-    }
-    const result: InlineEditResponse = { success: rec['success'] === true, errors };
-    if (typeof rec['message'] === 'string') {
-        result.message = rec['message'];
-    }
-    return result;
-}
-
 interface SavedViewApiResponse {
     ok: boolean;
     views: SavedView[] | null;

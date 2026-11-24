@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createGrid, parseInlineEditResponse, warnOnRaggedTable } from '../grid';
+import { createGrid, warnOnRaggedTable } from '../grid';
 import type { SavedView } from '../grid';
 
 /**
@@ -773,28 +773,6 @@ describe('whole-collection selection changes', () => {
         } finally {
             submit.mockRestore();
         }
-    });
-});
-
-describe('parseInlineEditResponse', () => {
-    it('treats a non-object as a failure rather than a silent success', () => {
-        expect(parseInlineEditResponse('nope')).toEqual({ success: false, errors: {} });
-        expect(parseInlineEditResponse(null)).toEqual({ success: false, errors: {} });
-    });
-
-    it('keeps only string field errors', () => {
-        const parsed = parseInlineEditResponse({
-            success: false,
-            errors: { title: 'Required', bogus: { nested: true }, n: 5 },
-        });
-
-        expect(parsed.errors).toEqual({ title: 'Required' });
-    });
-
-    it('requires success to be exactly true', () => {
-        expect(parseInlineEditResponse({ success: 'true' }).success).toBe(false);
-        expect(parseInlineEditResponse({ success: 1 }).success).toBe(false);
-        expect(parseInlineEditResponse({ success: true }).success).toBe(true);
     });
 });
 
