@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Vendor\Module\Model\DataProvider;
 
 use Magento\Framework\Exception\NoSuchEntityException;
-use Nebula\Component\Api\FormDataProviderInterface;
+use Nebula\Component\Api\V1\FormDataProviderInterface;
 use Vendor\Module\Api\ThingRepositoryInterface;
 
 class ThingFormDataProvider implements FormDataProviderInterface
