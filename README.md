@@ -10,6 +10,12 @@ php bin/magento setup:upgrade
 
 Version 1.0.0 is the initial Nebula release. The licence is not decided yet (see [LICENSE.md](LICENSE.md)). Original author and third-party notices are retained.
 
+## Config scope hint
+
+Every config field shows where its value comes from. At a store view or website, a line says which value it inherits and from which scope (its website or Default Config), or which parent value it overrides. At Default Config or a website, a badge counts the scopes below that set a value of their own, and opens a list of them grouped by value, each linking to the field at that scope.
+
+It reads `core_config_data` once per page and needs no other package. AvS_ScopeHint (`avstudnitz/scopehint2`) is not required; when it is installed, its config popover is switched off in `etc/adminhtml/di.xml` so a field never shows two hints. Its product and category hints are not affected.
+
 ## Order status badges
 
 Sales and customer order grids share `snippet.order_status_badge`. Labels and filter values come from Magento's configured statuses; colours use the active skin's semantic chip tokens in light and dark modes.

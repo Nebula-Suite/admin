@@ -16,6 +16,7 @@
     <module name="Nebula_Theme">
         <sequence>
             <module name="Magento_Backend"/>
+            <module name="Magento_Config"/>
             <module name="Magento_Bundle"/>
             <module name="Magento_Catalog"/>
             <module name="Magento_Customer"/>
@@ -37,6 +38,8 @@
             <module name="Nebula_Component"/>
             <module name="Nebula_Form"/>
             <module name="Nebula_Grid"/>
+            <!-- Optional: loads first when installed, so di.xml can switch off its config popover -->
+            <module name="AvS_ScopeHint"/>
         </sequence>
     </module>
 </config>

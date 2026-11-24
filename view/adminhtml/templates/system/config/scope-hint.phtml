@@ -1,0 +1,115 @@
+<?php
+/**
+ * Scope hint for one config field: the overrides popover (scopes below that set their own value) and the
+ * line that says where the value at this scope comes from. No RequireJS: web/ts/components/scope-hint.ts
+ * opens the popover.
+ *
+ * @var \Magento\Backend\Block\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+/** @var \Nebula\Theme\ViewModel\ScopeHintOverrides $viewModel */
+$viewModel = $block->getData('view_model');
+/** @var list<array{display: string, items: list<array{type: string, id: int, code: string, name: string, website: string}>, websites: list<string>}> $groups */
+$groups = (array) $block->getData('groups');
+/** @var array{own: bool, same: bool, display: string, parentDisplay: string, parentType: string, parentId: int, parentName: string}|null $source */
+$source = $block->getData('source');
+$rawPanelId = (string) $block->getData('panel_id');
+$panelId = $escaper->escapeHtmlAttr($rawPanelId);
+?>
+<?php if ($source !== null) : ?>
+    <?php
+    $parentLink = '<a class="scopehint-source-scope" href="'
+        . $escaper->escapeUrl($viewModel->scopeUrl($source['parentType'], $source['parentId'], $rawPanelId)) . '">'
+        . $escaper->escapeHtml($source['parentName']) . '</a>';
+    $value = '<span class="scopehint-source-value">' . $escaper->escapeHtml($source['display']) . '</span>';
+    $parentValue = '<span class="scopehint-source-value">' . $escaper->escapeHtml($source['parentDisplay']) . '</span>';
+    if (!$source['own']) {
+        $line = __('Inherits %1 from %2', $value, $parentLink);
+    } elseif ($source['same']) {
+        $line = __('Set here, same value as %1', $parentLink);
+    } elseif ($source['parentDisplay'] === '') {
+        $line = __('Set here, %1 has no value', $parentLink);
+    } else {
+        $line = __('Overrides %1 from %2', $parentValue, $parentLink);
+    }
+    ?>
+    <p class="scopehint-source" data-scopehint-source="<?= $source['own'] ? ($source['same'] ? 'same' : 'override') : 'inherit' ?>">
+        <?= /* @noEscape */ $line ?>
+    </p>
+<?php endif; ?>
+<?php if ($groups === []) {
+    return;
+} ?>
+<?php
+$total = $viewModel->countItems($groups);
+$valueCount = count($groups);
+$unit = $viewModel->hasWebsiteScope($groups)
+    ? ($total === 1 ? __('scope') : __('scopes'))
+    : ($total === 1 ? __('store view') : __('store views'));
+$badgeText = $valueCount === 1
+    ? (string) __('Set on %1 %2', $total, $unit)
+    : (string) __('%1 values on %2 %3', $valueCount, $total, $unit);
+$mixedWebsites = count(array_unique(array_merge(...array_column($groups, 'websites')))) > 1;
+?>
+<div class="scopehint-popover nebula-scopehint">
+    <button type="button"
+            class="scopehint-trigger"
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-controls="<?= /* @noEscape */ $panelId ?>">
+        <svg class="scopehint-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7h18M3 12h18M3 17h18"/>
+        </svg>
+        <span class="scopehint-badge"><?= $escaper->escapeHtml($badgeText) ?></span>
+    </button>
+    <div class="scopehint-panel nebula-menu scopehint-menu"
+         id="<?= /* @noEscape */ $panelId ?>"
+         role="dialog"
+         aria-modal="false"
+         aria-label="<?= $escaper->escapeHtmlAttr(__('Where this setting differs')) ?>"
+         hidden>
+        <div class="scopehint-header">
+            <p class="scopehint-title"><?= $escaper->escapeHtml(__('Differs from the parent scope')) ?></p>
+            <p class="scopehint-note"><?= $escaper->escapeHtml(__('Each value below is set on the scopes listed under it. Choose one to edit this field there.')) ?></p>
+        </div>
+        <div class="scopehint-groups">
+            <?php foreach ($groups as $group) : ?>
+                <?php
+                $count = count($group['items']);
+                $sites = implode(', ', $group['websites']);
+                $hasWebsite = in_array('websites', array_column($group['items'], 'type'), true);
+                $groupUnit = $hasWebsite
+                    ? ($count === 1 ? __('scope') : __('scopes'))
+                    : ($count === 1 ? __('store view') : __('store views'));
+                $meta = __('%1 %2, %3', $count, $groupUnit, $sites);
+                ?>
+                <section class="scopehint-group">
+                    <p class="scopehint-label"><?= $escaper->escapeHtml(__('Value')) ?></p>
+                    <div class="scopehint-value">
+                        <?= $escaper->escapeHtml($group['display'] !== '' ? $group['display'] : __('(empty)')) ?>
+                    </div>
+                    <p class="scopehint-meta"><?= $escaper->escapeHtml($meta) ?></p>
+                    <ul class="scopehint-chips">
+                        <?php foreach ($group['items'] as $item) : ?>
+                            <li>
+                                <a class="scopehint-chip"
+                                   href="<?= $escaper->escapeUrl($viewModel->editUrl($item, $rawPanelId)) ?>">
+                                    <span><?= $escaper->escapeHtml(__('Edit in %1', $item['name'])) ?></span>
+                                    <?php if ($mixedWebsites || $item['type'] === 'websites') : ?>
+                                        <span class="scopehint-site">
+                                            <?= $escaper->escapeHtml($item['type'] === 'websites' ? __('Website') : $item['website']) ?>
+                                        </span>
+                                    <?php endif; ?>
+                                    <svg class="scopehint-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 6l6 6-6 6"/>
+                                    </svg>
+                                </a>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </section>
+            <?php endforeach; ?>
+        </div>
+    </div>
+</div>

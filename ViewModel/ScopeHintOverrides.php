@@ -8,13 +8,14 @@ use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Store\Model\StoreManagerInterface;
+use Nebula\Theme\Model\ScopeHint\ScopeOverride;
 
 /**
- * What the config overrides popover (AvS_ScopeHint) lists, grouped by value.
+ * What the config overrides popover lists, grouped by value.
  *
- * The extension hands over one entry per store view, so six views on the same value would print the same
+ * The resolver hands over one entry per scope, so six views on the same value would print the same
  * value six times. Here there is one group per distinct value, with the scopes that hold it as its members.
- * The extension only reports scopes whose value differs from their parent (website, then default); views
+ * The resolver only reports scopes whose value differs from their parent (website, then default); views
  * that inherit are not in the list, and a store view that merely repeats its own website's override is
  * dropped here as well.
  *
@@ -42,11 +43,25 @@ class ScopeHintOverrides implements ArgumentInterface
      */
     public function editUrl(array $item, string $panelId): string
     {
-        $scopeParam = $item['type'] === self::TYPE_WEBSITE ? 'website' : 'store';
-        $url = $this->url->getUrl('adminhtml/system_config/edit', [
-            'section' => (string) $this->request->getParam('section'),
-            $scopeParam => $item['id'],
-        ]);
+        return $this->scopeUrl($item['type'], $item['id'], $panelId);
+    }
+
+    /**
+     * Link that opens the current config section at a scope and scrolls to the field row.
+     *
+     * @param string $type `websites`, `stores` or `default`
+     * @param int $id The website or store view id, ignored for default
+     * @param string $panelId The popover panel id, `scopehint-panel-` plus the field's html id
+     */
+    public function scopeUrl(string $type, int $id, string $panelId): string
+    {
+        $params = ['section' => (string) $this->request->getParam('section')];
+        if ($type === self::TYPE_WEBSITE) {
+            $params['website'] = $id;
+        } elseif ($type === self::TYPE_STORE) {
+            $params['store'] = $id;
+        }
+        $url = $this->url->getUrl('adminhtml/system_config/edit', $params);
         $fieldId = str_starts_with($panelId, self::PANEL_PREFIX) ? substr($panelId, strlen(self::PANEL_PREFIX)) : '';
 
         return $fieldId === '' ? $url : $url . '#row_' . $fieldId;
@@ -55,7 +70,7 @@ class ScopeHintOverrides implements ArgumentInterface
     /**
      * One group per distinct raw value, the largest group first.
      *
-     * @param iterable<object> $overrides AvS\ScopeHint ScopeOverrideInterface entries
+     * @param iterable<ScopeOverride> $overrides From the scope hint resolver
      * @return list<Group>
      */
     public function group(iterable $overrides): array

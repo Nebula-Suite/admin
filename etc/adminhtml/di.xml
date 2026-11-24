@@ -366,11 +366,9 @@
             </argument>
         </arguments>
     </type>
-    <type name="AvS\ScopeHint\Block\Adminhtml\System\Config\Popover">
-        <arguments>
-            <argument name="data" xsi:type="array">
-                <item name="overrides_view_model" xsi:type="object">Nebula\Theme\ViewModel\ScopeHintOverrides</item>
-            </argument>
-        </arguments>
+    <type name="Magento\Config\Block\System\Config\Form\Field">
+        <plugin name="nebula_theme_scope_hint" type="Nebula\Theme\Plugin\Config\RenderScopeHint" sortOrder="20"/>
+        <!-- AvS_ScopeHint's own popover, when that module is installed (a sequence entry in module.xml keeps this after it) -->
+        <plugin name="avs_scopehint_plugin_inject_popover" disabled="true"/>
     </type>
 </config>
