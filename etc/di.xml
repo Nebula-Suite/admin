@@ -33,14 +33,6 @@
         <arguments>
             <argument name="bindings" xsi:type="array">
                 <item name="grid.collection" xsi:type="string">Nebula\Grid\Model\DataProvider\CollectionProvider</item>
-                <!--
-                    The inline-edit row provider, merged up from a second <type> block for this same
-                    class further down this file. Two blocks naming one type is forbidden by di.xsd
-                    (`uniqueType`), so the file never validated; Magento's array merge meant both
-                    bindings arrived anyway, which is why nothing looked wrong. Found by
-                    scripts/check_xml_schemas.py.
-                -->
-                <item name="nebula.grid.row" xsi:type="string">Nebula\Grid\Model\InlineEdit\RowFormDataProvider</item>
             </argument>
         </arguments>
     </type>
@@ -68,12 +60,6 @@
         </arguments>
     </type>
 
-    <!--
-        The quick-edit drawer's form data provider. One provider serves every
-        editable grid: the synthetic definition passes the grid's declared
-        repository through dataSource.config.repository, so there is no
-        per-entity provider to write.
-    -->
     <!-- Register the category tree repair CLI command (nebula:catalog:fix-category-tree). -->
     <type name="Magento\Framework\Console\CommandList">
         <arguments>

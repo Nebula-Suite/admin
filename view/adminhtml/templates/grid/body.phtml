@@ -21,9 +21,7 @@ $colCount = count($columns) + ($hasMassActions ? 1 : 0);
         $rowUrl = $rowClickMode === \Nebula\Grid\Block\Grid::ROW_CLICK_EDIT
             ? $block->getRowUrl($item)
             : '';
-        // The drawer still needs the id on every editable row: `data-row-id` is
-        // how grid.ts finds the row it is saving, and that is true whether or
-        // not the row itself is what opens it.
+        // `data-row-id` is how grid.ts finds the row it is saving.
         $rowId = $inlineEditable ? $block->getRowId($item) : '';
 
         // Built here rather than as an inline `if` inside the tag: a control
@@ -33,16 +31,8 @@ $colCount = count($columns) + ($hasMassActions ? 1 : 0);
         $rowClass .= $rowClickMode === \Nebula\Grid\Block\Grid::ROW_CLICK_EDIT
             ? ' nebula-grid__row--link'
             : '';
-        $rowClass .= $rowClickMode === \Nebula\Grid\Block\Grid::ROW_CLICK_QUICK_EDIT
-            ? ' nebula-grid__row--editable'
-            : '';
 
-        if ($rowClickMode === \Nebula\Grid\Block\Grid::ROW_CLICK_QUICK_EDIT) {
-            // The row opens the quick-edit drawer. The full form is still one
-            // click away on the Edit action, and a row that both navigated and
-            // edited would have to guess which the user meant.
-            $rowClick = ' @click="openQuickEdit(\'' . $escaper->escapeJs($rowId) . '\', $event)"';
-        } elseif ($rowClickMode === \Nebula\Grid\Block\Grid::ROW_CLICK_EDIT) {
+        if ($rowClickMode === \Nebula\Grid\Block\Grid::ROW_CLICK_EDIT) {
             $rowClick = ' @click="navigateRow($event, \'' . $escaper->escapeJs($rowUrl) . '\')"';
         } else {
             $rowClick = '';

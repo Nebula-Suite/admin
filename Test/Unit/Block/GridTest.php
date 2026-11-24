@@ -638,14 +638,8 @@ class GridTest extends TestCase
      * the cache and index management screens, which carry no actions column.
      */
     /**
-     * The case the suite did not have. An inline-editable grid used to open the
-     * quick-edit drawer when it said nothing, so the same click meant two
-     * different things depending on whether a column happened to be editable.
-     * Every other default test here uses a fixture with no `editable` block,
-     * which is why that behaviour could be changed without one test noticing.
-     *
-     * The drawer is opt-in now. Inline cell editing is untouched: a click on an
-     * editable cell never reaches the row handler.
+     * Inline cell editing is untouched by the row click: a click on an editable
+     * cell never reaches the row handler.
      */
     public function testRowClickDefaultsToEditEvenWhenTheGridIsInlineEditable(): void
     {
@@ -708,20 +702,6 @@ class GridTest extends TestCase
         ]);
 
         $this->assertSame(Grid::ROW_CLICK_NONE, $this->block->getRowClickMode());
-    }
-
-    /**
-     * A mode the grid cannot honour degrades to the next one down. A dead
-     * handler on every row reports a definition mistake worse than the
-     * behaviour simply being the next thing the grid can actually do.
-     */
-    public function testRowClickQuickEditFallsBackWhenTheGridIsNotEditable(): void
-    {
-        $this->setDefinition([
-            'settings' => ['rowClick' => 'quickEdit', 'rowUrl' => 'catalog/product/edit/id/{{entity_id}}'],
-        ]);
-
-        $this->assertSame(Grid::ROW_CLICK_EDIT, $this->block->getRowClickMode());
     }
 
     public function testRowClickEditFallsBackToNoneWithNothingSafeToBorrow(): void

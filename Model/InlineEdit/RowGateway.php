@@ -42,9 +42,8 @@ use Magento\Framework\ObjectManagerInterface;
  * the object it is handed, and `RuleRepository::save()` rebuilds the whole rule
  * model from the data object.
  *
- * Both the reader ({@see RowFormDataProvider}) and the writer ({@see RowEditor})
- * go through here, so the drawer cannot load a row by one route and save it by
- * another.
+ * The writer ({@see RowEditor}) goes through here, so a row is loaded and saved
+ * by one route.
  */
 class RowGateway
 {
@@ -73,7 +72,7 @@ class RowGateway
     }
 
     /**
-     * One field's current value, for the response the drawer re-renders from.
+     * One field's current value, for the response the grid re-renders from.
      */
     public function valueOf(object $entity, string $key): mixed
     {

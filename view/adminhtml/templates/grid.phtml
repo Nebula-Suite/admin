@@ -20,12 +20,8 @@ foreach ($columns as $col) {
 ?>
 
 <div class="nebula-grid"
-     x-data="nebulaGrid({gridId: '<?= $escaper->escapeJs($gridId) ?>', formKey: '<?= $escaper->escapeJs($block->getFormKey()) ?>', filters: '<?= $escaper->escapeJs($block->getFiltersJson()) ?>', hideableColumns: '<?= $escaper->escapeJs((string) $hideableKeysJson) ?>', defaultHiddenColumns: '<?= $escaper->escapeJs((string) $defaultHiddenJson) ?>', savedViews: '<?= $escaper->escapeJs($block->getSavedViewsJson()) ?>', defaultViewId: '<?= $escaper->escapeJs((string) $block->getDefaultViewId()) ?>', saveViewUrl: '<?= $escaper->escapeJs($block->getSaveViewUrl()) ?>', deleteViewUrl: '<?= $escaper->escapeJs($block->getDeleteViewUrl()) ?>', setDefaultViewUrl: '<?= $escaper->escapeJs($block->getSetDefaultViewUrl()) ?>', inlineEditUrl: '<?= $escaper->escapeJs($block->getInlineEditUrl()) ?>', editableColumns: '<?= $escaper->escapeJs($block->getEditableColumnsJson()) ?>', quickEditUrl: '<?= $escaper->escapeJs($block->getQuickEditUrl()) ?>', gridBaseUrl: '<?= $escaper->escapeJs($block->getGridBaseUrl()) ?>', totalCount: '<?= $escaper->escapeJs((string) $block->getTotalCount()) ?>'})"
+     x-data="nebulaGrid({gridId: '<?= $escaper->escapeJs($gridId) ?>', formKey: '<?= $escaper->escapeJs($block->getFormKey()) ?>', filters: '<?= $escaper->escapeJs($block->getFiltersJson()) ?>', hideableColumns: '<?= $escaper->escapeJs((string) $hideableKeysJson) ?>', defaultHiddenColumns: '<?= $escaper->escapeJs((string) $defaultHiddenJson) ?>', savedViews: '<?= $escaper->escapeJs($block->getSavedViewsJson()) ?>', defaultViewId: '<?= $escaper->escapeJs((string) $block->getDefaultViewId()) ?>', saveViewUrl: '<?= $escaper->escapeJs($block->getSaveViewUrl()) ?>', deleteViewUrl: '<?= $escaper->escapeJs($block->getDeleteViewUrl()) ?>', setDefaultViewUrl: '<?= $escaper->escapeJs($block->getSetDefaultViewUrl()) ?>', inlineEditUrl: '<?= $escaper->escapeJs($block->getInlineEditUrl()) ?>', editableColumns: '<?= $escaper->escapeJs($block->getEditableColumnsJson()) ?>', gridBaseUrl: '<?= $escaper->escapeJs($block->getGridBaseUrl()) ?>', totalCount: '<?= $escaper->escapeJs((string) $block->getTotalCount()) ?>'})"
      id="nebula-grid-<?= $escaper->escapeHtmlAttr($gridId) ?>">
-
-    <?php if ($block->isInlineEditable()) : ?>
-        <?php include __DIR__ . '/grid/quick-edit.phtml'; ?>
-    <?php endif; ?>
 
     <?php include __DIR__ . '/grid/toolbar.phtml'; ?>
 

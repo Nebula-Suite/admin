@@ -349,52 +349,8 @@ class RowEditorTest extends TestCase
     }
 
     /**
-     * A quick-edit drawer shows fields that are not grid columns. They are
-     * declared, just not as columns, so they must survive the whitelist —
-     * otherwise every one is dropped and logged as though it were tampering.
-     */
-    public function testADeclaredExtraFieldIsWritable(): void
-    {
-        $definition = self::DEFINITION;
-        $definition['editable']['extraFields'] = ['content' => ['type' => 'wysiwyg', 'label' => 'Content']];
-
-        $this->editor($definition)->apply('cms_block_listing', '7', ['content' => '<p>Body</p>']);
-
-        $this->assertSame('<p>Body</p>', $this->repository->stored['content']);
-        $this->assertSame([], $this->warnings, 'a declared field must not be logged as rejected');
-    }
-
-    public function testAnExtraFieldStillHonoursItsRules(): void
-    {
-        $definition = self::DEFINITION;
-        $definition['editable']['extraFields'] = [
-            'content' => ['type' => 'textarea', 'required' => true],
-        ];
-
-        $this->expectException(RowEditorException::class);
-
-        $this->editor($definition)->apply('cms_block_listing', '7', ['content' => '   ']);
-    }
-
-    /**
-     * Declaring extras must not turn the whitelist off for everything else.
-     */
-    public function testAnUndeclaredFieldIsStillDroppedWhenExtrasExist(): void
-    {
-        $definition = self::DEFINITION;
-        $definition['editable']['extraFields'] = ['content' => ['type' => 'wysiwyg']];
-
-        $this->editor($definition)->apply('cms_block_listing', '7', [
-            'content' => 'ok',
-            'is_admin' => '1',
-        ]);
-
-        $this->assertArrayNotHasKey('is_admin', $this->repository->stored);
-    }
-
-    /**
      * A grid must name a route to its entity. Failing here rather than mid-save
-     * means the drawer never opens on a row it could not have written anyway.
+     * means no inline edit starts on a row it could not have written anyway.
      */
     public function testAGridWithNoRepositoryOrModelIsRefused(): void
     {

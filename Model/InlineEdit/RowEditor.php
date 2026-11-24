@@ -110,14 +110,6 @@ class RowEditor
         $editable = $this->editableConfig($definition, $gridId);
         $columns = $this->editableColumns($definition, (string) $editable['identifierField']);
 
-        // Fields the quick-edit drawer shows that are not grid columns at all —
-        // a CMS block's `content`, a product's `description`. They are declared,
-        // just not as columns, so they belong in the whitelist; without this
-        // every one of them would be dropped and logged as tampering.
-        foreach ($this->quickEditFields($editable) as $key => $config) {
-            $columns[$key] ??= $config;
-        }
-
         $applied = $this->whitelist($data, $columns, $gridId);
 
         if ($applied === []) {
@@ -256,47 +248,6 @@ class RowEditor
         }
 
         return $editable;
-    }
-
-    /**
-     * `editable.extraFields`, as validation configs.
-     *
-     * Only the rules this class enforces are carried over — `required` and
-     * `maxLength`. The field's *type* is the drawer's business; what may be
-     * written is this class's, and the two must not be inferred from each
-     * other.
-     *
-     * @param array<string, mixed> $editable
-     * @return array<string, array<string, mixed>>
-     */
-    private function quickEditFields(array $editable): array
-    {
-        $extra = $editable['extraFields'] ?? [];
-        $fields = [];
-
-        if (!is_array($extra)) {
-            return [];
-        }
-
-        foreach ($extra as $key => $field) {
-            if (!is_array($field)) {
-                continue;
-            }
-
-            $config = [];
-
-            if (($field['required'] ?? false) === true) {
-                $config['required'] = true;
-            }
-
-            if ((int) ($field['maxLength'] ?? 0) > 0) {
-                $config['maxLength'] = (int) $field['maxLength'];
-            }
-
-            $fields[(string) $key] = $config;
-        }
-
-        return $fields;
     }
 
     /**

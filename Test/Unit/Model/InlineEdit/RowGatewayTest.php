@@ -66,7 +66,7 @@ class RowGatewayTest extends TestCase
 
     /**
      * `getData()` does not exist on a Data object; `__toArray()` is the only way
-     * in, and the drawer needs it to seed its fields.
+     * in.
      */
     public function testADataObjectReadsThroughToArray(): void
     {

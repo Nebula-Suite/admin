@@ -50,7 +50,6 @@ class Grid extends Template
 
     /** What a click on a data row does. `settings.rowClick` picks one. */
     public const ROW_CLICK_EDIT = 'edit';
-    public const ROW_CLICK_QUICK_EDIT = 'quickEdit';
     public const ROW_CLICK_NONE = 'none';
 
     /**
@@ -653,14 +652,6 @@ class Grid extends Template
     }
 
     /**
-     * Endpoint the quick-edit drawer fetches its body from.
-     */
-    public function getQuickEditUrl(): string
-    {
-        return $this->getUrl('nebula/gridEdit/panel');
-    }
-
-    /**
      * True when this grid declares inline editing AND the current admin holds
      * the write resource.
      *
@@ -685,7 +676,7 @@ class Grid extends Template
         // Either route to the entity will do — a repository, or a model plus its
         // resource for the many admin entities core never gave a service
         // contract. Same rule as RowGateway::isUsable(); the server is still the
-        // authority, this only decides whether to render the drawer.
+        // authority, this only decides whether to render the inline editors.
         $hasRoute = (string) ($editable['repository'] ?? '') !== ''
             || ((string) ($editable['model'] ?? '') !== '' && (string) ($editable['resource'] ?? '') !== '');
 
@@ -892,39 +883,29 @@ class Grid extends Template
     }
 
     /**
-     * What a click on a data row does: open the edit page, open the quick-edit
-     * drawer, or nothing. Set per grid with `settings.rowClick`.
+     * What a click on a data row does: open the edit page, or nothing. Set per
+     * grid with `settings.rowClick`.
      *
-     * Unset opens the record. It used to open the quick-edit drawer on an
-     * inline-editable grid, which made the same click mean two different things
-     * depending on whether a column happened to be editable; the drawer is now
-     * opt-in with `rowClick: "quickEdit"`. Inline cell editing is unaffected —
-     * a click on an editable cell never reached the row handler. A stated mode
-     * the grid cannot honour degrades
-     * rather than rendering a click that does nothing — `quickEdit` on a grid
-     * with no editable columns, or `edit` on one with no safe action URL to
-     * borrow, are definition mistakes, and a dead handler on every row is a
-     * worse way to report them than the behaviour simply being the next one
-     * down. `bin/magento nebula:lint` reads the schema and names them properly.
+     * Unset opens the record. Inline cell editing is unaffected: a click on an
+     * editable cell never reaches the row handler. `edit` on a grid with no safe
+     * action URL to borrow is a definition mistake, and a dead handler on every
+     * row is a worse way to report it than the click doing nothing.
+     * `bin/magento nebula:lint` reads the schema and names it properly.
      *
      * Named one by one rather than as `self::ROW_CLICK_*`, because the wildcard also matches
      * `ROW_CLICK_OPENS`, which is an array of action names and not a mode. That widened the
      * documented return to `array<int, string>|string` against a native `string`.
      *
-     * @return self::ROW_CLICK_EDIT|self::ROW_CLICK_QUICK_EDIT|self::ROW_CLICK_NONE
+     * @return self::ROW_CLICK_EDIT|self::ROW_CLICK_NONE
      */
     public function getRowClickMode(): string
     {
         $stated = $this->getDefinition()['settings']['rowClick'] ?? null;
         $default = self::ROW_CLICK_EDIT;
 
-        $mode = in_array($stated, [self::ROW_CLICK_EDIT, self::ROW_CLICK_QUICK_EDIT, self::ROW_CLICK_NONE], true)
+        $mode = in_array($stated, [self::ROW_CLICK_EDIT, self::ROW_CLICK_NONE], true)
             ? $stated
             : $default;
-
-        if ($mode === self::ROW_CLICK_QUICK_EDIT && !$this->isInlineEditable()) {
-            $mode = self::ROW_CLICK_EDIT;
-        }
 
         if ($mode === self::ROW_CLICK_EDIT && $this->getRowUrlTemplate() === '') {
             $mode = self::ROW_CLICK_NONE;

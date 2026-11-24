@@ -31,8 +31,8 @@ use Magento\Store\Model\StoreManagerInterface;
  * scope it can honestly read or write is the one it displays. Per-scope editing
  * needs a scope control in the UI first.
  *
- * Both the reader ({@see RowFormDataProvider}) and the writer ({@see RowEditor})
- * go through here, so the panel cannot show one scope and save another.
+ * The writer ({@see RowEditor}) goes through here, so a save lands in the scope
+ * the grid shows.
  */
 class DefaultScopeRunner
 {
