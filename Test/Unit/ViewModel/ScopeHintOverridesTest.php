@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Nebula\Theme\Test\Unit\ViewModel;
 
+use Magento\Backend\Model\UrlInterface;
+use Magento\Framework\App\RequestInterface;
 use Magento\Store\Api\Data\WebsiteInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Nebula\Theme\ViewModel\ScopeHintOverrides;
@@ -86,6 +88,22 @@ class ScopeHintOverridesTest extends TestCase
         ])));
     }
 
+    public function testEditUrlOpensTheSectionAtTheScopeAndTargetsTheFieldRow(): void
+    {
+        $viewModel = $this->viewModel();
+        $store = ['type' => 'stores', 'id' => 2, 'code' => 'nl', 'name' => 'Nederlands', 'website' => 'Base'];
+        $website = ['type' => 'websites', 'id' => 1, 'code' => 'base', 'name' => 'Base', 'website' => 'Base'];
+
+        self::assertSame(
+            '/admin/adminhtml/system_config/edit/section=general/store=2#row_general_store_information_name',
+            $viewModel->editUrl($store, 'scopehint-panel-general_store_information_name')
+        );
+        self::assertSame(
+            '/admin/adminhtml/system_config/edit/section=general/website=1',
+            $viewModel->editUrl($website, 'elsewhere')
+        );
+    }
+
     private function viewModel(): ScopeHintOverrides
     {
         $websites = [];
@@ -97,7 +115,14 @@ class ScopeHintOverridesTest extends TestCase
         $storeManager = $this->createStub(StoreManagerInterface::class);
         $storeManager->method('getWebsites')->willReturn($websites);
 
-        return new ScopeHintOverrides($storeManager);
+        $url = $this->createStub(UrlInterface::class);
+        $url->method('getUrl')->willReturnCallback(
+            static fn (string $route, array $params): string => '/admin/' . $route . '/' . http_build_query($params, '', '/')
+        );
+        $request = $this->createStub(RequestInterface::class);
+        $request->method('getParam')->willReturn('general');
+
+        return new ScopeHintOverrides($storeManager, $url, $request);
     }
 
     private function override(string $type, string $code, string $name, int $id, string $website, mixed $raw): object

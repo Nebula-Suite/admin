@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Nebula\Theme\ViewModel;
 
+use Magento\Backend\Model\UrlInterface;
+use Magento\Framework\App\RequestInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Store\Model\StoreManagerInterface;
 
@@ -23,9 +25,31 @@ class ScopeHintOverrides implements ArgumentInterface
 {
     public const TYPE_WEBSITE = 'websites';
     public const TYPE_STORE = 'stores';
+    private const PANEL_PREFIX = 'scopehint-panel-';
 
-    public function __construct(private readonly StoreManagerInterface $storeManager)
+    public function __construct(
+        private readonly StoreManagerInterface $storeManager,
+        private readonly UrlInterface $url,
+        private readonly RequestInterface $request
+    ) {
+    }
+
+    /**
+     * Link that opens the current config section at the item's scope and scrolls to the field row.
+     *
+     * @param Item $item
+     * @param string $panelId The popover panel id, `scopehint-panel-` plus the field's html id
+     */
+    public function editUrl(array $item, string $panelId): string
     {
+        $scopeParam = $item['type'] === self::TYPE_WEBSITE ? 'website' : 'store';
+        $url = $this->url->getUrl('adminhtml/system_config/edit', [
+            'section' => (string) $this->request->getParam('section'),
+            $scopeParam => $item['id'],
+        ]);
+        $fieldId = str_starts_with($panelId, self::PANEL_PREFIX) ? substr($panelId, strlen(self::PANEL_PREFIX)) : '';
+
+        return $fieldId === '' ? $url : $url . '#row_' . $fieldId;
     }
 
     /**
