@@ -196,3 +196,24 @@
 .is-deep-link-target {
   background: color-mix(in srgb, var(--nebula-primary) 8%, transparent);
 }
+.scopehint-source {
+  margin: 0.25rem 0 0;
+  font-size: var(--nebula-font-size-xs);
+  line-height: 1.4;
+  color: var(--nebula-text-secondary);
+}
+.scopehint-source-value {
+  font-weight: 600;
+  color: var(--nebula-text-primary);
+  overflow-wrap: anywhere;
+}
+.scopehint-source-scope {
+  color: var(--nebula-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.scopehint-source + .scopehint-popover {
+  display: inline-block;
+  margin-block-start: 0.25rem;
+  margin-inline-start: 0;
+}

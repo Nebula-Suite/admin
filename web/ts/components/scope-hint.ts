@@ -1,13 +1,13 @@
 /**
- * AvS_ScopeHint popover, without RequireJS.
+ * Config scope hint popover, without RequireJS.
  *
- * The extension prints a badge (the number of scope overrides) next to a config field and relies on
- * `data-mage-init` to open its panel. Nebula runs no mage-init, so the bare count showed under the
- * field. One delegated listener opens and closes the panel; the styling is in config/scope-hint.css.
+ * Nebula_Theme's RenderScopeHint plugin prints a badge next to a config field when scopes below the
+ * current one set their own value (system/config/scope-hint.phtml). One delegated listener opens and
+ * closes the panel; the styling is in config/scope-hint.css.
  *
- * The grouped config popover also has chips: one link per scope with an override, which opens this
- * field at that scope (see config-deep-link.ts for the scroll). Arrow keys move through the chips,
- * Escape closes and returns focus to the badge.
+ * The panel has chips: one link per scope with an override, which opens this field at that scope
+ * (see config-deep-link.ts for the scroll). Arrow keys move through the chips, Escape closes and
+ * returns focus to the badge.
  */
 
 const POPOVER = '.scopehint-popover';
