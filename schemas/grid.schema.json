@@ -67,11 +67,6 @@
       "description": "Pagination, default sort, toolbar and add-button configuration.",
       "$ref": "#/$defs/gridSettings"
     },
-    "editable": {
-      "title": "Inline editing",
-      "description": "Enables inline row editing. Omit to leave the grid read-only. Columns opt in individually with their own `editable` key.",
-      "$ref": "#/$defs/editable"
-    },
     "columns": {
       "title": "Columns",
       "description": "Map of column_id -> column definition. Render order is controlled by the numeric `position` on each column.",
@@ -132,107 +127,8 @@
               "required": [
                 "acl"
               ]
-            },
-            {
-              "required": [
-                "editable"
-              ]
             }
           ]
-        }
-      ]
-    },
-    "editable": {
-      "title": "Inline editing configuration",
-      "description": "Where an inline row edit writes to. All three keys are required: without a repository there is nothing to save through, without an identifier field there is no row to load, and without an ACL resource the write would inherit the grid's read permission — which is not the same permission. Core separates them (Magento_Cms::block lists blocks, Magento_Cms::save changes them) and so does this.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "identifierField",
-        "acl"
-      ],
-      "anyOf": [
-        {
-          "required": [
-            "repository"
-          ]
-        },
-        {
-          "required": [
-            "model",
-            "resource"
-          ]
-        }
-      ],
-      "properties": {
-        "repository": {
-          "title": "Repository FQCN or interface",
-          "description": "Must expose getById() and save(), and getById() must return something with addData()/getData() (an AbstractModel). Repositories returning a Data\\* object are not usable — those have no data bag to merge into. Use model + resource instead when there is no suitable repository.",
-          "type": "string",
-          "minLength": 1
-        },
-        "model": {
-          "title": "Model FQCN",
-          "description": "An AbstractModel, used with `resource` when the entity has no repository (search query, review rating, email template, sitemap, CMS variable). Mutually exclusive with `repository`.",
-          "type": "string",
-          "minLength": 1
-        },
-        "resource": {
-          "title": "Resource model FQCN",
-          "description": "The resource model that loads and saves `model`. Required alongside it.",
-          "type": "string",
-          "minLength": 1
-        },
-        "identifierField": {
-          "title": "Identifier column",
-          "description": "The column holding the row's primary key. Never itself editable, whatever it declares.",
-          "type": "string",
-          "pattern": "^[a-z][a-z0-9_]*$"
-        },
-        "acl": {
-          "title": "Write ACL resource",
-          "description": "Magento ACL resource required to SAVE a row. Deliberately not defaulted to the grid's read acl. Fails closed when absent.",
-          "type": "string",
-          "pattern": "^[A-Za-z0-9_]+::[A-Za-z0-9_:-]+$"
-        }
-      }
-    },
-    "columnEditable": {
-      "title": "Column inline-edit configuration",
-      "description": "`true` is shorthand for `{}`. Only text, boolean and select columns can be edited in v1; anything else stays read-only inside an editing row. Date is excluded on purpose (see D10: a posted date parsed against the admin locale's SHORT pattern stored the year 2169, and a wrong date is not falsy).",
-      "oneOf": [
-        {
-          "type": "boolean"
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "required": {
-              "title": "Required",
-              "description": "Reject an empty value before the entity is loaded.",
-              "type": "boolean"
-            },
-            "maxLength": {
-              "title": "Maximum length",
-              "type": "integer",
-              "minimum": 1
-            },
-            "options": {
-              "title": "Select options",
-              "description": "Inline value => label map, rendering the cell as a select.",
-              "type": "object",
-              "additionalProperties": {
-                "type": "string"
-              }
-            },
-            "optionsSource": {
-              "title": "Select options source",
-              "description": "Registered option-source alias, resolved the same way a form field's optionsSource is.",
-              "type": "string",
-              "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$"
-            }
-          }
         }
       ]
     },
@@ -417,7 +313,7 @@
         },
         "rowClick": {
           "title": "What a row click does",
-          "description": "`edit` opens the row's edit page (using `rowUrl`, or the row's own opening action when `rowUrl` is unset), `none` makes the row inert. Unset opens the edit page. Inline cell editing is unaffected, because a click on an editable cell never reaches the row handler. `edit` on a grid with nothing to open degrades to `none` rather than rendering a click that does nothing.",
+          "description": "`edit` opens the row's edit page (using `rowUrl`, or the row's own opening action when `rowUrl` is unset), `none` makes the row inert. Unset opens the edit page. `edit` on a grid with nothing to open degrades to `none` rather than rendering a click that does nothing.",
           "type": "string",
           "enum": [
             "edit",
@@ -790,9 +686,6 @@
           "description": "Reference to a snippet that renders the cell, e.g. snippet.custom_renderer. For simple static option sets use type:badge with inline options instead. Mutually exclusive with `type`.",
           "type": "string",
           "pattern": "^snippet\\.[a-z][a-z0-9_]*$"
-        },
-        "editable": {
-          "$ref": "#/$defs/columnEditable"
         },
         "emptyText": {
           "title": "Fallback for a blank cell",

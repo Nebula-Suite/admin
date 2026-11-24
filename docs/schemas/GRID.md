@@ -13,7 +13,6 @@ Declarative schema for a Nebula admin grid. Files live at view/adminhtml/grid/<i
 | `columns` | `object` of `column` | no | — | Columns. Map of column_id -> column definition. Render order is controlled by the numeric `position` on each column. |
 | `context` | `object` | no | — | Evaluator context. Extra keys merged over the definition itself when `if`/`then`/`else` branches are evaluated (ConditionalBranchResolver::buildContext). Free-form. |
 | `dataSource` | `dataSource` | no | — | Data source. Where the grid rows come from. |
-| `editable` | `editable` | no | — | Inline editing. Enables inline row editing. Omit to leave the grid read-only. Columns opt in individually with their own `editable` key. |
 | `id` | `string` | no | — | Grid identifier. Unique snake_case identifier. Base files MUST set this and it MUST match the file name (without .json). Overlay files MUST omit it. Pattern: `^[a-z][a-z0-9_]*$`. |
 | `settings` | `gridSettings` | no | — | Grid settings. Pagination, default sort, toolbar and add-button configuration. |
 
@@ -52,7 +51,6 @@ A column definition. Every column needs either a built-in `type` or a `renderer`
 |---|---|---|---|---|
 | `$remove` | const `true` | no | — | Remove flag. Overlay-only: removes this node from the merged definition (Merger honours `$remove` on any keyed object and on any list item with an id). |
 | `actions` | `array` of `object` | no | — | Row actions. For type=actions: list of row-level links. |
-| `editable` | `columnEditable` | no | — | — |
 | `emptyText` | `string` | no | — | Fallback for a blank cell. Text rendered when the row's value for this column is null or an empty string, e.g. "Guest" for a visitor with no customer account. It is substituted into the row before the column renderer runs, so it is escaped and wrapped exactly like a real value. Keep it to text-like columns: a badge or date renderer would try to interpret it. |
 | `filter` | *(union — see schema)* | no | — | Filter widget. Which filter widget to render under the header. `false` disables filtering. |
 | `filterOptions` | `object` | no | — | Inline filter options. For filter=select: map of value -> label rendered as-is. |
@@ -83,14 +81,6 @@ A column in a standalone grid: the definition is the whole truth, so the header 
 
 *(no named properties)*
 
-### `columnEditable`
-
-**Column inline-edit configuration**
-
-`true` is shorthand for `{}`. Only text, boolean and select columns can be edited in v1; anything else stays read-only inside an editing row. Date is excluded on purpose (see D10: a posted date parsed against the admin locale's SHORT pattern stored the year 2169, and a wrong date is not falsy).
-
-*(no named properties)*
-
 ### `dataSource`
 
 **Grid data source**
@@ -101,20 +91,6 @@ A data provider alias plus optional provider-specific config.
 |---|---|---|---|---|
 | `config` | `object` | no | — | Provider config. Free-form map forwarded to the provider. Well-known keys: collection, attributes, method, identifierParam, scope. |
 | `provider` | `string` | yes | — | Data provider alias. Alias registered in DataProviderRegistry (e.g. catalog.product.grid). FQCNs are rejected — register an alias in your module's etc/di.xml. Pattern: `^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*$`. |
-
-### `editable`
-
-**Inline editing configuration**
-
-Where an inline row edit writes to. All three keys are required: without a repository there is nothing to save through, without an identifier field there is no row to load, and without an ACL resource the write would inherit the grid's read permission — which is not the same permission. Core separates them (Magento_Cms::block lists blocks, Magento_Cms::save changes them) and so does this.
-
-| Property | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `acl` | `string` | yes | — | Write ACL resource. Magento ACL resource required to SAVE a row. Deliberately not defaulted to the grid's read acl. Fails closed when absent. Pattern: `^[A-Za-z0-9_]+::[A-Za-z0-9_:-]+$`. |
-| `identifierField` | `string` | yes | — | Identifier column. The column holding the row's primary key. Never itself editable, whatever it declares. Pattern: `^[a-z][a-z0-9_]*$`. |
-| `model` | `string` | no | — | Model FQCN. An AbstractModel, used with `resource` when the entity has no repository (search query, review rating, email template, sitemap, CMS variable). Mutually exclusive with `repository`. |
-| `repository` | `string` | no | — | Repository FQCN or interface. Must expose getById() and save(), and getById() must return something with addData()/getData() (an AbstractModel). Repositories returning a Data\* object are not usable — those have no data bag to merge into. Use model + resource instead when there is no suitable repository. |
-| `resource` | `string` | no | — | Resource model FQCN. The resource model that loads and saves `model`. Required alongside it. |
 
 ### `gridButton`
 
@@ -145,7 +121,7 @@ A grid-toolbar button that navigates to an admin route, optionally behind a conf
 | `massActions` | *(union — see schema)* | no | — | Mass actions. Either false (disabled) or an array of mass-action descriptors. |
 | `pageSize` | `integer` | no | — | Default page size. Number of rows rendered per page by default. Min: 1. |
 | `pageSizes` | `array` of `integer` | no | — | Page size options. Values offered in the page-size picker. |
-| `rowClick` | enum `"edit"`\|`"none"` | no | None | What a row click does. `edit` opens the row's edit page (using `rowUrl`, or the row's own opening action when `rowUrl` is unset), `none` makes the row inert. Unset opens the edit page. Inline cell editing is unaffected, because a click on an editable cell never reaches the row handler. `edit` on a grid with nothing to open degrades to `none` rather than rendering a click that does nothing. |
+| `rowClick` | enum `"edit"`\|`"none"` | no | None | What a row click does. `edit` opens the row's edit page (using `rowUrl`, or the row's own opening action when `rowUrl` is unset), `none` makes the row inert. Unset opens the edit page. `edit` on a grid with nothing to open degrades to `none` rather than rendering a click that does nothing. |
 | `rowUrl` | `string`\|`boolean` | no | — | Whole-row link. Where a row click goes. Unset is the default and already borrows the row's own opening action, so most grids state nothing. Set an admin route path with `{{field}}` placeholders interpolated from the row, e.g. `sales/order_create/index/customer_id/{{entity_id}}`, when the destination is not the Edit action; `true` is that same default said out loud; `false` opts out of borrowing without making the row inert. Only a GET action, without a confirmation, whose controller action is `edit`, `view`, `new`, `index` or contains `detail` is borrowed — an action that acts rather than opens (a download, a mark-as-read) is skipped. Clicks on interactive cells (links, buttons, checkboxes) are left alone. |
 
 ### `massAction`
