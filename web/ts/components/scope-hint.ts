@@ -5,9 +5,9 @@
  * `data-mage-init` to open its panel. Nebula runs no mage-init, so the bare count showed under the
  * field. One delegated listener opens and closes the panel; the styling is in config/scope-hint.css.
  *
- * The grouped config popover also has chips (one per scope with an override). A chip only marks itself;
- * it never changes the admin scope. Arrow keys move through the chips, Escape closes and returns focus
- * to the badge.
+ * The grouped config popover also has chips: one link per scope with an override, which opens this
+ * field at that scope (see config-deep-link.ts for the scroll). Arrow keys move through the chips,
+ * Escape closes and returns focus to the badge.
  */
 
 const POPOVER = '.scopehint-popover';
@@ -68,19 +68,6 @@ function chips(popover: Element): HTMLElement[] {
 }
 
 /**
- * Mark one chip as the highlighted scope and clear the others. Pressing the marked chip again clears it.
- * Never navigates or switches the admin scope.
- *
- * @param popover The `.scopehint-popover` root.
- * @param chip The chip that was activated.
- */
-function highlight(popover: Element, chip: HTMLElement): void {
-    const wasPressed = chip.getAttribute('aria-pressed') === 'true';
-    chips(popover).forEach((other) => other.setAttribute('aria-pressed', 'false'));
-    chip.setAttribute('aria-pressed', wasPressed ? 'false' : 'true');
-}
-
-/**
  * Move focus between the chips of a popover.
  *
  * @param popover The `.scopehint-popover` root.
@@ -122,10 +109,7 @@ export function bootScopeHint(): void {
         const popover = target?.closest(POPOVER) ?? null;
         closeAll(popover);
         if (!popover || !target) return;
-        const chip = target.closest<HTMLElement>(CHIP);
-        if (chip) {
-            highlight(popover, chip);
-        } else if (target.closest(TRIGGER)) {
+        if (target.closest(TRIGGER)) {
             event.preventDefault();
             const panel = popover.querySelector<HTMLElement>(PANEL);
             const open = panel?.hidden ?? false;
@@ -156,4 +140,4 @@ export function bootScopeHint(): void {
     });
 }
 
-export const __scopeHint = { setOpen, closeAll, highlight, moveFocus };
+export const __scopeHint = { setOpen, closeAll, moveFocus };

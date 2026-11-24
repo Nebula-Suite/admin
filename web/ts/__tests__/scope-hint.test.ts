@@ -45,7 +45,7 @@ describe('scope hint popover', () => {
 });
 
 /**
- * Mount the grouped config popover: two values, three chips.
+ * Mount the grouped config popover: three chip links.
  *
  * @returns The trigger, panel and chips.
  */
@@ -54,9 +54,9 @@ function mountGrouped(): { trigger: HTMLElement; panel: HTMLElement; chips: HTML
         <div class="scopehint-popover nebula-scopehint">
             <button type="button" class="scopehint-trigger" aria-expanded="false">2 values</button>
             <div class="scopehint-panel scopehint-menu" hidden>
-                <button type="button" class="scopehint-chip" aria-pressed="false" data-scope-id="1">One</button>
-                <button type="button" class="scopehint-chip" aria-pressed="false" data-scope-id="2">Two</button>
-                <button type="button" class="scopehint-chip" aria-pressed="false" data-scope-id="3">Three</button>
+                <a class="scopehint-chip" href="#row_field_1">Edit in One</a>
+                <a class="scopehint-chip" href="#row_field_2">Edit in Two</a>
+                <a class="scopehint-chip" href="#row_field_3">Edit in Three</a>
             </div>
         </div>`;
     return {
@@ -78,22 +78,11 @@ function press(key: string): void {
 describe('scope hint chips', () => {
     beforeEach(() => { document.body.innerHTML = ''; });
 
-    it('highlights one chip at a time', () => {
+    it('renders each chip as a link to its scope', () => {
         const { chips } = mountGrouped();
-        chips[0]!.click();
-        expect(chips.map((c) => c.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false']);
-        chips[2]!.click();
-        expect(chips.map((c) => c.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'true']);
-        chips[2]!.click();
-        expect(chips[2]!.getAttribute('aria-pressed')).toBe('false');
+        expect(chips.map((c) => c.getAttribute('href'))).toEqual(['#row_field_1', '#row_field_2', '#row_field_3']);
     });
 
-    it('keeps the panel open when a chip is chosen', () => {
-        const { panel, trigger, chips } = mountGrouped();
-        trigger.click();
-        chips[1]!.click();
-        expect(panel.hidden).toBe(false);
-    });
 });
 
 describe('scope hint keyboard', () => {

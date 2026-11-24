@@ -68,7 +68,9 @@
 /* Grouped overrides popover (config fields). The rules above still serve the EAV popover. */
 .nebula-scopehint {
   position: relative;
-  display: inline-block;
+  display: flex;
+  width: fit-content;
+  margin: var(--nebula-spacing-sm) 0;
 }
 .nebula-scopehint .scopehint-trigger {
   gap: 0.35rem;
@@ -105,7 +107,9 @@
   font-size: var(--nebula-font-size-sm);
 }
 .scopehint-header {
-  padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
+  display: grid;
+  gap: var(--nebula-spacing-xs);
+  padding: var(--nebula-spacing-lg);
   border-bottom: 1px solid var(--nebula-border-light);
 }
 .scopehint-title {
@@ -119,15 +123,22 @@
 .scopehint-note {
   margin: 0;
   font-size: var(--nebula-font-size-xs);
-  color: var(--nebula-text-tertiary);
+  color: var(--nebula-text-secondary);
 }
 .scopehint-groups {
   max-height: 19rem;
   overflow-y: auto;
 }
 .scopehint-group {
-  padding: 0.6rem var(--nebula-spacing-lg) 0.75rem;
+  display: grid;
+  gap: var(--nebula-spacing-xs);
+  padding: var(--nebula-spacing-md) var(--nebula-spacing-lg) var(--nebula-spacing-lg);
   border-bottom: 1px solid var(--nebula-border-light);
+}
+.scopehint-label {
+  margin: 0;
+  font-size: var(--nebula-font-size-xs);
+  color: var(--nebula-text-secondary);
 }
 .scopehint-group:last-child {
   border-bottom: 0;
@@ -142,46 +153,46 @@
   overflow-wrap: anywhere;
 }
 .scopehint-meta {
-  margin: 0.1rem 0 0.45rem;
+  margin: 0 0 var(--nebula-spacing-xs);
   font-size: var(--nebula-font-size-xs);
-  color: var(--nebula-text-tertiary);
+  color: var(--nebula-text-secondary);
 }
 .scopehint-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem;
+  gap: var(--nebula-spacing-sm);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.scopehint-chip {
+.scopehint-menu .scopehint-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.25rem 0.65rem;
+  gap: var(--nebula-spacing-xs);
+  padding: var(--nebula-spacing-xs) var(--nebula-spacing-sm) var(--nebula-spacing-xs) var(--nebula-spacing-md);
   border: 1px solid var(--nebula-input-border);
   border-radius: 9999px;
   background: var(--nebula-bg-primary);
-  color: var(--nebula-text-primary);
-  font: inherit;
+  color: var(--nebula-link);
   font-size: var(--nebula-font-size-sm);
-  cursor: pointer;
+  font-weight: 500;
+  text-decoration: none;
 }
-.scopehint-chip:hover {
+.scopehint-menu .scopehint-chip:hover {
   border-color: var(--nebula-link);
   background: var(--nebula-bg-hover);
+  text-decoration: underline;
 }
-.scopehint-chip[aria-pressed="true"] {
-  border-color: var(--nebula-link);
-  background: color-mix(in srgb, var(--nebula-primary) 12%, var(--nebula-bg-primary));
-  color: var(--nebula-link);
-  font-weight: 500;
-}
-.dark .scopehint-chip[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--nebula-primary) 22%, var(--color-nebula-950));
-  color: var(--color-nebula-100);
+.scopehint-go {
+  width: 0.85rem;
+  height: 0.85rem;
+  flex: none;
 }
 .scopehint-site {
-  font-size: 0.72rem;
-  color: var(--nebula-text-tertiary);
+  font-size: var(--nebula-font-size-xs);
+  font-weight: 400;
+  color: var(--nebula-text-secondary);
+}
+.is-deep-link-target {
+  background: color-mix(in srgb, var(--nebula-primary) 8%, transparent);
 }

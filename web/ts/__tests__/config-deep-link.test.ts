@@ -88,4 +88,20 @@ describe('bootConfigDeepLink', () => {
 
         expect(add).not.toHaveBeenCalledWith('hashchange', expect.anything());
     });
+
+    it('opens the group around a field row, marks the row and focuses its control', () => {
+        document.body.innerHTML = `
+            <div class="nebula-config-group" id="row_general_store_information">
+                <details><summary>Store Information</summary>
+                    <div class="nebula-config-field" id="row_general_store_information_name"><input id="general_store_information_name"></div>
+                </details>
+            </div>`;
+        setHash('#row_general_store_information_name');
+
+        bootConfigDeepLink();
+
+        expect(openOf('row_general_store_information')).toBe(true);
+        expect(document.getElementById('row_general_store_information_name')?.classList.contains('is-deep-link-target')).toBe(true);
+        expect(document.activeElement?.id).toBe('general_store_information_name');
+    });
 });

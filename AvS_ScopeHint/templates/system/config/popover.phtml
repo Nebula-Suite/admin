@@ -18,7 +18,9 @@ if ($groups === []) {
 
 $total = $viewModel->countItems($groups);
 $valueCount = count($groups);
-$unit = $viewModel->hasWebsiteScope($groups) ? __('scopes') : __('store views');
+$unit = $viewModel->hasWebsiteScope($groups)
+    ? ($total === 1 ? __('scope') : __('scopes'))
+    : ($total === 1 ? __('store view') : __('store views'));
 $panelId = $block->escapeHtmlAttr($block->getFieldHtmlId());
 $badgeText = $valueCount === 1
     ? (string) __('Set on %1 %2', $total, $unit)
@@ -44,18 +46,21 @@ $mixedWebsites = count(array_unique(array_merge(...array_column($groups, 'websit
          hidden>
         <div class="scopehint-header">
             <p class="scopehint-title"><?= $block->escapeHtml(__('Differs from the parent scope')) ?></p>
-            <p class="scopehint-note"><?= $block->escapeHtml(__('Select a store view to mark it here. The scope stays as it is.')) ?></p>
+            <p class="scopehint-note"><?= $block->escapeHtml(__('Each value below is set on the scopes listed under it. Choose one to edit this field there.')) ?></p>
         </div>
         <div class="scopehint-groups">
             <?php foreach ($groups as $group): ?>
                 <?php
                 $count = count($group['items']);
                 $sites = implode(', ', $group['websites']);
-                $meta = $count === 1
-                    ? __('1 scope, %1', $sites)
-                    : __('%1 scopes, %2', $count, $sites);
+                $hasWebsite = in_array('websites', array_column($group['items'], 'type'), true);
+                $groupUnit = $hasWebsite
+                    ? ($count === 1 ? __('scope') : __('scopes'))
+                    : ($count === 1 ? __('store view') : __('store views'));
+                $meta = __('%1 %2, %3', $count, $groupUnit, $sites);
                 ?>
                 <section class="scopehint-group">
+                    <p class="scopehint-label"><?= $block->escapeHtml(__('Value')) ?></p>
                     <div class="scopehint-value">
                         <?= $group['display'] !== '' ? /* @noEscape */ $group['display'] : $block->escapeHtml(__('(empty)')) ?>
                     </div>
@@ -63,18 +68,18 @@ $mixedWebsites = count(array_unique(array_merge(...array_column($groups, 'websit
                     <ul class="scopehint-chips">
                         <?php foreach ($group['items'] as $item): ?>
                             <li>
-                                <button type="button"
-                                        class="scopehint-chip"
-                                        aria-pressed="false"
-                                        data-scope-type="<?= $block->escapeHtmlAttr($item['type']) ?>"
-                                        data-scope-id="<?= (int) $item['id'] ?>">
-                                    <span><?= $block->escapeHtml($item['name']) ?></span>
+                                <a class="scopehint-chip"
+                                   href="<?= $block->escapeUrl($viewModel->editUrl($item, $block->getFieldHtmlId())) ?>">
+                                    <span><?= $block->escapeHtml(__('Edit in %1', $item['name'])) ?></span>
                                     <?php if ($mixedWebsites || $item['type'] === 'websites'): ?>
                                         <span class="scopehint-site">
                                             <?= $block->escapeHtml($item['type'] === 'websites' ? __('Website') : $item['website']) ?>
                                         </span>
                                     <?php endif; ?>
-                                </button>
+                                    <svg class="scopehint-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 6l6 6-6 6"/>
+                                    </svg>
+                                </a>
                             </li>
                         <?php endforeach; ?>
                     </ul>
