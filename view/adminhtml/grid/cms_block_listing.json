@@ -27,13 +27,7 @@
   "editable": {
     "repository": "Magento\\Cms\\Api\\BlockRepositoryInterface",
     "identifierField": "block_id",
-    "acl": "Magento_Cms::save",
-    "extraFields": {
-      "content": {
-        "type": "wysiwyg",
-        "label": "Content"
-      }
-    }
+    "acl": "Magento_Cms::save"
   },
   "columns": {
     "block_id": {
