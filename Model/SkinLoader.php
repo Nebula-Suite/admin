@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Nebula\Skin\Model;
 
+use Fylgja\PropsBuilder\PropsBuilder;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Module\Dir\Reader as ModuleDirReader;
 use Magento\Framework\Module\ModuleListInterface;
@@ -35,6 +36,12 @@ class SkinLoader
     private const MAX_SKIN_SIZE = 262144; // 256 KiB
 
     private const DEFAULT_SKIN = 'slate';
+
+    /**
+     * Props Builder drops a trailing `-default` from a name (`--nebula-border-default` would
+     * become `--nebula-border`). The name is written with this suffix instead and restored after.
+     */
+    private const DEFAULT_GUARD = 'zzkeep';
 
     /**
      * The variable every skin fills a primary surface with — every shipped skin declares it in
@@ -121,25 +128,36 @@ class SkinLoader
             return '';
         }
 
-        $css = '';
+        $light = $this->collectVariables($skin);
+        $light = $this->withForeground($light, $this->primaryIn($skin));
 
-        // Light mode variables
-        $lightVars = $this->collectVariables($skin);
-        $lightVars = $this->withForeground($lightVars, $this->primaryIn($skin));
-        if ($lightVars) {
-            $css .= ':root{' . $lightVars . '}';
+        $dark = $this->withForeground(
+            $this->toProps($skin['dark'] ?? []),
+            $this->primaryIn($skin, 'dark')
+        );
+
+        return $this->rule(':root', $light) . $this->rule('.dark', $dark);
+    }
+
+    /**
+     * Writes one rule with Fylgja's Props Builder, the way the storefront's RootCss does.
+     *
+     * @param string $selector
+     * @param array<string, string> $props `name => value` without the leading `--`
+     * @return string the rule, or '' when there is nothing to write
+     */
+    private function rule(string $selector, array $props): string
+    {
+        if ($props === []) {
+            return '';
         }
 
-        // Dark mode overrides
-        if (!empty($skin['dark'])) {
-            $darkVars = $this->buildVarString($skin['dark']);
-            $darkVars = $this->withForeground($darkVars, $this->primaryIn($skin, 'dark'));
-            if ($darkVars) {
-                $css .= '.dark{' . $darkVars . '}';
-            }
-        }
+        $css = PropsBuilder::build($props, 'skin.css', writeToFile: false, selector: $selector);
 
-        return $css;
+        // Props Builder does not escape, and the rule is printed inside a <style> element.
+        $css = str_replace('-default' . self::DEFAULT_GUARD . ':', '-default:', $css);
+
+        return trim(str_replace('<', '\3C ', $css));
     }
 
     /**
@@ -149,18 +167,19 @@ class SkinLoader
      * colour and the pair stays in step. A section that sets no primary adds nothing, and the
      * stylesheet's own default stands.
      *
-     * @param string $vars the section's variables, already serialised
+     * @param array<string, string> $props the section's properties
      * @param string $primary the primary fill for this section, or '' when it sets none
+     * @return array<string, string>
      */
-    private function withForeground(string $vars, string $primary): string
+    private function withForeground(array $props, string $primary): array
     {
         if ($primary === '' || !$this->contrast->isHex($primary)) {
-            return $vars;
+            return $props;
         }
 
-        $declaration = self::FOREGROUND_VAR . ':' . $this->contrast->foregroundFor($primary);
+        $props[substr(self::FOREGROUND_VAR, 2)] = $this->contrast->foregroundFor($primary);
 
-        return $vars === '' ? $declaration : $vars . ';' . $declaration;
+        return $props;
     }
 
     /**
@@ -190,29 +209,50 @@ class SkinLoader
 
     /**
      * Collect all CSS variables from the skin's sections.
+     *
+     * @param array<string, mixed> $skin
+     * @return array<string, string>
      */
-    private function collectVariables(array $skin): string
+    private function collectVariables(array $skin): array
     {
-        $vars = [];
+        $props = [];
 
         foreach (self::CSS_SECTIONS as $section) {
             if (!empty($skin[$section]) && is_array($skin[$section])) {
-                foreach ($skin[$section] as $prop => $value) {
-                    $vars[] = $prop . ':' . $value;
+                foreach ($this->toProps($skin[$section]) as $name => $value) {
+                    $props[$name] = $value;
                 }
             }
         }
 
-        return implode(';', $vars);
+        return $props;
     }
 
-    private function buildVarString(array $variables): string
+    /**
+     * Turns a section's `--name => value` map into Props Builder input.
+     *
+     * Names that are not a plain custom property are dropped: Props Builder reads a dot as
+     * nesting, and a name is written into the rule as is. The result is for rule() only.
+     *
+     * @param mixed $variables
+     * @return array<string, string>
+     */
+    private function toProps(mixed $variables): array
     {
-        $parts = [];
-        foreach ($variables as $prop => $value) {
-            $parts[] = $prop . ':' . $value;
+        $props = [];
+
+        if (!is_array($variables)) {
+            return $props;
         }
 
-        return implode(';', $parts);
+        foreach ($variables as $name => $value) {
+            if (!is_string($name) || !preg_match('/^--[A-Za-z0-9_-]+$/', $name) || !is_scalar($value)) {
+                continue;
+            }
+            $name = substr($name, 2);
+            $props[str_ends_with($name, '-default') ? $name . self::DEFAULT_GUARD : $name] = (string) $value;
+        }
+
+        return $props;
     }
 }

@@ -8,6 +8,7 @@ use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Module\Dir\Reader as ModuleDirReader;
 use Magento\Framework\Module\ModuleListInterface;
 use Magento\Framework\Serialize\Serializer\Json;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Nebula\Skin\Model\Contrast;
 use Nebula\Skin\Model\SkinLoader;
@@ -84,6 +85,14 @@ class SkinLoaderTest extends TestCase
         $scopeConfig->method('getValue')->willReturn($activeSkin);
 
         return new SkinLoader(new Json(), $scopeConfig, $dirReader, $moduleList, new Contrast());
+    }
+
+    /** Props Builder writes one declaration per line; the assertions read the rule as one string. */
+    private function compact(string $css): string
+    {
+        $css = (string) preg_replace('/\s*([{};:])\s*/', '$1', trim($css));
+
+        return str_replace(';}', '}', $css);
     }
 
     public function testASkinIsDiscoveredAndKeyedById(): void
@@ -188,7 +197,7 @@ class SkinLoaderTest extends TestCase
         $loader = $this->loader(['Vendor_One'], 'dracula');
 
         $this->assertSame('slate', $loader->getActiveSkinId());
-        $this->assertSame(':root{--c:#475569}', $loader->getInlineCss());
+        $this->assertSame(':root{--c:#475569}', $this->compact($loader->getInlineCss()));
     }
 
     /**
@@ -208,7 +217,7 @@ class SkinLoaderTest extends TestCase
             'custom' => ['--mine' => '2'],
         ], JSON_THROW_ON_ERROR));
 
-        $css = $this->loader(['Vendor_One'], 'ocean')->getInlineCss();
+        $css = $this->compact($this->loader(['Vendor_One'], 'ocean')->getInlineCss());
 
         $this->assertStringStartsWith(':root{', $css);
         foreach (['--color-a:#001', '--space:4px', '--shadow:none', '--speed:1ms', '--ok:green', '--mine:2'] as $decl) {
@@ -221,7 +230,7 @@ class SkinLoaderTest extends TestCase
     {
         $this->writeSkin('Vendor_One', 'ocean.json', '{"id":"ocean","colors":{"--c":"#fff"},"dark":{"--c":"#000"}}');
 
-        $css = $this->loader(['Vendor_One'], 'ocean')->getInlineCss();
+        $css = $this->compact($this->loader(['Vendor_One'], 'ocean')->getInlineCss());
 
         $this->assertSame(':root{--c:#fff}.dark{--c:#000}', $css);
     }
@@ -235,7 +244,7 @@ class SkinLoaderTest extends TestCase
     {
         $this->writeSkin('Vendor_One', 'ocean.json', '{"id":"ocean","colors":{"--c":"#fff"}}');
 
-        $this->assertSame('', $this->loader(['Vendor_One'], 'missing')->getInlineCss());
+        $this->assertSame('', $this->compact($this->loader(['Vendor_One'], 'missing')->getInlineCss()));
     }
 
     /**
@@ -251,7 +260,7 @@ class SkinLoaderTest extends TestCase
             'dark' => ['--nebula-button-primary-bg' => '#ffaa00'],
         ], JSON_THROW_ON_ERROR));
 
-        $css = $this->loader(['Vendor_One'], 'ocean')->getInlineCss();
+        $css = $this->compact($this->loader(['Vendor_One'], 'ocean')->getInlineCss());
 
         // #475569 carries white at 7.58:1; #ffaa00 carries it at 1.91:1 and takes the ink instead.
         $this->assertStringContainsString(':root{--nebula-button-primary-bg:#475569;--nebula-on-primary:#ffffff}', $css);
@@ -268,7 +277,7 @@ class SkinLoaderTest extends TestCase
 
         $this->assertStringNotContainsString(
             '--nebula-on-primary',
-            $this->loader(['Vendor_One'], 'ocean')->getInlineCss()
+            $this->compact($this->loader(['Vendor_One'], 'ocean')->getInlineCss())
         );
     }
 
@@ -284,7 +293,7 @@ class SkinLoaderTest extends TestCase
 
         $this->assertStringNotContainsString(
             '--nebula-on-primary',
-            $this->loader(['Vendor_One'], 'ocean')->getInlineCss()
+            $this->compact($this->loader(['Vendor_One'], 'ocean')->getInlineCss())
         );
     }
 
@@ -292,7 +301,76 @@ class SkinLoaderTest extends TestCase
     {
         $this->writeSkin('Vendor_One', 'bare.json', '{"id":"bare","label":"Bare"}');
 
-        $this->assertSame('', $this->loader(['Vendor_One'], 'bare')->getInlineCss());
+        $this->assertSame('', $this->compact($this->loader(['Vendor_One'], 'bare')->getInlineCss()));
+    }
+
+    /** The rule is printed inside a <style> element, so a value must not be able to close it. */
+    public function testAValueCannotCloseTheStyleElement(): void
+    {
+        $this->writeSkin('Vendor_One', 'ocean.json', json_encode([
+            'id' => 'ocean',
+            'colors' => ['--c' => '</style><script>x</script>'],
+            'dark' => ['--c' => '</style>'],
+        ], JSON_THROW_ON_ERROR));
+
+        $css = $this->loader(['Vendor_One'], 'ocean')->getInlineCss();
+
+        $this->assertStringNotContainsString('<', $css);
+        $this->assertStringContainsString('\3C /style>', $css);
+    }
+
+    /** A name that is not a plain custom property could write its own rule, or nest. */
+    public function testNamesThatAreNotCustomPropertiesAreDropped(): void
+    {
+        $this->writeSkin('Vendor_One', 'ocean.json', json_encode([
+            'id' => 'ocean',
+            'colors' => ['--ok' => '1', 'a}body{x' => '2', '--a.b' => '3', 'plain' => '4'],
+        ], JSON_THROW_ON_ERROR));
+
+        $this->assertSame(':root{--ok:1}', $this->compact($this->loader(['Vendor_One'], 'ocean')->getInlineCss()));
+    }
+
+    /**
+     * Every skin this module ships is written the same way in both modes, and its foreground
+     * follows its fill in each.
+     *
+     * @param string $file
+     */
+    #[DataProvider('bundledSkins')]
+    public function testEveryBundledSkinWritesTheSameDeclarationsInBothModes(string $file): void
+    {
+        $skin = json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
+        $this->writeSkin('Vendor_One', 'bundled.json', json_encode($skin, JSON_THROW_ON_ERROR));
+
+        $css = $this->compact($this->loader(['Vendor_One'], $skin['id'])->getInlineCss());
+
+        preg_match('/^:root\{([^}]*)\}(?:\.dark\{([^}]*)\})?$/', $css, $match);
+        $this->assertNotEmpty($match, $skin['id'] . ' did not produce a :root rule, then a .dark rule');
+
+        foreach ([[$match[1], ['colors', 'density', 'shadows', 'transitions', 'accessibility', 'custom']], [$match[2] ?? '', ['dark']]] as [$body, $sections]) {
+            $written = [];
+            foreach (array_filter(explode(';', $body)) as $declaration) {
+                [$name, $value] = explode(':', $declaration, 2);
+                $written[$name] = $value;
+            }
+            unset($written['--nebula-on-primary']);
+
+            $expected = [];
+            foreach ($sections as $section) {
+                foreach ($skin[$section] ?? [] as $name => $value) {
+                    $expected[$name] = trim((string) $value);
+                }
+            }
+            $this->assertSame($expected, $written, $skin['id'] . ' ' . $sections[0]);
+        }
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function bundledSkins(): iterable
+    {
+        foreach (glob(dirname(__DIR__, 3) . '/view/adminhtml/nebula/skin/*.json') ?: [] as $file) {
+            yield basename($file, '.json') => [$file];
+        }
     }
 
     // ------------------------------------------------------------- options
