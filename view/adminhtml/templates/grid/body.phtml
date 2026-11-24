@@ -5,7 +5,6 @@ $columns = $block->getColumns();
 $items = $block->getItems();
 $hasMassActions = $block->hasMassActions();
 $massActionIdField = $block->getMassActionIdField();
-$inlineEditable = $block->isInlineEditable();
 $rowClickMode = $block->getRowClickMode();
 $colCount = count($columns) + ($hasMassActions ? 1 : 0);
 ?>
@@ -21,9 +20,6 @@ $colCount = count($columns) + ($hasMassActions ? 1 : 0);
         $rowUrl = $rowClickMode === \Nebula\Grid\Block\Grid::ROW_CLICK_EDIT
             ? $block->getRowUrl($item)
             : '';
-        // `data-row-id` is how grid.ts finds the row it is saving.
-        $rowId = $inlineEditable ? $block->getRowId($item) : '';
-
         // Built here rather than as an inline `if` inside the tag: a control
         // structure spanning attributes cannot satisfy the brace/newline sniffs,
         // and this keeps the row markup readable.
@@ -38,10 +34,7 @@ $colCount = count($columns) + ($hasMassActions ? 1 : 0);
             $rowClick = '';
         }
         ?>
-        <tr class="<?= $escaper->escapeHtmlAttr($rowClass) ?>"<?= /* @noEscape */ $rowClick ?>
-            <?php if ($rowId !== '') : ?>
-            data-row-id="<?= $escaper->escapeHtmlAttr($rowId) ?>"
-            <?php endif; ?>>
+        <tr class="<?= $escaper->escapeHtmlAttr($rowClass) ?>"<?= /* @noEscape */ $rowClick ?>>
             <?php if ($hasMassActions) : ?>
                 <td class="nebula-grid__cell nebula-grid__cell--checkbox" @click.stop>
                     <input type="checkbox"

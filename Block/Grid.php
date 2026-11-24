@@ -38,16 +38,6 @@ class Grid extends Template
      */
     public const VIEW_APPLIED_PARAM = 'nvViewApplied';
 
-    /**
-     * Column types an inline edit renders as a plain text input. A column that
-     * can produce an option map becomes a select instead, whatever its display
-     * type — see {@see getEditOptions()}. Mirrors
-     * {@see \Nebula\Grid\Model\InlineEdit\RowEditor::TEXT_TYPES};
-     * the server is the authority and rejects anything else regardless of what
-     * gets rendered, so a drift here is a cosmetic bug rather than a hole.
-     */
-    private const INLINE_TEXT_TYPES = ['text'];
-
     /** What a click on a data row does. `settings.rowClick` picks one. */
     public const ROW_CLICK_EDIT = 'edit';
     public const ROW_CLICK_NONE = 'none';
@@ -646,170 +636,6 @@ class Grid extends Template
         return $this->getUrl('nebula/gridView/setDefault');
     }
 
-    public function getInlineEditUrl(): string
-    {
-        return $this->getUrl('nebula/gridEdit/save');
-    }
-
-    /**
-     * True when this grid declares inline editing AND the current admin holds
-     * the write resource.
-     *
-     * The control is not rendered at all for an admin without it, rather than
-     * rendered disabled: a disabled button that still has a working endpoint
-     * behind it is the shape of most "the UI stopped me" bugs.
-     */
-    public function isInlineEditable(): bool
-    {
-        $editable = $this->getDefinition()['editable'] ?? null;
-
-        if (!is_array($editable)) {
-            return false;
-        }
-
-        foreach (['identifierField', 'acl'] as $required) {
-            if (($editable[$required] ?? '') === '') {
-                return false;
-            }
-        }
-
-        // Either route to the entity will do — a repository, or a model plus its
-        // resource for the many admin entities core never gave a service
-        // contract. Same rule as RowGateway::isUsable(); the server is still the
-        // authority, this only decides whether to render the inline editors.
-        $hasRoute = (string) ($editable['repository'] ?? '') !== ''
-            || ((string) ($editable['model'] ?? '') !== '' && (string) ($editable['resource'] ?? '') !== '');
-
-        if (!$hasRoute) {
-            return false;
-        }
-
-        return $this->getEditableColumns() !== []
-            && $this->authorization->isAllowed((string) $editable['acl']);
-    }
-
-    /**
-     * The columns an inline edit may write, as column key => edit config.
-     *
-     * @return array<string, array<string, mixed>>
-     */
-    public function getEditableColumns(): array
-    {
-        $definition = $this->getDefinition();
-        $identifierField = (string) ($definition['editable']['identifierField'] ?? '');
-        $editable = [];
-
-        foreach ($this->getColumns() as $key => $column) {
-            $key = (string) $key;
-            $config = $column['editable'] ?? false;
-
-            if ($key === $identifierField || $config === false) {
-                continue;
-            }
-
-            $config = is_array($config) ? $config : [];
-
-            // Either a choice with a known option set, or free text of a type
-            // we accept. Display type does not decide this: the product grid
-            // renders Status through a badge snippet and is still a select.
-            if (
-                $this->getEditOptions($key) === []
-                && !in_array((string) ($column['type'] ?? ''), self::INLINE_TEXT_TYPES, true)
-            ) {
-                continue;
-            }
-
-            $editable[$key] = $config;
-        }
-
-        return $editable;
-    }
-
-    public function getEditableColumnsJson(): string
-    {
-        return (string) json_encode($this->getEditableColumns());
-    }
-
-    /**
-     * Value => label for an editable cell rendered as a select, or [] when the
-     * cell is a plain text input.
-     *
-     * A `boolean` column has a fixed pair rather than a declared one: the cell
-     * renders Yes/No chips, so offering anything else in the editor would mean
-     * picking a value the same column then displays differently. A `select`
-     * column reuses `filterOptions`, which is the map its renderer already
-     * turns the stored value into a label with — so the editor and the cell
-     * cannot disagree about what a value means.
-     *
-     * Keyed by `array-key`, not `string`: PHP casts a numeric-string key to an
-     * int, so a `'1' => 'Yes'` pair is stored under int 1 whatever it was
-     * written as. The template casts back on the way out.
-     *
-     * @return array<array-key, string>
-     */
-    public function getEditOptions(string $key): array
-    {
-        $columns = $this->getColumns();
-        $column = $columns[$key] ?? [];
-        $rawConfig = $column['editable'] ?? [];
-        $config = is_array($rawConfig) ? $rawConfig : [];
-
-        if ((string) ($column['type'] ?? '') === 'boolean') {
-            return ['1' => (string) __('Yes'), '0' => (string) __('No')];
-        }
-
-        // `filterOptions` is the fallback rather than a duplicate declaration:
-        // it already holds the value => label map for exactly these columns
-        // (ColumnLoader has resolved `filterOptionsSource` into it by now), and
-        // a second copy for the editor would be one that drifts from the one
-        // the cell renders with.
-        $options = $config['options'] ?? $column['filterOptions'] ?? [];
-
-        if (!is_array($options) || $options === []) {
-            return [];
-        }
-
-        $map = [];
-
-        foreach ($options as $value => $label) {
-            $map[(string) $value] = (string) $label;
-        }
-
-        return $map;
-    }
-
-    public function getIdentifierField(): string
-    {
-        return (string) ($this->getDefinition()['editable']['identifierField'] ?? '');
-    }
-
-    /**
-     * @param array<string, mixed> $item
-     */
-    public function getRowId(array $item): string
-    {
-        $field = $this->getIdentifierField();
-
-        return $field === '' ? '' : (string) ($item[$field] ?? '');
-    }
-
-    /**
-     * The raw stored value for an editable cell — what the input is seeded with
-     * and what Cancel restores to.
-     *
-     * Deliberately not the rendered value: a boolean renders as "Enabled" and a
-     * select as its label, and seeding an input with a label would post the
-     * label back as the value.
-     *
-     * @param array<string, mixed> $item
-     */
-    public function getRawValue(string $key, array $item): string
-    {
-        $value = $item[$key] ?? '';
-
-        return is_scalar($value) ? (string) $value : '';
-    }
-
     public function renderColumnValue(array $column, string $key, array $item): string
     {
         return $this->columnDispatcher->render($column, $key, $item);
@@ -886,8 +712,7 @@ class Grid extends Template
      * What a click on a data row does: open the edit page, or nothing. Set per
      * grid with `settings.rowClick`.
      *
-     * Unset opens the record. Inline cell editing is unaffected: a click on an
-     * editable cell never reaches the row handler. `edit` on a grid with no safe
+     * Unset opens the record. `edit` on a grid with no safe
      * action URL to borrow is a definition mistake, and a dead handler on every
      * row is a worse way to report it than the click doing nothing.
      * `bin/magento nebula:lint` reads the schema and names it properly.

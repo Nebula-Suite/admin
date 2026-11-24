@@ -637,32 +637,6 @@ class GridTest extends TestCase
      * Still `none` when there is genuinely nothing to open — the reports and
      * the cache and index management screens, which carry no actions column.
      */
-    /**
-     * Inline cell editing is untouched by the row click: a click on an editable
-     * cell never reaches the row handler.
-     */
-    public function testRowClickDefaultsToEditEvenWhenTheGridIsInlineEditable(): void
-    {
-        $columns = $this->fixture['columns'];
-        $columns['name']['editable'] = true;
-
-        $this->setDefinition([
-            'editable' => [
-                'repository' => 'Magento\\Catalog\\Api\\ProductRepositoryInterface',
-                'identifierField' => 'entity_id',
-                'acl' => 'Magento_Catalog::products',
-            ],
-            'columns' => $columns,
-        ]);
-        $this->authorization->method('isAllowed')->willReturn(true);
-
-        self::assertTrue(
-            $this->block->isInlineEditable(),
-            'the grid must be inline-editable or this test asserts nothing'
-        );
-        self::assertSame(Grid::ROW_CLICK_EDIT, $this->block->getRowClickMode());
-    }
-
     public function testRowClickIsNoneWhenThereIsNothingToOpen(): void
     {
         $this->setDefinition(['columns' => ['name' => ['label' => 'Name', 'type' => 'text']]]);
