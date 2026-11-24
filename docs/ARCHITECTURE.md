@@ -233,7 +233,7 @@ Admin theme built on:
 | File | Purpose |
 |------|---------|
 | `nebula-core.js` | Alpine + collapse, the validator (`data-validate="required\|number\|min:0"`, `window.Nebula.validateForm()`), toasts (`window.nebulaToast()`), the confirm/prompt/upsell dialogs, the modal mixin, the model store, every field component and `window.NebulaField.base()`, `window.Nebula.t()`. One IIFE from `ts/nebula-core.ts`; the separate `nebula-validate.js` / `nebula-toast.js` / `nebula-component.js` files this table used to name were folded into it. |
-| `nebula-grid.js` | Grid interactions (sort, filter, pagination, quick edit, saved views) |
+| `nebula-grid.js` | Grid interactions (sort, filter, pagination, saved views) |
 | `nebula-form.js` | Form save with validation and the save loader |
 
 ---

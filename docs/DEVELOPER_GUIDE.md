@@ -592,17 +592,15 @@ Three settings change it, all under `settings`:
 |---|---|
 | The record opens on click (**default**) | nothing |
 | The row is inert | `"rowClick": "none"` |
-| The quick-edit drawer opens instead | `"rowClick": "quickEdit"` — needs `editable` |
 | A different destination | `"rowUrl": "sales/order/view/order_id/{{entity_id}}"` |
-| The edit page even on an inline-editable grid | `"rowClick": "edit"` |
+| The edit page, stated explicitly | `"rowClick": "edit"` |
 
 `rowUrl` interpolates `{{field}}` from the row. `"rowUrl": false` stops the grid
 borrowing an action without making the row inert, for a grid that will supply its
 own destination another way.
 
 A mode the grid cannot honour degrades rather than rendering a dead click:
-`quickEdit` on a grid with no `editable` block becomes `edit`, and `edit` with
-nothing to open becomes `none`. `bin/magento nebula:lint` validates the value
+`edit` with nothing to open becomes `none`. `bin/magento nebula:lint` validates the value
 against the schema but does not check that the grid can honour it, so a mode that
 degrades does so silently.
 

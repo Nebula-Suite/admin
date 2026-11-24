@@ -29,8 +29,8 @@ $option = $options[(string) $value] ?? null;
  *
  * Each of those columns already declares the correct value => label map for its
  * own filter dropdown, so the badge reads that instead of asking authors to
- * repeat it. The filter and the cell then cannot disagree — which is the same
- * reason the quick-edit drawer reuses `filterOptions` for its selects.
+ * repeat it. The filter and the cell then cannot disagree — which is the point
+ * of reading it from there.
  *
  * Tone is handled below: it is only borrowed when the snippet's own label agrees
  * with the column's, because a snippet that has the wording wrong has no claim

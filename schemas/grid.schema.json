@@ -194,40 +194,6 @@
           "description": "Magento ACL resource required to SAVE a row. Deliberately not defaulted to the grid's read acl. Fails closed when absent.",
           "type": "string",
           "pattern": "^[A-Za-z0-9_]+::[A-Za-z0-9_:-]+$"
-        },
-        "extraFields": {
-          "title": "Quick-edit fields that are not columns",
-          "description": "Map of field key => form field definition, for fields the quick-edit drawer should show that the grid does not display as a column (a CMS block's content, a product's description). Same shape as a form field, so any of the 17 field types works. These are writable: they join the editable columns in the save whitelist.",
-          "type": "object",
-          "propertyNames": {
-            "pattern": "^[a-z][a-z0-9_]*$"
-          },
-          "additionalProperties": {
-            "type": "object",
-            "required": [
-              "type"
-            ],
-            "properties": {
-              "type": {
-                "title": "Form field type",
-                "type": "string"
-              },
-              "label": {
-                "type": "string"
-              },
-              "required": {
-                "type": "boolean"
-              },
-              "maxLength": {
-                "type": "integer",
-                "minimum": 1
-              },
-              "position": {
-                "type": "integer",
-                "minimum": 0
-              }
-            }
-          }
         }
       }
     },
@@ -451,11 +417,10 @@
         },
         "rowClick": {
           "title": "What a row click does",
-          "description": "`edit` opens the row's edit page (using `rowUrl`, or the row's own opening action when `rowUrl` is unset), `quickEdit` opens the quick-edit drawer, `none` makes the row inert. Unset opens the edit page. The drawer is opt-in: it used to be the default wherever a column happened to be editable, which made the same click mean two different things from one grid to the next. Inline cell editing is unaffected, because a click on an editable cell never reaches the row handler. A mode the grid cannot honour degrades to the next one down rather than rendering a click that does nothing.",
+          "description": "`edit` opens the row's edit page (using `rowUrl`, or the row's own opening action when `rowUrl` is unset), `none` makes the row inert. Unset opens the edit page. Inline cell editing is unaffected, because a click on an editable cell never reaches the row handler. `edit` on a grid with nothing to open degrades to `none` rather than rendering a click that does nothing.",
           "type": "string",
           "enum": [
             "edit",
-            "quickEdit",
             "none"
           ]
         },

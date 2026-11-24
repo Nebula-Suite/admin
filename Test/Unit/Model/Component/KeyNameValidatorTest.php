@@ -87,20 +87,6 @@ class KeyNameValidatorTest extends TestCase
         self::assertStringContainsString('[#/columns] key "Created-At"', $errors[0]);
     }
 
-    public function testGridEditableExtraFieldKeyIsChecked(): void
-    {
-        $definition = [
-            'id' => 'x',
-            'columns' => ['name' => ['label' => 'x']],
-            'editable' => ['extraFields' => ['Bad-Key' => []]],
-        ];
-
-        $errors = $this->validator->validate($definition, $this->schemas['grid'], $this->documents());
-
-        self::assertCount(1, $errors, implode("\n", $errors));
-        self::assertStringContainsString('extraFields] key "Bad-Key"', $errors[0]);
-    }
-
     public function testComponentReferenceKeyIsChecked(): void
     {
         $definition = ['name' => 'x', 'references' => ['Category-Id' => ['type' => 'x']]];

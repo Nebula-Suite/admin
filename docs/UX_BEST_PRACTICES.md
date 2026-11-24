@@ -17,7 +17,7 @@
 
 ### WooCommerce
 - **Metabox system**: Draggable boxes users can arrange themselves
-- **Quick edit**: Inline editing right from the product list
+- **Inline editing**: Editing right from the product list
 - **Bulk actions**: Mass update price, status, categories from grid
 
 ### Modern SaaS (Stripe, Linear, Notion)

@@ -58,10 +58,8 @@ class Translations implements ArgumentInterface
     private function phrases(): array
     {
         return [
-            // --- Grid: mass actions, row actions, quick edit, saved views ---
+            // --- Grid: mass actions, row actions, saved views ---
             __('Something went wrong.'),
-            __('Row saved.'),
-            __('Could not open the editor.'),
             __('Discard your unsaved changes?'),
             // The picker filter says an unreachable or refused search out loud;
             // an empty list would read as "no such category", which is a
@@ -78,7 +76,6 @@ class Translations implements ArgumentInterface
             __('Delete this view?'),
             __('“%1” will be removed for you. Other users keep theirs.'),
             __('Are you sure?'),
-            __('The edits in this drawer will be lost.'),
             __('Discard'),
             __('The order you arranged will be lost.'),
             __('Replace the order you arranged?'),
