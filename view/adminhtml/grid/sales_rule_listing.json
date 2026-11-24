@@ -24,11 +24,6 @@
     },
     "massActions": false
   },
-  "editable": {
-    "repository": "Magento\\SalesRule\\Api\\RuleRepositoryInterface",
-    "identifierField": "rule_id",
-    "acl": "Magento_SalesRule::quote"
-  },
   "columns": {
     "rule_id": {
       "label": "ID",
@@ -43,11 +38,7 @@
       "sortable": true,
       "filter": "text",
       "searchable": true,
-      "position": 20,
-      "editable": {
-        "required": true,
-        "maxLength": 255
-      }
+      "position": 20
     },
     "coupon_code": {
       "label": "Coupon Code",
@@ -72,13 +63,7 @@
           "class": "error"
         }
       },
-      "position": 40,
-      "editable": {
-        "options": {
-          "1": "Active",
-          "0": "Inactive"
-        }
-      }
+      "position": 40
     },
     "from_date": {
       "label": "Start",
@@ -101,10 +86,7 @@
       "type": "text",
       "sortable": true,
       "filter": "range",
-      "position": 70,
-      "editable": {
-        "maxLength": 6
-      }
+      "position": 70
     },
     "actions": {
       "label": "",
