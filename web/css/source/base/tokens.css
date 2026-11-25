@@ -161,7 +161,7 @@
   --nebula-font-size-xl: 1.25rem;
   --nebula-font-size-2xl: 1.5rem;
 
-  /* === SPACING (base unit — everything scales from this) === */
+  /* === SPACING (base unit: everything scales from this) === */
   --nebula-spacing-unit: 0.25rem;
   --nebula-spacing-xs: calc(var(--nebula-spacing-unit) * 1);
   --nebula-spacing-sm: calc(var(--nebula-spacing-unit) * 2);
@@ -229,14 +229,14 @@
   --nebula-rail-item-py: 0.75rem;
   --nebula-rail-flyout-width: 14rem;
 
-  /* === BACKGROUNDS (light-dark() — resolves via color-scheme) === */
+  /* === BACKGROUNDS (light-dark(): resolves via color-scheme) === */
   --nebula-header-bg: light-dark(#ffffff, #1f2937);
   --nebula-fieldset-header-bg: light-dark(rgba(249, 250, 251, 0.8), #1f2937);
   --nebula-button-bg: light-dark(#ffffff, #374151);
   --nebula-button-primary-bg: var(--color-nebula-600);
   --nebula-page-bg: light-dark(#f9fafb, #111827);
 
-  /* === SEMANTIC COLORS (light-dark() — resolves via color-scheme) === */
+  /* === SEMANTIC COLORS (light-dark(): resolves via color-scheme) === */
   --nebula-bg-primary: light-dark(#ffffff, #1f2937);
   --nebula-bg-secondary: light-dark(#f9fafb, #111827);
   --nebula-bg-tertiary: light-dark(#f3f4f6, #374151);
