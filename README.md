@@ -1,7 +1,7 @@
 # nebula/module-theme
 ![Nebula Admin](https://img.shields.io/badge/Nebula-Admin-0E6B68) ![Free](https://img.shields.io/badge/Edition-Free-1C6B45) ![Included in Pro](https://img.shields.io/badge/Also%20in-Pro-B4560F)
 
-Nebula_Theme — Part of the Nebula admin theme for Magento Open Source and MageOS.
+Nebula_Theme. Part of the Nebula admin theme for Magento Open Source and MageOS.
 
 ```sh
 composer require nebula/module-theme:^1.0
