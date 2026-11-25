@@ -3,8 +3,8 @@
 `nebula:crud:generate` produces two JSON definitions per entity that drive the
 admin UI:
 
-- `view/adminhtml/grid/<table>_listing.json` — the listing grid.
-- `view/adminhtml/form/<table>_edit.json` — the add/edit form.
+- `view/adminhtml/grid/<table>_listing.json`: the listing grid.
+- `view/adminhtml/form/<table>_edit.json`: the add/edit form.
 
 They are plain JSON. Edit them by hand to shape the screen; you do not touch PHP
 for most changes. This guide shows the knobs, using the generated `cms_block`

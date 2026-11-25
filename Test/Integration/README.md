@@ -1,4 +1,4 @@
-# Nebula CRUD Generator — Integration Tests
+# Nebula CRUD Generator: Integration Tests
 
 These tests prove that code produced by `nebula:crud:generate` actually loads,
 wires, and persists at runtime inside a real Magento application, not just that
@@ -6,9 +6,9 @@ it is syntactically valid (that is the job of the unit + golden-master suites).
 
 ## What they cover
 
-- **`BootSmokeTest`** — the Magento integration framework boots in this
+- **`BootSmokeTest`**. The Magento integration framework boots in this
   environment and its ObjectManager resolves a core service.
-- **`GeneratedCrudRoundTripTest`** — instantiates the GENERATED
+- **`GeneratedCrudRoundTripTest`**, instantiates the GENERATED
   `Nebula\CrudFixture\Model\CmsBlockRepository` (and its
   Model/ResourceModel/Collection) through the real ObjectManager, so constructor
   autowiring must resolve, then drives a full
@@ -43,11 +43,11 @@ test framework and PHPUnit are not present by default. One-time setup in the
    ```
 
 2. Create the integration configs (copy the `.dist` files and adjust):
-   - `dev/tests/integration/etc/install-config-mysql.php` — point at the
+   - `dev/tests/integration/etc/install-config-mysql.php`: point at the
      `magento_integration_tests` DB and the running search engine. Reading the
      credentials from the app's own `app/etc/env.php` avoids hardcoding secrets.
-   - `dev/tests/integration/etc/config-global.php` — copy of the `.dist`.
-   - `dev/tests/integration/phpunit.xml` — copy of the `.dist`, then:
+   - `dev/tests/integration/etc/config-global.php`: copy of the `.dist`.
+   - `dev/tests/integration/phpunit.xml`: copy of the `.dist`, then:
      - remove the `Qameta\Allure\PHPUnit\AllureExtension` bootstrap (avoids an
        extra dev dependency); keep `Magento\TestFramework\Event\Subscribers`;
      - set `TESTS_CLEANUP` to `disabled` to reuse the already-installed test DB

@@ -22,7 +22,7 @@ keys, and the common post-generation edits).
 bin/magento nebula:crud:generate <table> --module=Vendor_Module [options]
 ```
 
-Example — generate a CRUD admin module for a `qoliber_blog_post` table that a
+Example. Generate a CRUD admin module for a `qoliber_blog_post` table that a
 module (say `Qoliber_Blog`) already declares in its `db_schema.xml`. Target a
 **separate** admin module rather than the owner: the generator emits a complete
 module (composer.json, registration.php, module.xml, di.xml, acl.xml, menu.xml,
@@ -54,7 +54,7 @@ derive from the schema.
 | `--exclude` | Comma separated columns to omit entirely, from both the form and the grid. |
 | `--hidden` | Comma separated columns to render as hidden form fields (also removes them from the grid). |
 | `--readonly` | Comma separated columns to render read only in the form. |
-| `--select` | Force one or more columns to a select field with an explicit option source, `col:alias` pairs, comma separated. `alias` must be an option source registered in an `OptionSourceRegistry` (a raw FQCN is rejected by the form schema — register a di.xml alias for it first), e.g. `--select=status:vendor.module.order.status`. |
+| `--select` | Force one or more columns to a select field with an explicit option source, `col:alias` pairs, comma separated. `alias` must be an option source registered in an `OptionSourceRegistry` (a raw FQCN is rejected by the form schema. Register a di.xml alias for it first), e.g. `--select=status:vendor.module.order.status`. |
 | `--wysiwyg` | Comma separated columns to force into a WYSIWYG editor field (only applies to text-like columns). |
 | `--searchable` | Comma separated columns to mark searchable in the grid, replacing the default heuristic. |
 | `--grid-cols` | Comma separated allow-list of columns to include in the grid; any column not listed is dropped from the grid (the form is unaffected). |
