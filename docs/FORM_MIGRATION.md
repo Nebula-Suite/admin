@@ -1,4 +1,4 @@
-# Form Runtime Migration — Old → Unified
+# Form Runtime Migration: Old → Unified
 
 Phase 1 collapsed the SimpleForm (direct HTML POST with hidden inputs) and
 EavForm (Alpine model store) runtimes into a single contract. Every Nebula
@@ -53,7 +53,7 @@ What this means in practice:
 </div>
 ```
 
-The user owns nothing they used to — no name attribute, no hidden mirror,
+The user owns nothing they used to. No name attribute, no hidden mirror,
 no duplicate state. The `value` round-trips through `Alpine.store('nebulaModels')`
 and gets serialized to `customer_group_code` on submit.
 
@@ -61,7 +61,7 @@ and gets serialized to `customer_group_code` on submit.
 
 EAV forms use the same contract. Field rendering is centralized in the
 `EavFieldRenderer` service; the layout tree is walked by `LayoutTreeRenderer`.
-Individual templates don't loop anymore — they compose:
+Individual templates don't loop anymore, they compose:
 
 ```php
 <?= $block->getLayoutTreeRenderer()->render(
@@ -78,7 +78,7 @@ automatically become `product[sku]`, `product[name]`, etc. via
 1. Delete any `<input type="hidden" name="<businessField>">` from the template.
 2. Switch each input to `x-data="nebulaField_<type>({ fieldName, value, ... })"` + `x-model="value"`.
 3. Replace ad-hoc `$prefix . '[' . $code . ']'` with `$block->getFieldNamer()->name($code, $prefix)`.
-4. Ensure the form JSON declares `settings.saveUrl` — no generic fallback anymore.
+4. Ensure the form JSON declares `settings.saveUrl`, no generic fallback anymore.
 5. Ensure validation rules live only on `data-validate` attributes, not in JS.
 
 ## Module-specific save controllers
@@ -110,17 +110,17 @@ it, write one first. Nebula does not ship a generic save path.
 
 ## What got deleted
 
-- `Nebula/Form/Controller/Adminhtml/Form/Save.php` — generic dead
+- `Nebula/Form/Controller/Adminhtml/Form/Save.php`: generic dead
   controller expecting `dataSource.repository` (0 JSONs used it).
-- `Nebula/Form/Controller/Adminhtml/Form/Load.php` — unused JSON
+- `Nebula/Form/Controller/Adminhtml/Form/Load.php`: unused JSON
   fetch endpoint.
-- `Nebula/Form/Controller/Adminhtml/Form/Validate.php` — server-side
+- `Nebula/Form/Controller/Adminhtml/Form/Validate.php`: server-side
   ajax validator endpoint; validation is client-side (one validator) with
   Magento's usual server-side re-validation in module controllers.
 - `Nebula/Form/Model/Validator.php` and
-  `Nebula/Form/Api/V1/FieldValidatorInterface.php` — consumed only by
+  `Nebula/Form/Api/V1/FieldValidatorInterface.php`, consumed only by
   the dead Validate controller.
-- `Nebula/Form/etc/adminhtml/routes.xml` — the only route was
+- `Nebula/Form/etc/adminhtml/routes.xml`: the only route was
   `nebula/form/*`, all dead.
 - Duplicate validation rule sets from `nebula-component.js` and
   `nebula-form.js` (rules live in `nebula-validate.js` only).

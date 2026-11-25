@@ -39,11 +39,11 @@ The JSON defines:
 | `column` | Flex column inside a row. Accepts `width` (`1/2`, `1/3`, etc.). |
 
 Sections (and tabs) can declare content via:
-- `"fields": ["attr_code", ...]` — explicit list of EAV attribute codes
-- `"groups": ["group_code"]` — all attributes belonging to a Magento attribute group
-- `"renderer": "snippet.id"` — a custom Nebula snippet block
-- `"children": [...]` — nested layout nodes
-- `"remainingGroups": true` — (tabs only) fill this tab with the **leftover attribute groups**: any
+- `"fields": ["attr_code", ...]`: explicit list of EAV attribute codes
+- `"groups": ["group_code"]`: all attributes belonging to a Magento attribute group
+- `"renderer": "snippet.id"`: a custom Nebula snippet block
+- `"children": [...]`: nested layout nodes
+- `"remainingGroups": true`: (tabs only) fill this tab with the **leftover attribute groups**: any
   group not placed by `fields`/`groups`/`children` anywhere in the layout and not in `excludeGroups`.
   Without this flag those groups fall out globally below the tabs (see §3). Put it on exactly ONE
   tab (e.g. an "Attributes" tab) so the leftover groups render there instead of under every tab.
@@ -242,7 +242,7 @@ Any new Tailwind utility class used in a template or PHP file requires a rebuild
 
 Located at `design/adminhtml/Nebula/backend/Magento_Theme/page_layout/override/base/admin-1column.xml`.
 
-The two intermediate layout containers `admin.scope.col.wrap` and `main.col` have no `htmlTag` attribute, so they produce no HTML wrapper elements. This keeps the DOM clean inside `.nebula-page-container`. Third-party modules can still reference these containers by name in their layout XML — they simply have no visual output.
+The two intermediate layout containers `admin.scope.col.wrap` and `main.col` have no `htmlTag` attribute, so they produce no HTML wrapper elements. This keeps the DOM clean inside `.nebula-page-container`. Third-party modules can still reference these containers by name in their layout XML. They simply have no visual output.
 
 ## Field Rendering
 
@@ -284,7 +284,7 @@ The JSON definition can override field behaviour using the `$remove` directive:
 
 The form definition is resolved through `Nebula\Component\Api\V1\DefinitionResolverInterface::resolve($type, $id)`.
 A separate module can **append** to a form it doesn't own by plugging an `afterResolve` onto that
-interface — e.g. Nebula Translate adds a "Translate" tab to `catalog_product_edit_tabs`:
+interface. E.g. Nebula Translate adds a "Translate" tab to `catalog_product_edit_tabs`:
 
 ```php
 public function afterResolve(DefinitionResolverInterface $s, array $result, string $type, string $id): array
@@ -306,8 +306,8 @@ public function afterResolve(DefinitionResolverInterface $s, array $result, stri
 
 The tab's content is usually a snippet (`"renderer": "snippet.<id>"`). **Register the snippet
 ViewModel in your module's GLOBAL `etc/di.xml`** (the `SnippetViewModelRegistry` `viewModels` array),
-NOT `etc/adminhtml/di.xml` — area-scoped array arguments do not merge into that shared registry, and
+NOT `etc/adminhtml/di.xml`. Area-scoped array arguments do not merge into that shared registry, and
 the symptom is that *every other* snippet on the page errors "view_model was not injected". The form
 definition is cached (`nebula_definitions`); the plugin runs after the cached array is returned, so
-it re-appends each request — flush `config`/`nebula_definitions` after editing the di wiring. This
+it re-appends each request. Flush `config`/`nebula_definitions` after editing the di wiring. This
 keeps the feature fully optional: with the module absent the tab is never added.
