@@ -572,7 +572,7 @@ is written once, in the actions column, instead of twice.
 
 Only an action that OPENS something is borrowed. It must be a `GET`, must not
 carry a `confirm`, and its controller action must be `edit`, `view`, `new`,
-`index`, or contain `detail`. An action that ACTS — a download, a mark-as-read —
+`index`, or contain `detail`. An action that ACTS, a download, a mark-as-read,
 is skipped even though it is a harmless-looking GET, because a row click is
 accidental often enough that it must never do anything but navigate. A grid with
 no borrowable action has an inert row, which is why the report screens and the
@@ -604,7 +604,7 @@ A mode the grid cannot honour degrades rather than rendering a dead click:
 against the schema but does not check that the grid can honour it, so a mode that
 degrades does so silently.
 
-**To change one grid for a merchant**, overlay it from your own module — the same
+**To change one grid for a merchant**, overlay it from your own module, the same
 overlay mechanism as section 4, and one key is enough:
 
 ```json
@@ -732,7 +732,7 @@ Built-in section models:
 
 ### The `serialize()` Contract
 
-Every model must implement `serialize()`. It returns an array of `{name, value}` pairs — the same shape as form field submissions:
+Every model must implement `serialize()`. It returns an array of `{name, value}` pairs. The same shape as form field submissions:
 
 ```javascript
 serialize() {
@@ -1055,7 +1055,7 @@ Alpine.data('myComponent', function(config) {
 | `modalStep` | `number` | Current wizard step (zero-based index). |
 | `modalSteps` | `string[]` | Array of step labels. |
 | `modalSize` | `string` | Current size key (`sm`, `md`, `lg`, `xl`, `full`). |
-| `modalTitle` | `string` | Current modal title. Writable — override dynamically. |
+| `modalTitle` | `string` | Current modal title. Writable, override dynamically. |
 
 ### Methods Provided
 
@@ -1063,7 +1063,7 @@ Alpine.data('myComponent', function(config) {
 |--------|-------------|
 | `openModal()` | Opens the modal and resets to step 0. Fires `onOpen` callback. |
 | `closeModal()` | Closes the modal. Fires `onClose` callback. |
-| `nextModalStep(canProceed?)` | Advances to next step. Optional guard function — must return `true` to proceed. |
+| `nextModalStep(canProceed?)` | Advances to next step. Optional guard function. Must return `true` to proceed. |
 | `prevModalStep()` | Goes back one step. No-op if already on step 0. |
 | `goToModalStep(index)` | Jumps to a specific step by zero-based index. |
 
@@ -1182,7 +1182,7 @@ The modal requires a specific HTML structure for transitions to work correctly. 
 ```
 
 Key structural rules:
-- The **backdrop** and **card** are siblings, each with their own `x-transition` — backdrop fades, card scales.
+- The **backdrop** and **card** are siblings, each with their own `x-transition`, backdrop fades, card scales.
 - The card uses `flex flex-col` + `max-h-[90vh]` so the content area scrolls while header and footer stay pinned.
 - `@click.stop` on the card prevents backdrop click-to-close from firing when clicking inside the modal.
 - `@keydown.escape.window` on the outer wrapper handles Escape to close.

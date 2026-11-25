@@ -70,7 +70,7 @@
     },
     "block": {
       "title": "Storefront block class",
-      "description": "Optional FQCN of a Magento\\Framework\\View\\Element\\Template subclass used to render this component (for dynamic components needing PHP logic — product slider, widget, address). Omit to use the generic Template block.",
+      "description": "Optional FQCN of a Magento\\Framework\\View\\Element\\Template subclass used to render this component (for dynamic components needing PHP logic, such as a product slider, widget or address). Omit to use the generic Template block.",
       "type": "string",
       "pattern": "^[A-Z][A-Za-z0-9]+(?:\\\\[A-Z][A-Za-z0-9]+)+$"
     },

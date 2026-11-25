@@ -6,11 +6,11 @@ This guide walks you through migrating legacy Magento UI Component XML definitio
 
 ## Prerequisites
 
-1. **Nebula installed and enabled** — all core modules (`Nebula_Core`, `Nebula_Component`, `Nebula_Grid`, `Nebula_Form`, etc.) must be active.
-2. **PHP 8.3, 8.4 or 8.5** — the transformer uses modern PHP features, and it is the
+1. **Nebula installed and enabled**. All core modules (`Nebula_Core`, `Nebula_Component`, `Nebula_Grid`, `Nebula_Form`, etc.) must be active.
+2. **PHP 8.3, 8.4 or 8.5**. The transformer uses modern PHP features, and it is the
    floor the whole package declares (`php: ~8.3.0 || ~8.4.0 || ~8.5.0`).
-3. **Understanding of Nebula JSON definitions** — grids live in `view/adminhtml/nebula/grid/`, forms in `view/adminhtml/nebula/form/`. Nebula auto-discovers and deep-merges these JSON files at runtime.
-4. **Access to your module's `view/adminhtml/ui_component/` XML files** — these are the source files the transformer reads.
+3. **Understanding of Nebula JSON definitions**. Grids live in `view/adminhtml/nebula/grid/`, forms in `view/adminhtml/nebula/form/`. Nebula auto-discovers and deep-merges these JSON files at runtime.
+4. **Access to your module's `view/adminhtml/ui_component/` XML files**. These are the source files the transformer reads.
 
 ---
 
@@ -50,7 +50,7 @@ var/nebula-ui-transformer/Module/
 └── README.md                    # Summary of what was generated + warnings
 ```
 
-The output is intentionally written **outside** active module directories. It is a draft — review, edit, then copy only the pieces you need.
+The output is intentionally written **outside** active module directories. It is a draft. Review, edit, then copy only the pieces you need.
 
 ---
 
@@ -75,10 +75,10 @@ The command prints a summary showing each component name, type (grid/form), outp
 
 Open the generated JSON file(s) and check:
 
-- **`_meta.warnings`** — a list of items that need manual attention. Address every warning before going live.
-- **`dataSource.provider`** — this will say `TODO_NEBULA_PROVIDER_CLASS`. You must replace it with an actual Nebula data provider (see Step 3).
-- **`dataSource.config.originalUiDataProvider`** — records the legacy class for reference. Remove this after migration.
-- **Column/field mappings** — verify labels, types, positions, and filter configurations are correct.
+- **`_meta.warnings`**. A list of items that need manual attention. Address every warning before going live.
+- **`dataSource.provider`**. This will say `TODO_NEBULA_PROVIDER_CLASS`. You must replace it with an actual Nebula data provider (see Step 3).
+- **`dataSource.config.originalUiDataProvider`**. Records the legacy class for reference. Remove this after migration.
+- **Column/field mappings**. Verify labels, types, positions, and filter configurations are correct.
 
 ### Step 3: Create a Nebula DataProvider
 
@@ -213,11 +213,11 @@ Navigate to the admin page. Verify:
 
 After the basic migration works:
 
-- **Add badge rendering** — use `"@use": "snippet/status_badge"` on status columns
-- **Configure action URLs** — fill in the `actions` column with edit/delete routes
-- **Add custom snippets** — for specialized rendering (product selectors, image thumbnails, etc.)
-- **Adjust positions** — reorder columns/fields with the `position` key
-- **Add filters** — set `filter` and `filter_type` on columns that need filtering
+- **Add badge rendering**. Use `"@use": "snippet/status_badge"` on status columns
+- **Configure action URLs**. Fill in the `actions` column with edit/delete routes
+- **Add custom snippets**. For specialized rendering (product selectors, image thumbnails, etc.)
+- **Adjust positions**. Reorder columns/fields with the `position` key
+- **Add filters**. Set `filter` and `filter_type` on columns that need filtering
 
 ---
 
@@ -271,8 +271,8 @@ Mass actions that use JavaScript callbacks (no URL) generate a warning and must 
 
 The legacy `<dataProvider class="Magento\Framework\View\Element\UiComponent\DataProvider\DataProvider">` pattern does not apply in Nebula. Replace it with:
 
-- **`CollectionProvider`** — pass the collection class in `dataSource.config.collection` for simple grids
-- **Custom provider** — implement `Nebula\Grid\Api\V1\DataProviderInterface` for complex filtering, joins, or virtual collections
+- **`CollectionProvider`**. Pass the collection class in `dataSource.config.collection` for simple grids
+- **Custom provider**. Implement `Nebula\Grid\Api\V1\DataProviderInterface` for complex filtering, joins, or virtual collections
 
 ---
 
@@ -366,7 +366,7 @@ For EAV forms, use `Nebula\Form\Block\EavForm` instead of `SimpleForm`, and expe
 
 ### `Mass action "<name>" uses a callback or unsupported config and requires manual migration.`
 
-**Meaning:** The mass action in the legacy XML does not have a `<url path="...">` — it likely uses a JavaScript callback.
+**Meaning:** The mass action in the legacy XML does not have a `<url path="...">`. It likely uses a JavaScript callback.
 
 **Fix:** Convert to a URL-based controller action:
 
@@ -387,7 +387,7 @@ For EAV forms, use `Nebula\Form\Block\EavForm` instead of `SimpleForm`, and expe
 
 ### `Fieldset "<name>" has no transformable <field> nodes.`
 
-**Meaning:** The fieldset contains only containers, custom components, or HTML blocks — not standard `<field>` elements.
+**Meaning:** The fieldset contains only containers, custom components, or HTML blocks, not standard `<field>` elements.
 
 **Fix:** Add the fields manually to the JSON, or use Nebula snippets for custom rendering.
 
@@ -403,7 +403,7 @@ For EAV forms, use `Nebula\Form\Block\EavForm` instead of `SimpleForm`, and expe
 
 ### Example 1: Simple Grid (CMS Pages)
 
-**Before — Legacy `cms_page_listing.xml` (simplified):**
+**Before, Legacy `cms_page_listing.xml` (simplified):**
 
 ```xml
 <listing xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -462,7 +462,7 @@ For EAV forms, use `Nebula\Form\Block\EavForm` instead of `SimpleForm`, and expe
 </listing>
 ```
 
-**After — Nebula `cms_page_listing.json`:**
+**After, Nebula `cms_page_listing.json`:**
 
 ```json
 {
@@ -554,7 +554,7 @@ For EAV forms, use `Nebula\Form\Block\EavForm` instead of `SimpleForm`, and expe
 
 ### Example 2: Simple Form (CMS Page Edit)
 
-**Before — Legacy `cms_page_form.xml` (simplified):**
+**Before, Legacy `cms_page_form.xml` (simplified):**
 
 ```xml
 <form xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -611,7 +611,7 @@ For EAV forms, use `Nebula\Form\Block\EavForm` instead of `SimpleForm`, and expe
 </form>
 ```
 
-**After — Nebula `cms_page_form.json`:**
+**After, Nebula `cms_page_form.json`:**
 
 ```json
 {
@@ -731,5 +731,5 @@ For EAV forms, use `Nebula\Form\Block\EavForm` instead of `SimpleForm`, and expe
 
 - **Start with simple grids.** Listing pages with flat tables are the easiest to migrate and give you the fastest wins.
 - **Use `_meta` for debugging.** The `_meta` block in generated JSON records the source file, root node type, and all warnings. Remove it before committing to production.
-- **Leverage deep-merge.** If Nebula already ships a grid for a core entity (CMS pages, products, orders, etc.), you only need to overlay your customizations — not redefine the entire grid.
+- **Leverage deep-merge.** If Nebula already ships a grid for a core entity (CMS pages, products, orders, etc.), you only need to overlay your customizations. Not redefine the entire grid.
 - **Keep the legacy XML.** Do not delete UI Component XML files until migration is verified. `NebulaUiRemoval` suppresses them at runtime, so they are harmless to leave in place.

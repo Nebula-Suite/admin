@@ -1,4 +1,4 @@
-# Nebula — Operations Guide
+# Nebula: Operations Guide
 
 Operational runbook for deploying, rebuilding, and maintaining Nebula in a Magento 2 admin environment.
 
@@ -77,9 +77,9 @@ bin/magento cache:flush
 
 The cache invalidates automatically when:
 
-- `bin/magento setup:upgrade` runs — Magento flushes `config` (which the Nebula cache rides under) and the subsequent admin request re-resolves.
-- `bin/magento module:enable|disable` runs — module enable/disable changes the hashed-modules component of every cache key, so existing entries become unreachable and stale entries age out via tag-based cleaning.
-- The application mode transitions into `production` — operators are expected to run `bin/magento nebula:compile` (see below) and that manifest replaces the runtime cache entirely.
+- `bin/magento setup:upgrade` runs. Magento flushes `config` (which the Nebula cache rides under) and the subsequent admin request re-resolves.
+- `bin/magento module:enable|disable` runs. Module enable/disable changes the hashed-modules component of every cache key, so existing entries become unreachable and stale entries age out via tag-based cleaning.
+- The application mode transitions into `production`. Operators are expected to run `bin/magento nebula:compile` (see below) and that manifest replaces the runtime cache entirely.
 
 ## Compiling the Manifest (production deploys)
 
@@ -93,7 +93,7 @@ bin/magento nebula:compile --verify              # CI drift gate: fail if the ma
 bin/magento nebula:compile --only=grid:product_listing   # single-definition debug
 ```
 
-`nebula:compile` is a separate, explicit deploy step — run it after `setup:di:compile`. It used
+`nebula:compile` is a separate, explicit deploy step. Run it after `setup:di:compile`. It used
 to be advertised as automatic, via a plugin on `setup:di:compile`; that plugin never ran once,
 because setup commands are instantiated by the Laminas service manager
 (`setup/src/Magento/Setup/Console/CommandList.php`), not by the object manager, so no interceptor
@@ -102,11 +102,11 @@ is ever generated for them. The plugin is gone (2026-09-13) rather than left as 
 Forgetting the step is no longer fatal. In production mode the Resolver prefers the manifest;
 when the file is missing, or a definition was added after the last compile, it logs one warning
 per definition naming `nebula:compile` and answers from the default-mode path (live resolve,
-cached by module hash). The admin renders — slower on the first request — instead of returning
+cached by module hash). The admin renders, slower on the first request, instead of returning
 Magento's error page on every URL. The common `rm -rf generated/*` deploy step therefore costs
 a warning and a slow request, not an outage; the warning is your cue to run the command.
 
-The output file is byte-identical across re-runs given the same input JSONs — commit it or regenerate on every deploy, but do not hand-edit.
+The output file is byte-identical across re-runs given the same input JSONs. Commit it or regenerate on every deploy, but do not hand-edit.
 
 ## Troubleshooting
 
@@ -128,7 +128,7 @@ Confirm `npm run build` succeeded and that `setup:static-content:deploy` has run
 
 ## Related Documents
 
-- `BATTLEPLAN.md` — phased roadmap and acceptance criteria.
-- `ARCHITECTURE.md` — module layout and runtime contracts.
-- `DEVELOPER_GUIDE.md` — authoring grids, forms, and snippets.
-- `MIGRATION_GUIDE.md` — porting legacy UI Component modules into Nebula.
+- `BATTLEPLAN.md`: phased roadmap and acceptance criteria.
+- `ARCHITECTURE.md`: module layout and runtime contracts.
+- `DEVELOPER_GUIDE.md`: authoring grids, forms, and snippets.
+- `MIGRATION_GUIDE.md`: porting legacy UI Component modules into Nebula.

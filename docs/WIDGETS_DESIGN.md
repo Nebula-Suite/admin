@@ -1,4 +1,4 @@
-# Nebula Widgets and Dashboards — Design
+# Nebula Widgets and Dashboards: Design
 
 **Date:** 2026-04-28
 **Status:** Approved for implementation planning
@@ -16,35 +16,35 @@ The design accepts Magento's hard limits (a vendor module install needs `setup:u
 - Storage of dashboards in the database.
 - Per-user dashboard customization.
 - Pure-runtime widget loading (downloading widget code from a URL).
-- Storefront / customer-facing widgets — this is admin-only. Page building is out of scope entirely; the free `Nebula_PageBuilder` module left the package (#260).
+- Storefront / customer-facing widgets. This is admin-only. Page building is out of scope entirely; the free `Nebula_PageBuilder` module left the package (#260).
 
 ## Architecture
 
 Two new modules, both depending on the existing `Nebula_Component` core:
 
-- **`Nebula_Widget`** — the primitive. Owns the widget JSON schema, the single data endpoint, the widget renderer block, and the Alpine widget host bundle.
-- **`Nebula_Dashboard`** — the composition. Owns the dashboard JSON schema, the dashboard route controller, the grid layout host, and admin menu auto-registration. Depends on `NebulaWidget` via `<sequence>`.
+- **`Nebula_Widget`**. The primitive. Owns the widget JSON schema, the single data endpoint, the widget renderer block, and the Alpine widget host bundle.
+- **`Nebula_Dashboard`**. The composition. Owns the dashboard JSON schema, the dashboard route controller, the grid layout host, and admin menu auto-registration. Depends on `NebulaWidget` via `<sequence>`.
 
 This split mirrors the existing `NebulaGrid` / `NebulaForm` separation: a primitive module shippable on its own, and a composition module that builds on it. A vendor that only wants to publish a chart widget pulls in `NebulaWidget` only. A vendor that wants to ship a turnkey dashboard pulls in both.
 
 ### Module responsibilities
 
 `Nebula_Widget`:
-- `Api/V1/WidgetRegistryInterface.php` — lookup widget definition by id.
-- `Model/Registry/WidgetRegistry.php` — implementation; resolves through `NebulaComponent`'s definition resolver.
-- `Controller/Adminhtml/Widget/Data.php` — the one fixed data endpoint, `POST /admin/nebula/widget/data`.
-- `Block/Widget.php` — thin block that pulls a widget definition and binds it to a template + Alpine component.
-- `view/adminhtml/web/ts/widget-host.ts` — Alpine `x-data` factory that handles the data fetch, IntersectionObserver, refresh interval, and error UI.
-- `schemas/widget.schema.json` — Draft 2020-12 schema, used by `nebula:lint` and `nebula:compile`.
+- `Api/V1/WidgetRegistryInterface.php`: lookup widget definition by id.
+- `Model/Registry/WidgetRegistry.php`: implementation; resolves through `NebulaComponent`'s definition resolver.
+- `Controller/Adminhtml/Widget/Data.php`: the one fixed data endpoint, `POST /admin/nebula/widget/data`.
+- `Block/Widget.php`: thin block that pulls a widget definition and binds it to a template + Alpine component.
+- `view/adminhtml/web/ts/widget-host.ts`: Alpine `x-data` factory that handles the data fetch, IntersectionObserver, refresh interval, and error UI.
+- `schemas/widget.schema.json`: Draft 2020-12 schema, used by `nebula:lint` and `nebula:compile`.
 
 `Nebula_Dashboard`:
-- `Api/V1/DashboardRegistryInterface.php` — lookup dashboard by id.
-- `Model/Registry/DashboardRegistry.php` — implementation.
-- `Controller/Adminhtml/Dashboard/View.php` — `GET /admin/nebula/dashboard/{id}`.
-- `Block/Dashboard.php` — pulls the dashboard definition, validates referenced widgets, builds the layout payload.
-- `Observer/RegisterDashboardMenu.php` — observes `admin_init_load_handles` (or equivalent) to inject dashboards declaring a `menu` block into the admin sidebar.
-- `view/adminhtml/web/ts/dashboard-host.ts` — Alpine grid host that lays out widget instances on the 12-column grid.
-- `schemas/dashboard.schema.json` — Draft 2020-12 schema.
+- `Api/V1/DashboardRegistryInterface.php`: lookup dashboard by id.
+- `Model/Registry/DashboardRegistry.php`: implementation.
+- `Controller/Adminhtml/Dashboard/View.php`: `GET /admin/nebula/dashboard/{id}`.
+- `Block/Dashboard.php`: pulls the dashboard definition, validates referenced widgets, builds the layout payload.
+- `Observer/RegisterDashboardMenu.php`: observes `admin_init_load_handles` (or equivalent) to inject dashboards declaring a `menu` block into the admin sidebar.
+- `view/adminhtml/web/ts/dashboard-host.ts`: Alpine grid host that lays out widget instances on the 12-column grid.
+- `schemas/dashboard.schema.json`: Draft 2020-12 schema.
 
 `NebulaComponent` requires no changes: the existing `DataProviderRegistry`, `Definition\Resolver`, and `Definition\Loader` already handle alias routing, JSON discovery, and per-type schema validation. The widget and dashboard schemas slot into the existing `LintCommand` and `CompileCommand` automatically once registered in `SCHEMA_MAP` / `DEFINITION_TYPES`.
 
@@ -75,7 +75,7 @@ app/code/Acme/StockWidgets/
     └── LowStockProvider.php          # implements NebulaComponent\Api\DataProviderInterface
 ```
 
-Discovery follows the existing `view/adminhtml/<type>/<id>.json` convention used by `NebulaComponent\Model\Definition\Loader::load()`. The two new directories — `widget/` and `dashboard/` — are picked up automatically once the `DEFINITION_TYPES` constant and `SCHEMA_MAP` entries in `NebulaComponent\Console\Command\CompileCommand` list them.
+Discovery follows the existing `view/adminhtml/<type>/<id>.json` convention used by `NebulaComponent\Model\Definition\Loader::load()`. The two new directories (`widget/` and `dashboard/`) are picked up automatically once the `DEFINITION_TYPES` constant and `SCHEMA_MAP` entries in `NebulaComponent\Console\Command\CompileCommand` list them.
 
 ## JSON contracts
 
@@ -145,7 +145,7 @@ Required: `id`, `title`, `layout`.
 
 - `menu` block is optional. When present, the dashboard auto-registers as an admin menu item.
 - The same `widgetId` may appear multiple times with different `config` (note `reorder_kpi` twice).
-- Unknown `widgetId` makes `nebula:lint` fail and the dashboard route 404 at runtime — fail fast, never silent.
+- Unknown `widgetId` makes `nebula:lint` fail and the dashboard route 404 at runtime, fail fast, never silent.
 
 ### Data provider contract
 
@@ -156,10 +156,10 @@ public function getData(array $config, array $params = []): array;
 ```
 
 The widget data endpoint passes:
-- `$config` — the merged config (defaults from widget JSON ⊕ dashboard instance overrides).
-- `$params` — runtime context (`dashboardId`, `instanceId`, current admin user id, store scope).
+- `$config`: the merged config (defaults from widget JSON ⊕ dashboard instance overrides).
+- `$params`: runtime context (`dashboardId`, `instanceId`, current admin user id, store scope).
 
-The provider returns an arbitrary array. Shape is the widget author's contract with their own template — not enforced by Nebula.
+The provider returns an arbitrary array. Shape is the widget author's contract with their own template, not enforced by Nebula.
 
 ### DI alias registration (vendor `etc/di.xml`)
 
@@ -175,7 +175,7 @@ The provider returns an arbitrary array. Shape is the widget author's contract w
 </type>
 ```
 
-Same alias pattern grids and forms already use — no new registry, no new compile step. Vendors only touch `bindings`. `setup:di:compile` only re-fires if their PHP class introduces interceptors; otherwise `cache:clean` suffices.
+Same alias pattern grids and forms already use. No new registry, no new compile step. Vendors only touch `bindings`. `setup:di:compile` only re-fires if their PHP class introduces interceptors; otherwise `cache:clean` suffices.
 
 ## Data fetch contract
 
@@ -198,13 +198,13 @@ Form-encoded or `application/json`. The `instanceId` is generated client-side (U
 
 ### Server flow
 
-1. Magento admin auth (session cookie) — handled by `Backend\App\Action`.
-2. Form-key CSRF validation — default admin middleware. The controller does **not** implement `CsrfAwareActionInterface` and does **not** override CSRF; it inherits the standard admin contract.
+1. Magento admin auth (session cookie), handled by `Backend\App\Action`.
+2. Form-key CSRF validation. Default admin middleware. The controller does **not** implement `CsrfAwareActionInterface` and does **not** override CSRF; it inherits the standard admin contract.
 3. Resolve widget JSON via `NebulaComponent\Model\Definition\Resolver`.
 4. ACL check: if widget JSON declares `acl`, `_authorization->isAllowed(widget.acl)`. Otherwise fall back to `Magento_Backend::admin`.
 5. JSON-Schema-validate the inbound `config` against `widget.config.schema`.
 6. Resolve `widget.dataProvider` alias via `DataProviderRegistry` → call `getData($mergedConfig, $params)`.
-7. Return `{success: true, data: {...}}`. Errors return `{success: false, error: "Generic message"}` — no internal details. Real exceptions log via Magento's logger.
+7. Return `{success: true, data: {...}}`. Errors return `{success: false, error: "Generic message"}`. No internal details. Real exceptions log via Magento's logger.
 
 ### Response shape
 
@@ -238,7 +238,7 @@ Server flow:
 1. Admin auth.
 2. ACL check on `dashboard.acl`.
 3. Resolve dashboard JSON.
-4. Resolve every `widgetId` referenced in `layout[]` — fail loudly if any is unknown.
+4. Resolve every `widgetId` referenced in `layout[]`. Fail loudly if any is unknown.
 5. Render the HTML shell containing the Alpine grid host. Widgets load their own data lazily.
 
 The page render is fast and never blocks on slow data providers. A widget whose provider throws shows a per-widget retry button; the rest of the dashboard keeps working.
@@ -248,7 +248,7 @@ The page render is fast and never blocks on slow data providers. A widget whose 
 1. Mount template (`widget.template`) without data.
 2. On `IntersectionObserver` fire (`refresh.trigger: visible`), POST to `/admin/nebula/widget/data` with `{widgetId, config, context}`.
 3. Bind the returned `data` payload into the widget's Alpine component.
-4. If `refresh.trigger: interval`, set `setInterval(fetch, refresh.interval * 1000)` — paused while the widget is offscreen.
+4. If `refresh.trigger: interval`, set `setInterval(fetch, refresh.interval * 1000)`. Paused while the widget is offscreen.
 
 ## Lint and compile integration
 
@@ -260,7 +260,7 @@ The page render is fast and never blocks on slow data providers. A widget whose 
 ## Testing strategy
 
 - Unit tests for `WidgetRegistry`, `DashboardRegistry`, the data endpoint controller (with mocked registry/provider), the menu observer, and the Alpine host (Vitest, mirrors the existing `NebulaForm` JS test pattern).
-- Schema tests — every example JSON in the docs round-trips through `LintCommand`.
+- Schema tests. Every example JSON in the docs round-trips through `LintCommand`.
 - A reference example module `Nebula_WidgetExamples` ships under `examples/` (not in `app/code` by default) with a working dashboard and three widgets, used as a regression target.
 
 ## Failure modes and mitigations
@@ -276,13 +276,13 @@ The page render is fast and never blocks on slow data providers. A widget whose 
 
 ## Future work (Phase 2, not in scope here)
 
-- Per-user dashboard customization (re-arrange / hide widgets) stored in the admin user's `extra` field — same pattern as the existing menu pinning.
+- Per-user dashboard customization (re-arrange / hide widgets) stored in the admin user's `extra` field. Same pattern as the existing menu pinning.
 - A drag-and-drop dashboard builder admin page.
 - Storage of merchant-authored dashboards in a DB table.
 - DOMPurify-equivalent client-side sanitization for any widget that exposes `x-html` (tracked separately as Task #20).
 
 ## Open questions for the implementation plan
 
-- Exact menu observer hook (`admin_init_load_handles` vs a plugin on `Magento\Backend\Model\Menu\Builder`) — to be decided in the implementation plan.
+- Exact menu observer hook (`admin_init_load_handles` vs a plugin on `Magento\Backend\Model\Menu\Builder`). To be decided in the implementation plan.
 - Whether the dashboard host renders the Alpine grid via CSS Grid or a small Sortable.js wrapper. Probably CSS Grid for v1 (no drag/drop yet); Sortable arrives in Phase 2.
-- Where dashboards land in the admin menu by default if `menu.parent` is omitted — proposal: a dedicated "Dashboards" section under `Magento_Backend::system`.
+- Where dashboards land in the admin menu by default if `menu.parent` is omitted. Proposal: a dedicated "Dashboards" section under `Magento_Backend::system`.

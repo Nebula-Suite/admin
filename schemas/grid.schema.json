@@ -14,10 +14,10 @@
     },
     {
       "title": "Base columns and buttons are complete; an overlay's are patches",
-      "description": "Written as anyOf/not rather than if/then ON PURPOSE. This schema declares draft 2020-12, but the validator behind `bin/magento nebula:lint` is justinrainbow/json-schema 6.x, which does NOT implement the conditional keywords and silently IGNORES `if`/`then` — a rule written that way is not a lax rule, it is no rule at all, and it fails open with nothing to show for it. Verified directly: a document violating an if/then constraint validated clean. The equivalent here reads: either this is an overlay (no `id`), or the completeness constraints below apply.",
+      "description": "Written as anyOf/not rather than if/then ON PURPOSE. This schema declares draft 2020-12, but the validator behind `bin/magento nebula:lint` is justinrainbow/json-schema 6.x, which does NOT implement the conditional keywords and silently IGNORES `if`/`then`. A rule written that way is not a lax rule, it is no rule at all, and it fails open with nothing to show for it. Verified directly: a document violating an if/then constraint validated clean. The equivalent here reads: either this is an overlay (no `id`), or the completeness constraints below apply.",
       "anyOf": [
         {
-          "title": "An overlay — nothing further required",
+          "title": "An overlay, nothing further required",
           "not": {
             "required": [
               "id"
@@ -25,7 +25,7 @@
           }
         },
         {
-          "title": "A base definition — columns and the add button must be complete",
+          "title": "A base definition. Columns and the add button must be complete",
           "properties": {
             "columns": {
               "additionalProperties": {
@@ -143,7 +143,7 @@
       "properties": {
         "provider": {
           "title": "Data provider alias",
-          "description": "Alias registered in DataProviderRegistry (e.g. catalog.product.grid). FQCNs are rejected — register an alias in your module's etc/di.xml.",
+          "description": "Alias registered in DataProviderRegistry (e.g. catalog.product.grid). FQCNs are rejected. Register an alias in your module's etc/di.xml.",
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$"
         },
@@ -178,7 +178,7 @@
             },
             "scope": {
               "title": "Record scope",
-              "description": "Binds the grid to one record: filters the collection on `field` by the request param `param`, or passes the param to the collection method `method` when the collection scopes by a join (`addCustomerFilter`). When the param is absent, or the method does not exist, the grid renders empty rather than every row. For grids that belong to a parent — reviews for a product, coupons for a rule.",
+              "description": "Binds the grid to one record: filters the collection on `field` by the request param `param`, or passes the param to the collection method `method` when the collection scopes by a join (`addCustomerFilter`). When the param is absent, or the method does not exist, the grid renders empty rather than every row. For grids that belong to a parent. Reviews for a product, coupons for a rule.",
               "type": "object",
               "additionalProperties": false,
               "required": [
@@ -305,7 +305,7 @@
         },
         "rowUrl": {
           "title": "Whole-row link",
-          "description": "Where a row click goes. Unset is the default and already borrows the row's own opening action, so most grids state nothing. Set an admin route path with `{{field}}` placeholders interpolated from the row, e.g. `sales/order_create/index/customer_id/{{entity_id}}`, when the destination is not the Edit action; `true` is that same default said out loud; `false` opts out of borrowing without making the row inert. Only a GET action, without a confirmation, whose controller action is `edit`, `view`, `new`, `index` or contains `detail` is borrowed — an action that acts rather than opens (a download, a mark-as-read) is skipped. Clicks on interactive cells (links, buttons, checkboxes) are left alone.",
+          "description": "Where a row click goes. Unset is the default and already borrows the row's own opening action, so most grids state nothing. Set an admin route path with `{{field}}` placeholders interpolated from the row, e.g. `sales/order_create/index/customer_id/{{entity_id}}`, when the destination is not the Edit action; `true` is that same default said out loud; `false` opts out of borrowing without making the row inert. Only a GET action, without a confirmation, whose controller action is `edit`, `view`, `new`, `index` or contains `detail` is borrowed. An action that acts rather than opens (a download, a mark-as-read) is skipped. Clicks on interactive cells (links, buttons, checkboxes) are left alone.",
           "type": [
             "string",
             "boolean"
@@ -453,7 +453,7 @@
           }
         }
       ],
-      "description": "The grid's primary create action. In a base definition the label is required; an overlay may carry only the keys it changes — re-pointing `url` while inheriting the base's label is the common case."
+      "description": "The grid's primary create action. In a base definition the label is required; an overlay may carry only the keys it changes. Re-pointing `url` while inheriting the base's label is the common case."
     },
     "gridButton": {
       "title": "Toolbar action button",
@@ -627,7 +627,7 @@
     },
     "column": {
       "title": "Column",
-      "description": "A column definition. Every column needs either a built-in `type` or a `renderer` (a snippet reference). In a BASE definition every column needs `label` and `position`; in an overlay a column is a partial patch onto the base's column of the same id, so neither is required — see the root allOf.",
+      "description": "A column definition. Every column needs either a built-in `type` or a `renderer` (a snippet reference). In a BASE definition every column needs `label` and `position`; in an overlay a column is a partial patch onto the base's column of the same id, so neither is required, see the root allOf.",
       "allOf": [
         {
           "title": "A picker filter must name its source",
@@ -791,12 +791,12 @@
         },
         "format": {
           "title": "Date output format",
-          "description": "For type=date: a PHP `date()` format string. Defaults to `M j, Y`. Set it where the column carries a time worth showing — a backup is identified by the minute it was taken, not the day.",
+          "description": "For type=date: a PHP `date()` format string. Defaults to `M j, Y`. Set it where the column carries a time worth showing. A backup is identified by the minute it was taken, not the day.",
           "type": "string"
         },
         "href": {
           "title": "Link target",
-          "description": "For type=link: the anchor target, with `{key}` placeholders interpolated from the row. A value that names an admin route is built through the URL builder, so it carries the secret key — a raw admin path would silently redirect to the dashboard. Anything already absolute, protocol-relative, root-relative or a bare `#` is passed through untouched. The cell renders no anchor at all when the value is empty.",
+          "description": "For type=link: the anchor target, with `{key}` placeholders interpolated from the row. A value that names an admin route is built through the URL builder, so it carries the secret key. A raw admin path would silently redirect to the dashboard. Anything already absolute, protocol-relative, root-relative or a bare `#` is passed through untouched. The cell renders no anchor at all when the value is empty.",
           "type": "string"
         },
         "options": {

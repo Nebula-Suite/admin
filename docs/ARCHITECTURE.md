@@ -194,8 +194,8 @@ Template (phtml)                    Alpine.js Model Layer
 ```
 
 **Model types:**
-- **Field models** (`field:` prefix) — auto-registered by `nebulaField_*` components (built on `window.NebulaField.base()`, shipped in `nebula-core.js`). One model per field.
-- **Section models** (`section:` prefix) — manually registered by complex section components (custom options, bundle options). Serialize nested data structures.
+- **Field models** (`field:` prefix). Auto-registered by `nebulaField_*` components (built on `window.NebulaField.base()`, shipped in `nebula-core.js`). One model per field.
+- **Section models** (`section:` prefix). Manually registered by complex section components (custom options, bundle options). Serialize nested data structures.
 
 **Contract:** Every model implements `serialize()` returning `[{name, value}]`. Optional: `validate()` returning `boolean`, `destroy()` for cleanup.
 

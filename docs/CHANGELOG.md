@@ -1,13 +1,13 @@
 # Nebula Changelog
 
-## 2026-03-19 — Initial Build
+## 2026-03-19: Initial Build
 
 ### Modules
-- **NebulaComponent** — shared base (Loader, Merger, Resolver, snippets, validation, toast)
-- **NebulaGrid** — server-rendered admin grids with Tailwind styling
-- **NebulaForm** — admin forms (SimpleForm + EavForm) with JSON definitions
-- **NebulaConfigurable** — configurable product variations wizard
-- **NebulaUiRemoval** — UI component removal utilities
+- **NebulaComponent**. Shared base (Loader, Merger, Resolver, snippets, validation, toast)
+- **NebulaGrid**. Server-rendered admin grids with Tailwind styling
+- **NebulaForm**. Admin forms (SimpleForm + EavForm) with JSON definitions
+- **NebulaConfigurable**, configurable product variations wizard
+- **NebulaUiRemoval**, UI component removal utilities
 
 ### Grids (16 total)
 - Customer Groups, CMS Pages, CMS Blocks, URL Rewrites, Admin Users
@@ -42,11 +42,11 @@ related_products, upsell_products, crosssell_products
 configurable_options (3-step variation wizard)
 
 ### JS Libraries
-- `nebula-component.js` — Alpine.js utilities, base renderers, field/column components
-- `nebula-grid.js` — grid checkbox management, mass actions, filter submission
-- `nebula-form.js` — form save with validation integration
-- `nebula-toast.js` — slide-down notifications with timer bar, pause/resume
-- `nebula-validate.js` — declarative form validation (required, number, min, max, etc.)
+- `nebula-component.js`: Alpine.js utilities, base renderers, field/column components
+- `nebula-grid.js`: grid checkbox management, mass actions, filter submission
+- `nebula-form.js`: form save with validation integration
+- `nebula-toast.js`: slide-down notifications with timer bar, pause/resume
+- `nebula-validate.js`: declarative form validation (required, number, min, max, etc.)
 
 ### Key Features
 - JSON-driven definitions with deep-merge overlay system

@@ -134,7 +134,7 @@ class GenerateSchemaDocsCommand extends Command
         $lines[] = '';
         $lines[] = '> Generated from `code/Nebula/Component/schemas/' . $schemaFile
             . '` by `bin/magento nebula:generate:schema-docs`.';
-        $lines[] = '> Do not edit by hand — re-run the generator instead.';
+        $lines[] = '> Do not edit by hand, re-run the generator instead.';
         $lines[] = '';
         if (!empty($schema['description'])) {
             $lines[] = $schema['description'];
@@ -204,7 +204,7 @@ class GenerateSchemaDocsCommand extends Command
             }
             $type     = $this->describeType($schema);
             $isReq    = isset($requiredSet[$name]) ? 'yes' : 'no';
-            $default  = array_key_exists('default', $schema) ? '`' . json_encode($schema['default']) . '`' : '—';
+            $default  = array_key_exists('default', $schema) ? '`' . json_encode($schema['default']) . '`' : '';
             $desc     = $this->describeDescription($schema);
 
             $lines[] = sprintf(
@@ -250,7 +250,7 @@ class GenerateSchemaDocsCommand extends Command
             return $label;
         }
         if (isset($schema['oneOf']) || isset($schema['anyOf'])) {
-            return '*(union — see schema)*';
+            return '*(union, see schema)*';
         }
         return '*(any)*';
     }
@@ -290,6 +290,6 @@ class GenerateSchemaDocsCommand extends Command
         // Markdown escape pipes.
         $combined = str_replace('|', '\\|', $combined);
         $combined = str_replace("\n", ' ', $combined);
-        return $combined !== '' ? trim($combined) : '—';
+        return trim($combined);
     }
 }

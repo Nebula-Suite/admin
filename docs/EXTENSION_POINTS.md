@@ -20,7 +20,7 @@ Each section below is a runnable example.
 
 ---
 
-## 1. JSON overlay — add a column to `product_listing`
+## 1. JSON overlay: add a column to `product_listing`
 
 `app/code/Acme/NebulaBridge/view/adminhtml/grid/product_listing.json`:
 
@@ -38,7 +38,7 @@ Each section below is a runnable example.
 }
 ```
 
-Overlay files MUST NOT include `"id"` — that reserves the file as a *base*
+Overlay files MUST NOT include `"id"`. That reserves the file as a *base*
 definition. The file name (without extension) already identifies the target.
 Nebula's merger discovers the file by convention (type + filename + module),
 merges it on top of the core definition, and strict-validates the result.
@@ -49,7 +49,7 @@ to control column order within the final column list.
 
 ---
 
-## 2. Snippet — add a fieldset to `product_edit` via snippet
+## 2. Snippet: add a fieldset to `product_edit` via snippet
 
 `app/code/Acme/NebulaBridge/view/adminhtml/snippet/product_compliance.json`:
 
@@ -67,7 +67,7 @@ at resolution time.
 
 ---
 
-## 3. Column renderer — custom cell type
+## 3. Column renderer: custom cell type
 
 `etc/di.xml`:
 
@@ -86,7 +86,7 @@ Use in any grid JSON with `"type": "progress"`.
 
 ---
 
-## 4. Data provider — drive a grid from your own source
+## 4. Data provider: drive a grid from your own source
 
 `Model/DataProvider/MyGridProvider.php`:
 
@@ -119,7 +119,7 @@ Reference it in JSON: `"provider": "acme.reports.grid"`.
 
 ---
 
-## 5. Save handler — custom form persistence
+## 5. Save handler: custom form persistence
 
 `Model/SaveHandler/MyFormSaveHandler.php`:
 
@@ -150,7 +150,7 @@ Reference in form JSON: `"saveHandler": "acme.report.save"`.
 
 ---
 
-## 6. Event observer — react to lifecycle
+## 6. Event observer: react to lifecycle
 
 `etc/adminhtml/events.xml`:
 
@@ -175,7 +175,7 @@ public function execute(\Magento\Framework\Event\Observer $observer): void
 
 ---
 
-## 7. JavaScript — your own bundle, Alpine, translations, types
+## 7. JavaScript: your own bundle, Alpine, translations, types
 
 Nebula's bundles are synchronous `<script>`s in `before.body.end`; `Alpine.start()` runs at the end
 of `nebula-core.js`, so anything loaded after it and registered on `alpine:init` is seen.
@@ -198,7 +198,7 @@ document.addEventListener('alpine:init', () => {
 });
 ```
 
-- `window.Nebula` — `validateForm`, `rule()`, `registerValidator()`, `confirm()`, `prompt()`,
+- `window.Nebula`: `validateForm`, `rule()`, `registerValidator()`, `confirm()`, `prompt()`,
   `postAction()`, `showSaveLoader()`, `t()`; typed in the theme's `web/types/nebula.d.ts`.
 - Translations: implement `Api\V1\JsPhrasesProviderInterface` (return `__()` calls) and bind it into
   `ViewModel\Translations`'s `providers`; then `window.Nebula.t('Your string')`.
@@ -216,11 +216,11 @@ document.addEventListener('alpine:init', () => {
 
 Declare registry arguments in **`etc/di.xml`** (global), never in `etc/adminhtml/di.xml`. Magento
 merges one area's files deeply, but an area file's argument replaces the global declaration of that
-argument for that area — so an `adminhtml` block wipes every other module's `fieldRenderers`,
+argument for that area. So an `adminhtml` block wipes every other module's `fieldRenderers`,
 `bindings` or `providers`, including Nebula's own. `bin/magento nebula:doctor` lists any module on
 the install that does it.
 
-## Lifecycle events — authoritative catalogue
+## Lifecycle events: authoritative catalogue
 
 All events carry a typed DTO under the `event` payload key.
 
@@ -240,7 +240,7 @@ Raw-array payloads are **NOT** supported. Observers that try to read ad-hoc
 
 ---
 
-## Conditional rendering — the `if` node
+## Conditional rendering: the `if` node
 
 Inside any layout tree, a conditional node collapses at resolution time:
 
@@ -254,14 +254,14 @@ Inside any layout tree, a conditional node collapses at resolution time:
 
 Supported conditions:
 
-- `{"field": "<path>", "op": "<op>", "value": <literal>}` — look up `path` in
+- `{"field": "<path>", "op": "<op>", "value": <literal>}`: look up `path` in
   the definition + explicit `context` map using dot-separated keys.
-- `{"role": "<admin role name>"}` — case-insensitive match against the current
+- `{"role": "<admin role name>"}`: case-insensitive match against the current
   admin user's role.
 - `{"config": "<scope/config/path>", "op": "<op>", "value": <literal>,
-   "scope": "<optional>", "scopeCode": "<optional>"}` — reads through
+   "scope": "<optional>", "scopeCode": "<optional>"}`, reads through
   `ScopeConfigInterface`.
-- `{"all": [...]}`, `{"any": [...]}`, `{"not": <condition>}` — boolean logic
+- `{"all": [...]}`, `{"any": [...]}`, `{"not": <condition>}`, boolean logic
   over any of the above.
 
 Operators: `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `in`, `nin`, `contains`,
@@ -282,7 +282,7 @@ Multiple modules editing the same definition resolve deterministically:
    the final definition. Use multiples of ten so third parties can slot in
    without renumbering.
 3. **`$remove: true`** on any named node removes the earlier contribution.
-   Use sparingly — it is the only way a downstream module can delete upstream
+   Use sparingly. It is the only way a downstream module can delete upstream
    content.
 
 When two modules overlay the same key without either winning via sequence,
@@ -301,7 +301,7 @@ sequence.
 - **Removal policy**: a public API can only be removed after one minor-version
   deprecation cycle. A deprecated API emits a `@deprecated @see …` docblock
   note plus a trigger-error notice at runtime where practical (exception:
-  schema keys — deprecation lives in the schema description, removal requires
+  schema keys. Deprecation lives in the schema description, removal requires
   the same cycle).
 - **Additive changes** (new optional fields, new aliases, new events) are
   **not** deprecations and may ship in any minor release.

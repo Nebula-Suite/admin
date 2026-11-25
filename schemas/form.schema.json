@@ -74,7 +74,7 @@
     },
     "replaces": {
       "title": "Legacy block name(s)",
-      "description": "Legacy layout block name(s) this form supersedes and removes. May be one block, or several (e.g. a tabs block plus its JS block). Block names vary in convention — dots, dashes and underscores all occur (e.g. adminhtml.user.edit.tabs, tax-rate-form).",
+      "description": "Legacy layout block name(s) this form supersedes and removes. May be one block, or several (e.g. a tabs block plus its JS block). Block names vary in convention. Dots, dashes and underscores all occur (e.g. adminhtml.user.edit.tabs, tax-rate-form).",
       "oneOf": [
         {
           "type": "string"
@@ -330,7 +330,7 @@
       "properties": {
         "provider": {
           "title": "Form provider alias",
-          "description": "Alias registered in DataProviderRegistry (e.g. catalog.product.form). FQCNs are rejected — register an alias in etc/di.xml.",
+          "description": "Alias registered in DataProviderRegistry (e.g. catalog.product.form). FQCNs are rejected. Register an alias in etc/di.xml.",
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$"
         },
@@ -381,7 +381,7 @@
         },
         "deleteUrl": {
           "title": "Delete URL",
-          "description": "Admin route the Delete button navigates to. Whether the button appears for a *particular* record is the provider's call, not the definition's: return `_can_delete: false` in the entity data and the shell drops it (core's stock DeleteButton hides itself for the default stock and for one with a sales channel; a definition cannot express either). Chrome only — the controller behind the route is still what decides.",
+          "description": "Admin route the Delete button navigates to. Whether the button appears for a *particular* record is the provider's call, not the definition's: return `_can_delete: false` in the entity data and the shell drops it (core's stock DeleteButton hides itself for the default stock and for one with a sales channel; a definition cannot express either). Chrome only. The controller behind the route is still what decides.",
           "type": "string"
         },
         "identifierField": {
@@ -410,7 +410,7 @@
         },
         "hiddenInputs": {
           "title": "Hidden POST inputs",
-          "description": "Map of POST field name -> where its value comes from, rendered as hidden inputs. Read by HiddenInputResolver. Three source forms: `literal:foo` posts the raw string; `array:field` comma-splits into an array; anything else is the request param of that name, falling back to the entity-data key it names. Use it when a save controller needs a value the record does not carry as a field — newsletter queue creation posts `template_id`, which core reads from the request and which is otherwise lost between the GET and the POST.",
+          "description": "Map of POST field name -> where its value comes from, rendered as hidden inputs. Read by HiddenInputResolver. Three source forms: `literal:foo` posts the raw string; `array:field` comma-splits into an array; anything else is the request param of that name, falling back to the entity-data key it names. Use it when a save controller needs a value the record does not carry as a field. Newsletter queue creation posts `template_id`, which core reads from the request and which is otherwise lost between the GET and the POST.",
           "type": "object",
           "additionalProperties": {
             "type": "string",
@@ -477,12 +477,12 @@
         },
         "readOnly": {
           "title": "View-only form",
-          "description": "Drops Save, Save & Continue, Delete and the pager's save variants from the toolbar. For pages whose core counterpart is a detail screen with no save (a physical theme, a transaction, a billing agreement). Governs the chrome only — fields still need their own `readonly`.",
+          "description": "Drops Save, Save & Continue, Delete and the pager's save variants from the toolbar. For pages whose core counterpart is a detail screen with no save (a physical theme, a transaction, a billing agreement). Governs the chrome only. Fields still need their own `readonly`.",
           "type": "boolean"
         },
         "saveLabel": {
           "title": "Primary submit button label",
-          "description": "Defaults to \"Save\". For a form whose submit is not a save — an import, a run, an apply — so the button says what it does.",
+          "description": "Defaults to \"Save\". For a form whose submit is not a save, an import, a run, an apply, so the button says what it does.",
           "type": "string"
         },
         "saveAndContinue": {
@@ -492,7 +492,7 @@
         },
         "singleton": {
           "title": "A record that always exists and has no id",
-          "description": "For a form whose subject is one row per something the request never names — the signed-in administrator's own account. Loading is gated on \"is this new\" rather than on \"is there an id\", because there is no id to find and an absent one would otherwise read as a create.",
+          "description": "For a form whose subject is one row per something the request never names. The signed-in administrator's own account. Loading is gated on \"is this new\" rather than on \"is there an id\", because there is no id to find and an absent one would otherwise read as a create.",
           "type": "boolean"
         },
         "deleteNameField": {
@@ -507,7 +507,7 @@
         },
         "buttons": {
           "title": "Extra toolbar buttons",
-          "description": "Actions beside the shell's own Back / Delete / Save, for a page whose core counterpart carries a button the fixed action set cannot express. A button either navigates (`url`) or submits this form to another route (`submitsForm` + `action`) — an id travels as a route param in the first case and as a posted field in the second, never both.",
+          "description": "Actions beside the shell's own Back / Delete / Save, for a page whose core counterpart carries a button the fixed action set cannot express. A button either navigates (`url`) or submits this form to another route (`submitsForm` + `action`). An id travels as a route param in the first case and as a posted field in the second, never both.",
           "type": "array",
           "items": {
             "type": "object",
@@ -562,7 +562,7 @@
               },
               "target": {
                 "title": "Where the submitted form lands",
-                "description": "Only meaningful alongside `submitsForm`. `window` (the default) leaves the page. `modal` posts the form into an iframe inside a dialog and stays put — for a preview, where navigating away to look at the rendered thing and back again would lose the edit.",
+                "description": "Only meaningful alongside `submitsForm`. `window` (the default) leaves the page. `modal` posts the form into an iframe inside a dialog and stays put. For a preview, where navigating away to look at the rendered thing and back again would lose the edit.",
                 "type": "string",
                 "enum": [
                   "window",
@@ -605,7 +605,7 @@
               },
               "showWhen": {
                 "title": "When the button exists",
-                "description": "Defaults to `existing` — an action on a record has nothing to act on before the record is saved.",
+                "description": "Defaults to `existing`. An action on a record has nothing to act on before the record is saved.",
                 "type": "string",
                 "enum": [
                   "always",
@@ -623,7 +623,7 @@
         },
         "chrome": {
           "title": "Draw the form's own action bar",
-          "description": "Default true. Set false for a form mounted inside a panel that already draws a title, Back, Reset and Save — otherwise the page carries two sets. Chrome only: the form still knows its own save and delete URLs, and the panel's buttons drive it.",
+          "description": "Default true. Set false for a form mounted inside a panel that already draws a title, Back, Reset and Save. Otherwise the page carries two sets. Chrome only: the form still knows its own save and delete URLs, and the panel's buttons drive it.",
           "type": "boolean"
         },
         "sidebarRenderer": {
@@ -930,7 +930,7 @@
         },
         "disableOnEdit": {
           "title": "Disable on edit",
-          "description": "If true, the field is rendered disabled when editing an existing entity. A disabled control is NOT submitted — use `readonlyOnEdit` instead when the save controller reads the value out of the POST.",
+          "description": "If true, the field is rendered disabled when editing an existing entity. A disabled control is NOT submitted. Use `readonlyOnEdit` instead when the save controller reads the value out of the POST.",
           "type": "boolean"
         },
         "disabledWhen": {
@@ -1077,7 +1077,7 @@
         },
         "trueValue": {
           "title": "Checked value",
-          "description": "checkbox only: the value posted when checked. Defaults to \"1\". Stock save controllers do not all agree on what a checked box means — Synonyms\\Save merges only on the string \"true\".",
+          "description": "checkbox only: the value posted when checked. Defaults to \"1\". Stock save controllers do not all agree on what a checked box means. Synonyms\\Save merges only on the string \"true\".",
           "type": "string"
         },
         "falseValue": {
@@ -1115,7 +1115,7 @@
         },
         "submitName": {
           "title": "Submit name override",
-          "description": "POST key used when the wire format differs from the JSON field key (e.g. frontend_label[0]). Field key must match [a-z][a-z0-9_]* — use this for bracket-notation overrides.",
+          "description": "POST key used when the wire format differs from the JSON field key (e.g. frontend_label[0]). Field key must match [a-z][a-z0-9_]*. Use this for bracket-notation overrides.",
           "type": "string"
         },
         "$remove": {

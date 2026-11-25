@@ -3,7 +3,7 @@
 ## What Modern Platforms Do Well
 
 ### Shopify Admin
-- **Product page**: Two-column layout — details left, status/organization right
+- **Product page**: Two-column layout, details left, status/organization right
 - **Media first**: Product images are prominently displayed, not hidden in tabs
 - **Inline saving**: Auto-save or unsaved changes indicator with discard option
 - **Status sidebar**: Product status, visibility, sales channels always visible
@@ -80,7 +80,7 @@ For fields like: name, price, qty, status.
 
 ### 6. Activity Log / Audit Trail
 Show who changed what and when on entity detail pages.
-"Changed by Admin at 2:30 PM — Price: $10 → $15"
+"Changed by Admin at 2:30 PM, Price: $10 → $15"
 
 **Implementation**: Hook into Magento's changelog/logging system. Display as a timeline.
 
@@ -113,12 +113,12 @@ When saving, show what changed:
 ## Design Tokens We Follow
 
 ### Colors
-- **Primary**: Indigo-600 (#4f46e5) — buttons, active states, focus rings
-- **Success**: Green-100/800 — enabled badges, positive states
-- **Error**: Red-100/800 — disabled badges, destructive actions, validation errors
-- **Warning**: Yellow/Amber — pending states, caution actions
-- **Info**: Blue-100/800 — informational badges
-- **Neutral**: Gray — secondary text, borders, backgrounds
+- **Primary**: Indigo-600 (#4f46e5). Buttons, active states, focus rings
+- **Success**: Green-100/800, enabled badges, positive states
+- **Error**: Red-100/800. Disabled badges, destructive actions, validation errors
+- **Warning**: Yellow/Amber, pending states, caution actions
+- **Info**: Blue-100/800, informational badges
+- **Neutral**: Gray, secondary text, borders, backgrounds
 
 ### Spacing
 - Cards: `p-4` to `p-6` padding, `gap-6` between

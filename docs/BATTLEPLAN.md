@@ -1,4 +1,4 @@
-# Nebula — BATTLEPLAN to 9/10
+# Nebula: BATTLEPLAN to 9/10
 
 **Goal:** take Nebula from ~6.5/10 (promising framework) to ≥9/10 (hardened application platform) without scope-creeping into enterprise features.
 
@@ -36,7 +36,7 @@ Measured at plan time so future-us can check drift:
 | PHP files (non-test) | 132 | `app/code/Nebula/**/*.php` |
 | PHP test files | 9 | `**/Test/**/*.php` |
 | phtml files | 76 | `app/code/Nebula/**/*.phtml` |
-| phtml with `<script>` | 21 | — |
+| phtml with `<script>` | 21 |  |
 | JSON definitions | 118 | `view/adminhtml/{grid,form,snippet,content_type}/*.json` |
 | JSON using `dataSource.repository` | 0 | dead controller path |
 | `ObjectManager` usages (non-test) | 33 | boundary leakage |
@@ -70,15 +70,15 @@ Phases 0, 4, and 6 can start immediately and in parallel. Phase 1 is the most vi
 
 ---
 
-# Phase 0 — Safety Net (the only mandatory prerequisite)
+# Phase 0: Safety Net (the only mandatory prerequisite)
 
 **Goal:** before refactoring anything, make sure we have a way to know we broke it.
 
 **Score impact:** +1 Maintainability, +1 Enterprise-readiness.
 
 ### Tasks
-- [ ] 0.1  Add a `tests/` PHPUnit suite root at `app/code/Nebula/Component/tests/` that runs without Magento bootstrap (pure-PHP unit tests on Merger/Loader/Resolver/SnippetResolver) — they already exist under `Test/Unit/`, just wire a `phpunit.xml` at repo root and a `composer.json` test script.
-- [ ] 0.2  Add block-level tests for `NebulaGrid\Block\Grid` and `NebulaForm\Block\Form` that load a fixture JSON, stub dependencies, and assert rendered structure (not exact HTML — structural assertions like `count($block->getColumns()) === 5`). Target ≥60% line coverage on these two blocks.
+- [ ] 0.1  Add a `tests/` PHPUnit suite root at `app/code/Nebula/Component/tests/` that runs without Magento bootstrap (pure-PHP unit tests on Merger/Loader/Resolver/SnippetResolver). They already exist under `Test/Unit/`, just wire a `phpunit.xml` at repo root and a `composer.json` test script.
+- [ ] 0.2  Add block-level tests for `NebulaGrid\Block\Grid` and `NebulaForm\Block\Form` that load a fixture JSON, stub dependencies, and assert rendered structure (not exact HTML. Structural assertions like `count($block->getColumns()) === 5`). Target ≥60% line coverage on these two blocks.
 - [ ] 0.3  Write 3 smoke E2E tests with Playwright or bin/magento + curl: (a) product_listing renders with 10+ rows, (b) customer_group_edit saves, (c) category_edit EAV loads. Script at `dev/e2e/smoke.sh`. These must run in <60s total.
 - [ ] 0.4  Add a `nebula:doctor` CLI command that prints: module count, JSON definition count, cache status, unresolved `@ref` count, renderer pool size. This is the canary for every subsequent phase.
 - [ ] 0.5  Add GitHub Actions CI (or equivalent) that runs: PHP lint, PHPUnit, `nebula:lint`, `nebula:doctor`. Fail PR on red.
@@ -91,7 +91,7 @@ Phases 0, 4, and 6 can start immediately and in parallel. Phase 1 is the most vi
 
 ---
 
-# Phase 1 — Unify the Form Runtime
+# Phase 1: Unify the Form Runtime
 
 **Goal:** kill the split between SimpleForm (direct HTML POST, hidden inputs in template) and EavForm (Alpine model layer with `nebulaModels` store). One contract, one validator, one serializer.
 
@@ -105,19 +105,19 @@ Every JS file and every form-related PHP block pays tax for this split today. Va
 - [ ] 1.2  Extract a shared `form-shell.phtml` partial: renders `<form>`, save buttons, form_key, `x-data="nebulaForm(...)"`. Both Simple and EAV embed this partial. Target ≤150 lines.
 - [ ] 1.3  Consolidate validators into one file: `NebulaComponent/view/adminhtml/web/js/nebula-validate.js` is the single source. Delete duplicated rules from `nebula-form.js` and `nebula-component.js`. Both forms call `nebulaValidate.run(model)`.
 - [ ] 1.4  Delete the dead generic save path: `NebulaForm/Controller/Adminhtml/Form/Save.php` expects `dataSource.repository` but no JSON uses it. Either **remove the controller entirely** (each form's controller handles save) OR **make every form JSON define a `saveHandler` class** that implements `FormSaveHandlerInterface`. Pick one, document it.
-- [ ] 1.5  Normalize `fieldPrefix` handling — it's an ad-hoc string concat today. Make it a `FieldNamer` service injected into both Simple and EAV blocks.
+- [ ] 1.5  Normalize `fieldPrefix` handling. It's an ad-hoc string concat today. Make it a `FieldNamer` service injected into both Simple and EAV blocks.
 - [ ] 1.6  Write a ROSETTA doc: `docs/FORM_MIGRATION.md` that shows 10 lines of old SimpleForm → 10 lines of new unified form, so existing consumers can port in an hour.
 - [ ] 1.7  Migrate all 4+ existing forms (customer_group_edit, attribute_edit, category_edit, product_edit) to the unified runtime. Smoke-test each after migration.
 
 ### Acceptance
 - Only one form template path (`form.phtml` delegating to `form-shell.phtml`).
 - Only one JS validator file.
-- No `<input type="hidden" name="...">` for form data in any phtml — only `form_key` and CSRF remain.
+- No `<input type="hidden" name="...">` for form data in any phtml. Only `form_key` and CSRF remain.
 - All existing forms save successfully via the unified path.
 
 ---
 
-# Phase 2 — Kill ObjectManager, Kill Template Logic
+# Phase 2: Kill ObjectManager, Kill Template Logic
 
 **Goal:** zero `ObjectManager` usages in non-framework code; zero PHP service resolution inside phtml.
 
@@ -131,7 +131,7 @@ Every JS file and every form-related PHP block pays tax for this split today. Va
   - `NebulaComponent/view/adminhtml/templates/snippet/rule_editor.phtml:51` → create `RuleEditorViewModel`, pass via layout XML `<arguments><argument name="viewModel" xsi:type="object">…</argument></arguments>`.
   - `Magento_Theme/templates/root.phtml:13` → extract into `RootViewModel`.
 - [ ] 2.3  Introduce a `NebulaComponent\ViewModel\` namespace. Every non-trivial phtml gets a dedicated ViewModel passed via `block.getData('view_model')`. Document pattern in `docs/DEVELOPER_GUIDE.md`.
-- [ ] 2.4  Move HTML assembly out of `Grid::renderColumnValue()` (Grid.php lines 173–267). Each built-in column type becomes a `ColumnRenderer` class registered in `RendererPool` (the existing extension point). `Grid::renderColumnValue()` shrinks to: `return $this->rendererPool->getColumnRenderer($type)->render($column, $item);`.
+- [ ] 2.4  Move HTML assembly out of `Grid::renderColumnValue()` (Grid.php lines 173 to 267). Each built-in column type becomes a `ColumnRenderer` class registered in `RendererPool` (the existing extension point). `Grid::renderColumnValue()` shrinks to: `return $this->rendererPool->getColumnRenderer($type)->render($column, $item);`.
 - [ ] 2.5  Move section/row/column layout flattening out of `Form::renderSection()` and `EavForm::renderLayoutNode()` into a `LayoutTreeRenderer` service.
 - [ ] 2.6  Rule: **no `new` keyword and no `ObjectManager::getInstance()` in any phtml.** Enforce via a simple grep check in CI.
 
@@ -143,14 +143,14 @@ Every JS file and every form-related PHP block pays tax for this split today. Va
 
 ---
 
-# Phase 3 — Compile the Manifest, Wire the Cache
+# Phase 3: Compile the Manifest, Wire the Cache
 
 **Goal:** stop re-scanning every module on every admin request. Resolve → merge → validate → cache at deployment time.
 
 **Score impact:** +2 Scalability, +1 Framework architecture, +1 DX.
 
 ### Tasks
-- [ ] 3.1  Implement caching in `NebulaComponent\Model\Definition\Resolver` — the `CACHE_PREFIX`/`CACHE_TAG` constants exist but are unused. Use Magento's `Cache\Type` framework. Key: `nebula_def_{type}_{id}_{modulehash}`. Tag: `nebula_definitions`.
+- [ ] 3.1  Implement caching in `NebulaComponent\Model\Definition\Resolver`. The `CACHE_PREFIX`/`CACHE_TAG` constants exist but are unused. Use Magento's `Cache\Type` framework. Key: `nebula_def_{type}_{id}_{modulehash}`. Tag: `nebula_definitions`.
 - [ ] 3.2  Register a Magento cache type `nebula_definitions` (add `etc/cache.xml`). Flush via `bin/magento cache:clean nebula_definitions`.
 - [ ] 3.3  Add `bin/magento nebula:compile` CLI: resolves every `{type, id}` pair found across modules, validates against schema (Phase 4), writes merged definitions to `generated/nebula/definitions.php` (PHP `var_export`, loaded with opcache). Production mode uses the compiled file; developer mode uses the Resolver directly.
 - [ ] 3.4  Wire `nebula:compile` into `bin/magento setup:di:compile` via event/plugin so normal deploy flows pick it up.
@@ -165,7 +165,7 @@ Every JS file and every form-related PHP block pays tax for this split today. Va
 
 ---
 
-# Phase 4 — Real JSON Schemas + Lint
+# Phase 4: Real JSON Schemas + Lint
 
 **Goal:** `nebula:lint` today only checks key presence. Replace with JSON Schema Draft 2020-12 validation, IDE autocomplete, and codegen-ready contracts.
 
@@ -173,10 +173,10 @@ Every JS file and every form-related PHP block pays tax for this split today. Va
 
 ### Tasks
 - [ ] 4.1  Author schemas under `NebulaComponent/schemas/`:
-  - `grid.schema.json` — covers columns, filters, mass actions, data source, settings, ACL.
-  - `form.schema.json` — covers fieldsets, fields, layout tree, validation rules.
-  - `eav-form.schema.json` — extends form.schema.json with `entity`, `attributeSet`, `overrides`, `excludeGroups`.
-  - `snippet.schema.json` — id, template, options, layout (for layout snippets).
+  - `grid.schema.json`: covers columns, filters, mass actions, data source, settings, ACL.
+  - `form.schema.json`: covers fieldsets, fields, layout tree, validation rules.
+  - `eav-form.schema.json`: extends form.schema.json with `entity`, `attributeSet`, `overrides`, `excludeGroups`.
+  - `snippet.schema.json`: id, template, options, layout (for layout snippets).
 - [ ] 4.2  Rewrite `Console/Command/LintCommand.php` to use `justinrainbow/json-schema` (Composer package) instead of the hand-rolled key check at line 120. Fail on: unknown properties (with `additionalProperties: false`), type mismatches, invalid enum values, missing `$ref` targets.
 - [ ] 4.3  Publish a VS Code schema association (`.vscode/settings.json` example in `docs/DEVELOPER_GUIDE.md`) so grid/form JSON files get autocomplete and red squiggles for free.
 - [ ] 4.4  Add `nebula:lint --fix` that applies automated fixes (alphabetize columns, format JSON, add missing `position`).
@@ -191,7 +191,7 @@ Every JS file and every form-related PHP block pays tax for this split today. Va
 
 ---
 
-# Phase 5 — Thin Templates, Renderer Extraction
+# Phase 5: Thin Templates, Renderer Extraction
 
 **Goal:** no phtml >200 lines. No HTML-in-PHP-strings. No inline `<script>` blocks in phtml.
 
@@ -221,7 +221,7 @@ Every JS file and every form-related PHP block pays tax for this split today. Va
 
 ---
 
-# Phase 6 — JS Modernization
+# Phase 6: JS Modernization
 
 **Goal:** ~3,200 lines of untyped, untested, un-modularized JS → TypeScript modules with tests.
 
@@ -240,7 +240,7 @@ Every JS file and every form-related PHP block pays tax for this split today. Va
   - `nebula-modal.js` → `nebula-modal.ts`.
   - `nebula-grid.js` → `nebula-grid.ts`.
   - `nebula-form.js` → `nebula-form.ts`.
-  - `nebula-component.js` → split into `nebula-fields/{text,select,toggle,...}.ts` (this file is 445 lines — it's a god file).
+  - `nebula-component.js` → split into `nebula-fields/{text,select,toggle,...}.ts` (this file is 445 lines, it's a god file).
   - `nebula-rule-editor.js` → `nebula-rule-editor.ts`.
 - [ ] 6.3  Define the core types (`web/ts/types.ts`):
   ```ts
@@ -253,10 +253,10 @@ Every JS file and every form-related PHP block pays tax for this split today. Va
   interface FieldDefinition { /* mirror form.schema.json */ }
   ```
 - [ ] 6.4  Add Vitest tests at `web/ts/__tests__/`:
-  - `nebula-models.test.ts` — register/unregister/serialize/validate store.
-  - `nebula-validate.test.ts` — every validation rule.
-  - `nebula-form.test.ts` — save flow happy path + error path.
-  - `nebula-rule-editor.test.ts` — rule condition building.
+  - `nebula-models.test.ts`: register/unregister/serialize/validate store.
+  - `nebula-validate.test.ts`: every validation rule.
+  - `nebula-form.test.ts`: save flow happy path + error path.
+  - `nebula-rule-editor.test.ts`: rule condition building.
   - Target ≥70% line coverage on each.
 - [ ] 6.5  Delete the 4 vendor `.min.js` files (`alpine.min.js`, `alpine-collapse.min.js`, `chart.min.js`, `sortable.min.js`) and install them as npm deps bundled by esbuild. Eliminates the "what version is this" question.
 - [ ] 6.6  Gate JS deploy on `npm test` passing in CI.
@@ -269,19 +269,19 @@ Every JS file and every form-related PHP block pays tax for this split today. Va
 
 ---
 
-# Phase 7 — Extension Contracts
+# Phase 7: Extension Contracts
 
-**Goal:** third parties can extend Nebula via published, typed contracts — not by guessing FQCNs or string-matching on renderer names.
+**Goal:** third parties can extend Nebula via published, typed contracts. Not by guessing FQCNs or string-matching on renderer names.
 
 **Score impact:** +2 Extensibility, +1 Framework architecture.
 
 ### Tasks
 - [ ] 7.1  **Provider alias registry.** Today JSON hardcodes FQCNs like `"provider": "Nebula\\Catalog\\Model\\DataProvider\\ProductProvider"`. Introduce `DataProviderRegistry` keyed by string alias (e.g., `"provider": "product.grid"`). DI config maps alias → class. Document in `docs/EXTENSION_POINTS.md`.
-- [ ] 7.2  Same for save handlers, option sources, and filter option sources — alias-based, not FQCN.
+- [ ] 7.2  Same for save handlers, option sources, and filter option sources, alias-based, not FQCN.
 - [ ] 7.3  **Conditional rendering primitive.** Add support for `{"if": "expr", "then": {...}, "else": {...}}` nodes evaluated by a `ConditionEvaluator` service. Expression language: safe subset (field equality, role check, config flag check). Wired into SnippetResolver.
 - [ ] 7.4  **Lifecycle hooks.** Expose Magento-style events at key points: `nebula_definition_resolved_before`, `nebula_definition_resolved_after`, `nebula_grid_data_fetched_after`, `nebula_form_saved_after`. Document each event's payload.
 - [ ] 7.5  **Error/loading conventions.** Ship a `<x-nebula-error>` and `<x-nebula-loading>` Alpine component. Every grid/form uses them automatically. Consistent UX for all admin pages.
-- [ ] 7.6  **Column/Field extension API.** The `RendererPool` is the official extension point (after Phase 2.4). Document how to register a custom column type via DI — one copy-pasteable example.
+- [ ] 7.6  **Column/Field extension API.** The `RendererPool` is the official extension point (after Phase 2.4). Document how to register a custom column type via DI, one copy-pasteable example.
 - [ ] 7.7  Write `docs/EXTENSION_POINTS.md`:
   - The 6 ways to extend Nebula (JSON overlay, snippet, renderer, data provider, save handler, event observer).
   - One runnable example per way.
@@ -289,13 +289,13 @@ Every JS file and every form-related PHP block pays tax for this split today. Va
 - [ ] 7.8  Tag it: publish a `@since 1.0` annotation convention and a deprecation policy: "public APIs carry `@api`, removal requires one minor-version deprecation cycle."
 
 ### Acceptance
-- No JSON definition carries a FQCN in `provider`, `saveHandler`, `optionsSource`, or `filterOptionsSource` — all are aliases.
+- No JSON definition carries a FQCN in `provider`, `saveHandler`, `optionsSource`, or `filterOptionsSource`, all are aliases.
 - `docs/EXTENSION_POINTS.md` has 6 runnable examples.
 - Extension contracts are documented with inline examples; standalone development modules are not shipped in the repository.
 
 ---
 
-# Phase 8 — Cleanup & Hygiene
+# Phase 8: Cleanup & Hygiene
 
 **Goal:** stop paying ongoing tax for things that shouldn't be in the repo, shouldn't be in the CSS, shouldn't be in the transformer.
 
@@ -308,7 +308,7 @@ Every JS file and every form-related PHP block pays tax for this split today. Va
 - [ ] 8.4  Finish or delete the `UiTransformer` TODOs:
   - `FormTransformer.php:95` and `ListingTransformer.php:131` emit `TODO_NEBULA_PROVIDER_CLASS`. After Phase 7.1, replace with provider alias emission.
   - `FormTransformer.php:38` and `ListingTransformer.php:61` emit manual-migration warnings. Either implement the case or document and fail fast.
-- [ ] 8.5  Remove the `.djson` fallback in `Loader::load()` if no `.djson` files exist in the repo — one extension, not two.
+- [ ] 8.5  Remove the `.djson` fallback in `Loader::load()` if no `.djson` files exist in the repo, one extension, not two.
 - [ ] 8.6  Align naming consistency in snippets (~23 of them): `status_badge`, `seo_preview`, `two_column`. Pick a convention (snake_case is current), enforce via lint.
 - [ ] 8.7  Delete the dead `Form/Save` controller if it's unused after Phase 1.4.
 
@@ -331,33 +331,33 @@ Things that must remain true through every phase:
 
 ---
 
-# Phase 9 — Feature Coverage ≥80% of Magento Admin Core
+# Phase 9: Feature Coverage ≥80% of Magento Admin Core
 
 **Goal:** close the parity gaps Jakub identified. Ship what admins actually use every day. Remaining 20% gets its own structured phase later.
 
 **Score impact:** +2 Enterprise readiness, +1 Framework architecture (because gaps expose missing primitives).
 
-## Known gaps (Jakub's list — Day 0 triage)
+## Known gaps (Jakub's list: Day 0 triage)
 
-### Forms — create mode broken
-- [ ] 9.1  `catalog_product_new` — product edit works; new product form is missing or broken. Likely: the form definition assumes an existing entity_id. Fix: `new` variant resolver that loads attribute set defaults without requiring a loaded Product.
-- [ ] 9.2  `catalog_category_new` — same pattern as 9.1.
-- [ ] 9.3  `admin_user_new` — no new-user form exists.
-- [ ] 9.4  `admin_user_role_new` — no new-role form exists.
-- [ ] 9.5  `catalog_rule_new` — create-mode missing for catalog price rules.
-- [ ] 9.6  `sales_rule_new` — create-mode missing for cart price rules.
-- [ ] 9.7  `url_rewrite_new` and `url_rewrite_edit` — URL rewrite forms missing.
+### Forms: create mode broken
+- [ ] 9.1  `catalog_product_new`. Product edit works; new product form is missing or broken. Likely: the form definition assumes an existing entity_id. Fix: `new` variant resolver that loads attribute set defaults without requiring a loaded Product.
+- [ ] 9.2  `catalog_category_new`, same pattern as 9.1.
+- [ ] 9.3  `admin_user_new`, no new-user form exists.
+- [ ] 9.4  `admin_user_role_new`, no new-role form exists.
+- [ ] 9.5  `catalog_rule_new`. Create-mode missing for catalog price rules.
+- [ ] 9.6  `sales_rule_new`. Create-mode missing for cart price rules.
+- [ ] 9.7  `url_rewrite_new` and `url_rewrite_edit`, URL rewrite forms missing.
 
-### Grids / views — not ported
-- [ ] 9.8  `admin_user_edit` — edit form.
-- [ ] 9.9  `admin_user_role_edit` — role permissions editor (tree checkbox UI).
-- [ ] 9.10 `invoice_view` — per-invoice detail page broken.
-- [ ] 9.11 `creditmemo_view` — broken.
-- [ ] 9.12 `shipment_view` (shipping memo) — broken.
-- [ ] 9.13 `currency_rates` and `currency_grid` — still using legacy UI Component, not Nebula.
-- [ ] 9.14 All Marketing menu items currently empty — audit and port: newsletter subscribers, templates, search terms, search synonyms, URL rewrites (9.7), etc.
+### Grids / views: not ported
+- [ ] 9.8  `admin_user_edit`, edit form.
+- [ ] 9.9  `admin_user_role_edit`. Role permissions editor (tree checkbox UI).
+- [ ] 9.10 `invoice_view`, per-invoice detail page broken.
+- [ ] 9.11 `creditmemo_view`, broken.
+- [ ] 9.12 `shipment_view` (shipping memo), broken.
+- [ ] 9.13 `currency_rates` and `currency_grid`. Still using legacy UI Component, not Nebula.
+- [ ] 9.14 All Marketing menu items currently empty. Audit and port: newsletter subscribers, templates, search terms, search synonyms, URL rewrites (9.7), etc.
 
-### Bugs — cross-cutting
+### Bugs: cross-cutting
 - [ ] 9.15 **HTML entity encoding bug.** `CoolTech&trade;` renders literally. Material attribute on product edit shows raw entities. Root cause: double-escaping or missing `html_entity_decode` pass before rendering. Fix in field value pipeline, add a test fixture with `&trade;`, `&copy;`, `&reg;`, `&amp;`, Cyrillic, CJK.
 - [ ] 9.16 **Menu active-state bug.** "Index Management" active → correctly highlighted. "Cache Management" active → NOT highlighted. Likely: menu matcher uses wrong URL segment. Fix the ActiveMenuResolver to match on the full admin route, not just the first segment. Add test fixtures for 5 known deep routes.
 - [ ] 9.17 **Theme preference cookie.** Store user's selected theme in a cookie, apply to `<body class>` on every admin page. Uncached pages so vanilla cookie read works. Scope: cookie name `nebula_theme`, values `light|dark|auto` (auto uses `prefers-color-scheme`), body class `theme-light`/`theme-dark`. Add a theme switcher component in the header (coordinate with contractor's `<x-nebula-*>` components).
@@ -383,7 +383,7 @@ The auditor may delegate cross-cutting bugs (9.15 entity encoding, 9.16 menu sta
 
 ---
 
-# Phase 10 — UiComponent → Nebula Migrator Library
+# Phase 10: UiComponent → Nebula Migrator Library
 
 **Goal:** turn the manual porting of legacy Magento UI Component forms/listings into a one-line CLI: `bin/magento nebulam:migrate MODULE_NAME`. Library-first, CLI-thin.
 
@@ -391,7 +391,7 @@ The auditor may delegate cross-cutting bugs (9.15 entity encoding, 9.16 menu sta
 
 ## Scope
 
-A new module: `Nebula_Migrator` (not to be confused with existing `Nebula_UiTransformer` — that one transforms XML to JSON; this one goes further: full module conversion).
+A new module: `Nebula_Migrator` (not to be confused with existing `Nebula_UiTransformer`. That one transforms XML to JSON; this one goes further: full module conversion).
 
 ### CLI contract
 
@@ -410,29 +410,29 @@ Behavior:
 
 ### Library primitives
 
-1. `ModuleResolver` — given `Magento_Catalog`, find its filesystem path via Magento's `ComponentRegistrar`.
-2. `UiComponentDiscovery` — enumerates UI Component XML files.
-3. `ListingConverter` — transforms listing XML → Nebula grid JSON. Handles:
+1. `ModuleResolver`: given `Magento_Catalog`, find its filesystem path via Magento's `ComponentRegistrar`.
+2. `UiComponentDiscovery`: enumerates UI Component XML files.
+3. `ListingConverter`: transforms listing XML → Nebula grid JSON. Handles:
    - Columns (name, label, dataType, filter, bookmark-visibility).
    - Data source (uiComponent `dataSource` element → Nebula `dataSource` with alias via Phase 7 registry; fallback to FQCN with lint warning).
    - Mass actions.
-   - Toolbar / bookmark config (dropped — Nebula replaces with its toolbar primitives).
-4. `FormConverter` — transforms form XML → Nebula form JSON. Handles:
+   - Toolbar / bookmark config (dropped. Nebula replaces with its toolbar primitives).
+4. `FormConverter`: transforms form XML → Nebula form JSON. Handles:
    - Fieldsets, fields, dataType, required/pattern/min/max.
    - Select option sources.
    - Dynamic rows (repeater widgets).
    - Uploaders.
-5. `MenuMigrator` — ports adminhtml menu entries so migrated grids are reachable.
-6. `AliasRegistrar` — for every data provider/save handler found, register an alias (Phase 7) in the bridge module's `di.xml`.
-7. `ConfidenceScorer` — per-file 0.0–1.0 score. Below 0.6 → flag for manual review in the report.
-8. `MigrationReport` — a typed DTO + JSON serializer.
+5. `MenuMigrator`: ports adminhtml menu entries so migrated grids are reachable.
+6. `AliasRegistrar`: for every data provider/save handler found, register an alias (Phase 7) in the bridge module's `di.xml`.
+7. `ConfidenceScorer`, per-file 0.0 to 1.0 score. Below 0.6 → flag for manual review in the report.
+8. `MigrationReport`: a typed DTO + JSON serializer.
 
 ### What cannot auto-migrate
 
-- Custom `<column class="Vendor\...">` classes with rendering logic — emit a stub column renderer class in the bridge module with a `// manual: port render logic` comment.
-- `<dataProvider class="Vendor\...">` — emit an alias registration but leave the class itself; Nebula and UI Component provider contracts differ slightly (pagination/sort shape).
+- Custom `<column class="Vendor\...">` classes with rendering logic. Emit a stub column renderer class in the bridge module with a `// manual: port render logic` comment.
+- `<dataProvider class="Vendor\...">`: emit an alias registration but leave the class itself; Nebula and UI Component provider contracts differ slightly (pagination/sort shape).
 - PageBuilder-integrated forms: no free target exists since `Nebula_PageBuilder` left the free package (#260). Skip them and report.
-- Knockout-specific `listing-paging-positions`, `bookmark`, layered navigation — Nebula replaces with its own primitives.
+- Knockout-specific `listing-paging-positions`, `bookmark`, layered navigation. Nebula replaces with its own primitives.
 
 ### Acceptance
 
@@ -450,8 +450,8 @@ Behavior:
 ## Dependency ordering
 
 Phase 10 depends on:
-- **Phase 4 (schemas)** — so output can be validated.
-- **Phase 7 (alias registries)** — so data providers emit aliases not FQCNs.
+- **Phase 4 (schemas)**. So output can be validated.
+- **Phase 7 (alias registries)**. So data providers emit aliases not FQCNs.
 
 Phase 10 dispatches in Wave 3 alongside the templator, or Wave 4 if Waves 2 and 3 run long.
 
@@ -470,7 +470,7 @@ These would bump enterprise-readiness to 10 but are explicitly **not pursued**:
 - SOC 2 / ISO 27001 paperwork.
 - "Pro Edition" gating.
 - i18n beyond Magento's standard CSV.
-- Dark mode (listed in IDEAS.md — fine to add, but not part of this plan).
+- Dark mode (listed in IDEAS.md. Fine to add, but not part of this plan).
 
 ---
 
@@ -478,17 +478,17 @@ These would bump enterprise-readiness to 10 but are explicitly **not pursued**:
 
 If we can only do half the work, do these **in this order**:
 
-1. **Phase 0** (safety net) — mandatory.
-2. **Phase 1** (unify forms) — biggest visible win.
-3. **Phase 4** (schemas) — unlocks DX immediately.
-4. **Phase 2** (kill OM/leaks) — unlocks Phase 5.
-5. **Phase 3** (compile/cache) — performance.
+1. **Phase 0** (safety net), mandatory.
+2. **Phase 1** (unify forms), biggest visible win.
+3. **Phase 4** (schemas), unlocks DX immediately.
+4. **Phase 2** (kill OM/leaks), unlocks Phase 5.
+5. **Phase 3** (compile/cache), performance.
 6. **Phase 5** (thin templates).
 7. **Phase 6** (JS modernization).
 8. **Phase 7** (contracts).
-9. **Phase 8** (cleanup) — trailing.
+9. **Phase 8** (cleanup), trailing.
 
-Even doing just phases 0–4 gets Nebula to ~8.3/10. Phases 5–8 push past 9.
+Even doing just phases 0 to 4 gets Nebula to ~8.3/10. Phases 5 to 8 push past 9.
 
 ---
 

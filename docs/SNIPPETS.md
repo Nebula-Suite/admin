@@ -4,9 +4,9 @@
 
 Nebula replaces Magento's UI Components with a JSON-driven system rendered server-side by PHP/phtml. Alpine.js handles interactivity only. The system has three layers:
 
-1. **JSON definitions** — describe what to render (fields, layout, conditions)
-2. **Snippets** — reusable rendering components (JSON config + phtml template)
-3. **Merger** — deep-merges JSON definitions across modules for extensibility
+1. **JSON definitions**. Describe what to render (fields, layout, conditions)
+2. **Snippets**. Reusable rendering components (JSON config + phtml template)
+3. **Merger**. Deep-merges JSON definitions across modules for extensibility
 
 ---
 
@@ -21,7 +21,7 @@ view/adminhtml/form/{id}.json    → form definitions
 view/adminhtml/snippet/{id}.json → snippet definitions
 ```
 
-The `Loader` scans ALL modules (in module.xml sequence order) for files matching the same ID. Multiple modules can provide the same ID — they get deep-merged.
+The `Loader` scans ALL modules (in module.xml sequence order) for files matching the same ID. Multiple modules can provide the same ID, they get deep-merged.
 
 ### Grid Definition
 
@@ -230,7 +230,7 @@ Any layout node can have a `condition` that determines whether it renders. Condi
 { "type": "section", "condition": {"type_id": "simple", "status": "1"} }
 ```
 
-Conditions work on ANY node type — sections, columns, rows, tabs. If the condition fails, the entire node and its children are skipped.
+Conditions work on ANY node type. Sections, columns, rows, tabs. If the condition fails, the entire node and its children are skipped.
 
 ### Product Type Example
 
@@ -262,7 +262,7 @@ Conditions work on ANY node type — sections, columns, rows, tabs. If the condi
 }
 ```
 
-Result: simple products see Pricing, configurable products see Variations. Same row, same left column — only the right column changes.
+Result: simple products see Pricing, configurable products see Variations. Same row, same left column. Only the right column changes.
 
 ---
 
@@ -288,20 +288,20 @@ Snippets are reusable rendering components. A snippet has two parts:
 The template receives data via `$block->getData()`:
 
 **For grid columns:**
-- `$block->getData('value')` — the cell value
-- `$block->getData('item')` — the full row data
-- `$block->getData('column')` — merged column config (snippet data + column overrides)
-- `$block->getData('key')` — column key
+- `$block->getData('value')`: the cell value
+- `$block->getData('item')`: the full row data
+- `$block->getData('column')`: merged column config (snippet data + column overrides)
+- `$block->getData('key')`: column key
 
 **For form sections:**
-- `$block->getData('entity')` — the loaded entity (product, category, etc.)
-- `$block->getData('section')` — the section config from JSON
-- `$block->getData('form_block')` — the parent Form/EavForm block
+- `$block->getData('entity')`: the loaded entity (product, category, etc.)
+- `$block->getData('section')`: the section config from JSON
+- `$block->getData('form_block')`: the parent Form/EavForm block
 
 ### Snippet Types
 
 #### Data-only snippet (no template)
-Used for grids — merges config into the column, rendered by built-in column types:
+Used for grids. Merges config into the column, rendered by built-in column types:
 ```json
 {
   "id": "status_badge",
@@ -312,7 +312,7 @@ Used for grids — merges config into the column, rendered by built-in column ty
 Usage: `"renderer": "snippet.status_badge"` → merges `type` and `options` into the column, then the `badge` renderer handles it.
 
 #### Template snippet
-Full phtml rendering — used for complex form sections:
+Full phtml rendering. Used for complex form sections:
 ```json
 {
   "id": "media_gallery",
@@ -355,7 +355,7 @@ The `::` tells the system it's a direct template reference.
 ```
 
 ### Auto searchable multiselect
-Multiselect attributes with >10 options automatically render using the `searchable_multiselect` snippet — search input + chips. No configuration needed.
+Multiselect attributes with >10 options automatically render using the `searchable_multiselect` snippet. Search input + chips. No configuration needed.
 
 ### Badge class map
 Semantic class names map to Tailwind colors:
@@ -420,16 +420,16 @@ The `Loader` scans all modules for JSON files with the same ID. The `Merger` dee
 
 ### What merges well
 
-- `columns` (associative by column key) — add/override/remove columns
-- `settings` (associative) — override settings
-- `overrides.fields` (associative) — add field overrides
-- `excludeGroups` — **replaced** (sequential array)
-- `fieldsets` (associative) — add/override fieldsets
+- `columns` (associative by column key): add/override/remove columns
+- `settings` (associative): override settings
+- `overrides.fields` (associative): add field overrides
+- `excludeGroups`: **replaced** (sequential array)
+- `fieldsets` (associative): add/override fieldsets
 
 ### What does NOT merge well
 
-- `layout` — sequential array, gets **replaced**. Don't overlay layout from other modules.
-- `children` in layout nodes — sequential, gets replaced
+- `layout`: sequential array, gets **replaced**. Don't overlay layout from other modules.
+- `children` in layout nodes, sequential, gets replaced
 
 ### Adding a column from another module
 
@@ -482,7 +482,7 @@ Select filters need `filterOptions`:
 }
 ```
 
-Filters are submitted via a "Search" button or Enter key — no auto-submit.
+Filters are submitted via a "Search" button or Enter key, no auto-submit.
 
 ---
 
