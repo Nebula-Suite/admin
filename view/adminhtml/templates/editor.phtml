@@ -142,9 +142,26 @@ $mode = $block->getMode();
         <?php endif; ?>
 
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <nav class="nebula-tabs" aria-label="<?= $escaper->escapeHtmlAttr((string) __('Editor panes')) ?>">
+            <div class="nebula-tabs" role="tablist"
+                 aria-label="<?= $escaper->escapeHtmlAttr((string) __('Editor panes')) ?>"
+                 @keydown="(() => {
+                     const keys = {ArrowRight: 1, ArrowLeft: -1, Home: 'first', End: 'last'};
+                     if (!($event.key in keys)) { return; }
+                     const tabs = [...$el.querySelectorAll('[role=tab]')];
+                     const at = tabs.indexOf(document.activeElement);
+                     if (at < 0) { return; }
+                     $event.preventDefault();
+                     const step = keys[$event.key];
+                     const next = step === 'first' ? tabs[0] : step === 'last' ? tabs[tabs.length - 1] : tabs[(at + step + tabs.length) % tabs.length];
+                     next.focus();
+                     next.click();
+                 })()">
                 <button type="button"
                         data-testid="email-tab-code"
+                        id="nebula-email-tab-code"
+                        role="tab"
+                        aria-controls="nebula-email-panel-code"
+                        :tabindex="activeTab === 'code' ? 0 : -1"
                         class="nebula-tab"
                         :class="activeTab === 'code' && 'is-active'"
                         :aria-selected="activeTab === 'code' ? 'true' : 'false'"
@@ -153,6 +170,10 @@ $mode = $block->getMode();
                 </button>
                 <button type="button"
                         data-testid="email-tab-styles"
+                        id="nebula-email-tab-styles"
+                        role="tab"
+                        aria-controls="nebula-email-panel-styles"
+                        :tabindex="activeTab === 'styles' ? 0 : -1"
                         class="nebula-tab"
                         :class="activeTab === 'styles' && 'is-active'"
                         :aria-selected="activeTab === 'styles' ? 'true' : 'false'"
@@ -161,6 +182,10 @@ $mode = $block->getMode();
                 </button>
                 <button type="button"
                         data-testid="email-tab-css"
+                        id="nebula-email-tab-css"
+                        role="tab"
+                        aria-controls="nebula-email-panel-css"
+                        :tabindex="activeTab === 'css' ? 0 : -1"
                         class="nebula-tab"
                         :class="activeTab === 'css' && 'is-active'"
                         :aria-selected="activeTab === 'css' ? 'true' : 'false'"
@@ -169,13 +194,17 @@ $mode = $block->getMode();
                 </button>
                 <button type="button"
                         data-testid="email-tab-visual"
+                        id="nebula-email-tab-visual"
+                        role="tab"
+                        aria-controls="nebula-email-panel-visual"
+                        :tabindex="activeTab === 'visual' ? 0 : -1"
                         class="nebula-tab"
                         :class="activeTab === 'visual' && 'is-active'"
                         :aria-selected="activeTab === 'visual' ? 'true' : 'false'"
                         @click="activeTab = 'visual'; $nextTick(() => openVisual())">
                     <?= $escaper->escapeHtml((string) __('Visual')) ?>
                 </button>
-            </nav>
+            </div>
             <div class="flex items-center gap-2">
                 <button type="button"
                         data-testid="email-insert-variable"
@@ -213,7 +242,7 @@ $mode = $block->getMode();
 ?>
         <div class="grid gap-6 items-start grid-cols-1 xl:grid-cols-2">
             <div class="flex flex-col gap-4 min-w-0">
-                <div data-testid="email-source" x-show="activeTab === 'code'">
+                <div data-testid="email-source" id="nebula-email-panel-code" role="tabpanel" aria-labelledby="nebula-email-tab-code" x-show="activeTab === 'code'">
                     <textarea id="nebula-email-source"
                               x-ref="source"
                               aria-label="<?= $escaper->escapeHtmlAttr((string) __('Template source')) ?>"
@@ -221,7 +250,7 @@ $mode = $block->getMode();
                               spellcheck="false"
                               rows="24"><?= $escaper->escapeHtml($block->getTemplateText()) ?></textarea>
                 </div>
-                <div data-testid="email-styles" x-show="activeTab === 'styles'" x-cloak>
+                <div data-testid="email-styles" id="nebula-email-panel-styles" role="tabpanel" aria-labelledby="nebula-email-tab-styles" x-show="activeTab === 'styles'" x-cloak>
                     <textarea id="nebula-email-styles"
                               x-ref="styles"
                               aria-label="<?= $escaper->escapeHtmlAttr((string) __('Template styles')) ?>"
@@ -229,7 +258,7 @@ $mode = $block->getMode();
                               spellcheck="false"
                               rows="24"><?= $escaper->escapeHtml($block->getTemplateStyles()) ?></textarea>
                 </div>
-                <div data-testid="email-custom-css" x-show="activeTab === 'css'" x-cloak>
+                <div data-testid="email-custom-css" id="nebula-email-panel-css" role="tabpanel" aria-labelledby="nebula-email-tab-css" x-show="activeTab === 'css'" x-cloak>
                     <textarea id="nebula-email-custom-css"
                               x-ref="customCss"
                               aria-label="<?= $escaper->escapeHtmlAttr((string) __('Custom CSS')) ?>"
@@ -237,7 +266,7 @@ $mode = $block->getMode();
                               spellcheck="false"
                               rows="24"></textarea>
                 </div>
-                <div data-testid="email-visual" x-show="activeTab === 'visual'" x-cloak class="flex flex-col gap-3">
+                <div data-testid="email-visual" id="nebula-email-panel-visual" role="tabpanel" aria-labelledby="nebula-email-tab-visual" x-show="activeTab === 'visual'" x-cloak class="flex flex-col gap-3">
                     <div data-testid="email-visual-warning" x-show="visualComplex" x-cloak class="nebula-alert nebula-alert--warning text-xs">
                         <?= $escaper->escapeHtml((string) __('This template uses a table-based layout. Editing it here reformats that layout — your HTML source stays untouched until you make an edit in Visual mode.')) ?>
                     </div>
@@ -379,6 +408,7 @@ $recordPicker->setData('trigger_class', 'nebula-btn nebula-btn--ghost nebula-btn
                         <button type="button"
                                 class="nebula-btn nebula-btn--ghost nebula-btn--xs"
                                 :class="previewWidth === 'desktop' && 'is-active'"
+                                :aria-pressed="previewWidth === 'desktop' ? 'true' : 'false'"
                                 aria-label="<?= $escaper->escapeHtmlAttr((string) __('Desktop preview width')) ?>"
                                 @click="previewWidth = 'desktop'">
                             <?= $escaper->escapeHtml((string) __('Desktop')) ?>
@@ -386,6 +416,7 @@ $recordPicker->setData('trigger_class', 'nebula-btn nebula-btn--ghost nebula-btn
                         <button type="button"
                                 class="nebula-btn nebula-btn--ghost nebula-btn--xs"
                                 :class="previewWidth === 'mobile' && 'is-active'"
+                                :aria-pressed="previewWidth === 'mobile' ? 'true' : 'false'"
                                 aria-label="<?= $escaper->escapeHtmlAttr((string) __('Mobile preview width')) ?>"
                                 @click="previewWidth = 'mobile'">
                             <?= $escaper->escapeHtml((string) __('Mobile')) ?>
