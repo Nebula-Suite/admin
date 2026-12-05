@@ -9,6 +9,7 @@ use Magento\TwoFactorAuth\Api\ProviderInterface;
 use Magento\TwoFactorAuth\Api\TfaInterface;
 use Magento\TwoFactorAuth\Api\UserConfigManagerInterface;
 use Nebula\Passkey\Model\TwoFactor\AdminTotpFactor;
+use Nebula\Passkey\Model\TwoFactor\DefaultProviderRelease;
 use Nebula\Passkey\Model\TwoFactor\Engine\Totp;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -41,7 +42,7 @@ class AdminTotpFactorTest extends TestCase
         $modules = $this->createMock(ModuleManager::class);
         $modules->method('isEnabled')->with('Magento_TwoFactorAuth')->willReturn($tfaEnabled);
 
-        return new AdminTotpFactor($tfa, $this->userConfig, $modules);
+        return new AdminTotpFactor($tfa, $this->userConfig, $modules, new DefaultProviderRelease());
     }
 
     public function testConfirmingActivatesAndBecomesDefaultWhenNoneIsActive(): void
@@ -89,6 +90,36 @@ class AdminTotpFactorTest extends TestCase
     public function testDisablingResetsTheProvider(): void
     {
         $this->provider->expects($this->once())->method('resetConfiguration')->with(self::ADMIN);
+
+        $this->factor()->disabled(self::ADMIN);
+    }
+
+    public function testDisablingHandsTheDefaultToAnotherActiveProvider(): void
+    {
+        $this->userConfig->method('getDefaultProvider')->willReturn(Totp::CODE);
+        $this->userConfig->method('getProvidersCodes')->willReturn(['google', 'authy']);
+        $this->userConfig->method('isProviderConfigurationActive')
+            ->willReturnMap([[self::ADMIN, 'google', false], [self::ADMIN, 'authy', true]]);
+
+        $this->userConfig->expects($this->once())->method('setDefaultProvider')->with(self::ADMIN, 'authy');
+
+        $this->factor()->disabled(self::ADMIN);
+    }
+
+    public function testDisablingClearsTheDefaultWhenNothingElseIsActive(): void
+    {
+        $this->userConfig->method('getDefaultProvider')->willReturn(Totp::CODE);
+        $this->userConfig->method('getProvidersCodes')->willReturn([]);
+
+        $this->userConfig->expects($this->once())->method('setDefaultProvider')->with(self::ADMIN, '');
+
+        $this->factor()->disabled(self::ADMIN);
+    }
+
+    public function testDisablingLeavesAnotherDefaultAlone(): void
+    {
+        $this->userConfig->method('getDefaultProvider')->willReturn('google');
+        $this->userConfig->expects($this->never())->method('setDefaultProvider');
 
         $this->factor()->disabled(self::ADMIN);
     }

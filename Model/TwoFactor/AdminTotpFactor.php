@@ -25,11 +25,13 @@ class AdminTotpFactor
      * @param TfaInterface $tfa
      * @param UserConfigManagerInterface $userConfig
      * @param ModuleManager $moduleManager
+     * @param DefaultProviderRelease $defaultProvider
      */
     public function __construct(
         private readonly TfaInterface $tfa,
         private readonly UserConfigManagerInterface $userConfig,
-        private readonly ModuleManager $moduleManager
+        private readonly ModuleManager $moduleManager,
+        private readonly DefaultProviderRelease $defaultProvider
     ) {
     }
 
@@ -77,5 +79,6 @@ class AdminTotpFactor
         }
 
         $this->tfa->getProvider(Totp::CODE)?->resetConfiguration($userId);
+        $this->defaultProvider->release($this->userConfig, $userId, Totp::CODE);
     }
 }

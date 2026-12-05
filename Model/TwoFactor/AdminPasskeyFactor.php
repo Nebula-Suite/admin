@@ -30,12 +30,14 @@ class AdminPasskeyFactor
      * @param \Magento\TwoFactorAuth\Api\UserConfigManagerInterface $userConfig
      * @param \Nebula\Passkey\Api\V1\AdminCredentialRepositoryInterface $credentials
      * @param \Magento\Framework\Module\Manager $moduleManager
+     * @param DefaultProviderRelease $defaultProvider
      */
     public function __construct(
         private readonly TfaInterface $tfa,
         private readonly UserConfigManagerInterface $userConfig,
         private readonly AdminCredentialRepositoryInterface $credentials,
-        private readonly ModuleManager $moduleManager
+        private readonly ModuleManager $moduleManager,
+        private readonly DefaultProviderRelease $defaultProvider
     ) {
     }
 
@@ -130,5 +132,6 @@ class AdminPasskeyFactor
         }
 
         $this->tfa->getProvider(Passkey::CODE)?->resetConfiguration($userId);
+        $this->defaultProvider->release($this->userConfig, $userId, Passkey::CODE);
     }
 }

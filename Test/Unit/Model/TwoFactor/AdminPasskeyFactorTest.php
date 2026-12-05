@@ -12,6 +12,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Nebula\Passkey\Api\V1\AdminCredentialRepositoryInterface;
 use Nebula\Passkey\Model\TwoFactor\AdminPasskeyFactor;
+use Nebula\Passkey\Model\TwoFactor\DefaultProviderRelease;
 use Nebula\Passkey\Model\TwoFactor\Engine\Passkey;
 
 /**
@@ -145,7 +146,7 @@ class AdminPasskeyFactorTest extends TestCase
         $this->userConfig->expects($this->never())->method('setDefaultProvider');
         $this->credentials->method('countByAdminUserId')->willReturn(0);
 
-        $factor = new AdminPasskeyFactor($tfa, $this->userConfig, $this->credentials, $this->modules(false));
+        $factor = new AdminPasskeyFactor($tfa, $this->userConfig, $this->credentials, $this->modules(false), new DefaultProviderRelease());
         $factor->registered(self::ADMIN);
         $factor->removed(self::ADMIN);
     }
@@ -163,6 +164,6 @@ class AdminPasskeyFactorTest extends TestCase
         $tfa = $this->createMock(TfaInterface::class);
         $tfa->method('getProvider')->with(Passkey::CODE)->willReturn($this->provider);
 
-        return new AdminPasskeyFactor($tfa, $this->userConfig, $this->credentials, $this->modules(true));
+        return new AdminPasskeyFactor($tfa, $this->userConfig, $this->credentials, $this->modules(true), new DefaultProviderRelease());
     }
 }

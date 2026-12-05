@@ -370,6 +370,8 @@
     <type name="Magento\TwoFactorAuth\Api\UserConfigManagerInterface">
         <plugin name="nebula_passkey_reset_totp_with_provider"
                 type="Nebula\Passkey\Plugin\ResetTotpWithProvider"/>
+        <plugin name="nebula_passkey_reset_passkey_with_provider"
+                type="Nebula\Passkey\Plugin\ResetPasskeyWithProvider"/>
     </type>
 
     <!-- Checked on every admin request: the grace window comes from `admin_user.created`, so it
