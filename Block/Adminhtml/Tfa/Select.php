@@ -13,6 +13,7 @@ use Magento\TwoFactorAuth\Model\Provider\Engine\Google;
 use Magento\User\Model\User;
 use Nebula\Passkey\Model\TwoFactor\AdminSetupGate;
 use Nebula\Passkey\Model\TwoFactor\Engine\Passkey;
+use Nebula\Passkey\Model\TwoFactor\Engine\Totp;
 use Nebula\Passkey\Model\TwoFactor\SetupMailNotice;
 use Nebula\Passkey\Model\TwoFactor\TimeLeftLabel;
 
@@ -74,6 +75,7 @@ class Select extends Template
             $code = $provider->getCode();
             $url = match ($code) {
                 Passkey::CODE => $this->getUrl('nebulapasskey/tfa/configure'),
+                Totp::CODE => $this->getUrl('nebulapasskey/tfa/totpconfigure'),
                 Google::CODE => $this->getUrl('nebulapasskey/tfa/authenticator'),
                 default => $this->getUrl('nebulapasskey/tfa/emaillink'),
             };
@@ -83,7 +85,7 @@ class Select extends Template
                 'name' => $provider->getName(),
                 'icon' => $this->iconUrl($provider->getIcon()),
                 'url' => $url,
-                'inline' => $code === Passkey::CODE || $code === Google::CODE,
+                'inline' => in_array($code, [Passkey::CODE, Totp::CODE, Google::CODE], true),
             ];
         }
 

@@ -314,15 +314,33 @@
         <arguments>
             <argument name="providers" xsi:type="array">
                 <item name="nebula_passkey" xsi:type="object">Nebula\Passkey\Model\TwoFactor\Provider\Passkey</item>
+                <item name="nebula_totp" xsi:type="object">Nebula\Passkey\Model\TwoFactor\Provider\Totp</item>
             </argument>
         </arguments>
     </type>
 
-    <!--
-        Nebula's authenticator app as a Magento provider. The engine, provider state and reset come
-        first; the pool entry and its screens follow, so `getProvider('nebula_totp')` is null and the
-        factor below a no-op until then.
-    -->
+    <!-- Nebula's authenticator app as a Magento provider. -->
+    <virtualType name="Nebula\Passkey\Model\TwoFactor\Provider\Totp"
+                 type="Magento\TwoFactorAuth\Model\Provider">
+        <arguments>
+            <argument name="engine" xsi:type="object">Nebula\Passkey\Model\TwoFactor\Engine\Totp</argument>
+            <argument name="code" xsi:type="string">nebula_totp</argument>
+            <argument name="name" xsi:type="string">Authenticator app</argument>
+            <argument name="icon" xsi:type="string">Nebula_Passkey::images/providers/totp.svg</argument>
+            <argument name="configureAction" xsi:type="string">nebulapasskey/tfa/totpconfigure</argument>
+            <argument name="authAction" xsi:type="string">nebulapasskey/tfa/totpauth</argument>
+            <argument name="extraActions" xsi:type="array">
+                <item name="configurepost" xsi:type="string">nebulapasskey/tfa/totpconfigurepost</item>
+                <item name="authpost" xsi:type="string">nebulapasskey/tfa/totpauthpost</item>
+                <item name="select" xsi:type="string">nebulapasskey/tfa/select</item>
+                <item name="emaillink" xsi:type="string">nebulapasskey/tfa/emaillink</item>
+                <item name="authenticator" xsi:type="string">nebulapasskey/tfa/authenticator</item>
+                <item name="providerselection" xsi:type="string">tfa/tfa/providerselection</item>
+            </argument>
+            <argument name="canReset" xsi:type="boolean">true</argument>
+        </arguments>
+    </virtualType>
+
     <type name="Nebula\Passkey\Model\TwoFactor\Engine\Totp">
         <arguments>
             <argument name="verificationService" xsi:type="object">Nebula\Passkey\Model\Totp\AdminTotpVerificationService</argument>

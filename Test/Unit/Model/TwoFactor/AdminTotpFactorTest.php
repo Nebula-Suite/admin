@@ -67,6 +67,17 @@ class AdminTotpFactorTest extends TestCase
         $this->factor()->confirmed(self::ADMIN);
     }
 
+    public function testConfirmingNeverSetsADefaultWhenNotAllowed(): void
+    {
+        $this->provider->method('isActive')->willReturn(false);
+        $this->userConfig->method('getDefaultProvider')->willReturn('');
+
+        $this->provider->expects($this->once())->method('activate')->with(self::ADMIN);
+        $this->userConfig->expects($this->never())->method('setDefaultProvider');
+
+        $this->factor()->confirmed(self::ADMIN, false);
+    }
+
     public function testActiveProviderIsLeftAlone(): void
     {
         $this->provider->method('isActive')->willReturn(true);

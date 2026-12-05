@@ -38,9 +38,10 @@ class AdminTotpFactor
      * active provider is, so enrolling never changes how somebody signs in.
      *
      * @param int $userId
+     * @param bool $mayBecomeDefault false when activating on behalf of the administrator (the setup patch)
      * @return void
      */
-    public function confirmed(int $userId): void
+    public function confirmed(int $userId, bool $mayBecomeDefault = true): void
     {
         if (!$this->moduleManager->isEnabled(self::TFA_MODULE)) {
             return;
@@ -52,6 +53,9 @@ class AdminTotpFactor
         }
 
         $provider->activate($userId);
+        if (!$mayBecomeDefault) {
+            return;
+        }
 
         $default = $this->userConfig->getDefaultProvider($userId);
         if ($default === '' || !$this->userConfig->isProviderConfigurationActive($userId, $default)) {

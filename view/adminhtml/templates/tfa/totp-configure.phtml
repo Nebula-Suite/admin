@@ -1,0 +1,80 @@
+<?php
+
+/** @var \Nebula\Passkey\Block\Adminhtml\Tfa\TotpConfigure $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+declare(strict_types=1);
+
+$codes = $block->getFreshRecoveryCodes();
+$qr = $block->getQrCodeDataUri();
+$secret = $block->getEnrolmentSecret();
+?>
+<div class="flex min-h-full flex-col justify-center px-8 py-12 lg:px-16">
+
+    <?= $block->getChildHtml('messages') ?>
+
+    <div class="w-full max-w-sm mx-auto">
+        <?php if ($codes !== []) : ?>
+            <div class="text-center mb-6">
+                <h2 class="text-2xl font-bold tracking-tight text-gray-900">
+                    <?= $escaper->escapeHtml(__('Your recovery codes')) ?>
+                </h2>
+                <p class="mt-2 text-sm text-gray-500">
+                    <?= $escaper->escapeHtml(__('Keep these somewhere safe. Each works once if you lose your authenticator. They are not shown again.')) ?>
+                </p>
+            </div>
+            <ul class="mb-6 grid grid-cols-2 gap-2 font-mono text-sm text-gray-900">
+                <?php foreach ($codes as $code) : ?>
+                    <li><?= $escaper->escapeHtml($code) ?></li>
+                <?php endforeach; ?>
+            </ul>
+            <a href="<?= $escaper->escapeUrl($block->getDashboardUrl()) ?>" class="nebula-btn w-full">
+                <?= $escaper->escapeHtml(__('Continue to the dashboard')) ?>
+            </a>
+        <?php else : ?>
+            <div class="text-center mb-6">
+                <h2 class="text-2xl font-bold tracking-tight text-gray-900">
+                    <?= $escaper->escapeHtml(__('Set up your authenticator app')) ?>
+                </h2>
+                <p class="mt-2 text-sm text-gray-500">
+                    <?= $escaper->escapeHtml(__('Scan the QR code with an authenticator app, then enter the code it shows.')) ?>
+                </p>
+            </div>
+
+            <?php if ($qr !== null) : ?>
+                <img class="mx-auto mb-4 h-48 w-48" src="<?= $escaper->escapeHtmlAttr($qr) ?>"
+                     alt="<?= $escaper->escapeHtmlAttr(__('QR code for your authenticator app')) ?>"/>
+            <?php endif; ?>
+            <?php if ($secret !== null) : ?>
+                <p class="mb-4 text-center text-sm text-gray-500">
+                    <?= $escaper->escapeHtml(__('Cannot scan it? Enter this key instead:')) ?>
+                    <span class="block font-mono text-gray-900"><?= $escaper->escapeHtml($secret) ?></span>
+                </p>
+            <?php endif; ?>
+
+            <form method="post" action="<?= $escaper->escapeUrl($block->getPostUrl()) ?>" class="space-y-4">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"/>
+                <label class="block text-sm font-medium text-gray-900" for="nebula-totp-configure-code">
+                    <?= $escaper->escapeHtml(__('Code from your app')) ?>
+                </label>
+                <input id="nebula-totp-configure-code" name="code" type="text" inputmode="numeric"
+                       autocomplete="one-time-code" autofocus required
+                       class="block w-full rounded-lg border border-gray-300 px-3 py-2 text-base"/>
+                <button type="submit" class="nebula-btn w-full">
+                    <?= $escaper->escapeHtml(__('Confirm')) ?>
+                </button>
+            </form>
+
+            <div class="mt-6 text-center space-x-4">
+                <a href="<?= $escaper->escapeUrl($block->getSelectUrl()) ?>"
+                   class="text-sm text-gray-500 hover:text-gray-700 transition">
+                    <?= $escaper->escapeHtml(__('Choose another method')) ?>
+                </a>
+                <a href="<?= $escaper->escapeUrl($block->getLogoutUrl()) ?>"
+                   class="text-sm text-gray-500 hover:text-gray-700 transition">
+                    <?= $escaper->escapeHtml(__('Logout')) ?>
+                </a>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
