@@ -186,6 +186,8 @@
             <argument name="recoveryCodes" xsi:type="object">Nebula\Passkey\Model\Totp\AdminRecoveryCodes</argument>
             <argument name="session" xsi:type="object">Nebula\Passkey\Model\Totp\AdminTotpSession</argument>
         </arguments>
+        <plugin name="nebula_passkey_keep_totp_provider_in_step"
+                type="Nebula\Passkey\Plugin\KeepTotpProviderInStep"/>
     </type>
 
     <!--
@@ -314,6 +316,42 @@
                 <item name="nebula_passkey" xsi:type="object">Nebula\Passkey\Model\TwoFactor\Provider\Passkey</item>
             </argument>
         </arguments>
+    </type>
+
+    <!--
+        Nebula's authenticator app as a Magento provider. The engine, provider state and reset come
+        first; the pool entry and its screens follow, so `getProvider('nebula_totp')` is null and the
+        factor below a no-op until then.
+    -->
+    <type name="Nebula\Passkey\Model\TwoFactor\Engine\Totp">
+        <arguments>
+            <argument name="verificationService" xsi:type="object">Nebula\Passkey\Model\Totp\AdminTotpVerificationService</argument>
+        </arguments>
+    </type>
+
+    <type name="Nebula\Passkey\Model\TwoFactor\AdminTotpFactor">
+        <arguments>
+            <argument name="tfa" xsi:type="object">Magento\TwoFactorAuth\Api\TfaInterface\Proxy</argument>
+            <argument name="userConfig" xsi:type="object">Magento\TwoFactorAuth\Api\UserConfigManagerInterface\Proxy</argument>
+        </arguments>
+    </type>
+
+    <type name="Nebula\Passkey\Plugin\KeepTotpProviderInStep">
+        <arguments>
+            <argument name="totpFactor" xsi:type="object">Nebula\Passkey\Model\TwoFactor\AdminTotpFactor\Proxy</argument>
+        </arguments>
+    </type>
+
+    <type name="Nebula\Passkey\Plugin\ResetTotpWithProvider">
+        <arguments>
+            <argument name="secretStorage" xsi:type="object">Nebula\Passkey\Model\Totp\AdminTotpSecretStorage</argument>
+            <argument name="recoveryCodes" xsi:type="object">Nebula\Passkey\Model\Totp\AdminRecoveryCodes</argument>
+        </arguments>
+    </type>
+
+    <type name="Magento\TwoFactorAuth\Api\UserConfigManagerInterface">
+        <plugin name="nebula_passkey_reset_totp_with_provider"
+                type="Nebula\Passkey\Plugin\ResetTotpWithProvider"/>
     </type>
 
     <!-- Checked on every admin request: the grace window comes from `admin_user.created`, so it
