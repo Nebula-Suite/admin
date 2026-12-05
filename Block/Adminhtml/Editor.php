@@ -251,6 +251,7 @@ class Editor extends Template
             // non-readonly parent property).
             'formKey' => $this->getFormKey(),
             'previewUrl' => $this->getUrl('nebulaemail/preview/render'),
+            'sendTestUrl' => $this->getUrl('nebulaemail/preview/sendtest'),
             'saveUrl' => $this->getUrl('nebulaemail/template/save'),
             'resetUrl' => $this->getUrl('nebulaemail/partial/reset'),
             'deleteUrl' => $this->getUrl('nebulaemail/template/delete'),

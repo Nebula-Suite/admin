@@ -404,6 +404,33 @@ $recordPicker->setData('trigger_class', 'nebula-btn nebula-btn--ghost nebula-btn
                         <?= /* @noEscape */ $recordPicker->toHtml() ?>
                     </div>
 
+                    <div class="nebula-email-toolbar-item">
+                        <label for="nebula-email-test-to" class="nebula-email-toolbar-label">
+                            <?= $escaper->escapeHtml((string) __('Send test')) ?>
+                        </label>
+                        <input type="email"
+                               id="nebula-email-test-to"
+                               data-testid="email-sendtest-email"
+                               x-model="testEmail"
+                               @keydown.enter.prevent="sendTest()"
+                               autocomplete="off"
+                               spellcheck="false"
+                               placeholder="<?= $escaper->escapeHtmlAttr((string) __('you@example.com')) ?>"
+                               class="nebula-control nebula-control-sm nebula-control-inline">
+                        <button type="button"
+                                data-testid="email-sendtest-btn"
+                                class="nebula-btn nebula-btn--ghost nebula-btn--xs"
+                                :disabled="sendingTest"
+                                @click="sendTest()">
+                            <?= $escaper->escapeHtml((string) __('Send test email')) ?>
+                        </button>
+                        <span data-testid="email-sendtest-status"
+                              class="nebula-email-toolbar-label"
+                              role="status"
+                              aria-live="polite"
+                              x-text="testStatus"></span>
+                    </div>
+
                     <div class="nebula-email-toolbar-end">
                         <button type="button"
                                 class="nebula-btn nebula-btn--ghost nebula-btn--xs"
