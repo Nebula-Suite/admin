@@ -44,6 +44,8 @@ export interface EmailEditorConfig {
     formKey: string;
     /** POST endpoint that renders the live preview. */
     previewUrl: string;
+    /** POST endpoint that emails the current draft to an address. */
+    sendTestUrl?: string;
     /** POST endpoint that persists the template / partial. */
     saveUrl: string;
     /** POST endpoint that resets a header/footer partial to the theme/file default. */

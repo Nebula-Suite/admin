@@ -11,6 +11,8 @@
 import { t } from '../i18n';
 import { EmailEditorCore } from '../email/EmailEditorCore';
 import { makeCodeEditor } from '../email/makeCodeEditor';
+import { buildSendTestRequest, looksLikeEmail } from '../email/sendTest';
+import type { SendTestResponse } from '../email/sendTest';
 import type { CodeEditor } from '../email/types';
 import type {
     CssMode,
@@ -115,6 +117,9 @@ export function registerEmailEditor(): void {
             previewWidth: 'desktop' as 'desktop' | 'mobile',
             dirty: false,
             saving: false,
+            testEmail: '',
+            sendingTest: false,
+            testStatus: '',
             warnings: [] as string[],
             error: '' as string,
 
@@ -549,6 +554,32 @@ export function registerEmailEditor(): void {
                 const selection = await media?.open?.();
                 if (selection?.src) {
                     this.core?.insertIntoSource(`<img src="${selection.src}" alt="" />`);
+                }
+            },
+
+            // ── Send test email ──────────────────────────────────────────────
+            async sendTest(): Promise<void> {
+                const url = this.config?.sendTestUrl;
+                const request = this.core?.buildRequest();
+                if (!this.config || !url || !request || this.sendingTest) {
+                    return;
+                }
+                if (!looksLikeEmail(this.testEmail)) {
+                    this.testStatus = t('Enter a valid email address.');
+                    return;
+                }
+                this.sendingTest = true;
+                this.testStatus = t('Sending…');
+                try {
+                    const body = buildSendTestRequest(request, this.testEmail, this.subject);
+                    const data = await jsonPost<SendTestResponse>(url, body);
+                    this.testStatus = data.ok
+                        ? (data.message ?? t('Test email sent.'))
+                        : (data.error ?? t('Could not send the test email.'));
+                } catch {
+                    this.testStatus = t('Could not reach the server.');
+                } finally {
+                    this.sendingTest = false;
                 }
             },
 
