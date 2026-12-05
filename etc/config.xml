@@ -29,24 +29,5 @@
                 <enforce_grace_days>14</enforce_grace_days>
             </frontend>
         </nebula_passkey>
-        <!--
-            The providers an administrator may set up, defaulted so that a fresh install offers a
-            real choice rather than an empty list.
-
-            Magento ships this empty, and an empty list sends the first administrator to a screen
-            asking them to pick providers for the whole install before they have seen the admin at
-            all. Naming two here answers that question with the two this package can actually
-            deliver, and `canRestore="1"` on the field means a merchant who disagrees clears it in
-            one click.
-
-            Writing another module's default is deliberate rather than careless: the value is a list
-            of provider codes, and one of the codes is only defined because this module is
-            installed.
-        -->
-        <twofactorauth>
-            <general>
-                <force_providers>google,nebula_passkey</force_providers>
-            </general>
-        </twofactorauth>
     </default>
 </config>
