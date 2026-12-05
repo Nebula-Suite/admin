@@ -186,6 +186,11 @@ class Translations implements ArgumentInterface
             // --- Email editor (ts/pages/email-editor.ts) ---
             __('Email template saved.'),
             __('Could not save the email template.'),
+            __('Enter a valid email address.'),
+            __('Sending…'),
+            __('Test email sent.'),
+            __('Could not send the test email.'),
+            __('Could not reach the server.'),
             __('Reset to the default.'),
             __('Could not reset to the default.'),
             __('Email template deleted.'),
