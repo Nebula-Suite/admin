@@ -10,7 +10,8 @@
             Alpine is already there (see registerEmailEditor() in ts/pages/email-editor.ts),
             so it does not care which of the two arrives first.
 
-            The Quill pair stays in the template on purpose; the comment there says why.
+            The Quill pair stays in the template because the Visual tab needs it whatever WYSIWYG
+            the merchant picked. The global pair is removed below so it loads once, not twice.
         -->
         <script src="js/dist/nebula-email-editor.js"/>
     </head>
@@ -27,6 +28,7 @@
             that is the band that was still rendering. The browser <title> is
             unaffected (it comes from the page config, set in the controller).
         -->
+        <referenceBlock name="nebula.quill.scripts" remove="true"/>
         <referenceBlock name="page.title" remove="true"/>
         <referenceContainer name="page.main.actions" remove="true"/>
         <referenceContainer name="content">

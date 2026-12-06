@@ -448,6 +448,14 @@ $recordPicker->setData('trigger_class', 'nebula-btn nebula-btn--ghost nebula-btn
                                 @click="previewWidth = 'mobile'">
                             <?= $escaper->escapeHtml((string) __('Mobile')) ?>
                         </button>
+                        <button type="button"
+                                data-testid="email-preview-dark"
+                                class="nebula-btn nebula-btn--ghost nebula-btn--xs"
+                                :class="previewDark && 'is-active'"
+                                :aria-pressed="previewDark ? 'true' : 'false'"
+                                @click="previewDark = !previewDark">
+                            <?= $escaper->escapeHtml((string) __('Dark')) ?>
+                        </button>
                     </div>
                 </div>
                 <div class="nebula-email-preview-body">
@@ -455,9 +463,9 @@ $recordPicker->setData('trigger_class', 'nebula-btn nebula-btn--ghost nebula-btn
                             x-ref="preview"
                             sandbox="allow-same-origin"
                             title="<?= $escaper->escapeHtmlAttr((string) __('Email preview')) ?>"
-                            :class="previewWidth === 'mobile' ? 'w-[390px] max-w-full mx-auto' : 'w-full'"
+                            :class="[previewWidth === 'mobile' ? 'w-[390px] max-w-full mx-auto' : 'w-full', previewDark && 'nebula-email-preview-frame-dark']"
                             class="block border-0 rounded-md bg-white h-[70vh]"></iframe>
-                    <p class="text-[11px] nebula-email-visual-hint">
+                    <p class="text-sm nebula-email-visual-hint">
                         <?= $escaper->escapeHtml((string) __('Approximate preview — the sent email may differ. Variables, layout blocks and sender data are simulated, not the exact send pipeline.')) ?>
                     </p>
                 </div>
@@ -568,18 +576,10 @@ $recordPicker->setData('trigger_class', 'nebula-btn nebula-btn--ghost nebula-btn
  * — NOT create(). createEmail builds the token-blot editor in ts/fields/emailTokenBlots.ts; this
  * comment named the wrong factory and a reviewer following it converted the wrong wrapper for #221.
  *
- * This page's OWN script moved to the layout XML, where a page's assets belong. These two did
- * not, and the reason is a config gate rather than an oversight: Nebula_Quill renders
- * the same pair globally from its own default.xml, but only when `shouldUseQuill()` — the
- * merchant has both enabled Quill AND selected it as the WYSIWYG. The Visual tab needs Quill
- * whatever the merchant picked for CMS content, so it asks for it unconditionally.
- *
- * MEASURED CONSEQUENCE, and it is not free: when Quill IS the selected WYSIWYG both blocks
- * fire and the page loads nebula-quill.js and nebula-quill.css TWICE. Removing these two lines
- * fixes that and breaks the Visual tab for anyone who selected a different editor; making them
- * conditional means this module reading Nebula_Quill's config, which is a new dependency
- * between a free module and an optional one. That trade is a decision, not a cleanup, so it is
- * written down here rather than guessed at.
+ * Nebula_Quill renders the same pair globally from its default.xml, but only when `shouldUseQuill()`.
+ * The Visual tab needs Quill whatever the merchant picked for CMS content, so it asks for it
+ * unconditionally here, and this page's layout removes the global block (`nebula.quill.scripts`)
+ * so the bundle is never loaded twice.
  */
 ?>
 <link rel="stylesheet" href="<?= $escaper->escapeUrl($block->getViewFileUrl('js/dist/nebula-quill.css')) ?>">
