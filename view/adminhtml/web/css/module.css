@@ -83,7 +83,7 @@
     }
     .nebula-product-label-placement__surfaces {
         font-size: 0.75rem;
-        color: var(--nebula-text-secondary, #6b7280);
+        color: var(--nebula-text-secondary);
     }
 
     .nebula-product-label-preview {
@@ -95,9 +95,9 @@
         position: relative;
         aspect-ratio: 4 / 5;
         max-inline-size: 16rem;
-        border: 1px dashed var(--nebula-border-default, #d1d5db);
+        border: 1px dashed var(--nebula-border-default);
         border-radius: 0.5rem;
-        background: var(--nebula-bg-tertiary, #f3f4f6);
+        background: var(--nebula-bg-tertiary);
     }
     .nebula-product-label-preview__slot {
         position: absolute;
@@ -122,6 +122,6 @@
     .nebula-product-label-preview__note {
         margin-block-start: 0.5rem;
         font-size: 0.75rem;
-        color: var(--nebula-text-secondary, #6b7280);
+        color: var(--nebula-text-secondary);
     }
 }
