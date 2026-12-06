@@ -155,6 +155,7 @@ $mode = $block->getMode();
                      const next = step === 'first' ? tabs[0] : step === 'last' ? tabs[tabs.length - 1] : tabs[(at + step + tabs.length) % tabs.length];
                      next.focus();
                      next.click();
+                     $nextTick(() => next.focus());
                  })()">
                 <button type="button"
                         data-testid="email-tab-code"
