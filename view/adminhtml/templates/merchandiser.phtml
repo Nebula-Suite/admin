@@ -59,7 +59,7 @@ $config = [
         <?= $escaper->escapeHtml(__('Pick a category to merchandise.')) ?>
     </div>
 <?php else : ?>
-<div class="nebula-merch"
+<div data-testid="merchandiser"
      x-data="nebulaMerchandiser(<?= $escaper->escapeHtmlAttr(json_encode($config)) ?>)"
      x-init="init()">
 
