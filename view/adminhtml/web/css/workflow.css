@@ -38,7 +38,7 @@
     .nebula-lp-workflow__intro {
         margin: 0 0 var(--nebula-spacing-md, 0.75rem);
         font-size: var(--nebula-font-size-sm, 0.8125rem);
-        color: var(--nebula-text-secondary, #6b7280);
+        color: var(--nebula-text-secondary);
     }
 
     .nebula-lp-workflow__steps {
@@ -63,8 +63,8 @@
         align-items: flex-start;
         gap: var(--nebula-spacing-sm, 0.5rem);
         padding: var(--nebula-spacing-sm, 0.5rem) var(--nebula-spacing-md, 0.75rem);
-        background: var(--nebula-bg-secondary, #f9fafb);
-        border: 1px solid var(--nebula-border-light, #e5e7eb);
+        background: var(--nebula-bg-secondary);
+        border: 1px solid var(--nebula-border-light);
         border-radius: var(--nebula-radius-lg, 0.5rem);
 
         /* The card is a <button>, so the UA's own font, width and centring have to go before the
@@ -78,12 +78,12 @@
     }
 
     .nebula-lp-workflow__card:hover {
-        background: var(--nebula-bg-hover, #f3f4f6);
-        border-color: var(--nebula-border-default, #d1d5db);
+        background: var(--nebula-bg-hover);
+        border-color: var(--nebula-border-default);
     }
 
     .nebula-lp-workflow__card:focus-visible {
-        outline: 2px solid var(--nebula-primary, #3b82f6);
+        outline: 2px solid var(--nebula-primary);
         outline-offset: 2px;
     }
 
@@ -98,9 +98,9 @@
         font-size: var(--nebula-font-size-xs, 0.6875rem);
         font-weight: 600;
         font-variant-numeric: tabular-nums;
-        color: var(--nebula-text-secondary, #6b7280);
-        background: var(--nebula-bg-primary, #fff);
-        border: 1px solid var(--nebula-border-default, #d1d5db);
+        color: var(--nebula-text-secondary);
+        background: var(--nebula-bg-primary);
+        border: 1px solid var(--nebula-border-default);
     }
 
     .nebula-lp-workflow__body {
@@ -114,7 +114,7 @@
         font-size: var(--nebula-font-size-sm, 0.8125rem);
         font-weight: 600;
         line-height: 1.3;
-        color: var(--nebula-text-primary, #111827);
+        color: var(--nebula-text-primary);
     }
 
     /*
@@ -130,7 +130,7 @@
         font-weight: 500;
         letter-spacing: 0.04em;
         text-transform: uppercase;
-        color: var(--nebula-text-tertiary, #9ca3af);
+        color: var(--nebula-text-tertiary);
     }
 
     .nebula-lp-workflow__optional {
@@ -143,7 +143,7 @@
     .nebula-lp-workflow__hint {
         font-size: var(--nebula-font-size-xs, 0.6875rem);
         line-height: 1.45;
-        color: var(--nebula-text-secondary, #6b7280);
+        color: var(--nebula-text-secondary);
     }
 
     /* --- state ------------------------------------------------------------- */
@@ -155,12 +155,12 @@
      */
     .nebula-lp-workflow__step--done .nebula-lp-workflow__marker {
         color: #fff;
-        background: var(--nebula-primary, #4f46e5);
-        border-color: var(--nebula-primary, #4f46e5);
+        background: var(--nebula-primary);
+        border-color: var(--nebula-primary);
     }
 
     .nebula-lp-workflow__step--done .nebula-lp-workflow__card {
-        border-color: var(--nebula-border-default, #d1d5db);
+        border-color: var(--nebula-border-default);
     }
 
     /*
@@ -190,7 +190,7 @@
         position: absolute;
         inset-block: 0.1rem 0.45rem;
         inset-inline-start: 0.65rem;
-        border-inline-start: 1px solid var(--nebula-border-default, #d1d5db);
+        border-inline-start: 1px solid var(--nebula-border-default);
     }
 
     .nebula-lp-workflow__arrow::after {
@@ -200,8 +200,8 @@
         inset-inline-start: 0.4rem;
         inline-size: 0.5rem;
         block-size: 0.5rem;
-        border-inline-end: 1px solid var(--nebula-border-default, #d1d5db);
-        border-block-end: 1px solid var(--nebula-border-default, #d1d5db);
+        border-inline-end: 1px solid var(--nebula-border-default);
+        border-block-end: 1px solid var(--nebula-border-default);
         transform: rotate(45deg);
     }
 
@@ -243,7 +243,7 @@
             inset-inline: 0.1rem 0.45rem;
             inset-block-start: 50%;
             border-inline-start: 0;
-            border-block-start: 1px solid var(--nebula-border-default, #d1d5db);
+            border-block-start: 1px solid var(--nebula-border-default);
         }
 
         .nebula-lp-workflow__arrow::after {
@@ -265,8 +265,8 @@
         margin-inline-start: var(--nebula-spacing-xs, 0.25rem);
         padding: 0.05rem 0.35rem;
         border-radius: var(--nebula-radius-full, 999px);
-        background: var(--nebula-bg-tertiary, #e5e7eb);
-        color: var(--nebula-text-secondary, #6b7280);
+        background: var(--nebula-bg-tertiary);
+        color: var(--nebula-text-secondary);
         font-size: var(--nebula-font-size-xs, 0.6875rem);
         font-variant-numeric: tabular-nums;
         line-height: 1.4;
