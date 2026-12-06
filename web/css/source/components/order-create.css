@@ -224,8 +224,8 @@
 }
 
 .nebula-cart__remove:hover {
-    background: var(--nebula-color-error-light, rgb(239 68 68 / 12%));
-    color: var(--nebula-color-error, #ef4444);
+    background: var(--nebula-color-error-light);
+    color: var(--nebula-color-error);
 }
 
 .nebula-cart__remove svg {
@@ -321,7 +321,7 @@
 }
 
 .nebula-order-summary__row.is-discount .val {
-    color: var(--nebula-color-success, #059669);
+    color: var(--nebula-color-success);
 }
 
 .nebula-order-summary__divider {
@@ -547,8 +547,8 @@
 .nebula-method__error {
     padding: var(--nebula-spacing-sm) var(--nebula-spacing-md);
     font-size: var(--text-xs);
-    color: var(--nebula-color-error, #ef4444);
-    background: var(--nebula-color-error-light, rgb(239 68 68 / 10%));
+    color: var(--nebula-color-error);
+    background: var(--nebula-color-error-light);
     border-radius: var(--nebula-radius-sm);
 }
 
