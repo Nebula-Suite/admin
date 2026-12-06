@@ -231,13 +231,12 @@ $mode = $block->getMode();
          * `resize-y` on the second, so it is a utility now — CSS does not belong in a style
          * attribute when a class already exists for it.
          *
-         * Worth knowing before editing these: they are not three of a kind at runtime.
-         * `source` and `styles` are taken over by CodeMirror — the shell hides the textarea
-         * (`display: none`) and mounts a `.cm-editor` beside it, so every class and size on
-         * those two is dead markup that only the no-JS path would ever see. `customCss` is
-         * NOT enhanced and stays a raw textarea, which is the one a merchant actually types
-         * CSS into. That asymmetry is a real gap rather than a styling one and is left as it
-         * was found.
+         * Worth knowing before editing these: all three are taken over by CodeMirror at
+         * runtime (`makeCodeEditor` in `ts/pages/email-editor.ts`). The shell hides each
+         * textarea (`display: none`) and mounts a `.cm-editor` beside it, so the classes and
+         * sizes here are only ever seen by the no-JS path. `customCss` is wired through the
+         * editor's `onChange`, not the textarea, because its `input` event stops firing once
+         * the textarea is hidden.
          */
 ?>
         <div class="grid gap-6 items-start grid-cols-1 xl:grid-cols-2">
