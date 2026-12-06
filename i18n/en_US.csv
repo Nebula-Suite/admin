@@ -646,3 +646,6 @@ Generate,Generate
 "Unlock…","Unlock…"
 "The account is unlocked.","The account is unlocked."
 "The account could not be unlocked.","The account could not be unlocked."
+"Your password was set by our team. Please choose your own before you continue.","Your password was set by our team. Please choose your own before you continue."
+"After saving you will be logged out; log in again with your new password.","After saving you will be logged out; log in again with your new password."
+"Your password has been changed. Log in with your new password.","Your password has been changed. Log in with your new password."

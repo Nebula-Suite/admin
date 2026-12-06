@@ -8,6 +8,7 @@ use Magento\Customer\Api\AccountManagementInterface;
 use Magento\Customer\Api\CustomerRepositoryInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Psr\Log\LoggerInterface;
+use Nebula\Theme\Model\Customer\PasswordChangedInRequest;
 use Nebula\Theme\Setup\Patch\Data\AddMustChangePasswordAttribute;
 
 /**
@@ -17,21 +18,27 @@ use Nebula\Theme\Setup\Patch\Data\AddMustChangePasswordAttribute;
  * event fires for any account edit and this must clear only when the password
  * actually changed, proved by the customer supplying the current one.
  *
- * The reset-token path is deliberately not covered here: a customer who follows
- * a reset link also ends up with a password of their own, and
- * `AccountManagement::resetPassword()` is where that lands. It is a separate
- * method with a separate signature; adding it is one more `after` and belongs
- * with the test that proves it.
+ * The reset-link path (`AccountManagement::resetPassword()`, reached from the
+ * forgot-password email) also ends with a password the customer chose, so it
+ * clears the flag the same way.
+ *
+ * Clearing is not enough on its own: core's account edit controller saves a
+ * copy of the customer it loaded before the change, which would write the flag
+ * back. Each cleared id is recorded in PasswordChangedInRequest so that
+ * KeepMustChangePasswordCleared can hold the flag at 0 for the rest of the
+ * request.
  */
 class ClearMustChangePasswordOnSelfService
 {
     /**
      * @param \Magento\Customer\Api\CustomerRepositoryInterface $customerRepository
      * @param \Psr\Log\LoggerInterface $logger
+     * @param \Nebula\Theme\Model\Customer\PasswordChangedInRequest $passwordChanged
      */
     public function __construct(
         private readonly CustomerRepositoryInterface $customerRepository,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly PasswordChangedInRequest $passwordChanged
     ) {
     }
 
@@ -47,14 +54,41 @@ class ClearMustChangePasswordOnSelfService
         string $email
     ): bool {
         if ($result) {
-            try {
-                $this->clear((int) $this->customerRepository->get($email)->getId());
-            } catch (NoSuchEntityException $e) {
-                $this->logger->warning('Nebula: could not clear the must-change flag.', ['email' => $email]);
-            }
+            $this->clearByEmail($email);
         }
 
         return $result;
+    }
+
+    /**
+     * @param \Magento\Customer\Api\AccountManagementInterface $subject
+     * @param bool $result
+     * @param string|null $email
+     * @return bool
+     */
+    public function afterResetPassword(
+        AccountManagementInterface $subject,
+        $result,
+        $email = null
+    ) {
+        if ($result && is_string($email) && $email !== '') {
+            $this->clearByEmail($email);
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param string $email
+     * @return void
+     */
+    private function clearByEmail(string $email): void
+    {
+        try {
+            $this->clear((int) $this->customerRepository->get($email)->getId());
+        } catch (NoSuchEntityException $e) {
+            $this->logger->warning('Nebula: could not clear the must-change flag.', ['email' => $email]);
+        }
     }
 
     /**
@@ -84,6 +118,10 @@ class ClearMustChangePasswordOnSelfService
         if ($customerId <= 0) {
             return;
         }
+
+        // Recorded before the read, so a later stale save in this request is
+        // held at 0 even if this one fails or finds the flag already off.
+        $this->passwordChanged->add($customerId);
 
         try {
             $customer = $this->customerRepository->getById($customerId);

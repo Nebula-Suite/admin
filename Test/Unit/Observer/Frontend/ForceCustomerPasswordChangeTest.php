@@ -8,6 +8,8 @@ use Magento\Customer\Model\Customer;
 use Magento\Customer\Model\CustomerRegistry;
 use Magento\Customer\Model\Session as CustomerSession;
 use Magento\Framework\App\ActionFlag;
+use Magento\Framework\App\Action\AbstractAction;
+use Magento\Framework\App\ActionInterface;
 use Magento\Framework\App\Response\RedirectInterface;
 use Magento\Framework\App\ResponseInterface;
 use Magento\Framework\DataObject;
@@ -34,6 +36,7 @@ class ForceCustomerPasswordChangeTest extends TestCase
     private CustomerRegistry&MockObject $registry;
     private RedirectInterface&MockObject $redirect;
     private ActionFlag&MockObject $actionFlag;
+    private ResponseInterface&MockObject $response;
     private ForceCustomerPasswordChange $observer;
 
     protected function setUp(): void
@@ -42,6 +45,7 @@ class ForceCustomerPasswordChangeTest extends TestCase
         $this->registry = $this->createMock(CustomerRegistry::class);
         $this->redirect = $this->createMock(RedirectInterface::class);
         $this->actionFlag = $this->createMock(ActionFlag::class);
+        $this->response = $this->createMock(ResponseInterface::class);
 
         $this->observer = new ForceCustomerPasswordChange(
             $this->session,
@@ -49,7 +53,8 @@ class ForceCustomerPasswordChangeTest extends TestCase
             $this->redirect,
             $this->actionFlag,
             $this->createMock(ManagerInterface::class),
-            $this->createMock(MessageFactory::class)
+            $this->createMock(MessageFactory::class),
+            $this->response
         );
     }
 
@@ -64,12 +69,10 @@ class ForceCustomerPasswordChangeTest extends TestCase
         $this->registry->method('retrieve')->with('42')->willReturn($customer);
     }
 
-    private function dispatch(string $fullActionName): void
+    private function dispatch(string $fullActionName, ?object $controller = null): void
     {
         $request = new DataObject();
         $request->setData('full_action_name', $fullActionName);
-
-        $controller = $this->createStub(\Magento\Framework\App\ActionInterface::class);
 
         $event = new Event([
             'request' => new class ($fullActionName) {
@@ -82,16 +85,7 @@ class ForceCustomerPasswordChangeTest extends TestCase
                     return $this->name;
                 }
             },
-            'controller_action' => new class ($this->createStub(ResponseInterface::class)) {
-                public function __construct(private readonly ResponseInterface $response)
-                {
-                }
-
-                public function getResponse(): ResponseInterface
-                {
-                    return $this->response;
-                }
-            },
+            'controller_action' => $controller ?? $this->createStub(ActionInterface::class),
         ]);
 
         $this->observer->execute(new Observer(['event' => $event]));
@@ -114,13 +108,24 @@ class ForceCustomerPasswordChangeTest extends TestCase
     public static function reachableActions(): array
     {
         return [
-            'the edit form itself' => ['customer_account_edit'],
             'its post' => ['customer_account_editpost'],
             'signing out' => ['customer_account_logout'],
             'the sign-out landing' => ['customer_account_logoutsuccess'],
             'private content' => ['customer_section_load'],
             'the reset-link form' => ['customer_account_createpassword'],
             'the reset-link post' => ['customer_account_createpasswordpost'],
+            'the reset-password post' => ['customer_account_resetpasswordpost'],
+            'speculation rules' => ['nft_speculation_rules'],
+            'passkey management' => ['nebulapasskey_account_passkey_index'],
+            'passkey registration options (AJAX)' => ['nebulapasskey_account_passkey_registrationoptions'],
+            'passkey registration verify (AJAX)' => ['nebulapasskey_account_passkey_registrationverify'],
+            'two-factor setup page' => ['nebulapasskey_account_totp_index'],
+            'two-factor setup' => ['nebulapasskey_account_totp_setup'],
+            'two-factor confirm (POST)' => ['nebulapasskey_account_totp_confirm'],
+            'login-time two-factor challenge' => ['nebulapasskey_totp_challenge'],
+            'login-time two-factor verify' => ['nebulapasskey_totp_verify'],
+            'passkey enrolment (its own gate target)' => ['nebulapasskey_account_enrolment_index'],
+            'passkey enrolment skip' => ['nebulapasskey_account_enrolment_skip'],
         ];
     }
 
@@ -143,7 +148,8 @@ class ForceCustomerPasswordChangeTest extends TestCase
             $this->redirect,
             $this->actionFlag,
             $this->createMock(ManagerInterface::class),
-            $this->createMock(MessageFactory::class)
+            $this->createMock(MessageFactory::class),
+            $this->response
         );
 
         $this->session->method('isLoggedIn')->willReturn(true);
@@ -158,16 +164,7 @@ class ForceCustomerPasswordChangeTest extends TestCase
                     return 'cms_index_index';
                 }
             },
-            'controller_action' => new class ($this->createStub(ResponseInterface::class)) {
-                public function __construct(private readonly ResponseInterface $response)
-                {
-                }
-
-                public function getResponse(): ResponseInterface
-                {
-                    return $this->response;
-                }
-            },
+            'controller_action' => $controller ?? $this->createStub(ActionInterface::class),
         ]);
 
         $observer->execute(new Observer(['event' => $event]));
@@ -192,8 +189,202 @@ class ForceCustomerPasswordChangeTest extends TestCase
         $this->actionFlag->expects(self::once())->method('set')->with('', 'no-dispatch', '1');
         $this->redirect->expects(self::once())
             ->method('redirect')
-            ->with(self::anything(), 'customer/account/edit', ['changepass' => 1]);
+            ->with($this->response, 'customer/account/edit', ['changepass' => 1]);
 
         $this->dispatch('catalog_product_view');
+    }
+
+    public function testAFlaggedCustomerOnAnAbstractActionControllerIsRedirected(): void
+    {
+        $this->session->method('isLoggedIn')->willReturn(true);
+        $this->session->method('getCustomerId')->willReturn(42);
+        $this->sessionCustomer(true);
+
+        $this->actionFlag->expects(self::once())->method('set')->with('', 'no-dispatch', '1');
+        $this->redirect->expects(self::once())
+            ->method('redirect')
+            ->with($this->response, 'customer/account/edit', ['changepass' => 1]);
+
+        $this->dispatch('catalog_product_view', $this->createStub(AbstractAction::class));
+    }
+
+    public function testAFlaggedCustomerOnAPlainActionInterfaceControllerIsRedirected(): void
+    {
+        $this->session->method('isLoggedIn')->willReturn(true);
+        $this->session->method('getCustomerId')->willReturn(42);
+        $this->sessionCustomer(true);
+
+        $this->actionFlag->expects(self::once())->method('set')->with('', 'no-dispatch', '1');
+        $this->redirect->expects(self::once())
+            ->method('redirect')
+            ->with($this->response, 'customer/account/edit', ['changepass' => 1]);
+
+        $this->dispatch('company_users_index', new class implements ActionInterface {
+            public function execute()
+            {
+                return null;
+            }
+        });
+    }
+
+    public function testAnUnflaggedCustomerIsNotRedirectedOnEitherControllerKind(): void
+    {
+        $this->session->method('isLoggedIn')->willReturn(true);
+        $this->session->method('getCustomerId')->willReturn(42);
+        $this->sessionCustomer(false);
+
+        $this->actionFlag->expects(self::never())->method('set');
+        $this->redirect->expects(self::never())->method('redirect');
+
+        $this->dispatch('company_users_index');
+        $this->dispatch('catalog_product_view', $this->createStub(AbstractAction::class));
+    }
+
+    /**
+     * @param array<string, string> $headers
+     */
+    private function dispatchHttp(string $fullActionName, string $method, array $headers): void
+    {
+        $request = $this->createMock(\Magento\Framework\App\Request\Http::class);
+        $request->method('getFullActionName')->willReturn($fullActionName);
+        $request->method('getMethod')->willReturn($method);
+        $request->method('getHeader')->willReturnCallback(
+            static fn (string $name) => $headers[$name] ?? false
+        );
+
+        $event = new Event([
+            'request' => $request,
+            'controller_action' => $this->createStub(ActionInterface::class),
+        ]);
+
+        $this->observer->execute(new Observer(['event' => $event]));
+    }
+
+    private function flaggedSession(): void
+    {
+        $this->session->method('isLoggedIn')->willReturn(true);
+        $this->session->method('getCustomerId')->willReturn(42);
+        $this->sessionCustomer(true);
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: array<string, string>}>
+     */
+    public static function nonPageGets(): array
+    {
+        return [
+            'speculation rules fetch' => ['GET', ['Sec-Fetch-Dest' => 'speculationrules', 'Accept' => 'application/speculationrules+json']],
+            'fetch() for JSON' => ['GET', ['Sec-Fetch-Dest' => 'empty', 'Accept' => '*/*']],
+            'script' => ['GET', ['Sec-Fetch-Dest' => 'script']],
+            'no Sec-Fetch, JSON Accept' => ['GET', ['Accept' => 'application/json']],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('nonPageGets')]
+    public function testANonPageGetIsNotRedirected(string $method, array $headers): void
+    {
+        $this->flaggedSession();
+        $this->redirect->expects(self::never())->method('redirect');
+
+        $this->dispatchHttp('some_json_endpoint', $method, $headers);
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: array<string, string>}>
+     */
+    public static function gatedRequests(): array
+    {
+        return [
+            'browser navigation' => ['GET', ['Sec-Fetch-Dest' => 'document', 'Accept' => 'text/html,*/*;q=0.8']],
+            'iframe' => ['GET', ['Sec-Fetch-Dest' => 'iframe']],
+            'old client, HTML Accept' => ['GET', ['Accept' => 'text/html']],
+            'no headers at all (curl)' => ['GET', []],
+            'AJAX POST' => ['POST', ['Sec-Fetch-Dest' => 'empty', 'Accept' => 'application/json']],
+            'form POST' => ['POST', ['Sec-Fetch-Dest' => 'document']],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('gatedRequests')]
+    public function testPagesAndEveryPostAreStillGated(string $method, array $headers): void
+    {
+        $this->flaggedSession();
+        $this->redirect->expects(self::once())->method('redirect');
+
+        $this->dispatchHttp('checkout_cart_add', $method, $headers);
+    }
+
+    /**
+     * @return array{0: ForceCustomerPasswordChange, 1: ManagerInterface&MockObject, 2: MessageFactory&MockObject}
+     */
+    private function observerWithMessages(): array
+    {
+        $messages = $this->createMock(ManagerInterface::class);
+        $factory = $this->createMock(MessageFactory::class);
+        $factory->method('create')->willReturnCallback(
+            fn (string $type, string $text) => $this->createConfiguredStub(
+                \Magento\Framework\Message\MessageInterface::class,
+                ['getType' => $type, 'getText' => $text]
+            )
+        );
+
+        return [
+            new ForceCustomerPasswordChange(
+                $this->session,
+                $this->registry,
+                $this->redirect,
+                $this->actionFlag,
+                $messages,
+                $factory,
+                $this->response
+            ),
+            $messages,
+            $factory,
+        ];
+    }
+
+    public function testTheEditFormTellsAFlaggedCustomerTheyWillBeLoggedOut(): void
+    {
+        [$this->observer, $messages, $factory] = $this->observerWithMessages();
+        $this->session->method('isLoggedIn')->willReturn(true);
+        $this->session->method('getCustomerId')->willReturn(42);
+        $this->sessionCustomer(true);
+        $this->redirect->expects(self::never())->method('redirect');
+        $this->actionFlag->expects(self::never())->method('set');
+        $factory->expects(self::once())->method('create')->with(
+            'notice',
+            self::logicalAnd(
+                self::stringContains('choose your own'),
+                self::stringContains('you will be logged out')
+            )
+        );
+        $messages->expects(self::once())->method('addUniqueMessages');
+
+        $this->dispatch('customer_account_edit');
+    }
+
+    public function testTheEditFormSaysNothingToAnUnflaggedCustomer(): void
+    {
+        [$this->observer, $messages] = $this->observerWithMessages();
+        $this->session->method('isLoggedIn')->willReturn(true);
+        $this->session->method('getCustomerId')->willReturn(42);
+        $this->sessionCustomer(false);
+        $this->redirect->expects(self::never())->method('redirect');
+        $messages->expects(self::never())->method('addUniqueMessages');
+
+        $this->dispatch('customer_account_edit');
+    }
+
+    public function testTheRedirectNoticeAlsoWarnsAboutTheLogout(): void
+    {
+        [$this->observer, $messages, $factory] = $this->observerWithMessages();
+        $this->session->method('isLoggedIn')->willReturn(true);
+        $this->session->method('getCustomerId')->willReturn(42);
+        $this->sessionCustomer(true);
+        $this->redirect->expects(self::once())->method('redirect');
+        $factory->expects(self::once())->method('create')
+            ->with('notice', self::stringContains('you will be logged out'));
+        $messages->expects(self::once())->method('addUniqueMessages');
+
+        $this->dispatch('cms_index_index');
     }
 }

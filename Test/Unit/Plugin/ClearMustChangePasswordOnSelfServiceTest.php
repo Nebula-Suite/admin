@@ -12,7 +12,9 @@ use Magento\Framework\Exception\NoSuchEntityException;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Nebula\Theme\Model\Customer\PasswordChangedInRequest;
 use Nebula\Theme\Plugin\ClearMustChangePasswordOnSelfService;
+use Nebula\Theme\Plugin\KeepMustChangePasswordCleared;
 use Nebula\Theme\Setup\Patch\Data\AddMustChangePasswordAttribute;
 
 /**
@@ -28,6 +30,7 @@ class ClearMustChangePasswordOnSelfServiceTest extends TestCase
     private CustomerRepositoryInterface&MockObject $repository;
     private CustomerInterface&MockObject $customer;
     private ClearMustChangePasswordOnSelfService $plugin;
+    private PasswordChangedInRequest $changed;
 
     /** @var array<string, mixed> */
     private array $written = [];
@@ -54,9 +57,11 @@ class ClearMustChangePasswordOnSelfServiceTest extends TestCase
         $this->repository->method('getById')->willReturn($this->customer);
         $this->repository->method('get')->willReturn($this->customer);
 
+        $this->changed = new PasswordChangedInRequest();
         $this->plugin = new ClearMustChangePasswordOnSelfService(
             $this->repository,
-            $this->createMock(LoggerInterface::class)
+            $this->createMock(LoggerInterface::class),
+            $this->changed
         );
     }
 
@@ -130,9 +135,107 @@ class ClearMustChangePasswordOnSelfServiceTest extends TestCase
 
         $plugin = new ClearMustChangePasswordOnSelfService(
             $this->repository,
-            $this->createMock(LoggerInterface::class)
+            $this->createMock(LoggerInterface::class),
+            new PasswordChangedInRequest()
         );
 
         self::assertTrue($plugin->afterChangePassword($this->subject(), true, 'gone@example.com'));
+    }
+
+    /**
+     * The forgot-password email ends in resetPassword(), and the password it
+     * sets is the customer's own, so the flag comes down there too.
+     */
+    public function testAResetLinkTakesTheFlagDown(): void
+    {
+        $this->build(true);
+        $this->repository->expects(self::once())->method('save');
+
+        self::assertTrue($this->plugin->afterResetPassword($this->subject(), true, 'jane@example.com'));
+        self::assertSame(0, $this->written[AddMustChangePasswordAttribute::ATTRIBUTE]);
+        self::assertTrue($this->changed->has(42));
+    }
+
+    public function testAFailedResetLeavesTheFlagUp(): void
+    {
+        $this->build(true);
+        $this->repository->expects(self::never())->method('save');
+
+        self::assertFalse($this->plugin->afterResetPassword($this->subject(), false, 'jane@example.com'));
+        self::assertFalse($this->changed->has(42));
+    }
+
+    /**
+     * Core's EditPost builds the customer it
+     * saves before the password changes and saves it afterwards, so that stale
+     * copy carries flag = 1. After a successful change, the save guard has to
+     * write 0 regardless.
+     */
+    public function testAStaleSaveLaterInTheRequestCannotPutTheFlagBack(): void
+    {
+        $this->build(true);
+        $this->plugin->afterChangePassword($this->subject(), true, 'jane@example.com');
+
+        $stale = $this->staleCandidate(42);
+        (new KeepMustChangePasswordCleared($this->changed))
+            ->beforeSave($this->createStub(CustomerRepositoryInterface::class), $stale['customer']);
+
+        self::assertSame(0, $stale['written'][AddMustChangePasswordAttribute::ATTRIBUTE] ?? null);
+    }
+
+    /**
+     * Even when the clear itself finds the flag already down (another process
+     * got there first), the stale save must not raise it again.
+     */
+    public function testTheGuardHoldsEvenWhenTheClearFoundNothingToDo(): void
+    {
+        $this->build(false);
+        $this->plugin->afterChangePasswordById($this->subject(), true, 42);
+
+        $stale = $this->staleCandidate(42);
+        (new KeepMustChangePasswordCleared($this->changed))
+            ->beforeSave($this->createStub(CustomerRepositoryInterface::class), $stale['customer']);
+
+        self::assertSame(0, $stale['written'][AddMustChangePasswordAttribute::ATTRIBUTE] ?? null);
+    }
+
+    public function testTheGuardLeavesEveryOtherCustomerAlone(): void
+    {
+        $this->build(true);
+        $this->plugin->afterChangePasswordById($this->subject(), true, 42);
+
+        $other = $this->staleCandidate(7);
+        (new KeepMustChangePasswordCleared($this->changed))
+            ->beforeSave($this->createStub(CustomerRepositoryInterface::class), $other['customer']);
+
+        self::assertSame([], $other['written']->getArrayCopy());
+    }
+
+    public function testWithoutAPasswordChangeTheGuardDoesNothing(): void
+    {
+        $stale = $this->staleCandidate(42);
+        (new KeepMustChangePasswordCleared(new PasswordChangedInRequest()))
+            ->beforeSave($this->createStub(CustomerRepositoryInterface::class), $stale['customer']);
+
+        self::assertSame([], $stale['written']->getArrayCopy());
+    }
+
+    /**
+     * @param int $id
+     * @return array{customer: CustomerInterface, written: \ArrayObject<string, mixed>}
+     */
+    private function staleCandidate(int $id): array
+    {
+        $written = new \ArrayObject();
+        $customer = $this->createMock(CustomerInterface::class);
+        $customer->method('getId')->willReturn($id);
+        $customer->method('setCustomAttribute')->willReturnCallback(
+            static function (string $code, $value) use ($written, $customer): CustomerInterface {
+                $written[$code] = $value;
+                return $customer;
+            }
+        );
+
+        return ['customer' => $customer, 'written' => $written];
     }
 }
