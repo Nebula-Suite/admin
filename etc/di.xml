@@ -93,4 +93,23 @@
             </argument>
         </arguments>
     </type>
+
+    <preference for="Nebula\System\Model\Bfcache\HeaderFetcherInterface" type="Nebula\System\Model\Bfcache\CurlHeaderFetcher"/>
+    <preference for="Nebula\System\Model\Bfcache\PageUrlProviderInterface" type="Nebula\System\Model\Bfcache\PageUrlProvider"/>
+
+    <type name="Magento\Framework\Console\CommandList">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="nebula_bfcache_check" xsi:type="object">Nebula\System\Console\Command\BfcacheCheckCommand</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <type name="Magento\Framework\Notification\MessageList">
+        <arguments>
+            <argument name="messages" xsi:type="array">
+                <item name="nebula_bfcache_blocked" xsi:type="string">Nebula\System\Model\System\Message\BfcacheBlocked</item>
+            </argument>
+        </arguments>
+    </type>
 </config>

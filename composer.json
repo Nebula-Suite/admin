@@ -21,6 +21,7 @@
         "magento/module-authorization": "*",
         "magento/module-backend": "*",
         "magento/module-backup": "*",
+        "magento/module-catalog": "*",
         "magento/module-eav": "*",
         "magento/module-import-export": "*",
         "magento/module-indexer": "*",

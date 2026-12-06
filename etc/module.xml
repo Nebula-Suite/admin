@@ -13,6 +13,7 @@
             <module name="Magento_Backup"/>
             <module name="Magento_AdminNotification"/>
             <module name="Magento_AsynchronousOperations"/>
+            <module name="Magento_Catalog"/>
             <module name="Magento_ServicesId"/>
             <module name="Nebula_Grid"/>
             <module name="Nebula_Menu"/>
