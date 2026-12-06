@@ -25,6 +25,8 @@ use Nebula\Component\Api\V1\SelectionSourceInterface;
  */
 class ProductSource implements SelectionSourceInterface, JumpSourceInterface
 {
+    private const ATTRIBUTES = ['name', 'sku', 'price', 'status', 'type_id', 'thumbnail'];
+
     /**
      * @param \Magento\Catalog\Model\ResourceModel\Product\CollectionFactory $collectionFactory
      * @param \Magento\Catalog\Helper\Image $imageHelper
@@ -92,7 +94,7 @@ class ProductSource implements SelectionSourceInterface, JumpSourceInterface
     {
         $collection = $this->collectionFactory->create();
         $collection->setStoreId(Store::DEFAULT_STORE_ID);
-        $collection->addAttributeToSelect(['name', 'sku', 'price', 'status', 'type_id', 'thumbnail']);
+        $collection->addAttributeToSelect(self::ATTRIBUTES);
         $this->narrow($collection);
 
         // An empty (or 1-char) query browses; typing filters.
@@ -124,26 +126,7 @@ class ProductSource implements SelectionSourceInterface, JumpSourceInterface
 
         $items = [];
         foreach ($collection as $product) {
-            $thumbUrl = '';
-            try {
-                $imgHelper = clone $this->imageHelper;
-                $thumbUrl = (string) $imgHelper->init($product, 'product_listing_thumbnail')
-                    ->setImageFile((string) $product->getThumbnail())
-                    ->resize(80)
-                    ->getUrl();
-            } catch (\Throwable $e) {
-                // A single missing/broken image must not blank the whole page.
-                $thumbUrl = '';
-            }
-
-            $items[] = [
-                'id' => (int) $product->getId(),
-                'sku' => $product->getSku(),
-                'name' => $product->getName(),
-                'price' => $product->getPrice() ? (float) $product->getPrice() : null,
-                'type_id' => $product->getTypeId(),
-                'thumbnail' => $thumbUrl,
-            ] + $this->paletteKeys($product);
+            $items[] = $this->row($product);
         }
 
         return $items;
@@ -160,20 +143,45 @@ class ProductSource implements SelectionSourceInterface, JumpSourceInterface
     {
         $collection = $this->collectionFactory->create();
         $collection->setStoreId(Store::DEFAULT_STORE_ID);
-        $collection->addAttributeToSelect(['name', 'sku', 'type_id']);
+        $collection->addAttributeToSelect(self::ATTRIBUTES);
         $collection->addAttributeToFilter($attribute, $condition);
 
         $rows = [];
         foreach ($collection as $product) {
-            $rows[] = [
-                'id' => (int) $product->getId(),
-                'sku' => $product->getSku(),
-                'name' => $product->getName(),
-                'type_id' => $product->getTypeId(),
-            ] + $this->paletteKeys($product);
+            $rows[] = $this->row($product);
         }
 
         return $rows;
+    }
+
+    /**
+     * One row, the same shape whether it came from a search or from a stored value.
+     *
+     * @param \Magento\Catalog\Model\Product $product
+     * @return array<string, mixed>
+     */
+    private function row($product): array
+    {
+        $thumbUrl = '';
+        try {
+            $imgHelper = clone $this->imageHelper;
+            $thumbUrl = (string) $imgHelper->init($product, 'product_listing_thumbnail')
+                ->setImageFile((string) $product->getThumbnail())
+                ->resize(80)
+                ->getUrl();
+        } catch (\Throwable $e) {
+            // A single missing/broken image must not blank the whole page.
+            $thumbUrl = '';
+        }
+
+        return [
+            'id' => (int) $product->getId(),
+            'sku' => $product->getSku(),
+            'name' => $product->getName(),
+            'price' => $product->getPrice() ? (float) $product->getPrice() : null,
+            'type_id' => $product->getTypeId(),
+            'thumbnail' => $thumbUrl,
+        ] + $this->paletteKeys($product);
     }
 
     /**
