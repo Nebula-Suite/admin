@@ -1,9 +1,0 @@
-/* Same layer as the theme's component partials, below Tailwind's utilities. The order
-   statement pins that order even when this sheet loads before app.css. */
-@layer theme, base, components, utilities;
-
-@layer components {
-    .nebula-directive-picker [x-cloak] {
-        display: none !important;
-    }
-}

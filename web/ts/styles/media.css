@@ -3,10 +3,6 @@
 @layer theme, base, components, utilities;
 
 @layer components {
-    .nebula-media-picker [x-cloak] {
-        display: none !important;
-    }
-
     .nebula-media-picker__tree {
         max-height: calc(90vh - 8rem);
     }

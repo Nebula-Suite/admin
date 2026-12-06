@@ -810,12 +810,6 @@
  * dead once each panel is swapped to the native partials (removed at cleanup).
  * ======================================================================== */
 
-/* Hide Alpine-conditional bits (region select/text, status chips) until the
- * component boots, so nothing flashes both states on first paint. */
-.nebula-order-page [x-cloak] {
-    display: none !important;
-}
-
 /* --- Field + control primitives: moved to components/forms.css in phase 3
    (the NebulaForm engine renders every admin form with them). --- */
 

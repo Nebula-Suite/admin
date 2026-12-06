@@ -168,10 +168,10 @@ body.nebula-eav-form .nebula-section-card {
 /* Ensure title/scope alignment wins against legacy action-bar rules on all admin pages */
 .nebula-page-actions,
 .page-main-actions {
-  justify-content: flex-start !important;
+  justify-content: flex-start;
 }
 .page-main-actions > .page-title-wrapper {
-  flex: 0 0 auto !important;
+  flex: 0 0 auto;
   min-width: 0;
 }
 /* On a bar that emits its buttons as bare children, the title claims the free
@@ -223,17 +223,17 @@ body.nebula-eav-form .nebula-section-card {
 }
 .nebula-page-actions > .nebula-scope-switcher,
 .page-main-actions > .nebula-scope-switcher {
-  flex: 0 0 auto !important;
-  margin-left: 0 !important;
-  margin-right: 0 !important;
+  flex: 0 0 auto;
+  margin-left: 0;
+  margin-right: 0;
 }
 .nebula-page-actions .page-actions-buttons,
 .page-main-actions .page-actions-buttons {
-  margin-left: auto !important;
+  margin-left: auto;
 }
 .nebula-page-actions > .nebula-dashboard-refresh,
 .page-main-actions > .nebula-dashboard-refresh {
-  margin-left: auto !important;
+  margin-left: auto;
 }
 
 .nebula-page-actions .nebula-dashboard-refresh.action-secondary,
