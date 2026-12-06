@@ -108,34 +108,9 @@
   background-color: color-mix(in srgb, var(--nebula-primary) 18%, transparent) !important;
 }
 
-/* Hover backgrounds. Neutral hues just mean "this row is interactive", so they go to
-   the generic hover surface. Red and amber hovers carry meaning (destructive,
-   attention) and keep a tint of their own colour. */
-.hover\:bg-green-50:hover,
-.hover\:bg-green-100:hover,
-.hover\:bg-emerald-50:hover,
-.hover\:bg-emerald-100:hover,
-.hover\:bg-blue-50:hover,
-.hover\:bg-blue-100:hover,
-.hover\:bg-sky-50:hover,
-.hover\:bg-sky-100:hover {
-  background-color: var(--nebula-bg-hover) !important;
-}
-
-.hover\:bg-red-50:hover,
-.hover\:bg-red-100:hover,
-.hover\:bg-rose-50:hover,
-.hover\:bg-rose-100:hover {
+/* Hover background: red carries meaning (destructive) and keeps a tint of its colour. */
+.hover\:bg-red-100:hover {
   background-color: color-mix(in srgb, var(--nebula-color-error) 18%, transparent) !important;
-}
-
-.hover\:bg-amber-50:hover,
-.hover\:bg-amber-100:hover,
-.hover\:bg-yellow-50:hover,
-.hover\:bg-yellow-100:hover,
-.hover\:bg-orange-50:hover,
-.hover\:bg-orange-100:hover {
-  background-color: color-mix(in srgb, var(--nebula-color-warning) 18%, transparent) !important;
 }
 
 /*
@@ -150,12 +125,7 @@
 .text-rose-600,
 .text-rose-700,
 .text-rose-800,
-.hover\:text-red-600:hover,
-.hover\:text-red-700:hover,
-.hover\:text-red-800:hover,
-.hover\:text-rose-600:hover,
-.hover\:text-rose-700:hover,
-.hover\:text-rose-800:hover {
+.hover\:text-red-600:hover {
   color: var(--nebula-ink-error) !important;
 }
 
@@ -167,16 +137,7 @@
 .text-yellow-800,
 .text-orange-600,
 .text-orange-700,
-.text-orange-800,
-.hover\:text-amber-600:hover,
-.hover\:text-amber-700:hover,
-.hover\:text-amber-800:hover,
-.hover\:text-yellow-600:hover,
-.hover\:text-yellow-700:hover,
-.hover\:text-yellow-800:hover,
-.hover\:text-orange-600:hover,
-.hover\:text-orange-700:hover,
-.hover\:text-orange-800:hover {
+.text-orange-800 {
   color: var(--nebula-ink-warning) !important;
 }
 
@@ -185,13 +146,7 @@
 .text-green-800,
 .text-emerald-600,
 .text-emerald-700,
-.text-emerald-800,
-.hover\:text-green-600:hover,
-.hover\:text-green-700:hover,
-.hover\:text-green-800:hover,
-.hover\:text-emerald-600:hover,
-.hover\:text-emerald-700:hover,
-.hover\:text-emerald-800:hover {
+.text-emerald-800 {
   color: var(--nebula-ink-success) !important;
 }
 
@@ -211,21 +166,13 @@
 .text-blue-800,
 .text-sky-600,
 .text-sky-700,
-.text-sky-800,
-.hover\:text-blue-600:hover,
-.hover\:text-blue-700:hover,
-.hover\:text-blue-800:hover,
-.hover\:text-sky-600:hover,
-.hover\:text-sky-700:hover,
-.hover\:text-sky-800:hover {
+.text-sky-800 {
   color: var(--nebula-ink-info) !important;
 }
 
 /* Borders and rings: a stronger tint so the edge reads against fill and surface. */
 .border-red-200,
-.border-rose-200,
-.hover\:border-red-200:hover,
-.hover\:border-rose-200:hover {
+.border-rose-200 {
   border-color: color-mix(in srgb, var(--nebula-color-error) 35%, transparent) !important;
 }
 
@@ -235,9 +182,7 @@
 }
 
 .border-red-300,
-.border-rose-300,
-.hover\:border-red-300:hover,
-.hover\:border-rose-300:hover {
+.border-rose-300 {
   border-color: color-mix(in srgb, var(--nebula-color-error) 45%, transparent) !important;
 }
 
@@ -248,10 +193,7 @@
 
 .border-amber-200,
 .border-yellow-200,
-.border-orange-200,
-.hover\:border-amber-200:hover,
-.hover\:border-yellow-200:hover,
-.hover\:border-orange-200:hover {
+.border-orange-200 {
   border-color: color-mix(in srgb, var(--nebula-color-warning) 35%, transparent) !important;
 }
 
@@ -263,10 +205,7 @@
 
 .border-amber-300,
 .border-yellow-300,
-.border-orange-300,
-.hover\:border-amber-300:hover,
-.hover\:border-yellow-300:hover,
-.hover\:border-orange-300:hover {
+.border-orange-300 {
   border-color: color-mix(in srgb, var(--nebula-color-warning) 45%, transparent) !important;
 }
 
@@ -277,9 +216,7 @@
 }
 
 .border-green-200,
-.border-emerald-200,
-.hover\:border-green-200:hover,
-.hover\:border-emerald-200:hover {
+.border-emerald-200 {
   border-color: color-mix(in srgb, var(--nebula-color-success) 35%, transparent) !important;
 }
 
@@ -289,9 +226,7 @@
 }
 
 .border-green-300,
-.border-emerald-300,
-.hover\:border-green-300:hover,
-.hover\:border-emerald-300:hover {
+.border-emerald-300 {
   border-color: color-mix(in srgb, var(--nebula-color-success) 45%, transparent) !important;
 }
 
@@ -301,9 +236,7 @@
 }
 
 .border-blue-200,
-.border-sky-200,
-.hover\:border-blue-200:hover,
-.hover\:border-sky-200:hover {
+.border-sky-200 {
   border-color: color-mix(in srgb, var(--nebula-color-info) 35%, transparent) !important;
 }
 
@@ -313,9 +246,7 @@
 }
 
 .border-blue-300,
-.border-sky-300,
-.hover\:border-blue-300:hover,
-.hover\:border-sky-300:hover {
+.border-sky-300 {
   border-color: color-mix(in srgb, var(--nebula-color-info) 45%, transparent) !important;
 }
 
@@ -333,13 +264,7 @@
   background-color: var(--nebula-bg-tertiary) !important;
 }
 
-.hover\:bg-slate-50:hover,
-.hover\:bg-slate-100:hover {
-  background-color: var(--nebula-bg-hover) !important;
-}
-
-.text-slate-600,
-.hover\:text-slate-600:hover {
+.text-slate-600 {
   color: var(--nebula-text-tertiary) !important;
 }
 
