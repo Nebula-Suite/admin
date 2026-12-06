@@ -68,22 +68,22 @@
   color: var(--color-nebula-600);
 }
 .nebula-config-value button.scalable.nebula-test-success {
-  background: #ecfdf5;
-  color: #065f46;
-  border-color: #6ee7b7;
+  background: var(--nebula-color-success-light);
+  color: color-mix(in srgb, var(--nebula-color-success), var(--nebula-text-primary) 55%);
+  border-color: color-mix(in oklab, var(--nebula-ink-success) 35%, var(--nebula-border-default));
 }
 .nebula-config-value button.scalable.nebula-test-fail {
-  background: #fef2f2;
-  color: #991b1b;
-  border-color: #fca5a5;
+  background: var(--nebula-color-error-light);
+  color: color-mix(in srgb, var(--nebula-color-error), var(--nebula-text-primary) 55%);
+  border-color: color-mix(in oklab, var(--nebula-color-error) 35%, var(--nebula-border-default));
 }
 .dark .nebula-config-value button.scalable.nebula-test-success {
-  background: color-mix(in oklab, #10b981 18%, var(--nebula-bg-secondary));
-  color: #6ee7b7;
-  border-color: color-mix(in oklab, #10b981 35%, var(--nebula-border-default));
+  background: color-mix(in oklab, var(--nebula-color-success) 18%, var(--nebula-bg-secondary));
+  color: var(--nebula-ink-success);
+  border-color: color-mix(in oklab, var(--nebula-ink-success) 35%, var(--nebula-border-default));
 }
 .dark .nebula-config-value button.scalable.nebula-test-fail {
-  background: color-mix(in oklab, #ef4444 18%, var(--nebula-bg-secondary));
-  color: #fca5a5;
-  border-color: color-mix(in oklab, #ef4444 35%, var(--nebula-border-default));
+  background: color-mix(in oklab, var(--nebula-color-error) 18%, var(--nebula-bg-secondary));
+  color: var(--nebula-ink-error);
+  border-color: color-mix(in oklab, var(--nebula-ink-error) 35%, var(--nebula-border-default));
 }

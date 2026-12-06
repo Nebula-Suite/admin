@@ -425,10 +425,10 @@
    on a dark surface, which is what makes it read. */
 .nebula-sidebar-logo .nebula-edition-badge--pro {
     background: var(--color-nebula-200);
-    color: var(--color-nebula-900, #0f172a);
+    color: var(--color-nebula-900);
 }
 
 .nebula-sidebar-logo .nebula-edition-badge--free {
-    border-color: rgb(255 255 255 / .28);
-    color: rgb(255 255 255 / .72);
+    border-color: color-mix(in srgb, var(--nebula-sidebar-text-active) 28%, transparent);
+    color: color-mix(in srgb, var(--nebula-sidebar-text-active) 72%, transparent);
 }

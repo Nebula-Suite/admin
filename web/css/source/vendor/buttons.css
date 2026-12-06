@@ -56,14 +56,14 @@ button.secondary {
 
   @apply border border-gray-200;
   background: var(--_btn-secondary-surface);
-  color: #374151; /* fallback */
+  color: var(--nebula-text-secondary); /* fallback */
   color: contrast-color(var(--_btn-secondary-surface));
   border-radius: var(--nebula-radius-lg);
 }
 .action-secondary:hover,
 button.secondary:hover {
   background: var(--_btn-secondary-surface-hover);
-  color: #374151; /* fallback */
+  color: var(--nebula-text-secondary); /* fallback */
   color: contrast-color(var(--_btn-secondary-surface-hover));
 }
 
@@ -105,14 +105,14 @@ button.secondary:hover {
 .nebula-page-actions .action-delete,
 .page-main-actions button.delete,
 .page-main-actions .action-delete {
-  color: #dc2626;
-  border-color: color-mix(in srgb, #dc2626 35%, var(--nebula-border-default));
+  color: color-mix(in srgb, var(--nebula-ink-error), var(--nebula-text-primary) 30%);
+  border-color: color-mix(in srgb, var(--nebula-ink-error) 35%, var(--nebula-border-default));
 }
 .nebula-page-actions button.delete:hover,
 .nebula-page-actions .action-delete:hover,
 .page-main-actions button.delete:hover,
 .page-main-actions .action-delete:hover {
-  color: #b91c1c;
-  border-color: #dc2626;
-  background: color-mix(in srgb, #dc2626 8%, var(--nebula-bg-secondary));
+  color: color-mix(in srgb, var(--nebula-ink-error), var(--nebula-text-primary) 50%);
+  border-color: var(--nebula-ink-error);
+  background: color-mix(in srgb, var(--nebula-color-error) 8%, var(--nebula-bg-secondary));
 }

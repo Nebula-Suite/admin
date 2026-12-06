@@ -279,7 +279,7 @@
 }
 
 .nebula-drawer__status--error {
-    color: var(--nebula-danger, #ef4444);
+    color: var(--nebula-ink-error);
 }
 
 .nebula-drawer__panel {

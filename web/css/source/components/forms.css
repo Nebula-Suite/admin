@@ -498,17 +498,17 @@ select.nebula-control-sm {
 /* Field validation error highlight */
 .nebula-field-error,
 .nebula-field-error:focus {
-  border-color: #dc2626 !important;
+  border-color: var(--nebula-color-error) !important;
   border-width: 2px !important;
-  background-color: #fef2f2 !important;
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18) !important;
+  background-color: var(--nebula-color-error-light) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--nebula-color-error) 18%, transparent) !important;
   outline: none !important;
 }
 
 .dark .nebula-field-error,
 .dark .nebula-field-error:focus {
-  background-color: rgba(127, 29, 29, 0.25) !important;
-  border-color: #f87171 !important;
+  background-color: color-mix(in srgb, var(--nebula-color-error) 25%, var(--nebula-bg-primary)) !important;
+  border-color: var(--nebula-ink-error) !important;
 }
 
 .nebula-field-error-msg {
@@ -518,11 +518,11 @@ select.nebula-control-sm {
   margin-top: 6px;
   padding: 6px 10px;
   border-radius: 6px;
-  background-color: #fef2f2;
-  color: #b91c1c;
+  background-color: var(--nebula-color-error-light);
+  color: color-mix(in srgb, var(--nebula-color-error), var(--nebula-text-primary) 55%);
   font-size: 13px;
   font-weight: 500;
-  border-left: 3px solid #dc2626;
+  border-left: 3px solid var(--nebula-color-error);
 }
 
 .nebula-field-error-msg::before {
@@ -532,17 +532,17 @@ select.nebula-control-sm {
 }
 
 .dark .nebula-field-error-msg {
-  background-color: rgba(127, 29, 29, 0.3);
-  color: #fca5a5;
-  border-left-color: #f87171;
+  background-color: color-mix(in srgb, var(--nebula-color-error) 25%, var(--nebula-bg-primary));
+  color: var(--nebula-ink-error);
+  border-left-color: var(--nebula-ink-error);
 }
 
 
 body.dark .nebula-page-actions,
 .dark .nebula-page-actions {
-  background-color: #242933 !important;
-  border-color: #4b5563 !important;
-  color: #e2e8f0 !important;
+  background-color: var(--nebula-bg-primary) !important;
+  border-color: var(--nebula-border-default) !important;
+  color: var(--nebula-text-secondary) !important;
 }
 
 /* Not the primary button. Magento's Save carries `action-default scalable save
@@ -563,21 +563,21 @@ body.dark .nebula-page-actions .back span,
 .dark .nebula-page-actions .action-default:not(.primary):not(.action-primary) span,
 .dark .nebula-page-actions .back,
 .dark .nebula-page-actions .back span {
-  color: #e2e8f0 !important;
+  color: var(--nebula-text-secondary) !important;
 }
 
 body.dark .nebula-page-actions a:not(.action-primary):hover,
 body.dark .nebula-page-actions a:not(.action-primary):hover span,
 .dark .nebula-page-actions a:not(.action-primary):hover,
 .dark .nebula-page-actions a:not(.action-primary):hover span {
-  color: #f8fafc !important;
+  color: var(--nebula-text-primary) !important;
 }
 
 body.dark .nebula-page-actions .text-gray-500,
 body.dark .nebula-page-actions .text-gray-400,
 .dark .nebula-page-actions .text-gray-500,
 .dark .nebula-page-actions .text-gray-400 {
-  color: #cbd5e1 !important;
+  color: var(--nebula-text-secondary) !important;
 }
 
 .nebula-action-delete {
@@ -1171,11 +1171,7 @@ body.dark .nebula-page-actions .text-gray-400,
 .nebula-color-swatch {
     padding: 2px;
     cursor: pointer;
-    border-color: oklch(55.1% 0.027 264.364);
-}
-
-.dark .nebula-color-swatch {
-    border-color: oklch(70.7% 0.022 261.325);
+    border-color: var(--nebula-input-border);
 }
 
 /* A field holding source, not prose: a snippet in a config field, HTML in an editor's
