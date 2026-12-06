@@ -5,16 +5,13 @@ declare(strict_types=1);
 /** @var \Nebula\Directive\Block\Adminhtml\Assets $block */
 $configJson = $block->getConfigJson();
 $bundleJs  = $block->getViewFileUrl('js/dist/nebula-directive.js');
-$bundleCss = $block->getViewFileUrl('js/dist/nebula-directive.css');
 ?>
-<link rel="stylesheet" href="<?= $escaper->escapeUrl($bundleCss) ?>">
 <script src="<?= /* @noEscape */ $bundleJs ?>"></script>
 
 <!-- Variable picker singleton -->
 <div
     x-data="nebulaVariablePicker(<?= $escaper->escapeHtmlAttr($configJson) ?>)"
     x-init="init()"
-    class="nebula-directive-picker"
 >
     <dialog x-ref="nebulaVariablePickerModal" class="nebula-modal"
         x-effect="isOpen ? (!$el.open && $el.showModal()) : ($el.open && $el.close())"
@@ -116,7 +113,6 @@ $bundleCss = $block->getViewFileUrl('js/dist/nebula-directive.css');
 <div
     x-data="nebulaWidgetPicker(<?= $escaper->escapeHtmlAttr($configJson) ?>)"
     x-init="init()"
-    class="nebula-directive-picker"
     @chooser:selected.window="handleChooserSelected($event.detail)"
 >
     <dialog x-ref="nebulaWidgetPickerModal" class="nebula-modal"
