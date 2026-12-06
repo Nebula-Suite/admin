@@ -57,6 +57,24 @@ class RecordFinder
 
     private const SALES_TYPES = ['order', 'invoice', 'shipment', 'creditmemo'];
 
+    /**
+     * The edge cases worth testing a template against. `where` and `order` take the alias of the
+     * table that holds the order columns (`main_table` on orders, `o` on the joined documents).
+     */
+    private const SUGGESTION_RULES = [
+        'guest' => ['where' => '%s.customer_is_guest = 1', 'order' => '%s.created_at DESC'],
+        'discount' => ['where' => '%s.discount_amount <> 0', 'order' => '%s.created_at DESC'],
+        'items' => ['where' => '%s.total_item_count > 1', 'order' => '%s.total_item_count DESC'],
+    ];
+
+    /**
+     * Suggestions look only at the newest orders. The columns they filter on are not indexed, so
+     * the primary key bounds the scan to a few hundred rows however large sales_order grows. The
+     * maximum is cast because entity_id is unsigned, and a shop with fewer orders than the window
+     * would otherwise fail the subtraction.
+     */
+    private const SUGGESTION_WINDOW = 500;
+
     /** @var array<string, string>|null */
     private ?array $statusLabels = null;
 
@@ -106,19 +124,22 @@ class RecordFinder
         string $query,
         int $limit = self::LIMIT,
         int $storeId = 0,
-        string $status = ''
+        string $status = '',
+        ?string $suggestion = null
     ): array {
         $query = trim($query);
+        $rule = self::SUGGESTION_RULES[$suggestion ?? ''] ?? null;
 
         return match ($entityType) {
-            'order' => $this->searchOrders($query, $limit, $storeId, $status),
+            'order' => $this->searchOrders($query, $limit, $storeId, $status, $rule),
             'invoice' => $this->searchDocuments(
                 $this->invoiceCollectionFactory->create(),
                 $query,
                 $limit,
                 $storeId,
                 $status,
-                false
+                false,
+                $rule
             ),
             'shipment' => $this->searchDocuments(
                 $this->shipmentCollectionFactory->create(),
@@ -126,7 +147,8 @@ class RecordFinder
                 $limit,
                 $storeId,
                 $status,
-                true
+                true,
+                $rule
             ),
             'creditmemo' => $this->searchDocuments(
                 $this->creditmemoCollectionFactory->create(),
@@ -134,11 +156,43 @@ class RecordFinder
                 $limit,
                 $storeId,
                 $status,
-                false
+                false,
+                $rule
             ),
             'customer_account_new', 'customer_password_reset' => $this->searchCustomers($query, $limit),
             default => ['items' => [], 'total' => 0],
         };
+    }
+
+    /**
+     * One record per edge case (a guest, a discount, many items) for the picker to offer before
+     * anyone types. A case no record matches is left out, and so is every type but the sales ones.
+     *
+     * @param string $entityType one of the VarBuilderRegistry aliases
+     * @param int    $storeId    0 for every store view
+     * @return array<int, array{key: string, label: string, row: RecordRow}>
+     */
+    public function suggestions(string $entityType, int $storeId = 0): array
+    {
+        if (!in_array($entityType, self::SALES_TYPES, true)) {
+            return [];
+        }
+
+        $labels = [
+            'guest' => (string) __('Guest checkout'),
+            'discount' => (string) __('With a discount'),
+            'items' => (string) __('Many items'),
+        ];
+
+        $suggestions = [];
+        foreach (array_keys(self::SUGGESTION_RULES) as $key) {
+            $row = $this->find($entityType, '', 1, $storeId, '', $key)['items'][0] ?? null;
+            if ($row !== null) {
+                $suggestions[] = ['key' => $key, 'label' => $labels[$key], 'row' => $row];
+            }
+        }
+
+        return $suggestions;
     }
 
     /**
@@ -169,9 +223,10 @@ class RecordFinder
     }
 
     /**
+     * @param array{where: string, order: string}|null $rule
      * @return array{items: array<int, RecordRow>, total: int}
      */
-    private function searchOrders(string $query, int $limit, int $storeId, string $status): array
+    private function searchOrders(string $query, int $limit, int $storeId, string $status, ?array $rule): array
     {
         $collection = $this->orderCollectionFactory->create();
         $select = $collection->getSelect();
@@ -185,14 +240,19 @@ class RecordFinder
         if ($status !== '') {
             $select->where('main_table.status = ?', $status);
         }
+        if ($rule !== null) {
+            $select->where(sprintf($rule['where'], 'main_table'));
+            $select->where($this->recentOrders('main_table', $collection->getTable('sales_order')));
+        }
 
-        return $this->page($collection, $limit);
+        return $this->page($collection, $limit, $rule === null ? null : sprintf($rule['order'], 'main_table'));
     }
 
     /**
      * Invoices, shipments and credit memos: the document's own number, store and date, the
      * order's customer and status.
      *
+     * @param array{where: string, order: string}|null $rule
      * @return array{items: array<int, RecordRow>, total: int}
      */
     private function searchDocuments(
@@ -201,7 +261,8 @@ class RecordFinder
         int $limit,
         int $storeId,
         string $status,
-        bool $totalFromOrder
+        bool $totalFromOrder,
+        ?array $rule
     ): array {
         $orderColumns = [
             'order_increment_id' => 'o.increment_id',
@@ -236,8 +297,12 @@ class RecordFinder
         if ($status !== '') {
             $select->where('o.status = ?', $status);
         }
+        if ($rule !== null) {
+            $select->where(sprintf($rule['where'], 'o'));
+            $select->where($this->recentOrders('o', $collection->getTable('sales_order')));
+        }
 
-        return $this->page($collection, $limit);
+        return $this->page($collection, $limit, $rule === null ? null : sprintf($rule['order'], 'o'));
     }
 
     /**
@@ -258,6 +323,16 @@ class RecordFinder
         return '(' . implode(' OR ', array_map(static fn (string $c): string => $c . ' LIKE ?', $columns)) . ')';
     }
 
+    private function recentOrders(string $alias, string $orderTable): string
+    {
+        return sprintf(
+            '%s.entity_id > (SELECT CAST(MAX(entity_id) AS SIGNED) - %d FROM %s)',
+            $alias,
+            self::SUGGESTION_WINDOW,
+            $orderTable
+        );
+    }
+
     private function like(string $query): string
     {
         return '%' . addcslashes($query, '\\%_') . '%';
@@ -266,8 +341,11 @@ class RecordFinder
     /**
      * @return array{items: array<int, RecordRow>, total: int}
      */
-    private function page(AbstractDb $collection, int $limit): array
+    private function page(AbstractDb $collection, int $limit, ?string $order = null): array
     {
+        if ($order !== null) {
+            $collection->getSelect()->order($order);
+        }
         // Qualified, because a joined order has a created_at too.
         $collection->getSelect()->order('main_table.created_at DESC');
         $collection->setPageSize($limit);

@@ -155,6 +155,52 @@ class RecordFinderTest extends TestCase
         self::assertSame([], $this->wheres);
     }
 
+    public function testSuggestionsOfferOneOrderPerEdgeCase(): void
+    {
+        $this->orderFactory->method('create')->willReturnCallback(
+            fn () => $this->salesCollection(OrderCollection::class, [['entity_id' => 7, 'increment_id' => '000000007']], 1)
+        );
+
+        $suggestions = $this->finder->suggestions('order', 3);
+
+        self::assertSame(['guest', 'discount', 'items'], array_column($suggestions, 'key'));
+        self::assertSame('7', $suggestions[0]['row']['id']);
+        self::assertContains(['main_table.customer_is_guest = 1', null], $this->wheres);
+        self::assertContains(['main_table.discount_amount <> 0', null], $this->wheres);
+        self::assertContains(['main_table.total_item_count > 1', null], $this->wheres);
+    }
+
+    public function testSuggestionsBoundTheScanToRecentOrdersWithASignedCast(): void
+    {
+        $this->orderFactory->method('create')->willReturnCallback(
+            fn () => $this->salesCollection(OrderCollection::class, [], 0)
+        );
+
+        $this->finder->suggestions('order', 3);
+
+        $recent = array_values(array_filter(
+            array_column($this->wheres, 0),
+            static fn ($condition): bool => str_contains((string) $condition, 'entity_id > (SELECT')
+        ));
+        self::assertNotEmpty($recent);
+        self::assertStringContainsString('CAST(MAX(entity_id) AS SIGNED) - ', $recent[0]);
+    }
+
+    public function testSuggestionsFilterOnTheJoinedOrderForDocuments(): void
+    {
+        $this->invoiceFactory->method('create')->willReturnCallback(
+            fn () => $this->salesCollection(InvoiceCollection::class, [], 0)
+        );
+
+        self::assertSame([], $this->finder->suggestions('invoice'));
+        self::assertContains(['o.customer_is_guest = 1', null], $this->wheres);
+    }
+
+    public function testSuggestionsAreEmptyForCustomers(): void
+    {
+        self::assertSame([], $this->finder->suggestions('customer_account_new'));
+    }
+
     /**
      * @param class-string<InvoiceCollection|ShipmentCollection|CreditmemoCollection> $collectionClass
      */

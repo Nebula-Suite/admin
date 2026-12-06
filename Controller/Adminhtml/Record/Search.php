@@ -20,9 +20,10 @@ use Nebula\EmailTemplateEditor\Model\Record\RecordFinder;
  * result rather than erroring, so the picker can simply hide itself.
  *
  * Response shape:
- * `{"items": [RecordRow…], "total": int, "filters": {"stores": [{value, label}], "statuses": [{value, label}]}}`.
+ * `{"items": [RecordRow…], "total": int, "suggestions": [{key, label, row}], "filters": {"stores": [{value, label}], "statuses": [{value, label}]}}`.
  * Each row keeps `id` (the entity id the preview loads) and `label`, and adds the columns the
- * picker shows; see RecordFinder's RecordRow. The filters travel with every answer so a host that
+ * picker shows; see RecordFinder's RecordRow. `suggestions` holds one record per edge case (guest,
+ * discount, many items), only for an unfiltered search with an empty query. The filters travel with every answer so a host that
  * renders the snippet needs no extra wiring to offer them.
  */
 class Search extends Action implements HttpGetActionInterface
@@ -53,6 +54,7 @@ class Search extends Action implements HttpGetActionInterface
             return $this->resultJsonFactory->create()->setData([
                 'items' => [],
                 'total' => 0,
+                'suggestions' => [],
                 'filters' => ['stores' => [], 'statuses' => []],
             ]);
         }
@@ -62,6 +64,9 @@ class Search extends Action implements HttpGetActionInterface
         return $this->resultJsonFactory->create()->setData([
             'items' => $found['items'],
             'total' => $found['total'],
+            'suggestions' => $query === '' && $status === ''
+                ? $this->recordFinder->suggestions($entityType, $storeId)
+                : [],
             'filters' => $this->recordFinder->filters($entityType),
         ]);
     }
