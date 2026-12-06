@@ -2,13 +2,13 @@
 
 /* --- Time picker (inline selects) --- */
 /*
- * select80wide is a Magento-generated class on time-picker selects. Magento's
- * admin CSS applies display:block to all config selects; !important is needed
- * to override that without knowing the exact competing selector specificity.
+ * select80wide is the class Magento's Time element puts on its three selects.
+ * It also prints an unlayered `.select80wide { width: 80px !important }`, which
+ * wins the width; 5rem only applies where CSP drops that inline style.
  */
 .nebula-config-value select.select80wide {
-  display: inline-block !important;
-  width: 5rem !important;
+  display: inline-block;
+  width: 5rem;
   @apply border px-2 py-2 text-sm text-gray-900 bg-white;
   border-color: var(--nebula-input-border);
   border-radius: var(--nebula-input-radius);
@@ -78,13 +78,12 @@ span.delete-image label {
   cursor: pointer;
 }
 /*
- * Vendor's hard-coded 22x22 preview thumbnail — bump to a usable size with
- * pointer cursor. The width/height attrs from PHP are inline so use !important
- * to override. Click is hooked by ts/components/image-preview.ts (lightbox).
+ * Vendor's 22x22 preview thumbnail comes from width/height attributes, which any
+ * CSS outranks. Click is hooked by ts/components/image-preview.ts (lightbox).
  */
 img.small-image-preview {
-  width: 64px !important;
-  height: 64px !important;
+  width: 64px;
+  height: 64px;
   object-fit: cover;
   border-radius: var(--nebula-radius-lg);
   box-shadow: var(--nebula-shadow-sm);
