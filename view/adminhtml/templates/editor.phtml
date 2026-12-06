@@ -146,7 +146,7 @@ $mode = $block->getMode();
                  aria-label="<?= $escaper->escapeHtmlAttr((string) __('Editor panes')) ?>"
                  @keydown="(() => {
                      const keys = {ArrowRight: 1, ArrowLeft: -1, Home: 'first', End: 'last'};
-                     if (!($event.key in keys)) { return; }
+                     if ($event.altKey || $event.ctrlKey || $event.metaKey || !($event.key in keys)) { return; }
                      const tabs = [...$el.querySelectorAll('[role=tab]')];
                      const at = tabs.indexOf(document.activeElement);
                      if (at < 0) { return; }
