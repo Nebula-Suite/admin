@@ -39,6 +39,10 @@ declare(strict_types=1);
  * and below 640px of its OWN width the same rows restyle as stacked cards. So a phone gets cards,
  * and so does a narrow host that keeps the default size, without a second markup to keep in step.
  *
+ * THE SUGGESTIONS. Before anyone types, the answer carries one record per edge case worth testing a
+ * template against (a guest, a discount, many items). They show as chips above the list, pick like
+ * a row, and disappear once a query or a status filter is set.
+ *
  * THE FILTERS. A store view select and a status select. Their options come with every search
  * answer (`filters`), so a host needs no wiring to offer them; an entity type with no filters
  * (customers) keeps them hidden. The store select opens on the store the nearest
@@ -167,6 +171,16 @@ $titleId = 'nebula-record-title-' . substr(sha1($searchUrl . $entityType . $trig
                         hidden>
                     <option value=""><?= $escaper->escapeHtml((string) __('Any status')) ?></option>
                 </select>
+            </div>
+
+            <div class="nebula-record-suggestions" data-record-suggestions hidden>
+                <p class="nebula-record-suggestions-title" id="<?= $escaper->escapeHtmlAttr($titleId) ?>-suggested">
+                    <?= $escaper->escapeHtml((string) __('Suggested test records')) ?>
+                </p>
+                <div data-record-suggestion-list
+                     class="nebula-record-suggestion-list"
+                     role="group"
+                     aria-labelledby="<?= $escaper->escapeHtmlAttr($titleId) ?>-suggested"></div>
             </div>
 
             <div class="nebula-record-body">
