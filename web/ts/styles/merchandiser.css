@@ -95,6 +95,7 @@
        grab is fighting the scroll, has no other way to nudge a card by one. */
     .nebula-merch__controls {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: flex-end;
         gap: 0.25rem;
