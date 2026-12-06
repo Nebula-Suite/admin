@@ -37,6 +37,7 @@ function mount(): HTMLElement {
               <input type="search" data-record-query>
               <select data-record-store hidden><option value="0">All store views</option></select>
               <select data-record-status hidden><option value="">Any status</option></select>
+              <div data-record-suggestions hidden><div data-record-suggestion-list></div></div>
               <p data-record-empty>No records found.</p>
               <table data-record-table hidden><tbody data-record-results></tbody></table>
               <footer data-record-summary hidden></footer>
@@ -101,6 +102,37 @@ describe('record selector', () => {
         const store = root.querySelector<HTMLSelectElement>('[data-record-store]')!;
         expect(store.hidden).toBe(false);
         expect(store.value).toBe('3');
+    });
+
+    it('offers suggested test records that pick like a row, and hides them once searching', async () => {
+        fetchMock.mockImplementation(async (url: string) => ({
+            json: async () => ({
+                items: [ROW],
+                total: 1,
+                suggestions: String(url).includes('q=emma')
+                    ? []
+                    : [{ key: 'guest', label: 'Guest checkout', row: { ...ROW, id: '195', number: '000000195', label: '000000195' } }],
+            }),
+        }));
+        const root = mount();
+        root.querySelector<HTMLElement>('[data-record-trigger]')!.click();
+        await settle();
+
+        const group = root.querySelector<HTMLElement>('[data-record-suggestions]')!;
+        const chip = group.querySelector<HTMLElement>('[data-testid="email-record-suggestion"]')!;
+        expect(group.hidden).toBe(false);
+        expect(chip.textContent).toBe('Guest checkout000000195');
+
+        const picked = vi.fn();
+        root.addEventListener('nebula:record-selected', (e) => picked((e as CustomEvent).detail));
+        chip.click();
+        expect(picked).toHaveBeenCalledWith({ id: '195', label: '000000195', display: 'Order 000000195 · Emma de Vries' });
+
+        root.querySelector<HTMLElement>('[data-record-trigger]')!.click();
+        const input = root.querySelector<HTMLInputElement>('[data-record-query]')!;
+        input.value = 'emma';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        await vi.waitFor(() => expect(group.hidden).toBe(true));
     });
 
     it('sends the status filter when it changes', async () => {

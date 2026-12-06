@@ -41,6 +41,45 @@
     max-width: 15rem;
 }
 
+.nebula-record-suggestions {
+    padding: var(--nebula-spacing-sm) var(--nebula-spacing-lg);
+    border-bottom: 1px solid var(--nebula-border-default);
+}
+
+.nebula-record-suggestions-title {
+    margin: 0 0 var(--nebula-spacing-xs);
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-record-suggestion-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--nebula-spacing-xs);
+}
+
+.nebula-record-suggestion {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--nebula-spacing-xs);
+    padding: var(--nebula-spacing-xs) var(--nebula-spacing-sm);
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-full);
+    background: var(--nebula-bg-primary);
+    color: var(--nebula-text-primary);
+    font-size: var(--nebula-font-size-sm);
+    cursor: pointer;
+}
+
+.nebula-record-suggestion:hover {
+    background: color-mix(in srgb, var(--nebula-primary) 8%, var(--nebula-bg-primary));
+}
+
+.nebula-record-suggestion-number {
+    color: var(--nebula-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
 .nebula-record-body {
     flex: 1;
     overflow-y: auto;

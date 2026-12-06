@@ -53,9 +53,17 @@ interface FilterOption {
     label: string;
 }
 
+/** One suggested test record: why it is worth testing, and the row to load. */
+export interface Suggestion {
+    key?: string;
+    label?: string;
+    row?: RecordRow;
+}
+
 /** The search endpoint's answer. */
 export interface SearchResponse {
     items?: RecordRow[];
+    suggestions?: Suggestion[];
     total?: number;
     filters?: { stores?: FilterOption[]; statuses?: FilterOption[] };
 }
@@ -223,6 +231,35 @@ export function renderRows(root: HTMLElement, rows: RecordRow[], total = rows.le
 }
 
 /**
+ * Render the suggested test records as chips above the list. They pick like a row does, so the
+ * host hears the same `nebula:record-selected`.
+ *
+ * @param root The component root.
+ * @param suggestions The endpoint's suggestions; none hides the group.
+ */
+export function renderSuggestions(root: HTMLElement, suggestions: Suggestion[] = []): void {
+    const group = root.querySelector<HTMLElement>('[data-record-suggestions]');
+    const list = root.querySelector<HTMLElement>('[data-record-suggestion-list]');
+    if (!group || !list) return;
+
+    const usable = suggestions.filter((s) => s.row && s.label);
+    list.replaceChildren(...usable.map((s) => {
+        const row = s.row as RecordRow;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'nebula-record-suggestion';
+        button.dataset.recordPick = '';
+        button.dataset.recordId = String(row.id ?? '');
+        button.dataset.recordLabel = String(row.label ?? '');
+        button.dataset.recordDisplay = displayOf(root, row);
+        button.dataset.testid = 'email-record-suggestion';
+        button.append(span('nebula-record-suggestion-why', s.label as string), span('nebula-record-suggestion-number', row.number ?? ''));
+        return button;
+    }));
+    group.hidden = usable.length === 0;
+}
+
+/**
  * The store view the host is on, from the nearest `[data-record-store-id]`.
  *
  * @param root The component root.
@@ -297,10 +334,12 @@ async function search(root: HTMLElement): Promise<void> {
         fillFilter(statusSelect, data.filters?.statuses, '');
         const rows = Array.isArray(data.items) ? data.items : [];
         renderRows(root, rows, Number(data.total ?? rows.length));
+        renderSuggestions(root, Array.isArray(data.suggestions) ? data.suggestions : []);
     } catch (error) {
         // An abort is this component superseding itself, not a failure.
         if ((error as Error)?.name === 'AbortError') return;
         renderRows(root, []);
+        renderSuggestions(root, []);
     }
 }
 
@@ -321,6 +360,7 @@ function open(root: HTMLElement): void {
     if (statusSelect) statusSelect.value = '';
 
     renderRows(root, []);
+    renderSuggestions(root, []);
 
     // showModal(), not show(): the top layer, ::backdrop, Esc and the inert background all come
     // from it. See components/dialog.css.
