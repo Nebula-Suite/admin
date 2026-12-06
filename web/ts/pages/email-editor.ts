@@ -115,6 +115,7 @@ export function registerEmailEditor(): void {
             recordId: '',
             activeTab: 'code' as 'code' | 'styles' | 'css' | 'visual',
             previewWidth: 'desktop' as 'desktop' | 'mobile',
+            previewDark: false,
             dirty: false,
             saving: false,
             testEmail: '',
@@ -164,6 +165,25 @@ export function registerEmailEditor(): void {
                 if (!sourceEl || !stylesEl || !preview) {
                     return;
                 }
+
+                // The frame filter inverts everything; applying it a second time to media restores them.
+                const syncDarkMedia = (): void => {
+                    const doc = preview.contentDocument;
+                    if (!doc?.head) {
+                        return;
+                    }
+                    doc.getElementById('nebula-dark-media')?.remove();
+                    if (!this.previewDark) {
+                        return;
+                    }
+                    const style = doc.createElement('style');
+                    style.id = 'nebula-dark-media';
+                    style.textContent =
+                        'img,picture,video,svg,[style*="background-image"]{filter:invert(1) hue-rotate(180deg)}';
+                    doc.head.append(style);
+                };
+                preview.addEventListener('load', syncDarkMedia);
+                this.$watch('previewDark', syncDarkMedia);
 
                 const transport: PreviewTransport = async (request: PreviewRequest, signal) => {
                     const data = await jsonPost<PreviewResponse>(config.previewUrl, request, signal);

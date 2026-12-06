@@ -109,6 +109,12 @@
     margin-inline-start: auto;
 }
 
+/* The preview cannot run the email's dark-mode media query, so dark inverts the frame and turns the
+   hues back: an approximation of how a client that darkens emails would show it. */
+.nebula-email-preview-frame-dark {
+    filter: invert(1) hue-rotate(180deg);
+}
+
 /* The preview already is the phone's width there, so a width toggle has nothing to switch. */
 @media (max-width: 640px) {
     .nebula-email-toolbar-end {
