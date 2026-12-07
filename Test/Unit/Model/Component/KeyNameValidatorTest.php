@@ -38,7 +38,7 @@ class KeyNameValidatorTest extends TestCase
     {
         return [
             'file://nebula/form.v1.json' => $this->schemas['form'],
-            'https://nebula.qoliber.dev/schemas/form.v1.json' => $this->schemas['form'],
+            'https://docs.nebula-suite.io/schemas/form.v1.json' => $this->schemas['form'],
         ];
     }
 

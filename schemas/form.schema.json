@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://nebula.qoliber.dev/schemas/form.v1.json",
+  "$id": "https://docs.nebula-suite.io/schemas/form.v1.json",
   "title": "Nebula Form Definition",
   "description": "Declarative schema for a Nebula admin form (non-EAV). Files live at view/adminhtml/form/<id>.json. EAV forms (`type: eav`) use form-eav.schema.json instead. A file MAY be a `base` (contains `id`) or an `overlay` fragment merged onto the base.",
   "type": "object",

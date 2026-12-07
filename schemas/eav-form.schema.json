@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://nebula.qoliber.dev/schemas/eav-form.v1.json",
+  "$id": "https://docs.nebula-suite.io/schemas/eav-form.v1.json",
   "title": "Nebula EAV Form Definition",
   "description": "Declarative schema for a Nebula EAV admin form (type=eav). Files live at view/adminhtml/form/<id>.json and MUST set `type: \"eav\"` and `entity`. Inherits all shared form primitives (dataSource, settings, layout, fieldsets, field) by reference from form.schema.json.",
   "type": "object",
@@ -51,21 +51,21 @@
     "dataSource": {
       "title": "Data source",
       "description": "Form data provider. Same shape as non-EAV forms.",
-      "$ref": "https://nebula.qoliber.dev/schemas/form.v1.json#/$defs/dataSource"
+      "$ref": "https://docs.nebula-suite.io/schemas/form.v1.json#/$defs/dataSource"
     },
     "settings": {
       "title": "Form settings",
-      "$ref": "https://nebula.qoliber.dev/schemas/form.v1.json#/$defs/formSettings"
+      "$ref": "https://docs.nebula-suite.io/schemas/form.v1.json#/$defs/formSettings"
     },
     "fieldsets": {
       "title": "Fieldsets",
       "description": "Rare in EAV forms; prefer `layout`. Use to add non-EAV fieldsets that live alongside the attribute tree.",
-      "$ref": "https://nebula.qoliber.dev/schemas/form.v1.json#/$defs/fieldsets"
+      "$ref": "https://docs.nebula-suite.io/schemas/form.v1.json#/$defs/fieldsets"
     },
     "layout": {
       "title": "Layout tree",
       "description": "Tree of layout nodes. EAV forms typically pick attribute groups into sections via `groups` and individual fields by name.",
-      "$ref": "https://nebula.qoliber.dev/schemas/form.v1.json#/$defs/layout"
+      "$ref": "https://docs.nebula-suite.io/schemas/form.v1.json#/$defs/layout"
     },
     "excludeGroups": {
       "title": "Exclude attribute groups",
@@ -87,7 +87,7 @@
           "description": "Map of attribute_code -> partial field definition (merged into the EAV-resolved attribute).",
           "type": "object",
           "additionalProperties": {
-            "$ref": "https://nebula.qoliber.dev/schemas/form.v1.json#/$defs/field"
+            "$ref": "https://docs.nebula-suite.io/schemas/form.v1.json#/$defs/field"
           }
         }
       }

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://nebula.qoliber.dev/schemas/component.v1.json",
+  "$id": "https://docs.nebula-suite.io/schemas/component.v1.json",
   "title": "Nebula Content Component",
   "description": "Declarative schema for a Nebula Content (CMS) component. Files live at view/adminhtml/component/<name>.json. Each file defines one component available in the Nebula Content canvas: its identity, tree-position rules, the storefront template that renders it, and the edit-panel field schema (content/design/advanced sections). Unlike the legacy pagebuilder content_type, a component stores a clean JSON node (no master-format HTML, no inline-style converters); its edit panel is a NebulaForm rendered from the field schema, and its design fields are Tailwind utility tokens.",
   "type": "object",

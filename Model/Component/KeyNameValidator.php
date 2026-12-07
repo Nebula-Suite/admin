@@ -38,7 +38,7 @@ class KeyNameValidator
      * @param array<string, mixed> $definition decoded definition JSON
      * @param \stdClass $schema decoded schema for the definition's kind
      * @param array<string, \stdClass> $documents schema documents keyed by the URIs
-     *        cross-document refs use, e.g. "https://nebula.qoliber.dev/schemas/form.v1.json"
+     *        cross-document refs use, e.g. "https://docs.nebula-suite.io/schemas/form.v1.json"
      * @return list<string> human-readable errors prefixed with their JSON pointer; empty when valid
      */
     public function validate(array $definition, \stdClass $schema, array $documents = []): array

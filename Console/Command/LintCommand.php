@@ -288,7 +288,7 @@ class LintCommand extends Command
 
         $storage = new SchemaStorage();
         $storage->addSchema('file://nebula/form.v1.json', $schemas['form']);
-        $storage->addSchema('https://nebula.qoliber.dev/schemas/form.v1.json', $schemas['form']);
+        $storage->addSchema('https://docs.nebula-suite.io/schemas/form.v1.json', $schemas['form']);
 
         $validator = new Validator(new \JsonSchema\Constraints\Factory($storage));
         // Strict validation: no type coercion, no default injection.
@@ -311,7 +311,7 @@ class LintCommand extends Command
         if (is_array($dataArr)) {
             $violations = $this->keyNameValidator->violations($dataArr, $schemas[$schemaKey], [
                 'file://nebula/form.v1.json' => $schemas['form'],
-                'https://nebula.qoliber.dev/schemas/form.v1.json' => $schemas['form'],
+                'https://docs.nebula-suite.io/schemas/form.v1.json' => $schemas['form'],
             ]);
             $definitionId = $kind . '/' . basename($file);
             foreach ($this->keyNameBaseline->filter($definitionId, $violations) as $violation) {

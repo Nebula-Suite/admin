@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://nebula.qoliber.dev/schemas/snippet.v1.json",
+  "$id": "https://docs.nebula-suite.io/schemas/snippet.v1.json",
   "title": "Nebula Snippet Definition",
   "description": "Declarative schema for a Nebula snippet. Files live at view/adminhtml/snippet/<id>.json. A snippet is referenced from grid columns, form fieldsets/fields and layout sections as `snippet.<id>`. Supports template snippets, badge lookups, boolean Yes/No badges and layout rows with slots.",
   "type": "object",

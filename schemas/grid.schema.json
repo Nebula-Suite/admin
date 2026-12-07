@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://nebula.qoliber.dev/schemas/grid.v1.json",
+  "$id": "https://docs.nebula-suite.io/schemas/grid.v1.json",
   "title": "Nebula Grid Definition",
   "description": "Declarative schema for a Nebula admin grid. Files live at view/adminhtml/grid/<id>.json and are deep-merged across modules by the definition resolver. A file MAY be a `base` (contains `id` + `columns` + `dataSource`) or an `overlay` (omits `id` and only contributes a subset of keys that are merged onto the base).",
   "type": "object",

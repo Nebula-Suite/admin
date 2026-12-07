@@ -93,7 +93,7 @@ class CompileCommand extends Command
         $schemas = $this->loadSchemas();
         $schemaStorage = new SchemaStorage();
         $schemaStorage->addSchema('file://nebula/form.v1.json', $schemas['form']);
-        $schemaStorage->addSchema('https://nebula.qoliber.dev/schemas/form.v1.json', $schemas['form']);
+        $schemaStorage->addSchema('https://docs.nebula-suite.io/schemas/form.v1.json', $schemas['form']);
         foreach ($schemas as $schema) {
             $schemaStorage->addSchema($schema->{'$id'}, $schema);
         }
