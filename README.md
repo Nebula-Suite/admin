@@ -1,6 +1,8 @@
 # nebula/module-menu
 ![Nebula Admin](https://img.shields.io/badge/Nebula-Admin-0E6B68) ![Free](https://img.shields.io/badge/Edition-Free-1C6B45) ![Included in Pro](https://img.shields.io/badge/Also%20in-Pro-B4560F)
 
+> Read-only mirror of [nebula-admin/code/Nebula/Menu](https://github.com/Nebula-Suite/nebula-admin/tree/main/code/Nebula/Menu). Open issues and pull requests there.
+
 Nebula_Menu. Part of the Nebula admin theme for Magento Open Source and MageOS.
 
 ```sh
