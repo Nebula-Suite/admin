@@ -41,11 +41,11 @@
     --nebula-pk-radius-surface: var(--radius-surface, 3px);
 }
 
-.nebula-passkey-account__intro {
+.nebula-passkey-account-intro {
     margin-bottom: 1.5rem;
 }
 
-.nebula-passkey-account__toolbar {
+.nebula-passkey-account-toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -54,7 +54,7 @@
     margin-bottom: 1.5rem;
 }
 
-.nebula-passkey-account__empty {
+.nebula-passkey-account-empty {
     padding: var(--nebula-pk-empty-pad, 2.5rem) 1rem;
     border: 2px dashed var(--nebula-pk-border);
     border-radius: var(--nebula-pk-radius-surface);
@@ -62,34 +62,34 @@
     color: var(--nebula-pk-muted);
 }
 
-.nebula-passkey-account__table {
+.nebula-passkey-account-table {
     width: 100%;
     border-collapse: collapse;
 }
 
-.nebula-passkey-account__table th,
-.nebula-passkey-account__table td {
+.nebula-passkey-account-table th,
+.nebula-passkey-account-table td {
     padding: 0.75rem 0.5rem;
     text-align: left;
     border-bottom: 1px solid var(--nebula-pk-border);
     vertical-align: middle;
 }
 
-.nebula-passkey-account__table th {
+.nebula-passkey-account-table th {
     padding-block: var(--nebula-pk-th-pad, 0.75rem);
     font-weight: 600;
 }
 
-.nebula-passkey-account__table td {
+.nebula-passkey-account-table td {
     padding-block: var(--nebula-pk-td-pad, 0.75rem);
 }
 
-.nebula-passkey-account__meta {
+.nebula-passkey-account-meta {
     color: var(--nebula-pk-muted);
     white-space: nowrap;
 }
 
-.nebula-passkey-account__row-actions {
+.nebula-passkey-account-row-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem;
@@ -97,7 +97,7 @@
 }
 
 /* A link-weight control, so a row of them does not compete with the page's Add button. */
-.nebula-passkey-account__action {
+.nebula-passkey-account-action {
     border: 0;
     padding: 0;
     background: none;
@@ -106,7 +106,7 @@
     text-decoration: underline;
 }
 
-.nebula-passkey-account__rename-input {
+.nebula-passkey-account-rename-input {
     width: 100%;
     max-width: 20rem;
     padding: 0.35rem 0.5rem;
@@ -117,23 +117,23 @@
 
 /* The table drops to stacked rows on a phone, since four columns and two actions do not fit. */
 @media (max-width: 640px) {
-    .nebula-passkey-account__table thead {
+    .nebula-passkey-account-table thead {
         display: none;
     }
 
-    .nebula-passkey-account__table tr {
+    .nebula-passkey-account-table tr {
         display: block;
         padding: 0.75rem 0;
         border-bottom: 1px solid var(--nebula-pk-border);
     }
 
-    .nebula-passkey-account__table td {
+    .nebula-passkey-account-table td {
         display: block;
         border: 0;
         padding: 0.15rem 0;
     }
 
-    .nebula-passkey-account__row-actions {
+    .nebula-passkey-account-row-actions {
         justify-content: flex-start;
         margin-top: 0.5rem;
     }
@@ -153,7 +153,7 @@
  * spacing of their own.
  */
 
-.nebula-login__field-footer {
+.nebula-login-field-footer {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -167,13 +167,13 @@
  * pseudo-element cannot be placed anywhere except last, which is how it kept ending up beside the
  * submit button.
  */
-.nebula-login__required {
+.nebula-login-required {
     margin: 0;
     color: var(--color-error);
     font-size: 0.9em;
 }
 
-.nebula-login__actions {
+.nebula-login-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -182,13 +182,13 @@
 }
 
 /* Whatever the theme spaces its buttons with, the row's gap is the only spacing here. */
-.nebula-login__actions > .action,
-.nebula-login__actions [data-passkey-submit] {
+.nebula-login-actions > .action,
+.nebula-login-actions [data-passkey-submit] {
     margin: 0;
 }
 
 /* Left aligned and on its own line: it is a way out of a problem, not a third way in. */
-.nebula-login__secondary {
+.nebula-login-secondary {
     margin-top: 1rem;
     text-align: left;
 }
@@ -202,7 +202,7 @@
     display: var(--nebula-pk-login-display, contents);
 }
 
-.nebula-passkey-login-frontend__divider {
+.nebula-passkey-login-frontend-divider {
     color: var(--color-muted);
     font-size: var(--nebula-pk-divider-size, 0.85em);
     text-transform: var(--nebula-pk-divider-case, uppercase);
@@ -215,14 +215,14 @@
  * defined only wherever the author happened to be looking. 1.125rem matches the cap height of the
  * label at both Luma's and NFT's button font size.
  */
-.nebula-passkey-login-frontend__icon {
+.nebula-passkey-login-frontend-icon {
     inline-size: 1.125rem;
     block-size: 1.125rem;
     flex: none;
 }
 
 /* A message, not a third button: it takes the whole row and pushes below the two that are. */
-.nebula-passkey-login-frontend__error {
+.nebula-passkey-login-frontend-error {
     flex: 0 0 100%;
     margin: var(--nebula-pk-error-gap, 0) 0 0;
 }
@@ -253,8 +253,8 @@
     margin: 0 auto;
 }
 
-.nebula-passkey-challenge__intro,
-.nebula-passkey-twostep__intro {
+.nebula-passkey-challenge-intro,
+.nebula-passkey-twostep-intro {
     margin-bottom: var(--nebula-pk-intro-gap, 1.25rem);
 }
 
@@ -272,14 +272,14 @@
  * The recovery codes, shown once. Monospaced and widely spaced because they are read off a screen
  * and copied by hand, which is the one moment where legibility is the whole job.
  */
-.nebula-passkey-twostep__codes {
+.nebula-passkey-twostep-codes {
     margin-bottom: var(--nebula-pk-codes-gap, 2rem);
     padding: var(--nebula-pk-codes-pad, 1rem 1.25rem);
     border: var(--nebula-pk-codes-edge, 2px) solid var(--nebula-pk-border);
     border-radius: var(--nebula-pk-radius-surface);
 }
 
-.nebula-passkey-twostep__code-list {
+.nebula-passkey-twostep-code-list {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
     gap: var(--nebula-pk-code-gap, 0.35rem 1rem);
@@ -291,14 +291,14 @@
     letter-spacing: 0.04em;
 }
 
-.nebula-passkey-twostep__qr img {
+.nebula-passkey-twostep-qr img {
     display: block;
     width: 240px;
     height: 240px;
     max-width: 100%;
 }
 
-.nebula-passkey-twostep__secret {
+.nebula-passkey-twostep-secret {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: var(--nebula-pk-secret-size, 1.1em);
     letter-spacing: 0.08em;
@@ -354,30 +354,30 @@
     margin-block-end: 2rem;
 }
 
-.nebula-pk-prompt__head {
+.nebula-pk-prompt-head {
     display: flex;
     align-items: center;
     gap: 0.625rem;
     margin-block-end: 0.75rem;
 }
 
-.nebula-pk-prompt__icon {
+.nebula-pk-prompt-icon {
     display: inline-flex;
     color: var(--nebula-pk-accent);
 }
 
-.nebula-pk-prompt__title {
+.nebula-pk-prompt-title {
     margin: 0;
     font-size: 1.125rem;
     line-height: 1.3;
 }
 
-.nebula-pk-prompt__lead {
+.nebula-pk-prompt-lead {
     margin: 0 0 1.25rem;
     max-inline-size: 68ch;
 }
 
-.nebula-pk-prompt__options {
+.nebula-pk-prompt-options {
     display: flex;
     flex-wrap: wrap;
     gap: 1rem;
@@ -388,7 +388,7 @@
 
 /* Side by side where there is room, stacked where there is not. The basis is the
    wrap point, so no media query and no assumption about the column it sits in. */
-.nebula-pk-prompt__option {
+.nebula-pk-prompt-option {
     flex: 1 1 17rem;
     display: flex;
     flex-direction: column;
@@ -406,12 +406,12 @@
 
 /* The recommended option is where a scanner should land, so it carries the accent
    edge. The badge says the same thing in words for anyone who reads instead. */
-.nebula-pk-prompt__option--recommended {
+.nebula-pk-prompt-option-recommended {
     border-color: var(--nebula-pk-accent);
     box-shadow: 0 0 0 1px var(--nebula-pk-accent);
 }
 
-.nebula-pk-prompt__option-head {
+.nebula-pk-prompt-option-head {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -419,11 +419,11 @@
     margin: 0;
 }
 
-.nebula-pk-prompt__option-title {
+.nebula-pk-prompt-option-title {
     font-weight: 600;
 }
 
-.nebula-pk-prompt__badge {
+.nebula-pk-prompt-badge {
     padding: 0.125rem 0.5rem;
     font-size: 0.75rem;
     font-weight: 600;
@@ -435,18 +435,18 @@
     border-radius: 999px;
 }
 
-.nebula-pk-prompt__option-text {
+.nebula-pk-prompt-option-text {
     margin: 0;
     flex: 1 1 auto;
 }
 
-.nebula-pk-prompt__option-meta {
+.nebula-pk-prompt-option-meta {
     margin: 0;
     font-size: 0.875rem;
     color: var(--nebula-pk-soft);
 }
 
-.nebula-pk-prompt__note {
+.nebula-pk-prompt-note {
     margin: 1.25rem 0 0;
     font-size: 0.875rem;
     color: var(--nebula-pk-soft);
@@ -472,8 +472,8 @@
     outline-offset: 2px;
 }
 
-.nebula-pk-btn--primary,
-.nebula-pk-btn--primary:visited {
+.nebula-pk-btn-primary,
+.nebula-pk-btn-primary:visited {
     background: var(--nebula-pk-fill);
     border-color: var(--nebula-pk-fill);
     color: var(--nebula-pk-on-fill);
@@ -481,20 +481,20 @@
 
 /* Toward the text colour by a little, which darkens on a light scheme and
    lightens on a dark one, because both tokens flip. */
-.nebula-pk-btn--primary:hover {
+.nebula-pk-btn-primary:hover {
     background: color-mix(in srgb, var(--nebula-pk-fill) 85%, var(--nebula-pk-text));
     border-color: color-mix(in srgb, var(--nebula-pk-fill) 85%, var(--nebula-pk-text));
     color: var(--nebula-pk-on-fill);
 }
 
-.nebula-pk-btn--secondary,
-.nebula-pk-btn--secondary:visited {
+.nebula-pk-btn-secondary,
+.nebula-pk-btn-secondary:visited {
     background: transparent;
     border-color: var(--nebula-pk-line);
     color: var(--nebula-pk-text);
 }
 
-.nebula-pk-btn--secondary:hover {
+.nebula-pk-btn-secondary:hover {
     border-color: var(--nebula-pk-accent);
     color: var(--nebula-pk-accent);
 }
@@ -512,16 +512,16 @@
     color: var(--color-fg, CanvasText);
 }
 
-.nebula-pk-enrolment__text {
+.nebula-pk-enrolment-text {
     flex: 1 1 20rem;
     margin: 0;
 }
 
-.nebula-pk-enrolment__skip {
+.nebula-pk-enrolment-skip {
     margin: 0;
 }
 
-.nebula-pk-enrolment .nebula-pk-btn--secondary {
+.nebula-pk-enrolment .nebula-pk-btn-secondary {
     --nebula-pk-line: var(--color-border, color-mix(in srgb, CanvasText 30%, Canvas));
     --nebula-pk-text: var(--color-fg, CanvasText);
     --nebula-pk-accent: var(--color-accent, AccentColor);

@@ -53,15 +53,15 @@
  * A rule with the word in it, which is what "these are two ways to do the same thing" looks like —
  * as opposed to a heading, which is what a bare word above a button reads as.
  */
-.nebula-passkey-login-frontend__divider {
+.nebula-passkey-login-frontend-divider {
     display: flex;
     align-items: center;
     gap: 0.75rem;
     margin-block: 1.25rem;
 }
 
-.nebula-passkey-login-frontend__divider::before,
-.nebula-passkey-login-frontend__divider::after {
+.nebula-passkey-login-frontend-divider::before,
+.nebula-passkey-login-frontend-divider::after {
     content: "";
     flex: 1 1 0;
     block-size: 1px;
@@ -114,7 +114,7 @@
  * The error region is a message, not a third control: full width, below the button, and spaced from
  * it. The module's stylesheet gives it `flex: 0 0 100%` for Luma's row, which does nothing here.
  */
-.nebula-passkey-login-frontend__error {
+.nebula-passkey-login-frontend-error {
     color: var(--color-error, #b42318);
     font-size: 0.875rem;
 }
@@ -149,9 +149,9 @@
     color: var(--color-fg);
 }
 
-.nebula-passkey-account__intro,
-.nebula-passkey-challenge__intro,
-.nebula-passkey-twostep__intro {
+.nebula-passkey-account-intro,
+.nebula-passkey-challenge-intro,
+.nebula-passkey-twostep-intro {
     color: var(--color-muted);
     max-inline-size: 60ch;
 }
@@ -180,7 +180,7 @@
     margin-block-start: 1.5rem;
 }
 
-.nebula-passkey-twostep__status {
+.nebula-passkey-twostep-status {
     color: var(--color-fg);
 }
 
@@ -304,7 +304,7 @@
     color: var(--color-fg);
 }
 
-.nebula-passkey-account__toolbar {
+.nebula-passkey-account-toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -312,7 +312,7 @@
 }
 
 /* The credential table. The module sizes, spaces and rules it; this gives it the theme's weights. */
-.nebula-passkey-account__table th {
+.nebula-passkey-account-table th {
     font-size: 0.75rem;
     font-weight: 600;
     text-transform: uppercase;
@@ -320,7 +320,7 @@
     color: var(--color-muted);
 }
 
-.nebula-passkey-account__table td {
+.nebula-passkey-account-table td {
     font-size: 0.875rem;
 }
 
@@ -328,7 +328,7 @@
  * The row actions are `<button>`s styled as links by the module. Under this theme they inherit a
  * button's UA chrome instead, so the link reading has to be restated.
  */
-.nebula-passkey-account__action {
+.nebula-passkey-account-action {
     appearance: none;
     border: 0;
     background: none;
@@ -338,22 +338,22 @@
     text-decoration: underline;
 }
 
-.nebula-passkey-account__action:hover {
+.nebula-passkey-account-action:hover {
     color: var(--color-fg);
 }
 
-.nebula-passkey-account__rename-input {
+.nebula-passkey-account-rename-input {
     background-color: var(--color-bg);
     color: var(--color-fg);
 }
 
 /* The recovery codes, shown exactly once, so they must be unmissable and easy to copy. */
-.nebula-passkey-twostep__codes {
+.nebula-passkey-twostep-codes {
     background-color: var(--color-surface);
 }
 
-.nebula-passkey-twostep__code-list code,
-.nebula-passkey-twostep__secret {
+.nebula-passkey-twostep-code-list code,
+.nebula-passkey-twostep-secret {
     display: inline-block;
     padding: 0.375rem 0.625rem;
     border-radius: var(--radius-control);
@@ -363,7 +363,7 @@
     font-size: 0.875rem;
 }
 
-.nebula-passkey-twostep__qr img {
+.nebula-passkey-twostep-qr img {
     padding: 0.75rem;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-surface, 0.5rem);

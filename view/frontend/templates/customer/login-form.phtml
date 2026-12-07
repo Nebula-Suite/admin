@@ -94,11 +94,11 @@ $buttonLockManager = $block->getData('button_lock_manager');
                     above the actions rather than among them. The `scope` binding and the wrapper's
                     class are core's; only the row around them is new.
                 */ ?>
-                <div class="nebula-login__field-footer">
+                <div class="nebula-login-field-footer">
                     <div class="field choice" data-bind="scope: 'showPassword'">
                         <!-- ko template: getTemplate() --><!-- /ko -->
                     </div>
-                    <p class="nebula-login__required"><?= $escaper->escapeHtml(__('* Required Fields')) ?></p>
+                    <p class="nebula-login-required"><?= $escaper->escapeHtml(__('* Required Fields')) ?></p>
                 </div>
 
                 <?php /*
@@ -106,7 +106,7 @@ $buttonLockManager = $block->getData('button_lock_manager');
                     this same row, so Sign In to OR and OR to the button are the same distance by
                     construction rather than by two margins that have to be kept in step.
                 */ ?>
-                <div class="nebula-login__actions">
+                <div class="nebula-login-actions">
                     <button type="submit"
                             class="action login primary"
                             name="send"
@@ -119,7 +119,7 @@ $buttonLockManager = $block->getData('button_lock_manager');
                     <?= $block->getChildHtml('form_additional_info') ?>
                 </div>
 
-                <div class="nebula-login__secondary">
+                <div class="nebula-login-secondary">
                     <a class="action remind" href="<?= $escaper->escapeUrl($block->getForgotPasswordUrl()) ?>">
                         <span><?= $escaper->escapeHtml(__('Forgot Your Password?')) ?></span>
                     </a>

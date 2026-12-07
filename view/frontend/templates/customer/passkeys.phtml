@@ -26,11 +26,11 @@ declare(strict_types=1);
      data-confirm-delete="<?= $escaper->escapeHtmlAttr(__('Delete the passkey "%1"? You will not be able to sign in with it.')) ?>"
      data-generic-error="<?= $escaper->escapeHtmlAttr(__('Something went wrong. Please try again.')) ?>">
 
-    <p class="nebula-passkey-account__intro">
+    <p class="nebula-passkey-account-intro">
         <?= $escaper->escapeHtml(__('A passkey lets you sign in with your fingerprint, face or screen lock instead of a password. Your password keeps working either way.')) ?>
     </p>
 
-    <div class="nebula-passkey-account__toolbar">
+    <div class="nebula-passkey-account-toolbar">
         <button type="button" class="action primary" data-passkey-add>
             <span><?= $escaper->escapeHtml(__('Add a passkey')) ?></span>
         </button>
@@ -43,12 +43,12 @@ declare(strict_types=1);
 
     <div class="message error nebula-passkey-hidden" role="alert" data-passkey-error></div>
 
-    <div class="nebula-passkey-account__empty nebula-passkey-hidden" data-passkey-empty>
+    <div class="nebula-passkey-account-empty nebula-passkey-hidden" data-passkey-empty>
         <?= $escaper->escapeHtml(__('You have not added any passkeys yet.')) ?>
     </div>
 
     <div class="nebula-passkey-hidden" data-passkey-table>
-        <table class="nebula-passkey-account__table">
+        <table class="nebula-passkey-account-table">
             <thead>
                 <tr>
                     <th scope="col"><?= $escaper->escapeHtml(__('Name')) ?></th>
