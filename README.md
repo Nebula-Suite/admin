@@ -1,6 +1,8 @@
 # nebula/theme-adminhtml-backend
 ![Nebula Admin](https://img.shields.io/badge/Nebula-Admin-0E6B68) ![Free](https://img.shields.io/badge/Edition-Free-1C6B45) ![Included in Pro](https://img.shields.io/badge/Also%20in-Pro-B4560F)
 
+> Read-only mirror of [nebula-admin/design/adminhtml/Nebula/backend](https://github.com/Nebula-Suite/nebula-admin/tree/main/design/adminhtml/Nebula/backend). Open issues and pull requests there.
+
 The Nebula adminhtml theme: design tokens, the component stylesheet and the compiled TypeScript bundle. Developed in the Nebula-Suite/nebula-admin monorepo.
 
 ```sh
