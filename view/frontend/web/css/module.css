@@ -5,7 +5,9 @@
  *
  * A label's colours come from its tone class, one per Model\Tone name. The status fills keep
  * literal text colours because the theme pairs no on-colour with them; the success and error
- * fills clamp lightness so white text stays legible when the theme turns them light.
+ * fills clamp lightness so white text stays legible when the theme turns them light. The error
+ * tone paints from --color-sale first, so a skin can recolour its sale labels without touching
+ * the colour of real form errors.
  *
  * On a product card the label sits in nft-core's .c-card__label, which places and stacks it; on the
  * product page .nebula-product-labels does the same over the gallery frame, and
@@ -17,9 +19,7 @@
 @layer components {
 
 .nebula-product-label {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    display: inline-block;
     max-inline-size: 100%;
     padding: var(--product-label-padding, 0.25rem 0.625rem);
     overflow: hidden;
@@ -28,6 +28,7 @@
     font-size: var(--product-label-font-size, 0.75rem);
     font-weight: 600;
     line-height: 1.2;
+    text-align: center;
     white-space: nowrap;
     text-overflow: ellipsis;
 }
@@ -38,6 +39,9 @@
     border-radius: var(--radius-control, 0.25rem);
 }
 .nebula-product-label--circle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     inline-size: var(--product-label-circle-size, 3.5rem);
     block-size: var(--product-label-circle-size, 3.5rem);
     padding: 0.25rem;
@@ -69,7 +73,7 @@
 }
 .nebula-product-label--tone-error {
     background-color: #d40000;
-    background-color: oklch(from var(--color-error, #d40000) min(l, 0.55) c h);
+    background-color: oklch(from var(--color-sale, var(--color-error, #d40000)) min(l, 0.55) c h);
     color: #ffffff;
 }
 .nebula-product-label--tone-info {
