@@ -1,0 +1,379 @@
+/*
+ * NFT storefront surfaces of Nebula_Passkey: the login affordance and the two account pages.
+ * Loaded by the Nebula frontend theme after module.css, which relies on Luma's `.actions-toolbar`
+ * and `.action.secondary` and must keep rendering on Luma. Consumes the theme's tokens, so it
+ * tracks the active skin.
+ */
+
+@layer properties, theme, base, nft-prose, components, utilities;
+
+@layer components {
+
+/*
+ * module.css is unlayered, so it beats this layer on any property it sets. Where the two disagree
+ * the module reads a custom property with the Luma value as its fallback, and this theme supplies
+ * its own value here. Colours and radii need no hook: the module reads the theme tokens directly.
+ *
+ * The login wrapper becomes a normal block again. The module sets `display: contents` so its
+ * children can be flex items of Luma's action row; on this theme they are children of the form's
+ * `.flow` stack, and `contents` there means the divider and the button inherit the stack's rhythm
+ * individually rather than reading as one alternative to the button above them.
+ */
+.nebula-passkey-login-frontend {
+    --nebula-pk-login-display: block;
+    --nebula-pk-divider-size: 0.8125rem;
+    --nebula-pk-divider-case: none;
+    --nebula-pk-divider-tracking: normal;
+    --nebula-pk-error-gap: 0.75rem;
+}
+
+.nebula-passkey-account {
+    --nebula-pk-toolbar-gap: 0.75rem;
+    --nebula-pk-th-pad: 0.625rem;
+    --nebula-pk-td-pad: 0.875rem;
+    --nebula-pk-empty-pad: 1.5rem;
+}
+
+.nebula-passkey-challenge,
+.nebula-passkey-twostep {
+    --nebula-pk-intro-gap: 1.5rem;
+}
+
+.nebula-passkey-twostep {
+    --nebula-pk-form-pad: 1.25rem;
+    --nebula-pk-form-last-edge: 1px;
+    --nebula-pk-codes-gap: 1.5rem;
+    --nebula-pk-codes-pad: 1.25rem;
+    --nebula-pk-codes-edge: 1px;
+    --nebula-pk-code-gap: 0.5rem;
+    --nebula-pk-secret-size: 0.875rem;
+}
+
+/*
+ * A rule with the word in it, which is what "these are two ways to do the same thing" looks like —
+ * as opposed to a heading, which is what a bare word above a button reads as.
+ */
+.nebula-passkey-login-frontend__divider {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-block: 1.25rem;
+}
+
+.nebula-passkey-login-frontend__divider::before,
+.nebula-passkey-login-frontend__divider::after {
+    content: "";
+    flex: 1 1 0;
+    block-size: 1px;
+    background-color: var(--color-border);
+}
+
+/*
+ * The button, given this theme's control chrome directly rather than by borrowing `.btn --tertiary`:
+ * the class list is the module's and the theme cannot change it, so the styling has to attach to
+ * what is actually in the markup. Values are the theme's tokens, so it tracks a skin change.
+ */
+.nebula-passkey-login-frontend [data-passkey-submit] {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    inline-size: 100%;
+    padding: 0.75rem 1.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background-color: var(--color-surface);
+    color: var(--color-fg);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.nebula-passkey-login-frontend [data-passkey-submit]:hover {
+    border-color: var(--color-fg);
+}
+
+/*
+ * A visible focus ring, because this is a submit-equivalent control reached by keyboard. The theme's
+ * own `.btn` uses `focus-visible:ring-2` with the same token; this is that, written out.
+ */
+.nebula-passkey-login-frontend [data-passkey-submit]:focus-visible {
+    outline: 2px solid var(--ring-focus);
+    outline-offset: 2px;
+}
+
+.nebula-passkey-login-frontend [data-passkey-submit][disabled] {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/*
+ * The error region is a message, not a third control: full width, below the button, and spaced from
+ * it. The module's stylesheet gives it `flex: 0 0 100%` for Luma's row, which does nothing here.
+ */
+.nebula-passkey-login-frontend__error {
+    color: var(--color-error, #b42318);
+    font-size: 0.875rem;
+}
+
+/* ==========================================================================
+ * The three pages passkey renders for a customer: "My Passkeys", "Two-step verification", and the
+ * two-step challenge a shopper meets on every sign in.
+ *
+ * Same reasoning as the login affordance above, one step further. These templates are written
+ * for Luma throughout — every control is `.action.primary` / `.action.secondary`, every input is
+ * `.input-text`, and every button row is `.actions-toolbar > .primary`. Luma defines all of that;
+ * the reset removes it and this theme never had it, so both pages arrived as a wall of plain text
+ * with the buttons indistinguishable from paragraphs. The module's own stylesheet is not the gap —
+ * it styles its `nebula-passkey-*` classes correctly — the gap is everything it delegates to Luma.
+ *
+ * So this section gives Luma's control vocabulary a token-bound body, scoped inside passkey's own
+ * wrappers. Scoped deliberately: `.action.primary` is a name half of Magento's ecosystem uses, and
+ * a theme-wide definition of it would be a compat layer with theme-wide consequences. That may
+ * eventually be the right call (it is the P3-B6 conversation), but it is not a thing to introduce
+ * as a side effect of fixing one module's pages.
+ *
+ * Scoping like this has a cost, and 2026-09-09 is what it looks like: the challenge wrapper,
+ * `.nebula-passkey-challenge`, was simply not in these lists, so the page a shopper sees on every
+ * sign in rendered its submit as a run of text and its code input as a transparent box, which in
+ * dark mode is nothing at all. Nothing errored. **A new wrapper class in this module means a new
+ * name in every list below**, and the only thing that catches a missed one is looking at the page.
+ * ========================================================================== */
+
+.nebula-passkey-account,
+.nebula-passkey-challenge,
+.nebula-passkey-twostep {
+    color: var(--color-fg);
+}
+
+.nebula-passkey-account__intro,
+.nebula-passkey-challenge__intro,
+.nebula-passkey-twostep__intro {
+    color: var(--color-muted);
+    max-inline-size: 60ch;
+}
+
+.nebula-passkey-twostep h2 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin-block-end: 0.5rem;
+}
+
+.nebula-passkey-twostep p {
+    color: var(--color-muted);
+    margin-block-end: 1rem;
+    max-inline-size: 60ch;
+}
+
+/*
+ * The two stacked forms on the "on" state, and the enrolment form, read as separate decisions —
+ * "new recovery codes" and "turn it off" are not two halves of one thing. A card each says so.
+ */
+.nebula-passkey-twostep > form {
+    padding: 1.25rem 1.25rem 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-surface, 0.5rem);
+    background-color: var(--color-surface);
+    margin-block-start: 1.5rem;
+}
+
+.nebula-passkey-twostep__status {
+    color: var(--color-fg);
+}
+
+/* Luma's control vocabulary, given this theme's chrome. Buttons first. */
+.nebula-passkey-account .action.primary,
+.nebula-passkey-account .action.secondary,
+.nebula-passkey-challenge .action.primary,
+.nebula-passkey-challenge .action.secondary,
+.nebula-passkey-twostep .action.primary,
+.nebula-passkey-twostep .action.secondary {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.625rem 1.25rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.nebula-passkey-account .action.primary,
+.nebula-passkey-challenge .action.primary,
+.nebula-passkey-twostep .action.primary {
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+}
+
+.nebula-passkey-account .action.primary:hover,
+.nebula-passkey-challenge .action.primary:hover,
+.nebula-passkey-twostep .action.primary:hover {
+    background-color: var(--color-primary-hover, var(--color-primary));
+}
+
+.nebula-passkey-account .action.secondary,
+.nebula-passkey-challenge .action.secondary,
+.nebula-passkey-twostep .action.secondary {
+    border-color: var(--color-border);
+    background-color: var(--color-surface);
+    color: var(--color-fg);
+}
+
+.nebula-passkey-account .action.secondary:hover,
+.nebula-passkey-challenge .action.secondary:hover,
+.nebula-passkey-twostep .action.secondary:hover {
+    border-color: var(--color-fg);
+}
+
+.nebula-passkey-account .action.primary:focus-visible,
+.nebula-passkey-account .action.secondary:focus-visible,
+.nebula-passkey-challenge .action.primary:focus-visible,
+.nebula-passkey-challenge .action.secondary:focus-visible,
+.nebula-passkey-challenge .action.back:focus-visible,
+.nebula-passkey-twostep .action.primary:focus-visible,
+.nebula-passkey-twostep .action.secondary:focus-visible {
+    outline: 2px solid var(--ring-focus);
+    outline-offset: 2px;
+}
+
+.nebula-passkey-account .action[disabled],
+.nebula-passkey-challenge .action[disabled],
+.nebula-passkey-twostep .action[disabled] {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Then the one-time-code inputs. */
+.nebula-passkey-challenge .input-text,
+.nebula-passkey-twostep .input-text {
+    inline-size: 100%;
+    max-inline-size: 20rem;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background-color: var(--color-bg);
+    color: var(--color-fg);
+    font-size: 0.875rem;
+}
+
+.nebula-passkey-challenge .input-text:focus-visible,
+.nebula-passkey-twostep .input-text:focus-visible {
+    outline: 2px solid var(--ring-focus);
+    outline-offset: 1px;
+    border-color: transparent;
+}
+
+.nebula-passkey-challenge .field,
+.nebula-passkey-twostep .field {
+    margin-block-end: 1rem;
+}
+
+/*
+ * `.actions-toolbar` holds `.primary` and `.secondary` CHILD DIVS in Luma, which is why the buttons
+ * cannot simply be flex items here — the row is a row of wrappers, not of controls.
+ */
+.nebula-passkey-challenge .actions-toolbar,
+.nebula-passkey-twostep .actions-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+/*
+ * `Sign out` is the challenge's escape hatch, and the only control none of the other three scopes
+ * has. It is a link out of a half-finished sign in, not a second button: giving it button chrome
+ * would put it beside `Continue` as an equal choice.
+ */
+.nebula-passkey-challenge .action.back {
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.nebula-passkey-challenge .action.back:hover {
+    color: var(--color-fg);
+}
+
+.nebula-passkey-account__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-block-end: 1.5rem;
+}
+
+/* The credential table. The module sizes, spaces and rules it; this gives it the theme's weights. */
+.nebula-passkey-account__table th {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--color-muted);
+}
+
+.nebula-passkey-account__table td {
+    font-size: 0.875rem;
+}
+
+/*
+ * The row actions are `<button>`s styled as links by the module. Under this theme they inherit a
+ * button's UA chrome instead, so the link reading has to be restated.
+ */
+.nebula-passkey-account__action {
+    appearance: none;
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--color-accent, var(--color-primary));
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.nebula-passkey-account__action:hover {
+    color: var(--color-fg);
+}
+
+.nebula-passkey-account__rename-input {
+    background-color: var(--color-bg);
+    color: var(--color-fg);
+}
+
+/* The recovery codes, shown exactly once, so they must be unmissable and easy to copy. */
+.nebula-passkey-twostep__codes {
+    background-color: var(--color-surface);
+}
+
+.nebula-passkey-twostep__code-list code,
+.nebula-passkey-twostep__secret {
+    display: inline-block;
+    padding: 0.375rem 0.625rem;
+    border-radius: var(--radius-control);
+    background-color: var(--color-bg);
+    border: 1px solid var(--color-border);
+    font-family: ui-monospace, monospace;
+    font-size: 0.875rem;
+}
+
+.nebula-passkey-twostep__qr img {
+    padding: 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-surface, 0.5rem);
+    background-color: #fff;
+}
+
+/* The module's error region on the account page — same treatment as the login one. */
+.nebula-passkey-account .message.error {
+    margin-block-end: 1rem;
+    color: var(--color-error, #b42318);
+    font-size: 0.875rem;
+}
+}
