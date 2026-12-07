@@ -22,4 +22,3 @@
 /web/.vite export-ignore
 /phpunit.xml* export-ignore
 /phpstan*.neon* export-ignore
-/dev export-ignore
