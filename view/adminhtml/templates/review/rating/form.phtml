@@ -22,11 +22,11 @@ $style = <<<'CSS'
 
 .nebula-rating-legacy-form .admin__fieldset.fieldset {
     margin: 0;
-    border: 1px solid rgb(226 232 240);
+    border: 1px solid var(--nebula-border-default);
     border-radius: 1rem;
     padding: 1.5rem;
-    background: rgb(255 255 255);
-    box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+    background: var(--nebula-bg-primary);
+    box-shadow: var(--nebula-shadow-sm);
 }
 
 .nebula-rating-legacy-form .admin__legend.legend {
@@ -42,7 +42,7 @@ $style = <<<'CSS'
     font-size: 1rem;
     line-height: 1.5rem;
     font-weight: 600;
-    color: rgb(15 23 42);
+    color: var(--nebula-text-primary);
     background: transparent;
 }
 
@@ -66,28 +66,28 @@ $style = <<<'CSS'
     font-size: 0.875rem;
     line-height: 1.25rem;
     font-weight: 600;
-    color: rgb(31 41 55);
+    color: var(--nebula-text-primary);
 }
 
 .nebula-rating-legacy-form .field-row input[type="text"],
 .nebula-rating-legacy-form .field-row select {
     width: 100%;
     min-height: 2.75rem;
-    border: 1px solid rgb(203 213 225);
+    border: 1px solid var(--nebula-border-strong);
     border-radius: 0.75rem;
-    background: rgb(255 255 255);
+    background: var(--nebula-bg-primary);
     padding: 0.75rem 1rem;
     font-size: 0.875rem;
     line-height: 1.25rem;
-    color: rgb(15 23 42);
+    color: var(--nebula-text-primary);
     transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .nebula-rating-legacy-form .field-row input[type="text"]:focus,
 .nebula-rating-legacy-form .field-row select:focus {
     outline: none;
-    border-color: rgb(99 102 241);
-    box-shadow: 0 0 0 3px rgb(99 102 241 / 0.15);
+    border-color: var(--nebula-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--nebula-primary) 15%, transparent);
 }
 
 .nebula-rating-legacy-form .field-row select[multiple] {
@@ -97,9 +97,9 @@ $style = <<<'CSS'
 
 .nebula-rating-legacy-form .tree-store-scope {
     margin-top: 0.25rem;
-    border: 1px solid rgb(226 232 240);
+    border: 1px solid var(--nebula-border-default);
     border-radius: 0.75rem;
-    background: rgb(248 250 252);
+    background: var(--nebula-bg-secondary);
     padding: 1rem 1.125rem;
 }
 
@@ -109,51 +109,23 @@ $style = <<<'CSS'
 
 .nebula-rating-legacy-form .tree-store-scope label,
 .nebula-rating-legacy-form .tree-store-scope span {
-    color: rgb(51 65 85);
+    color: var(--nebula-text-secondary);
 }
 
 .nebula-rating-legacy-form .field-row input[type="checkbox"] {
     width: 1rem;
     height: 1rem;
     border-radius: 0.25rem;
-    border: 1px solid rgb(148 163 184);
-    accent-color: rgb(79 70 229);
+    border: 1px solid var(--nebula-input-border);
+    accent-color: var(--nebula-primary);
 }
 
 .nebula-rating-legacy-form .field-row .required {
-    color: rgb(220 38 38);
+    color: color-mix(in srgb, var(--nebula-color-error), var(--nebula-text-primary) 55%);
 }
 
 .nebula-rating-legacy-form .messages {
     display: none;
-}
-
-.dark .nebula-rating-legacy-form .admin__fieldset.fieldset {
-    border-color: rgb(51 65 85);
-    background: rgb(15 23 42 / 0.55);
-    box-shadow: none;
-}
-
-.dark .nebula-rating-legacy-form .admin__legend.legend span,
-.dark .nebula-rating-legacy-form .field-row > label {
-    color: rgb(226 232 240);
-}
-
-.dark .nebula-rating-legacy-form .field-row input[type="text"],
-.dark .nebula-rating-legacy-form .field-row select {
-    border-color: rgb(71 85 105);
-    background: rgb(15 23 42);
-    color: rgb(226 232 240);
-}
-
-.dark .nebula-rating-legacy-form .tree-store-scope {
-    border-color: rgb(51 65 85);
-    background: rgb(15 23 42);
-}
-
-.dark .nebula-rating-legacy-form .tree-store-scope label,
-.dark .nebula-rating-legacy-form .tree-store-scope span {
-    color: rgb(203 213 225);
 }
 CSS;
 ?>
