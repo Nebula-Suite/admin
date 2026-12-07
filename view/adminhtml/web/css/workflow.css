@@ -148,13 +148,9 @@
 
     /* --- state ------------------------------------------------------------- */
 
-    /*
-     * White on the primary fill, literal, exactly as the theme's own .nebula-btn--primary does it.
-     * --nebula-bg-primary was the obvious token and was wrong: it is the surface colour, so in dark
-     * mode the tick was drawn dark-on-dark.
-     */
+    /* --nebula-bg-primary is the surface colour and drew the tick dark on dark in dark mode. */
     .nebula-lp-workflow__step--done .nebula-lp-workflow__marker {
-        color: #fff;
+        color: var(--nebula-on-primary);
         background: var(--nebula-primary);
         border-color: var(--nebula-primary);
     }
