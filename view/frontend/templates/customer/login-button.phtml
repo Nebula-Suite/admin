@@ -27,7 +27,7 @@ declare(strict_types=1);
         section break looks like, and these two are alternatives rather than steps. It is one item
         of the form's action row now, so the space either side of it is that row's single gap.
     */ ?>
-    <span class="nebula-passkey-login-frontend__divider"><?= $escaper->escapeHtml(__('or')) ?></span>
+    <span class="nebula-passkey-login-frontend-divider"><?= $escaper->escapeHtml(__('or')) ?></span>
 
     <?php /*
         The same passkey glyph the admin login button carries. A word-only control has to be read to
@@ -36,7 +36,7 @@ declare(strict_types=1);
         the label beside it already says what the button does.
     */ ?>
     <button type="button" class="action secondary" data-passkey-submit>
-        <svg class="nebula-passkey-login-frontend__icon"
+        <svg class="nebula-passkey-login-frontend-icon"
              xmlns="http://www.w3.org/2000/svg"
              viewBox="0 0 24 24"
              fill="none"
@@ -56,7 +56,7 @@ declare(strict_types=1);
         <span data-passkey-label><?= $escaper->escapeHtml(__('Sign in with a passkey')) ?></span>
     </button>
 
-    <div class="message error nebula-passkey-hidden nebula-passkey-login-frontend__error"
+    <div class="message error nebula-passkey-hidden nebula-passkey-login-frontend-error"
          role="alert"
          data-passkey-error></div>
 </div>

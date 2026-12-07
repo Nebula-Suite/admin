@@ -109,7 +109,7 @@
         function textButton(label, className, onClick) {
             var button = document.createElement('button');
             button.type = 'button';
-            button.className = 'nebula-passkey-account__action ' + (className || '');
+            button.className = 'nebula-passkey-account-action ' + (className || '');
             button.textContent = label;
             button.addEventListener('click', onClick);
             return button;
@@ -125,16 +125,16 @@
             nameCell.appendChild(nameText);
 
             var createdCell = document.createElement('td');
-            createdCell.className = 'nebula-passkey-account__meta';
+            createdCell.className = 'nebula-passkey-account-meta';
             createdCell.textContent = formatDate(credential.createdAt);
 
             var usedCell = document.createElement('td');
-            usedCell.className = 'nebula-passkey-account__meta';
+            usedCell.className = 'nebula-passkey-account-meta';
             usedCell.textContent = formatDate(credential.lastUsedAt);
 
             var actionCell = document.createElement('td');
             var actions = document.createElement('div');
-            actions.className = 'nebula-passkey-account__row-actions';
+            actions.className = 'nebula-passkey-account-row-actions';
 
             actions.appendChild(textButton(config.renameLabel, '', function () {
                 startRename(row, nameCell, nameText, credential);
@@ -159,12 +159,12 @@
 
             var input = document.createElement('input');
             input.type = 'text';
-            input.className = 'nebula-passkey-account__rename-input';
+            input.className = 'nebula-passkey-account-rename-input';
             input.value = credential.friendlyName;
             input.maxLength = 60;
 
             var controls = document.createElement('div');
-            controls.className = 'nebula-passkey-account__row-actions';
+            controls.className = 'nebula-passkey-account-row-actions';
 
             function finish() {
                 nameCell.textContent = '';

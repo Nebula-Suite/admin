@@ -1,0 +1,13 @@
+{
+  "name": "nebula-passkey-css",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Build for Nebula_Passkey's storefront stylesheet. Produces the committed view/frontend/web/css/module.css and nft.css, so a store needs no Node.",
+  "scripts": {
+    "build": "node build-css.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
