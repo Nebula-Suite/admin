@@ -164,7 +164,7 @@
     color-mix(in srgb, var(--color-nebula-600) 92%, var(--color-nebula-800)),
     var(--color-nebula-700)
   );
-  color: #fff;
+  color: var(--nebula-on-primary);
   border-radius: 0.75rem;
   box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
 }
@@ -173,7 +173,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: color-mix(in srgb, #fff 75%, transparent);
+  color: color-mix(in srgb, var(--nebula-on-primary) 75%, transparent);
 }
 .nebula-dashboard-lifetime-card__value {
   margin-top: 0.25rem;
@@ -189,7 +189,7 @@
   font-size: 0.6em;
   font-weight: 700;
   margin-left: 0.15em;
-  color: color-mix(in srgb, #fff 70%, transparent);
+  color: color-mix(in srgb, var(--nebula-on-primary) 70%, transparent);
 }
 .nebula-dashboard-stats-row {
   display: grid;
@@ -495,7 +495,7 @@
   padding: 0 0.5rem;
   border-radius: var(--nebula-radius-full);
   background: var(--nebula-color-warning);
-  color: #fff;
+  color: var(--nebula-on-primary);
   font-size: var(--nebula-font-size-sm);
   font-weight: 700;
 }

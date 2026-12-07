@@ -48,7 +48,7 @@
   transform: translateX(-50%);
   border-color: rgba(255, 255, 255, 0.16);
   background: rgba(8, 12, 30, 0.96);
-  color: #eef2ff;
+  color: var(--color-nebula-50);
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
   letter-spacing: 0.01em;
 }

@@ -297,7 +297,7 @@
     padding: 0 0.35rem;
     border-radius: 999px;
     background-color: #dc2626;
-    color: #fff;
+    color: var(--nebula-on-primary);
     font-size: 0.75rem;
     font-weight: 600;
     line-height: 1.25rem;

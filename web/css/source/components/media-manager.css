@@ -816,7 +816,7 @@
     width: 1.25rem;
     transform: translate(-50%, -50%);
     pointer-events: none;
-    border: 2px solid #fff;
+    border: 2px solid var(--nebula-on-primary);
     border-radius: var(--nebula-radius-full);
     background-color: var(--nebula-primary);
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--nebula-primary) 40%, transparent),

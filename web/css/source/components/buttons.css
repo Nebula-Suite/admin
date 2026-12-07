@@ -101,7 +101,7 @@
    dialog's primary action, it should carry the weight of one. */
 .nebula-btn--danger-solid {
     background: var(--nebula-color-error);
-    color: #fff;
+    color: var(--nebula-on-primary);
 }
 
 .nebula-btn--danger-solid:hover {
