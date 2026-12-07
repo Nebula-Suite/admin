@@ -58,7 +58,7 @@
 .nebula-toast__card {
     border-radius: var(--nebula-radius-lg);
     overflow: hidden;
-    color: #f8fafc;
+    color: var(--nebula-on-primary);
     background: var(--nebula-color-info);
     box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.2), 0 8px 10px -6px rgb(0 0 0 / 0.1);
 }
@@ -119,13 +119,13 @@
    because its duration is the toast's, but the look is here. */
 .nebula-toast-timer {
     height: 3px;
-    background: rgb(255 255 255 / 0.4);
+    background: color-mix(in srgb, var(--nebula-on-primary) 40%, transparent);
 }
 
 .nebula-toast-timer-bar {
     height: 100%;
     width: 100%;
-    background: rgb(255 255 255 / 0.8);
+    background: color-mix(in srgb, var(--nebula-on-primary) 80%, transparent);
     transition: width linear;
 }
 

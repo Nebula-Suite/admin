@@ -8,7 +8,7 @@ import stylelint from 'stylelint';
 /** @type {Record<string, number>} */
 const BASELINE = {
     'declaration-no-important': 215,
-    'color-no-hex': 54,
+    'color-no-hex': 53,
 };
 
 const { results } = await stylelint.lint({ files: 'css/source/**/*.css' });
