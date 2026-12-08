@@ -122,7 +122,7 @@
             <argument name="pairings" xsi:type="array">
                 <item name="nft_pro" xsi:type="array">
                     <item name="theme" xsi:type="string">Nebula/Nft</item>
-                    <item name="requires" xsi:type="string">Nebula_NftPro</item>
+                    <item name="requires" xsi:type="string">Nebula_StorefrontPro</item>
                     <item name="when" xsi:type="array">
                         <item name="cms_frontend" xsi:type="string">Nebula_CmsFrontend</item>
                         <item name="category_hero" xsi:type="string">Nebula_CategoryHero</item>

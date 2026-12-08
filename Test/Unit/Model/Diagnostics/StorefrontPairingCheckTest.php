@@ -24,7 +24,7 @@ class StorefrontPairingCheckTest extends TestCase
     private const PAIRING = [
         'nft_pro' => [
             'theme' => 'Nebula/Nft',
-            'requires' => 'Nebula_NftPro',
+            'requires' => 'Nebula_StorefrontPro',
             'when' => ['Nebula_CmsFrontend', 'Nebula_MenuManager'],
             'because' => 'Three features fail silently.',
         ],
@@ -88,7 +88,7 @@ class StorefrontPairingCheckTest extends TestCase
         )->findings();
 
         self::assertCount(1, $findings);
-        self::assertSame('Nebula_NftPro', $findings[0]['requires']);
+        self::assertSame('Nebula_StorefrontPro', $findings[0]['requires']);
         self::assertSame(['default'], $findings[0]['stores']);
         self::assertSame(['Nebula_CmsFrontend'], $findings[0]['enabled']);
     }
@@ -96,7 +96,7 @@ class StorefrontPairingCheckTest extends TestCase
     public function testItSaysNothingWhenTheCompanionIsInstalled(): void
     {
         self::assertSame([], $this->check(
-            ['Nebula_CmsFrontend', 'Nebula_NftPro'],
+            ['Nebula_CmsFrontend', 'Nebula_StorefrontPro'],
             ['default' => '7'],
             ['7' => 'Nebula/Nft']
         )->findings());
@@ -181,6 +181,6 @@ class StorefrontPairingCheckTest extends TestCase
         }
 
         self::assertSame('Nebula/Nft', $pairing['theme']);
-        self::assertSame('Nebula_NftPro', $pairing['requires']);
+        self::assertSame('Nebula_StorefrontPro', $pairing['requires']);
     }
 }
