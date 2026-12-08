@@ -37,9 +37,9 @@ class ScopeAdminLayoutToNebulaTest extends TestCase
 
     public function testStorefrontModulesKeepTheirAdminFilesUnderOtherThemes(): void
     {
-        $files = $this->files(['Nebula_NftCore', 'Nebula_NftPro', 'Nebula_Theme']);
+        $files = $this->files(['Nebula_StorefrontCore', 'Nebula_StorefrontPro', 'Nebula_Theme']);
         $result = $this->collect($files, $this->theme('Magento/backend'));
-        self::assertSame(['Nebula_NftCore', 'Nebula_NftPro'], $this->modules($result));
+        self::assertSame(['Nebula_StorefrontCore', 'Nebula_StorefrontPro'], $this->modules($result));
     }
 
     public function testAnotherAdminThemeLosesNebulaLayout(): void

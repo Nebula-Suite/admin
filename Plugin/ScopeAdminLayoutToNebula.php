@@ -29,7 +29,7 @@ use Magento\Framework\View\Layout\File\Collector\Aggregated;
  * So the gate is at the one place every layout file passes through, rather than in 143 files that
  * cannot express it. Two things deliberately stay ungated, and both are explicitly exempt: the theme
  * switcher, which is how you get back, and the passkey module, which is how you get in. Neither
- * replaces a core screen. The NFT storefront modules (`Nebula_Nft*`) are exempt too: their admin
+ * replaces a core screen. The storefront modules (`Nebula_Storefront*`, and `Nebula_Nft*` until a shop has run setup:upgrade, plus the demo skins) are exempt too: their admin
  * files add fields to core forms (the category form) and belong to the storefront, not to this
  * theme. The prefix list is a constructor argument so a Pro package can join the
  * gate and a merchant can leave it.
@@ -44,7 +44,7 @@ class ScopeAdminLayoutToNebula
     public function __construct(
         private readonly array $gatedModulePrefixes = ['Nebula_', 'Qoliber_Nebula'],
         private readonly array $ungatedModules = ['Nebula_ThemeSwitcher', 'Nebula_Passkey'],
-        private readonly array $ungatedModulePrefixes = ['Nebula_Multiblog', 'Nebula_Nft']
+        private readonly array $ungatedModulePrefixes = ['Nebula_Multiblog', 'Nebula_Storefront', 'Nebula_Nft']
     ) {
     }
 
