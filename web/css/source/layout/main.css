@@ -204,7 +204,7 @@ body.nebula-eav-form .nebula-section-card {
 .nebula-page-actions .page-title span,
 .page-main-actions .page-title,
 .page-main-actions .page-title span {
-  color: var(--nebula-text-primary) !important;
+  color: var(--nebula-text-primary);
 }
 .nebula-page-actions .page-subtitle,
 .page-main-actions .page-subtitle {

@@ -34,8 +34,8 @@ body.dark[class*="customer-index-edit"] .text-gray-400,
 /* CMS page edit panel contrast exception. */
 body.cms-page-edit.dark
     .mb-6.rounded-lg.border.border-gray-200.bg-white.shadow-sm {
-    background-color: var(--nebula-bg-primary) !important;
-    border-color: var(--nebula-border-default) !important;
+    background-color: var(--nebula-bg-primary);
+    border-color: var(--nebula-border-default);
 }
 
 body.cms-page-edit.dark
@@ -53,8 +53,8 @@ body.cms-page-edit.dark
 /* Catalog category edit route exception. */
 body.catalog-category-edit.dark
     .sticky.top-0.z-30.-mx-4.mb-6.border-b.border-gray-200.bg-white\/95 {
-    background-color: var(--nebula-bg-primary) !important;
-    border-color: var(--nebula-border-default) !important;
+    background-color: var(--nebula-bg-primary);
+    border-color: var(--nebula-border-default);
 }
 
 body.catalog-category-edit.dark .rounded-lg.border.border-gray-200.bg-white,
@@ -63,11 +63,11 @@ body.catalog-category-edit.dark
 body.catalog-category-edit.dark .bg-gray-50,
 body.catalog-category-edit.dark .bg-white {
     background-color: var(--nebula-bg-primary) !important;
-    border-color: var(--nebula-border-default) !important;
+    border-color: var(--nebula-border-default);
 }
 
 body.catalog-category-edit.dark .text-gray-900 {
-    color: var(--nebula-text-primary) !important;
+    color: var(--nebula-text-primary);
 }
 
 body.catalog-category-edit.dark .text-gray-700,
@@ -79,28 +79,28 @@ body.catalog-category-edit.dark .text-gray-500 {
 body.catalog-category-edit.dark .text-indigo-600,
 body.catalog-category-edit.dark .border-indigo-500 {
     color: var(--nebula-link) !important;
-    border-color: var(--nebula-link) !important;
+    border-color: var(--nebula-link);
 }
 
 body.catalog-category-edit.dark .text-blue-800 {
-    color: var(--nebula-ink-info) !important;
+    color: var(--nebula-ink-info);
 }
 
 body.catalog-category-edit.dark .text-green-700 {
-    color: var(--nebula-ink-success) !important;
+    color: var(--nebula-ink-success);
 }
 
 /* Customer edit sticky header and accent exception. */
 body.customer-index-edit.dark
     .sticky.top-0.z-30.-mx-4.mb-6.border-b.border-gray-200.bg-white\/95 {
-    background-color: var(--nebula-bg-primary) !important;
-    border-color: var(--nebula-border-default) !important;
+    background-color: var(--nebula-bg-primary);
+    border-color: var(--nebula-border-default);
 }
 
 body.customer-index-edit.dark
     .sticky.top-0.z-30.-mx-4.mb-6.border-b.border-gray-200.bg-white\/95
     .text-gray-900 {
-    color: var(--nebula-text-primary) !important;
+    color: var(--nebula-text-primary);
 }
 
 body.customer-index-edit.dark
@@ -112,7 +112,7 @@ body.customer-index-edit.dark
 body.customer-index-edit.dark
     .sticky.top-0.z-30.-mx-4.mb-6.border-b.border-gray-200.bg-white\/95
     .text-gray-700 {
-    color: var(--nebula-text-secondary) !important;
+    color: var(--nebula-text-secondary);
 }
 
 body.customer-index-edit.dark .text-indigo-500,
@@ -134,14 +134,14 @@ body.customer-index-edit.dark .hover\:bg-indigo-50:hover {
 /* Catalog product edit route exception. */
 body.catalog-product-edit.dark
     .sticky.top-0.z-30.-mx-4.mb-6.border-b.border-gray-200.bg-white\/95 {
-    background-color: var(--nebula-bg-primary) !important;
-    border-color: var(--nebula-border-default) !important;
+    background-color: var(--nebula-bg-primary);
+    border-color: var(--nebula-border-default);
 }
 
 body.catalog-product-edit.dark
     .sticky.top-0.z-30.-mx-4.mb-6.border-b.border-gray-200.bg-white\/95
     .text-gray-900 {
-    color: var(--nebula-text-primary) !important;
+    color: var(--nebula-text-primary);
 }
 
 body.catalog-product-edit.dark
@@ -150,7 +150,7 @@ body.catalog-product-edit.dark
 body.catalog-product-edit.dark
     .sticky.top-0.z-30.-mx-4.mb-6.border-b.border-gray-200.bg-white\/95
     .text-gray-600 {
-    color: var(--nebula-text-secondary) !important;
+    color: var(--nebula-text-secondary);
 }
 
 body.catalog-product-edit.dark .text-indigo-600,
@@ -174,11 +174,11 @@ body.catalog-product-edit.dark .text-gray-300 {
 }
 
 body.catalog-product-edit.dark .text-blue-800 {
-    color: var(--nebula-ink-info) !important;
+    color: var(--nebula-ink-info);
 }
 
 body.catalog-product-edit.dark .text-green-700 {
-    color: var(--nebula-ink-success) !important;
+    color: var(--nebula-ink-success);
 }
 
 body.catalog-product-edit.dark .max-w-4xl .rounded-t-2xl .text-indigo-700 {
@@ -202,7 +202,7 @@ body.catalog-product-edit.dark
 body.catalog-product-edit.dark
     .transition-shadow.hover\:shadow-md
     .dark\:text-emerald-300 {
-    color: var(--nebula-ink-success) !important;
+    color: var(--nebula-ink-success);
 }
 
 body.catalog-product-edit.dark .bg-gray-50,

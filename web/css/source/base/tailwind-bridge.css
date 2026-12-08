@@ -1,31 +1,31 @@
 /*
  * Bridge from Tailwind's literal gray-* / indigo-* utilities to nebula tokens.
  * Templates often use Tailwind classes directly (text-gray-700, bg-indigo-600);
- * remap those at the !important level so re-skinning via --nebula-* propagates
+ * remap those so re-skinning via --nebula-* propagates
  * everywhere instead of leaving hard-coded indigo/gray patches behind.
  */
 
 /* Semantic color overrides — skins can remap ALL gray/neutral shades */
 .text-gray-900 {
-  color: var(--nebula-text-primary) !important;
+  color: var(--nebula-text-primary);
 }
 .text-gray-800 {
-  color: var(--nebula-text-primary) !important;
+  color: var(--nebula-text-primary);
 }
 .text-gray-700 {
-  color: var(--nebula-text-secondary) !important;
+  color: var(--nebula-text-secondary);
 }
 .text-gray-600 {
-  color: var(--nebula-text-secondary) !important;
+  color: var(--nebula-text-secondary);
 }
 .text-gray-500 {
-  color: var(--nebula-text-tertiary) !important;
+  color: var(--nebula-text-tertiary);
 }
 .text-gray-400 {
-  color: var(--nebula-text-muted) !important;
+  color: var(--nebula-text-muted);
 }
 .text-gray-300 {
-  color: var(--nebula-text-muted) !important;
+  color: var(--nebula-text-muted);
 }
 /* The ramp stopped at 300 and the two lighter shades were left raw, so they stayed
    near-white on the dark admin — brighter than the `text-gray-400` content they sat
@@ -35,7 +35,7 @@
    past a point the ramp is "as faint as this theme goes". */
 .text-gray-200,
 .text-gray-100 {
-  color: var(--nebula-text-muted) !important;
+  color: var(--nebula-text-muted);
 }
 /* Variants need their own selector: `.text-gray-300` cannot match
    `.placeholder\:text-gray-300::placeholder`, and the same is true of the
@@ -45,13 +45,13 @@
   color: var(--nebula-text-muted) !important;
 }
 .bg-white {
-  background-color: var(--nebula-bg-primary) !important;
+  background-color: var(--nebula-bg-primary);
 }
 .bg-gray-50 {
-  background-color: var(--nebula-bg-secondary) !important;
+  background-color: var(--nebula-bg-secondary);
 }
 .bg-gray-100 {
-  background-color: var(--nebula-bg-tertiary) !important;
+  background-color: var(--nebula-bg-tertiary);
 }
 /* Two shades past the surface ramp. `bg-gray-200`/`-300` are used as a divider rule
    and as a disabled-button fill, and unbridged both rendered near-white on the dark
@@ -64,7 +64,7 @@
    That is also the right weight for a disabled fill: one step past the deepest
    surface, and still dimmer than any live control. */
 .bg-gray-200 {
-  background-color: var(--nebula-border-default) !important;
+  background-color: var(--nebula-border-default);
 }
 .bg-gray-300,
 .disabled\:bg-gray-300:disabled,
@@ -72,13 +72,13 @@
   background-color: var(--nebula-border-strong) !important;
 }
 .border-gray-200 {
-  border-color: var(--nebula-border-default) !important;
+  border-color: var(--nebula-border-default);
 }
 .border-gray-300 {
-  border-color: var(--nebula-border-strong) !important;
+  border-color: var(--nebula-border-strong);
 }
 .border-gray-100 {
-  border-color: var(--nebula-border-light) !important;
+  border-color: var(--nebula-border-light);
 }
 .hover\:bg-gray-50:hover {
   background-color: var(--nebula-bg-hover) !important;
@@ -95,7 +95,7 @@
 /* Non-hover light backgrounds the base remaps miss (opacity variants) —
    grid filter row, media-picker panel, tree group container, etc. */
 .bg-gray-50\/50 {
-  background-color: var(--nebula-bg-secondary) !important;
+  background-color: var(--nebula-bg-secondary);
 }
 /* Light hover variants the base remaps miss — opacity variants (/50 /60 /70)
    and the gray-200/300 shades — used across grid + tree + wizard templates
@@ -122,19 +122,19 @@
 
 /* Indigo → nebula primary mapping (templates use indigo-600 for actions) */
 .text-indigo-600 {
-  color: var(--color-nebula-600) !important;
+  color: var(--color-nebula-600);
 }
 .text-indigo-700 {
-  color: var(--color-nebula-700) !important;
+  color: var(--color-nebula-700);
 }
 .text-indigo-500 {
-  color: var(--color-nebula-500) !important;
+  color: var(--color-nebula-500);
 }
 .bg-indigo-600 {
-  background-color: var(--color-nebula-600) !important;
+  background-color: var(--color-nebula-600);
 }
 .bg-indigo-500 {
-  background-color: var(--color-nebula-500) !important;
+  background-color: var(--color-nebula-500);
 }
 /* The ramp's low shades are light-mode tints (#eef2ff / #e0e7ff) with no dark
  * counterpart, and they live inside @theme where Tailwind generates utilities from
@@ -145,10 +145,10 @@
  * Without this, bg-indigo-50 was a pale lavender wash in dark mode — the product
  * picker's "Add" chip and its row hover were both this bug. */
 .bg-indigo-50 {
-  background-color: light-dark(var(--color-nebula-50), var(--color-nebula-950)) !important;
+  background-color: light-dark(var(--color-nebula-50), var(--color-nebula-950));
 }
 .bg-indigo-100 {
-  background-color: light-dark(var(--color-nebula-100), var(--color-nebula-900)) !important;
+  background-color: light-dark(var(--color-nebula-100), var(--color-nebula-900));
 }
 .hover\:bg-indigo-500:hover {
   background-color: var(--color-nebula-500) !important;
@@ -158,31 +158,31 @@
 }
 
 .ring-indigo-600 {
-  --tw-ring-color: var(--color-nebula-600) !important;
+  --tw-ring-color: var(--color-nebula-600);
 }
 
 .border-indigo-600 {
-  border-color: var(--color-nebula-600) !important;
+  border-color: var(--color-nebula-600);
 }
 .accent-indigo-600 {
-  accent-color: var(--color-nebula-600) !important;
+  accent-color: var(--color-nebula-600);
 }
 
 /* indigo-500 / indigo-300 accents (focus rings, selection borders, hover states used by the
  * Nebula CMS editor and admin forms) — map so re-skinning reaches every accented surface. */
 .text-indigo-500 {
-  color: var(--color-nebula-500) !important;
+  color: var(--color-nebula-500);
 }
 
 .border-indigo-500 {
-  border-color: var(--color-nebula-500) !important;
+  border-color: var(--color-nebula-500);
 }
 .border-indigo-300 {
-  border-color: var(--color-nebula-300) !important;
+  border-color: var(--color-nebula-300);
 }
 
 .ring-indigo-300 {
-  --tw-ring-color: var(--color-nebula-300) !important;
+  --tw-ring-color: var(--color-nebula-300);
 }
 .focus\:ring-indigo-500:focus {
   --tw-ring-color: var(--color-nebula-500) !important;

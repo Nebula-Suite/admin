@@ -781,21 +781,6 @@ body.dark #widgetInstanceGrid th.data-grid-th > span,
     color: var(--nebula-text-secondary) !important;
 }
 
-body.dark .nebula-grid-highlight-text,
-.dark .nebula-grid-highlight-text {
-    color: var(--nebula-text-secondary) !important;
-}
-
-body.dark .nebula-grid-highlight-strong,
-.dark .nebula-grid-highlight-strong {
-    color: var(--nebula-text-primary) !important;
-}
-
-body.dark th[data-nebula-grid-highlight="1"],
-.dark th[data-nebula-grid-highlight="1"] {
-    color: var(--nebula-text-secondary) !important;
-}
-
 /* ---------------------------------------------------------------- saved views */
 
 .nebula-grid__menu--wide {

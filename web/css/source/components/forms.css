@@ -502,7 +502,7 @@ select.nebula-control-sm {
   border-width: 2px !important;
   background-color: var(--nebula-color-error-light) !important;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--nebula-color-error) 18%, transparent) !important;
-  outline: none !important;
+  outline: none;
 }
 
 .dark .nebula-field-error,
@@ -540,17 +540,13 @@ select.nebula-control-sm {
 
 body.dark .nebula-page-actions,
 .dark .nebula-page-actions {
-  background-color: var(--nebula-bg-primary) !important;
-  border-color: var(--nebula-border-default) !important;
-  color: var(--nebula-text-secondary) !important;
+  background-color: var(--nebula-bg-primary);
+  border-color: var(--nebula-border-default);
+  color: var(--nebula-text-secondary);
 }
 
-/* Not the primary button. Magento's Save carries `action-default scalable save
-   primary` — both classes — so a rule that colours `.action-default span` also
-   colours the one button on the page that has a coloured surface of its own.
-   vendor/buttons.css hands that button `contrast-color()`, and this !important
-   was beating it: slate-200 on the indigo surface measured 3.62:1, on the
-   primary action of every legacy edit screen in dark mode. */
+/* Not the primary button: it carries `action-default` and `primary` together and
+   gets its own contrast-color() surface from vendor/buttons.css. */
 body.dark .nebula-page-actions a,
 body.dark .nebula-page-actions a span,
 body.dark .nebula-page-actions .action-default:not(.primary):not(.action-primary),
@@ -563,14 +559,14 @@ body.dark .nebula-page-actions .back span,
 .dark .nebula-page-actions .action-default:not(.primary):not(.action-primary) span,
 .dark .nebula-page-actions .back,
 .dark .nebula-page-actions .back span {
-  color: var(--nebula-text-secondary) !important;
+  color: var(--nebula-text-secondary);
 }
 
 body.dark .nebula-page-actions a:not(.action-primary):hover,
 body.dark .nebula-page-actions a:not(.action-primary):hover span,
 .dark .nebula-page-actions a:not(.action-primary):hover,
 .dark .nebula-page-actions a:not(.action-primary):hover span {
-  color: var(--nebula-text-primary) !important;
+  color: var(--nebula-text-primary);
 }
 
 body.dark .nebula-page-actions .text-gray-500,

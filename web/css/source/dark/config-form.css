@@ -49,12 +49,12 @@
   color: var(--nebula-text-secondary);
 }
 .dark .nebula-inherit-label {
-  color: var(--nebula-text-primary) !important;
+  color: var(--nebula-text-primary);
 }
 .dark .nebula-config-value small,
 .dark .nebula-config-value small code,
 .dark .nebula-config-value .addafter,
 .dark .nebula-config-value .addafter small,
 .dark .nebula-config-value .addafter code {
-  color: var(--nebula-text-secondary) !important;
+  color: var(--nebula-text-secondary);
 }

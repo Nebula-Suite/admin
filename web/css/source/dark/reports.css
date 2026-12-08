@@ -11,20 +11,20 @@
 /* Reports grid: enforce AA contrast for legacy empty row text and export label text. */
 .dark .nebula-main .data-grid td.empty-text,
 .dark .nebula-main .data-grid .empty-text {
-  color: var(--color-nebula-100) !important;
+  color: var(--color-nebula-100);
 }
 
 .dark .nebula-main .admin__data-grid-export .admin__control-support-text,
 .dark .nebula-main .admin__data-grid-export .admin__control-support-text span,
 .dark .nebula-main .admin__data-grid-export .admin__control-support-text * {
-  color: var(--color-nebula-100) !important;
+  color: var(--color-nebula-100);
 }
 
 .dark .nebula-main .admin__data-grid-export button,
 .dark .nebula-main .admin__data-grid-export button span,
 .dark .nebula-main .admin__data-grid-export .task,
 .dark .nebula-main .admin__data-grid-export .task span {
-  color: var(--color-nebula-100) !important;
+  color: var(--color-nebula-100);
 }
 
 /* Search Terms report: sortable header labels can resolve to black in dark mode. */
@@ -36,12 +36,12 @@
 .dark .nebula-main #searchReportGrid .data-grid-th._sortable._descend,
 .dark .nebula-main #searchReportGrid .data-grid-th._sortable._ascend > span,
 .dark .nebula-main #searchReportGrid .data-grid-th._sortable._descend > span {
-  color: var(--color-nebula-100) !important;
+  color: var(--color-nebula-100);
 }
 
 .dark .nebula-main #searchReportGrid .data-grid-th._sortable._ascend:before,
 .dark .nebula-main #searchReportGrid .data-grid-th._sortable._descend:before {
-  color: var(--color-nebula-100) !important;
+  color: var(--color-nebula-100);
 }
 
 /* Newsletter Problems report: enforce readable header/sort text in dark mode. */
@@ -53,12 +53,12 @@
 .dark .nebula-main #problemGrid .data-grid-th._sortable._descend,
 .dark .nebula-main #problemGrid .data-grid-th._sortable._ascend > span,
 .dark .nebula-main #problemGrid .data-grid-th._sortable._descend > span {
-  color: var(--color-nebula-100) !important;
+  color: var(--color-nebula-100);
 }
 
 .dark .nebula-main #problemGrid .data-grid-th._sortable._ascend:before,
 .dark .nebula-main #problemGrid .data-grid-th._sortable._descend:before {
-  color: var(--color-nebula-100) !important;
+  color: var(--color-nebula-100);
 }
 
 /* Customer Reviews report: enforce readable header text in dark mode. */
@@ -72,12 +72,12 @@
 .dark .nebula-main #customers_grid .data-grid-th._sortable._descend,
 .dark .nebula-main #customers_grid .data-grid-th._sortable._ascend > span,
 .dark .nebula-main #customers_grid .data-grid-th._sortable._descend > span {
-  color: var(--color-nebula-100) !important;
+  color: var(--color-nebula-100);
 }
 
 .dark .nebula-main #customers_grid .data-grid-th._sortable._ascend:before,
 .dark .nebula-main #customers_grid .data-grid-th._sortable._descend:before {
-  color: var(--color-nebula-100) !important;
+  color: var(--color-nebula-100);
 }
 
 /* Product Reviews report: enforce readable header text in dark mode. */
@@ -91,12 +91,12 @@
 .dark .nebula-main #gridProducts .data-grid-th._sortable._descend,
 .dark .nebula-main #gridProducts .data-grid-th._sortable._ascend > span,
 .dark .nebula-main #gridProducts .data-grid-th._sortable._descend > span {
-  color: var(--color-nebula-100) !important;
+  color: var(--color-nebula-100);
 }
 
 .dark .nebula-main #gridProducts .data-grid-th._sortable._ascend:before,
 .dark .nebula-main #gridProducts .data-grid-th._sortable._descend:before {
-  color: var(--color-nebula-100) !important;
+  color: var(--color-nebula-100);
 }
 
 /* PayPal Settlement report: enforce readable legacy header labels in dark mode. */
@@ -123,7 +123,7 @@
 .dark .nebula-main #settlementGrid .col-amount > span,
 .dark .nebula-main #settlementGrid .col-fee-amount,
 .dark .nebula-main #settlementGrid .col-fee-amount > span {
-  color: var(--color-nebula-100) !important;
+  color: var(--color-nebula-100);
 }
 
 /* Low Stock report: enforce readable legacy header labels in dark mode. */
@@ -138,7 +138,7 @@
 .dark .nebula-main #gridLowstock .col-qty > span,
 .dark .nebula-main #gridLowstock .col-source-code,
 .dark .nebula-main #gridLowstock .col-source-code > span {
-  color: var(--color-nebula-100) !important;
+  color: var(--color-nebula-100);
 }
 
 /* Cache Management: enforce readable legacy header labels in dark mode. */
@@ -153,7 +153,7 @@
 .dark .nebula-main #cache_grid .col-tags > span,
 .dark .nebula-main #cache_grid .col-status,
 .dark .nebula-main #cache_grid .col-status > span {
-  color: var(--color-nebula-100) !important;
+  color: var(--color-nebula-100);
 }
 
 /* Index Management: enforce readable legacy header labels in dark mode. */
@@ -179,7 +179,7 @@
 .dark .nebula-main #gridIndexer .indexer-schedule-status,
 .dark .nebula-main #gridIndexer .col-date,
 .dark .nebula-main #gridIndexer .col-date > span {
-  color: var(--color-nebula-100) !important;
+  color: var(--color-nebula-100);
 }
 
 /* Refresh Statistics report: enforce readable legacy header labels in dark mode. */
@@ -192,7 +192,7 @@
 .dark .nebula-main #gridRefreshStatistics .col-description > span,
 .dark .nebula-main #gridRefreshStatistics .col-updated,
 .dark .nebula-main #gridRefreshStatistics .col-updated > span {
-  color: var(--color-nebula-100) !important;
+  color: var(--color-nebula-100);
 }
 
 /* Orders report filters: enforce readable form label/help text in dark mode. */
@@ -207,11 +207,11 @@
 .dark .nebula-main #sales_report_show_actual_values,
 .dark .nebula-main #sales_report_show_subtotals,
 .dark .nebula-main #sales_report_show_percentages {
-  color: var(--color-nebula-100) !important;
+  color: var(--color-nebula-100);
 }
 
 .dark .nebula-main #sales_report_order_statuses option {
-  color: #111827 !important;
+  color: #111827;
 }
 
 /* Currency Rates page: enforce readable labels and matrix headers in dark mode. */
@@ -220,14 +220,14 @@
 .dark .nebula-main .currency-rates-matrix th,
 .dark .nebula-main .currency-rates-matrix th span,
 .dark .nebula-main .currency-rates-matrix .admin__control-support-text {
-  color: var(--color-nebula-100) !important;
+  color: var(--color-nebula-100);
 }
 
 .dark .nebula-main .import-service .action-add,
 .dark .nebula-main .import-service .action-add span,
 .dark .nebula-main .import-service .add,
 .dark .nebula-main .import-service .add span {
-  color: var(--color-nebula-100) !important;
+  color: var(--color-nebula-100);
 }
 
 /* Currency Symbols page: ensure 'Use Standard' checkbox labels are readable in dark mode. */
@@ -237,13 +237,13 @@
   .admin__field-option
   .admin__field-label
   span {
-  color: var(--color-nebula-100) !important;
+  color: var(--color-nebula-100);
 }
 
 .dark .nebula-main [id^="sales_report_"] + .admin__field-note,
 .dark .nebula-main .admin__field-note,
 .dark .nebula-main .admin__field-note span {
-  color: var(--color-nebula-200) !important;
+  color: var(--color-nebula-200);
 }
 
 /* Reports toolbar actions: ensure Reset Filter/Search button labels are readable in dark mode. */
@@ -255,10 +255,10 @@
 .dark .nebula-main .admin__filter-actions .action-secondary span,
 .dark .nebula-main .admin__filter-actions .task,
 .dark .nebula-main .admin__filter-actions .task span {
-  color: var(--color-nebula-100) !important;
+  color: var(--color-nebula-100);
 }
 
 .dark .nebula-footer,
 .dark .nebula-footer .copyright {
-  color: var(--nebula-text-tertiary) !important;
+  color: var(--nebula-text-tertiary);
 }

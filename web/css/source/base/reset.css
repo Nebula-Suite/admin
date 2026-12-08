@@ -16,19 +16,19 @@
   --tw-radius-override: var(--nebula-radius-lg);
 }
 [class*="rounded-sm"] {
-  border-radius: var(--nebula-radius-sm) !important;
+  border-radius: var(--nebula-radius-sm);
 }
 [class*="rounded-md"] {
-  border-radius: var(--nebula-radius-md) !important;
+  border-radius: var(--nebula-radius-md);
 }
 [class*="rounded-lg"] {
-  border-radius: var(--nebula-radius-lg) !important;
+  border-radius: var(--nebula-radius-lg);
 }
 [class*="rounded-xl"] {
-  border-radius: var(--nebula-radius-xl) !important;
+  border-radius: var(--nebula-radius-xl);
 }
 [class*="rounded-2xl"] {
-  border-radius: var(--nebula-radius-2xl) !important;
+  border-radius: var(--nebula-radius-2xl);
 }
 [class*="rounded-full"] {
   border-radius: var(--nebula-radius-full) !important;
@@ -45,22 +45,22 @@
 
 /* Font size overrides — skins can change all text sizes */
 [class*="text-xs"] {
-  font-size: var(--nebula-font-size-xs) !important;
+  font-size: var(--nebula-font-size-xs);
 }
 [class*="text-sm"] {
-  font-size: var(--nebula-font-size-sm) !important;
+  font-size: var(--nebula-font-size-sm);
 }
 [class*="text-base"] {
-  font-size: var(--nebula-font-size-base) !important;
+  font-size: var(--nebula-font-size-base);
 }
 [class*="text-lg"] {
-  font-size: var(--nebula-font-size-lg) !important;
+  font-size: var(--nebula-font-size-lg);
 }
 [class*="text-xl"]:not([class*="text-2xl"]) {
-  font-size: var(--nebula-font-size-xl) !important;
+  font-size: var(--nebula-font-size-xl);
 }
 [class*="text-2xl"] {
-  font-size: var(--nebula-font-size-2xl) !important;
+  font-size: var(--nebula-font-size-2xl);
 }
 
 /* Font family override */

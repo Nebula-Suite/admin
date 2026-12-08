@@ -20,7 +20,7 @@
 }
 .nebula-config-inherited input::placeholder,
 .nebula-config-inherited textarea::placeholder {
-  color: var(--nebula-text-tertiary, var(--nebula-text-secondary)) !important;
+  color: var(--nebula-text-tertiary, var(--nebula-text-secondary));
   opacity: 0.7;
 }
 .nebula-config-inherited .nebula-config-note {
@@ -43,7 +43,7 @@
 }
 .dark .nebula-config-inherited input::placeholder,
 .dark .nebula-config-inherited textarea::placeholder {
-  color: var(--nebula-text-muted) !important;
+  color: var(--nebula-text-muted);
   opacity: 0.5;
 }
 .dark .nebula-config-inherited .nebula-config-note {
@@ -59,12 +59,12 @@
  */
 .nebula-config-inherited select[multiple] option {
   background: transparent !important;
-  color: var(--nebula-text-tertiary) !important;
+  color: var(--nebula-text-tertiary);
 }
 .nebula-config-inherited select[multiple] option:checked {
   background: var(--nebula-bg-secondary) !important;
   color: var(--nebula-text-secondary) !important;
-  font-weight: 400 !important;
+  font-weight: 400;
 }
 .dark .nebula-config-inherited select[multiple] option {
   color: var(--nebula-text-muted) !important;

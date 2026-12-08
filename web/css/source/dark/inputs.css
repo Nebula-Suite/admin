@@ -33,8 +33,8 @@
 /* Strong fallback for engines that ignore option background but honor inset painting/text fill. */
 .dark .nebula-main select option:checked,
 .dark .nebula-main #rate_services option:checked {
-  background: var(--nebula-bg-tertiary) !important;
-  color: var(--color-nebula-100) !important;
+  background: var(--nebula-bg-tertiary);
+  color: var(--color-nebula-100);
   -webkit-text-fill-color: var(--color-nebula-100);
   box-shadow: inset 0 0 0 9999px var(--nebula-bg-tertiary);
 }
@@ -48,8 +48,8 @@
     in oklab,
     var(--color-nebula-400) 35%,
     var(--nebula-bg-tertiary)
-  ) !important;
-  color: var(--color-nebula-100) !important;
+  );
+  color: var(--color-nebula-100);
   -webkit-text-fill-color: var(--color-nebula-100);
   box-shadow: inset 0 0 0 9999px
     color-mix(in oklab, var(--color-nebula-400) 35%, var(--nebula-bg-tertiary));
