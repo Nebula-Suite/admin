@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Nebula\Roles\Plugin;
 
 use Magento\Catalog\Api\Data\ProductInterface;
+use Magento\Authorization\Model\UserContextInterface;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Framework\Exception\AuthorizationException;
 use Magento\Framework\Exception\NoSuchEntityException;
@@ -32,7 +33,8 @@ class ProtectProductAttributes
 {
     public function __construct(
         private readonly FieldAclGuard $guard,
-        private readonly ProductRepositoryInterface $productRepository
+        private readonly ProductRepositoryInterface $productRepository,
+        private readonly UserContextInterface $userContext
     ) {
     }
 
@@ -82,6 +84,12 @@ class ProtectProductAttributes
      */
     public function assertMayChange(ProductInterface $product): void
     {
+        // No user means no subject to authorise: ACL answers false to everything
+        // then, which would refuse every CLI, bootstrap or import save.
+        if (!$this->userContext->getUserId()) {
+            return;
+        }
+
         $protected = $this->guard->getUneditableAttributes();
 
         if ($protected === []) {

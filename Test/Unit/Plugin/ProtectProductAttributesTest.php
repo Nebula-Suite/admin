@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Nebula\Roles\Test\Unit\Plugin;
 
+use Magento\Authorization\Model\UserContextInterface;
 use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Model\Product;
@@ -36,7 +37,7 @@ class ProtectProductAttributesTest extends TestCase
      * @param array<string, mixed> $newData
      * @param array<string, mixed>|null $storedData null = product does not exist
      */
-    private function plugin(bool $allowed, array $newData, ?array $storedData): array
+    private function plugin(bool $allowed, array $newData, ?array $storedData, ?int $userId = 1): array
     {
         $authorization = $this->createMock(AuthorizationInterface::class);
         $authorization->method('isAllowed')->willReturn($allowed);
@@ -67,7 +68,19 @@ class ProtectProductAttributesTest extends TestCase
             $repository->method('get')->willReturn($old);
         }
 
-        return [new ProtectProductAttributes($guard, $repository), $product];
+        $userContext = $this->createMock(UserContextInterface::class);
+        $userContext->method('getUserId')->willReturn($userId);
+
+        return [new ProtectProductAttributes($guard, $repository, $userContext), $product];
+    }
+
+    public function testASaveWithoutAUserIsNotGated(): void
+    {
+        [$plugin, $product] = $this->plugin(false, ['price' => '5.00'], ['price' => '9.99'], null);
+
+        $result = $plugin->beforeSave($this->createMock(ProductRepositoryInterface::class), $product);
+
+        $this->assertSame($product, $result[0]);
     }
 
     public function testADeniedAdminCannotChangeAProtectedAttribute(): void
@@ -216,7 +229,10 @@ class ProtectProductAttributesTest extends TestCase
         $repository = $this->createMock(ProductRepositoryInterface::class);
         $repository->method('get')->willReturn($old);
 
-        $plugin = new ProtectProductAttributes($guard, $repository);
+        $userContext = $this->createMock(UserContextInterface::class);
+        $userContext->method('getUserId')->willReturn(1);
+
+        $plugin = new ProtectProductAttributes($guard, $repository, $userContext);
 
         $this->expectException(AuthorizationException::class);
         $this->expectExceptionMessageMatches('/qty/');
