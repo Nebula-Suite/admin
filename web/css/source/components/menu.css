@@ -404,7 +404,7 @@
 }
 
 .nebula-edition-badge--pro {
-    background: var(--color-nebula-500);
+    background: var(--nebula-button-primary-bg);
     color: var(--nebula-on-primary);
 }
 
