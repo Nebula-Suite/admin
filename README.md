@@ -16,7 +16,7 @@ Label text can carry `{discount_percent}`, `{discount_amount}` and `{days_left}`
 
 Settings live under Stores, Configuration, Nebula, Product Labels: switch labels off per store view and choose how many labels a corner shows.
 
-On the NFT storefront the product page block goes in the `gallery.additional` container of `nebula/magento2-nft-core`, and the labels of the `near-name` and `near-price` positions go in `nft.product.name.after` and `nft.product.price.after`.
+On the NFT storefront the product page block goes in the `gallery.additional` container of `nebula/magento2-storefront-core`, and the labels of the `near-name` and `near-price` positions go in `nft.product.name.after` and `nft.product.price.after`.
 
 The positions a label offers are registered on `Nebula\ProductLabel\Model\PositionPool` in di.xml. This module registers the four corners; another module (nebula-pro) can add more. A stored position no module registers shows in the top left corner. The labels on product cards come from `nebula/module-product-label-nft`, which needs nft-core and is not installed with this module.
 
