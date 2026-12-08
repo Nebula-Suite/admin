@@ -29,7 +29,7 @@ use Magento\Framework\View\Element\Block\ArgumentInterface;
  * physical parent. That is what a skin is and it works. The guard is the empty-path check below,
  * before the registrar is asked anything.
  *
- * `siteation:nft:theme-audit` in `Siteation\NftCore` answers the same question from the console and
+ * `nebula:storefront:theme-audit` in `Nebula\StorefrontCore` answers the same question from the console and
  * also names the scopes that select such a row. This is the half that is on the path of somebody
  * standing in the admin about to choose a theme. It shares no code with that command on purpose:
  * the test is one `ComponentRegistrar` call, and Nebula-Admin does not require the storefront
