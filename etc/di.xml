@@ -8,7 +8,7 @@
         <arguments>
             <argument name="sources" xsi:type="array">
                 <item name="Magento\Catalog\Model\Category\Attribute\Source\Page" xsi:type="const">Nebula\Form\Model\Field\CmsBlockOptionScope::MATCH_ID</item>
-                <item name="Nebula\NftCore\Model\Category\Attribute\Source\GridPromoBlock" xsi:type="const">Nebula\Form\Model\Field\CmsBlockOptionScope::MATCH_IDENTIFIER</item>
+                <item name="Nebula\StorefrontCore\Model\Category\Attribute\Source\GridPromoBlock" xsi:type="const">Nebula\Form\Model\Field\CmsBlockOptionScope::MATCH_IDENTIFIER</item>
             </argument>
         </arguments>
     </type>
