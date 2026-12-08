@@ -2,7 +2,7 @@
  * Landing page storefront stylesheet.
  *
  * Plain, static CSS served by Magento, deliberately NOT part of any theme's Vite/Tailwind
- * build, for the reason spelled out in Siteation_NftPro's nebula-content.css: a theme's
+ * build, for the reason spelled out in Nebula_StorefrontPro's nebula-content.css: a theme's
  * Tailwind bundle reaches only the skin that is built with Tailwind, so anything routed
  * through it styles one skin and leaves the others bare. Plain CSS consuming the design
  * token contract reaches every skin, and every theme, from one edit.
