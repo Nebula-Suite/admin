@@ -23,7 +23,7 @@ class StorefrontOnlyFeaturesTest extends TestCase
     private const THEMES = [
         ['theme_id' => '1', 'parent_id' => null, 'theme_path' => 'Magento/blank'],
         ['theme_id' => '2', 'parent_id' => '1', 'theme_path' => 'Magento/luma'],
-        ['theme_id' => '3', 'parent_id' => null, 'theme_path' => 'Nebula/Nft'],
+        ['theme_id' => '3', 'parent_id' => null, 'theme_path' => 'Nebula/Storefront'],
         ['theme_id' => '4', 'parent_id' => '3', 'theme_path' => 'Acme/shop'],
         ['theme_id' => '5', 'parent_id' => '6', 'theme_path' => 'Loop/a'],
         ['theme_id' => '6', 'parent_id' => '5', 'theme_path' => 'Loop/b'],

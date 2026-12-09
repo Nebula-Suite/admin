@@ -15,7 +15,7 @@ use Magento\Store\Model\StoreManagerInterface;
  * theme is not.
  *
  * A store view counts as Nebula when its `design/theme/theme_id` theme, or any parent up the theme
- * chain, has a theme path starting `Nebula/` (Nebula/Nft, Nebula/NftChild, a merchant child of
+ * chain, has a theme path starting `Nebula/` (Nebula/Storefront, Nebula/StorefrontChild, a merchant child of
  * either). Inactive store views render nothing, so they are left out of both lists.
  *
  * The theme table is read directly, not through the theme provider or collection: both need an area
