@@ -23,7 +23,7 @@ class StorefrontPairingCheckTest extends TestCase
 {
     private const PAIRING = [
         'nft_pro' => [
-            'theme' => 'Nebula/Nft',
+            'theme' => 'Nebula/Storefront',
             'requires' => 'Nebula_StorefrontPro',
             'when' => ['Nebula_CmsFrontend', 'Nebula_MenuManager'],
             'because' => 'Three features fail silently.',
@@ -84,7 +84,7 @@ class StorefrontPairingCheckTest extends TestCase
         $findings = $this->check(
             ['Nebula_CmsFrontend'],
             ['default' => '7'],
-            ['7' => 'Nebula/Nft']
+            ['7' => 'Nebula/Storefront']
         )->findings();
 
         self::assertCount(1, $findings);
@@ -98,7 +98,7 @@ class StorefrontPairingCheckTest extends TestCase
         self::assertSame([], $this->check(
             ['Nebula_CmsFrontend', 'Nebula_StorefrontPro'],
             ['default' => '7'],
-            ['7' => 'Nebula/Nft']
+            ['7' => 'Nebula/Storefront']
         )->findings());
     }
 
@@ -111,7 +111,7 @@ class StorefrontPairingCheckTest extends TestCase
         self::assertSame([], $this->check(
             ['Nebula_CmsFrontend'],
             ['default' => '4'],
-            ['4' => 'Magento/luma', '7' => 'Nebula/Nft']
+            ['4' => 'Magento/luma', '7' => 'Nebula/Storefront']
         )->findings());
     }
 
@@ -121,7 +121,7 @@ class StorefrontPairingCheckTest extends TestCase
         self::assertSame([], $this->check(
             ['Nebula_Form'],
             ['default' => '7'],
-            ['7' => 'Nebula/Nft']
+            ['7' => 'Nebula/Storefront']
         )->findings());
     }
 
@@ -134,7 +134,7 @@ class StorefrontPairingCheckTest extends TestCase
         $findings = $this->check(
             ['Nebula_CmsFrontend'],
             ['nft_store' => '7', 'luma_store' => '4'],
-            ['7' => 'Nebula/Nft', '4' => 'Magento/luma']
+            ['7' => 'Nebula/Storefront', '4' => 'Magento/luma']
         )->findings();
 
         self::assertSame(['nft_store'], $findings[0]['stores']);
@@ -145,7 +145,7 @@ class StorefrontPairingCheckTest extends TestCase
         $findings = $this->check(
             ['Nebula_CmsFrontend', 'Nebula_MenuManager'],
             ['default' => '7'],
-            ['7' => 'Nebula/Nft']
+            ['7' => 'Nebula/Storefront']
         )->findings();
 
         self::assertSame(
@@ -180,7 +180,7 @@ class StorefrontPairingCheckTest extends TestCase
             $pairing[(string) $item['name']] = trim((string) $item);
         }
 
-        self::assertSame('Nebula/Nft', $pairing['theme']);
+        self::assertSame('Nebula/Storefront', $pairing['theme']);
         self::assertSame('Nebula_StorefrontPro', $pairing['requires']);
     }
 }
