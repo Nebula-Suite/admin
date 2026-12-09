@@ -27,6 +27,14 @@ class Select extends AbstractPasskeyTfaAction implements HttpGetActionInterface
         parent::__construct($context, $tfa, $authSession);
     }
 
+    /**
+     * Offered for every provider, so it must not depend on the passkey being one the shop allows.
+     */
+    protected function _isAllowed()
+    {
+        return $this->isSignedInWithAcl();
+    }
+
     public function execute()
     {
         $user = $this->currentUser();

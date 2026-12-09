@@ -43,6 +43,14 @@ class Emaillink extends AbstractPasskeyTfaAction implements HttpGetActionInterfa
     }
 
     /**
+     * Offered for every provider, so it must not depend on the passkey being one the shop allows.
+     */
+    protected function _isAllowed()
+    {
+        return $this->isSignedInWithAcl();
+    }
+
+    /**
      * @inheritDoc
      */
     public function execute()

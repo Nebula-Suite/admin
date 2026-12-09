@@ -39,13 +39,19 @@ abstract class AbstractPasskeyTfaAction extends AbstractAction
      */
     protected function _isAllowed()
     {
-        if (!parent::_isAllowed()) {
+        if (!$this->isSignedInWithAcl()) {
             return false;
         }
 
-        $user = $this->currentUser();
+        return $this->tfa->getProviderIsAllowed((int) $this->currentUser()?->getId(), Passkey::CODE);
+    }
 
-        return $user !== null && $this->tfa->getProviderIsAllowed((int) $user->getId(), Passkey::CODE);
+    /**
+     * The gate for screens that serve every provider, not the passkey alone.
+     */
+    protected function isSignedInWithAcl(): bool
+    {
+        return parent::_isAllowed() && $this->currentUser() !== null;
     }
 
     protected function currentUser(): ?User
