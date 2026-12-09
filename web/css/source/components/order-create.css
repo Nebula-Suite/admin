@@ -715,15 +715,6 @@
 /* Redundant inner heading (the <summary> is the title) */
 .nebula-osec .admin__legend { display: none; }
 
-/* Attributes the mockup omits (!important beats the .admin__field flex rule below) */
-.nebula-osec .field-prefix,
-.nebula-osec .field-middlename,
-.nebula-osec .field-suffix,
-.nebula-osec .field-company,
-.nebula-osec .field-fax,
-.nebula-osec .order-save-in-address-book,
-.nebula-osec .field-vat-number span:not([class]) { display: none !important; }
-
 /* 2-column field grid */
 .nebula-osec .admin__fieldset {
     display: grid;
@@ -788,15 +779,6 @@
 .nebula-order-add-products h3 { display: none; }
 .nebula-order-add-products .border-dashed { display: none; }
 .nebula-order-products__add { margin-top: var(--nebula-spacing-md); padding-top: var(--nebula-spacing-md); }
-
-/* Shipping Address: when "Same As Billing" is checked, collapse the fields
-   (reactive via :has(:checked), no JS). The checkbox itself stays to toggle. */
-.nebula-osec:has(input[name="shipping_same_as_billing"]:checked)
-    .order-shipping-address .admin__field:not(.admin__field-shipping-same-as-billing) {
-    display: none !important;
-}
-.nebula-osec:has(input[name="shipping_same_as_billing"]:checked)
-    .order-shipping-address .admin__fieldset { display: block; }
 
 /* ===========================================================================
  * Native form primitives (create-order rebuild, R1)

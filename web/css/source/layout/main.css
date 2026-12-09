@@ -206,10 +206,6 @@ body.nebula-eav-form .nebula-section-card {
 .page-main-actions .page-title span {
   color: var(--nebula-text-primary);
 }
-.nebula-page-actions .page-subtitle,
-.page-main-actions .page-subtitle {
-  color: var(--nebula-text-tertiary) !important;
-}
 .breadcrumbs,
 .breadcrumbs li,
 .breadcrumbs a,

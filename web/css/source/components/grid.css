@@ -770,17 +770,6 @@ select.nebula-grid-input:not(.nebula-grid-input--toolbar) {
     text-align: right;
 }
 
-/* ---------------------------------------------------------------- legacy patches */
-
-/* Kept from before phase 3: these target core markup Nebula does not own, where the
-   only lever is an override. Everything above is Nebula's own markup and needs none. */
-body.dark #widgetInstanceGrid th.data-grid-th,
-body.dark #widgetInstanceGrid th.data-grid-th > span,
-.dark #widgetInstanceGrid th.data-grid-th,
-.dark #widgetInstanceGrid th.data-grid-th > span {
-    color: var(--nebula-text-secondary) !important;
-}
-
 /* ---------------------------------------------------------------- saved views */
 
 .nebula-grid__menu--wide {

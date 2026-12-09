@@ -56,13 +56,6 @@ body[class*="system_account"]
   color: var(--nebula-text-primary);
 }
 
-body[class*="system-account"] .admin__fieldset > .admin__legend,
-body[class*="system_account"] .admin__fieldset > .admin__legend,
-body[class*="system-account"] .admin__fieldset > br,
-body[class*="system_account"] .admin__fieldset > br {
-  display: none !important;
-}
-
 body[class*="system-account"] .admin__fieldset > .messages,
 body[class*="system_account"] .admin__fieldset > .messages {
   display: none;
