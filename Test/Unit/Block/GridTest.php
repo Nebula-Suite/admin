@@ -313,6 +313,23 @@ class GridTest extends TestCase
         $this->assertSame([], $block->getButtons());
     }
 
+    public function testHasLoadErrorFollowsTheProviderFlag(): void
+    {
+        $this->setProviderData(['items' => [], 'totalCount' => 0]);
+        $this->assertFalse($this->block->hasLoadError());
+
+        $this->setProviderData(['items' => [], 'totalCount' => 0, 'error' => true]);
+        $this->assertTrue($this->block->hasLoadError());
+    }
+
+    public function testGetErrorStateHasTitleDescriptionAndRetry(): void
+    {
+        $state = $this->block->getErrorState();
+
+        $this->assertSame(['title', 'description', 'retry'], array_keys($state));
+        $this->assertNotSame('', $state['retry']);
+    }
+
     public function testGetEmptyStateFallsBackToTheGenericCopy(): void
     {
         // The product_listing fixture declares no settings.emptyState.

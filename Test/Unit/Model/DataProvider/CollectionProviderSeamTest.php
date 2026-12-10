@@ -208,6 +208,38 @@ class CollectionProviderSeamTest extends TestCase
         $this->assertSame(1, $result['totalCount']);
     }
 
+    public function testFailingCollectionIsLoggedAndFlaggedAsAnError(): void
+    {
+        [$collection, $objectManager, $registry, $logger, $request] = $this->collaborators();
+        $failing = $this->createStub(AbstractCollection::class);
+        $failing->method('getItems')->willThrowException(new \RuntimeException('Item 1 already exists'));
+        $objectManager = $this->createMock(ObjectManagerInterface::class);
+        $objectManager->method('create')->willReturn($failing);
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
+            ->method('error')
+            ->with($this->stringContains('Item 1 already exists'));
+
+        $provider = new CollectionProvider($objectManager, $logger, $registry, $request, $this->makeTimezone());
+
+        $result = $provider->getData(['collection' => 'x.alias', 'columns' => []], []);
+
+        $this->assertSame([], $result['items']);
+        $this->assertSame(0, $result['totalCount']);
+        $this->assertTrue($result['error']);
+    }
+
+    public function testSuccessfulFetchCarriesNoErrorFlag(): void
+    {
+        [, $objectManager, $registry, $logger, $request] = $this->collaborators();
+        $provider = new CollectionProvider($objectManager, $logger, $registry, $request, $this->makeTimezone());
+
+        $result = $provider->getData(['collection' => 'x.alias', 'columns' => []], []);
+
+        $this->assertArrayNotHasKey('error', $result);
+    }
+
     private function makeTimezone(string $storeTimezone = 'UTC'): TimezoneInterface
     {
         $timezone = $this->createMock(TimezoneInterface::class);

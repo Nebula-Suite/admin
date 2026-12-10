@@ -32,7 +32,7 @@ class GridDataLoader
      * @param array<string, mixed> $filters Resolved filters (explicit request param, else the
      *      current default view's, else none) — see {@see \Nebula\Grid\Block\Grid::getActiveFilters()}.
      *      Not read from $request: the caller has already resolved precedence.
-     * @return array{items: array<int, array<string, mixed>>, totalCount: int}
+     * @return array{items: array<int, array<string, mixed>>, totalCount: int, error?: bool}
      */
     public function load(
         array $definition,
@@ -72,9 +72,14 @@ class GridDataLoader
         );
         $this->eventManager->dispatch('nebula_grid_data_fetched_after', ['event' => $event]);
 
-        return [
+        $result = [
             'items' => $event->getItems(),
             'totalCount' => $event->getTotalCount(),
         ];
+        if (!empty($data['error'])) {
+            $result['error'] = true;
+        }
+
+        return $result;
     }
 }

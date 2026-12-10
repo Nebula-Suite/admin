@@ -264,8 +264,9 @@ class CollectionProvider implements GridDataProviderInterface
 
         // Some real Magento collections add filters in _initSelect() without
         // qualifying with `main_table.`, then later self-join (e.g. theme grid),
-        // producing ambiguous-column SQL errors. Best-effort: fall back to an
-        // empty grid + logged error instead of breaking the whole page.
+        // producing ambiguous-column SQL errors. Best-effort: log the error and
+        // flag the result so the grid shows an error state instead of breaking
+        // the page or passing a failure off as "no records".
         //
         // Build rows from getItems() rather than toArray(): the EAV collection
         // (Eav\...\AbstractCollection, used by catalog product and review
@@ -291,6 +292,7 @@ class CollectionProvider implements GridDataProviderInterface
             return [
                 'items' => [],
                 'totalCount' => 0,
+                'error' => true,
             ];
         }
     }

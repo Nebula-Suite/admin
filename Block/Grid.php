@@ -64,7 +64,7 @@ class Grid extends Template
     /** @var array<string, mixed>|null */
     private ?array $definition = null;
 
-    /** @var array{items: array<int, array<string, mixed>>, totalCount: int}|null */
+    /** @var array{items: array<int, array<string, mixed>>, totalCount: int, error?: bool}|null */
     private ?array $providerData = null;
 
     /** @var GridViewInterface[]|null */
@@ -171,6 +171,14 @@ class Grid extends Template
     public function getTotalCount(): int
     {
         return $this->getProviderData()['totalCount'];
+    }
+
+    /**
+     * Whether the provider failed to read the rows, as opposed to finding none.
+     */
+    public function hasLoadError(): bool
+    {
+        return !empty($this->getProviderData()['error']);
     }
 
     public function getPage(): int
@@ -425,6 +433,20 @@ class Grid extends Template
             'description' => $this->translate(
                 (string) ($state['description'] ?? 'Try adjusting your search or filter criteria')
             ),
+        ];
+    }
+
+    /**
+     * Copy for the panel shown in place of the rows when loading them failed.
+     *
+     * @return array{title: string, description: string, retry: string}
+     */
+    public function getErrorState(): array
+    {
+        return [
+            'title' => (string) __('The records could not be loaded'),
+            'description' => (string) __('Something went wrong while reading this grid. Try again, or check the system log.'),
+            'retry' => (string) __('Retry'),
         ];
     }
 
@@ -1040,7 +1062,7 @@ class Grid extends Template
     }
 
     /**
-     * @return array{items: array<int, array<string, mixed>>, totalCount: int}
+     * @return array{items: array<int, array<string, mixed>>, totalCount: int, error?: bool}
      */
     private function getProviderData(): array
     {

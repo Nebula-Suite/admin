@@ -104,6 +104,24 @@ class GridDataLoaderTest extends TestCase
         $this->assertSame(['items' => [], 'totalCount' => 0], $result);
     }
 
+    public function testProviderErrorFlagIsCarriedThrough(): void
+    {
+        $resolver = $this->createStub(DataProviderResolver::class);
+        $resolver->method('fetch')->willReturn(['items' => [], 'totalCount' => 0, 'error' => true]);
+
+        $result = $this->makeLoader($resolver)->load(
+            ['dataSource' => ['provider' => 'p', 'config' => []], 'columns' => []],
+            $this->createStub(RequestInterface::class),
+            1,
+            20,
+            '',
+            'asc',
+            []
+        );
+
+        $this->assertTrue($result['error']);
+    }
+
     private function makeLoader(DataProviderResolver $resolver): GridDataLoader
     {
         // The contractor added an event-manager dependency; support either
