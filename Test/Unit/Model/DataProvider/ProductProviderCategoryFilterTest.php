@@ -217,7 +217,7 @@ class ProductProviderCategoryFilterTest extends TestCase
      * A collection that throws returns an empty grid and a log line. Before
      * this, the exception left the provider and took the admin page with it.
      */
-    public function testABrokenQueryIsAnEmptyGridRatherThanADeadPage(): void
+    public function testABrokenQueryIsAFlaggedEmptyGridRatherThanADeadPage(): void
     {
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects(self::once())->method('error');
@@ -244,7 +244,7 @@ class ProductProviderCategoryFilterTest extends TestCase
         );
 
         self::assertSame(
-            ['items' => [], 'totalCount' => 0],
+            ['items' => [], 'totalCount' => 0, 'error' => true],
             $provider->getData($this->definition(), [])
         );
     }

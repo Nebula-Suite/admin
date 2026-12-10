@@ -229,6 +229,7 @@ class ProductProvider implements GridDataProviderInterface
             return [
                 'items' => [],
                 'totalCount' => 0,
+                'error' => true,
             ];
         }
     }
