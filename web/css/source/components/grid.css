@@ -333,6 +333,18 @@ select.nebula-grid-input:not(.nebula-grid-input--toolbar) {
     color: var(--nebula-text-primary);
 }
 
+.nebula-grid-error-icon {
+    color: var(--nebula-ink-error);
+}
+
+.nebula-grid-error-title {
+    color: color-mix(in srgb, var(--nebula-ink-error), var(--nebula-text-primary) 50%);
+}
+
+.nebula-grid-error-retry {
+    margin-top: var(--nebula-spacing-md);
+}
+
 /* ---------------------------------------------------------------- toolbar */
 
 .nebula-grid__toolbar {
