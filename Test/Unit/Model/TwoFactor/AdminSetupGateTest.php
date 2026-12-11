@@ -50,6 +50,20 @@ class AdminSetupGateTest extends TestCase
         $this->assertSame(0, $gate->graceSecondsLeft($this->user(), self::CREATED_TS));
     }
 
+    public function testAnInstallThatForcesNoProviderStillLetsANewAdministratorInDuringTheWindow(): void
+    {
+        $gate = $this->gate(active: 0, providers: 0);
+
+        $this->assertSame(3600, $gate->loginGraceSecondsLeft($this->user(), self::CREATED_TS + 23 * 3600));
+        $this->assertSame(0, $gate->loginGraceSecondsLeft($this->user(), self::CREATED_TS + 24 * 3600));
+    }
+
+    public function testLoginGraceMatchesSetupGraceWhenProvidersAreForced(): void
+    {
+        $this->assertSame(3600, $this->gate(active: 0)->loginGraceSecondsLeft($this->user(), self::CREATED_TS + 23 * 3600));
+        $this->assertSame(0, $this->gate(active: 1)->loginGraceSecondsLeft($this->user(), self::CREATED_TS));
+    }
+
     /**
      * @param int $active How many of the two providers are active
      * @param int $providers How many providers the install names

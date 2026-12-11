@@ -57,4 +57,25 @@ class AdminSetupGate
 
         return $this->gracePeriod->secondsLeft((string) $user->getData('created'), $now);
     }
+
+    /**
+     * Seconds the administrator may enter the admin with a password alone.
+     *
+     * Same window as graceSecondsLeft(), and it also covers an install that forces no provider at
+     * all. Magento's gate sends that administrator to a configuration screen with nothing to
+     * configure, so without the window nobody could get in; once it closes the gate applies as before.
+     *
+     * @param \Magento\User\Model\User $user
+     * @param int $now Unix timestamp
+     * @return int
+     */
+    public function loginGraceSecondsLeft(User $user, int $now): int
+    {
+        $userId = (int) $user->getId();
+        if ($userId !== 0 && $this->tfa->getUserProviders($userId) === []) {
+            return $this->gracePeriod->secondsLeft((string) $user->getData('created'), $now);
+        }
+
+        return $this->graceSecondsLeft($user, $now);
+    }
 }

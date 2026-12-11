@@ -63,6 +63,6 @@ class AllowAdminDuringSetupGrace
 
         $user = $this->authSession->getUser();
 
-        return $user instanceof User && $this->setupGate->graceSecondsLeft($user, time()) > 0;
+        return $user instanceof User && $this->setupGate->loginGraceSecondsLeft($user, time()) > 0;
     }
 }
