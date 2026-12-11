@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Components the bridge cannot convert by design (missing ACL resource, unsupported fields) are logged at debug level instead of ERROR. Other failures still log at ERROR.
+- Components the bridge cannot convert by design (missing ACL resource, unsupported fields) are logged at debug level instead of ERROR. Other failures still log at ERROR. The debug notice is written once per component until the `nebula_ui_bridge` cache is cleaned, not on every request.
 
 ## [1.0.0] - Initial release
 

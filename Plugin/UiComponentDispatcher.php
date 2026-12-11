@@ -11,6 +11,7 @@ use Magento\Framework\View\Layout\Reader\UiComponent as UiComponentReader;
 use Magento\Framework\View\Layout\ScheduledStructure;
 use Psr\Log\LoggerInterface;
 use Nebula\Component\Api\V1\DefinitionResolverInterface;
+use Nebula\UiBridge\Cache\Type\UiBridge as UiBridgeCache;
 use Nebula\UiBridge\Exception\ExpectedConversionFailureInterface;
 
 /**
@@ -38,14 +39,19 @@ use Nebula\UiBridge\Exception\ExpectedConversionFailureInterface;
 class UiComponentDispatcher
 {
     private const FEATURE_FLAG = 'nebula/ui_bridge/enabled';
+    private const NOTICE_KEY_PREFIX = 'nebula_ui_bridge_skip_';
     private ?string $lastFailureReason = null;
+
+    /** @var array<string, true> */
+    private array $noticed = [];
 
     public function __construct(
         private readonly ScopeConfigInterface $scopeConfig,
         private readonly DefinitionResolverInterface $definitionResolver,
         private readonly \Nebula\UiBridge\Engine\DefinitionInspector $definitionInspector,
         private readonly LoggerInterface $logger,
-        private readonly \Nebula\Core\Api\V1\AdminThemeStateInterface $themeState
+        private readonly \Nebula\Core\Api\V1\AdminThemeStateInterface $themeState,
+        private readonly UiBridgeCache $cache
     ) {
     }
 
@@ -165,13 +171,27 @@ class UiComponentDispatcher
                 }
             } catch (ExpectedConversionFailureInterface $e) {
                 $this->lastFailureReason = $e->getMessage();
-                $this->logger->debug('Nebula UI component not converted.', ['component' => $name, 'reason' => $e->getMessage()]);
+                $this->noticeOnce($name, $e->getMessage());
             } catch (\Throwable $e) {
                 $this->lastFailureReason = $e->getMessage();
                 $this->logger->error('Nebula UI component resolution failed.', ['component' => $name, 'exception' => $e]);
             }
         }
         return null;
+    }
+
+    /**
+     * Logs the skip notice once per component until the nebula_ui_bridge cache is cleaned.
+     */
+    private function noticeOnce(string $name, string $reason): void
+    {
+        $key = self::NOTICE_KEY_PREFIX . sha1($name);
+        if (isset($this->noticed[$key]) || $this->cache->load($key)) {
+            return;
+        }
+        $this->noticed[$key] = true;
+        $this->cache->save('1', $key);
+        $this->logger->debug('Nebula UI component not converted.', ['component' => $name, 'reason' => $reason]);
     }
 
     /**

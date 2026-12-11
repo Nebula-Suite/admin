@@ -12,6 +12,7 @@ use Magento\Framework\View\Layout\Reader\UiComponent;
 use Magento\Framework\View\Layout\ScheduledStructure;
 use Nebula\Component\Api\V1\DefinitionResolverInterface;
 use Nebula\Core\Api\V1\AdminThemeStateInterface;
+use Nebula\UiBridge\Cache\Type\UiBridge as UiBridgeCache;
 use Nebula\UiBridge\Engine\DefinitionInspector;
 use Nebula\UiBridge\Exception\MissingAclException;
 use Nebula\UiBridge\Exception\UnsupportedFieldsException;
@@ -60,7 +61,27 @@ class UiComponentDispatcherTest extends TestCase
         $this->interpret('broken_form', new LocalizedException(__('boom')), $logger);
     }
 
-    private function interpret(string $name, \Throwable $failure, LoggerInterface $logger): void
+    public function testExpectedFailureIsLoggedOncePerComponentUntilCacheCleaned(): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->exactly(2))->method('debug');
+        $store = [];
+        $cache = $this->createStub(UiBridgeCache::class);
+        $cache->method('load')->willReturnCallback(static function (string $id) use (&$store) {
+            return $store[$id] ?? false;
+        });
+        $cache->method('save')->willReturnCallback(static function (string $data, string $id) use (&$store): bool {
+            $store[$id] = $data;
+            return true;
+        });
+        $failure = new UnsupportedFieldsException('Unsupported UI component fields: listing_top > export_button');
+
+        $this->interpret('sales_order_view_invoice_grid', $failure, $logger, $cache);
+        $this->interpret('sales_order_view_invoice_grid', $failure, $logger, $cache);
+        $this->interpret('sales_order_view_shipment_grid', $failure, $logger, $cache);
+    }
+
+    private function interpret(string $name, \Throwable $failure, LoggerInterface $logger, ?UiBridgeCache $cache = null): void
     {
         $scope = $this->createStub(ScopeConfigInterface::class);
         $scope->method('isSetFlag')->willReturn(true);
@@ -77,7 +98,7 @@ class UiComponentDispatcherTest extends TestCase
         $context->method('getScheduledStructure')->willReturn($structure);
         $subject = $this->createStub(UiComponent::class);
 
-        $plugin = new UiComponentDispatcher($scope, $resolver, $this->createStub(DefinitionInspector::class), $logger, $theme);
+        $plugin = new UiComponentDispatcher($scope, $resolver, $this->createStub(DefinitionInspector::class), $logger, $theme, $cache ?? $this->createStub(UiBridgeCache::class));
         $plugin->aroundInterpret($subject, static fn () => $subject, $context, $element);
     }
 }
