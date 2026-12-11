@@ -52,7 +52,7 @@
     "accessibility": {
         "--nebula-color-success": "#4d4dff",
         "--nebula-color-success-light": "#eef2ff",
-        "--nebula-color-error": "#dc2626",
+        "--nebula-color-error": "#c81e1e",
         "--nebula-color-error-solid": "#dc2626",
         "--nebula-color-error-light": "#fef2f2",
         "--nebula-color-warning": "#ff7f00",

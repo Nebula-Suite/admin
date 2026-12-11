@@ -45,7 +45,7 @@
     "--nebula-page-bg": "#f9fafb",
     "--nebula-color-success": "#059669",
     "--nebula-color-success-light": "#ecfdf5",
-    "--nebula-color-error": "#dc2626",
+    "--nebula-color-error": "#c81e1e",
     "--nebula-color-error-solid": "#dc2626",
     "--nebula-color-error-light": "#fef2f2",
     "--nebula-color-warning": "#d97706",

@@ -69,7 +69,7 @@
     "--nebula-color-success-light": "#003300",
     "--nebula-color-warning": "#ffff00",
     "--nebula-color-warning-light": "#333300",
-    "--nebula-color-error": "#ff0000",
+    "--nebula-color-error": "#ff2a2a",
     "--nebula-color-error-light": "#330000",
     "--nebula-color-info": "#00ffff",
     "--nebula-color-info-light": "#003333"
