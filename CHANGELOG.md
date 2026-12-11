@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Components the bridge cannot convert by design (missing ACL resource, unsupported fields) are logged at debug level instead of ERROR. Other failures still log at ERROR.
+
 ## [1.0.0] - Initial release
 
 Initial release of `nebula/module-ui-bridge`.

@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace Nebula\UiBridge\Model;
 
 use Magento\Framework\AuthorizationInterface;
-use Magento\Framework\Exception\AuthorizationException;
 use Magento\Framework\View\Element\UiComponentFactory;
 use Nebula\UiBridge\Engine\ConverterEngine;
 use Nebula\UiBridge\Engine\FormSettingsExtractor;
 use Nebula\UiBridge\Engine\ListingButtonExtractor;
 use Nebula\UiBridge\Engine\OptionSourceExtractor;
 use Nebula\UiBridge\Engine\Walker\AssembledConfigExtractor;
+use Nebula\UiBridge\Exception\MissingAclException;
+use Nebula\UiBridge\Exception\UnsupportedFieldsException;
 
 /** Prepared components contain user, locale, URL and entity data: cache only within this request. */
 class RuntimeDefinitionResolver
@@ -44,7 +45,7 @@ class RuntimeDefinitionResolver
         }
         $resources = $this->sources->aclResources($files);
         if ($resources === []) {
-            throw new AuthorizationException(__('The UI component must declare an ACL resource before conversion.'));
+            throw new MissingAclException(__('The UI component must declare an ACL resource before conversion.'));
         }
         foreach ($resources as $resource) {
             if (!$this->authorization->isAllowed($resource)) {
@@ -70,7 +71,7 @@ class RuntimeDefinitionResolver
             $result = $this->engine->transform($assembled, $name, $type === 'form' ? 'form' : 'listing');
             if ($result->markers !== []) {
                 $paths = array_map(static fn ($marker): string => $marker->path, $result->markers);
-                throw new \UnexpectedValueException('Unsupported UI component fields: ' . implode(', ', $paths));
+                throw new UnsupportedFieldsException('Unsupported UI component fields: ' . implode(', ', $paths));
             }
             $definition = $result->definition;
             $definition['acl'] = $resources[0];

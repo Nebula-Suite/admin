@@ -11,6 +11,7 @@ use Magento\Framework\View\Layout\Reader\UiComponent as UiComponentReader;
 use Magento\Framework\View\Layout\ScheduledStructure;
 use Psr\Log\LoggerInterface;
 use Nebula\Component\Api\V1\DefinitionResolverInterface;
+use Nebula\UiBridge\Exception\ExpectedConversionFailureInterface;
 
 /**
  * Around plugin on \Magento\Framework\View\Layout\Reader\UiComponent::interpret.
@@ -162,6 +163,9 @@ class UiComponentDispatcher
                 if ($definition !== []) {
                     return $definition;
                 }
+            } catch (ExpectedConversionFailureInterface $e) {
+                $this->lastFailureReason = $e->getMessage();
+                $this->logger->debug('Nebula UI component not converted.', ['component' => $name, 'reason' => $e->getMessage()]);
             } catch (\Throwable $e) {
                 $this->lastFailureReason = $e->getMessage();
                 $this->logger->error('Nebula UI component resolution failed.', ['component' => $name, 'exception' => $e]);
