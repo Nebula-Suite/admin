@@ -46,6 +46,7 @@
     "--nebula-color-success": "#15803d",
     "--nebula-color-success-light": "#ecfdf3",
     "--nebula-color-error": "#b91c1c",
+    "--nebula-color-error-solid": "#b91c1c",
     "--nebula-color-error-light": "#fef2f2",
     "--nebula-color-warning": "#b45309",
     "--nebula-color-warning-light": "#fffbeb",
@@ -59,6 +60,7 @@
   },
   "dark": {
     "--nebula-bg-primary": "#1e293b",
+    "--nebula-color-error": "#fca5a5",
     "--nebula-bg-secondary": "#0f172a",
     "--nebula-bg-tertiary": "#334155",
     "--nebula-bg-hover": "#475569",
