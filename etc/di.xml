@@ -435,6 +435,11 @@
         </arguments>
     </type>
 
+    <type name="Magento\TwoFactorAuth\Api\TfaInterface">
+        <plugin name="nebula_passkey_default_forced_providers"
+                type="Nebula\Passkey\Plugin\DefaultForcedProviders"/>
+    </type>
+
     <type name="Magento\TwoFactorAuth\Controller\Adminhtml\Tfa\Requestconfig">
         <plugin name="nebula_passkey_offer_provider_choice"
                 type="Nebula\Passkey\Plugin\OfferProviderChoiceOnFirstEnrolment"/>
