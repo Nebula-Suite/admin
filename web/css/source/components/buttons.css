@@ -100,12 +100,12 @@
    among others (a toolbar, a form footer); when the destructive action IS the
    dialog's primary action, it should carry the weight of one. */
 .nebula-btn--danger-solid {
-    background: var(--nebula-color-error);
+    background: var(--nebula-color-error-solid);
     color: var(--nebula-on-primary);
 }
 
 .nebula-btn--danger-solid:hover {
-    background: color-mix(in srgb, var(--nebula-color-error) 85%, #000);
+    background: color-mix(in srgb, var(--nebula-color-error-solid) 85%, #000);
 }
 
 /* Soft: a tinted brand button for secondary-but-affirmative actions (add an option,
