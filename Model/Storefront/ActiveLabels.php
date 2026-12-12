@@ -19,7 +19,7 @@ use Nebula\ProductLabel\Model\ResourceModel\Label\CollectionFactory;
  */
 class ActiveLabels
 {
-    private const CACHE_ID = 'nebula_product_label_active';
+    public const CACHE_ID = 'nebula_product_label_active';
 
     /** @var array<int, array<string, mixed>>|null */
     private ?array $labels = null;

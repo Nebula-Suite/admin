@@ -9,6 +9,7 @@ use Magento\Framework\App\CacheInterface;
 use Magento\Framework\Event\ManagerInterface;
 use Magento\Framework\Indexer\CacheContextFactory;
 use Nebula\ProductLabel\Api\V1\Data\LabelInterface;
+use Nebula\ProductLabel\Model\Storefront\ActiveLabels;
 
 /**
  * Cleans the caches that show a label: the active label list, block HTML and the full page cache.
@@ -60,6 +61,8 @@ class LabelCacheCleaner
         }
 
         $this->cache->clean($context->getIdentities());
+        // An entry written before it was tagged survives a tag clean and would pin the old label list.
+        $this->cache->remove(ActiveLabels::CACHE_ID);
         $this->eventManager->dispatch('clean_cache_by_tags', ['object' => $context]);
     }
 }
