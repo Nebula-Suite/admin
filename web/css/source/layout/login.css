@@ -35,6 +35,20 @@
   height: 44px;
   margin-top: 0.375rem;
 }
+.nebula-login-link {
+  display: block;
+  text-align: center;
+  font-size: var(--nebula-font-size-sm);
+  color: var(--nebula-link);
+}
+.nebula-login-link:hover {
+  text-decoration: underline;
+}
+/* The indigo fill is only 2.3:1 against the dark page, so on its own it reads as
+   disabled. The border carries the 3:1 the control boundary needs. */
+.nebula-login-submit {
+  border-color: light-dark(transparent, var(--nebula-link));
+}
 .nebula-login__footer {
   @apply flex items-center justify-between;
   padding: var(--nebula-spacing-md) var(--nebula-spacing-xl);
