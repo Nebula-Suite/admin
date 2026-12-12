@@ -217,3 +217,17 @@ describe('option description and picture', () => {
         expect(posted(b)['bundle_options[bundle_options][0][nebula_image]']).toBe('');
     });
 });
+
+describe('option view', () => {
+    it('posts each option\'s view only when the storefront renders views, auto for a new option', () => {
+        const withViews = createBundleOptions({
+            existingOptions: [{ ...ball(), view: 'chips' }], searchUrl: '/s', formKey: 'k', optionViews: true,
+        }) as any;
+        withViews.addOption();
+        const p = posted(withViews);
+        expect(p['bundle_options[bundle_options][0][nebula_view]']).toBe('chips');
+        expect(p['bundle_options[bundle_options][1][nebula_view]']).toBe('auto');
+
+        expect(posted(builder([{ ...ball(), view: 'rows' }]))).not.toHaveProperty('bundle_options[bundle_options][0][nebula_view]');
+    });
+});

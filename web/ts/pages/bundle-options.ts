@@ -15,6 +15,9 @@ export type { Problem };
 
 export type OptionType = 'select' | 'radio' | 'checkbox' | 'multi';
 
+/** How the storefront renders an option's products; auto follows the option type. */
+export type OptionView = 'auto' | 'cards' | 'rows' | 'chips';
+
 export interface BundleSelection {
     selection_id?: string | number;
     product_id: string | number;
@@ -47,6 +50,7 @@ export interface BundleOption {
     /** Media-relative path as stored, or the picker's absolute URL once changed; the server stores it relative. */
     image?: string;
     image_url?: string;
+    view?: OptionView;
     selections: BundleSelection[];
     delete?: string;
     _key?: string;
@@ -67,6 +71,8 @@ export interface BundleOptionsConfig {
     formKey: string;
     currency?: string;
     dynamicPrice?: boolean;
+    /** True when the storefront renders per option views, so the view is shown and posted. */
+    optionViews?: boolean;
     /** Translated problem messages keyed as in `problems`, with %1, %2 placeholders. */
     labels?: Partial<typeof DEFAULT_LABELS>;
 }
@@ -99,6 +105,7 @@ export function createBundleOptions(config: BundleOptionsConfig) {
         description: '',
         image: '',
         image_url: '',
+        view: 'auto' as OptionView,
         ...o,
         _key: nextKey(),
         delete: '',
@@ -111,6 +118,7 @@ export function createBundleOptions(config: BundleOptionsConfig) {
         formKey: config.formKey,
         currency: config.currency ?? '',
         dynamicPrice: config.dynamicPrice ?? true,
+        optionViews: config.optionViews ?? false,
         labels: { ...DEFAULT_LABELS, ...(config.labels ?? {}) },
         basePrice: 0,
         _sortables: new Map<string, { destroy(): void }>(),
@@ -179,6 +187,7 @@ export function createBundleOptions(config: BundleOptionsConfig) {
                 description: '',
                 image: '',
                 image_url: '',
+                view: 'auto',
                 selections: [],
                 delete: '',
                 _key: nextKey(),
@@ -571,6 +580,10 @@ export function createBundleOptions(config: BundleOptionsConfig) {
                 pairs.push({ name: prefix + '[delete]', value: option.delete ?? '' });
                 pairs.push({ name: prefix + '[nebula_description]', value: option.description ?? '' });
                 pairs.push({ name: prefix + '[nebula_image]', value: option.image ?? '' });
+                // Without the views module the field is hidden; not posting it leaves a stored view alone.
+                if (this.optionViews) {
+                    pairs.push({ name: prefix + '[nebula_view]', value: option.view ?? 'auto' });
+                }
 
                 let selPosition = 0;
                 option.selections.forEach((sel, si) => {
