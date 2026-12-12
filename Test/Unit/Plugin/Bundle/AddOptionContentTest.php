@@ -23,7 +23,7 @@ class AddOptionContentTest extends TestCase
         $options = [new DataObject(['option_id' => 7]), new DataObject(['option_id' => 8])];
         $content = $this->createMock(OptionContent::class);
         $content->expects(self::once())->method('read')->with([7, 8], 1)->willReturn([
-            7 => ['description' => 'Pick', 'own_description' => 'Pick', 'default_description' => 'Pick', 'image' => 'a.jpg', 'image_url' => 'https://s/media/a.jpg'],
+            7 => ['description' => 'Pick', 'own_description' => 'Pick', 'default_description' => 'Pick', 'image' => 'a.jpg', 'image_url' => 'https://s/media/a.jpg', 'view' => 'rows'],
         ]);
         $store = $this->createStub(Store::class);
         $store->method('getId')->willReturn(1);
@@ -45,6 +45,8 @@ class AddOptionContentTest extends TestCase
 
         self::assertSame('Pick', $options[0]->getData('nebula_description'));
         self::assertSame('https://s/media/a.jpg', $options[0]->getData('nebula_image_url'));
+        self::assertSame('rows', $options[0]->getData('nebula_view'));
         self::assertSame('', $options[1]->getData('nebula_description'));
+        self::assertSame('', $options[1]->getData('nebula_view'), 'No stored view reads as auto.');
     }
 }

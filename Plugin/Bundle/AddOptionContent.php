@@ -9,9 +9,9 @@ use Magento\Store\Model\StoreManagerInterface;
 use Nebula\Theme\Model\Bundle\OptionContent;
 
 /**
- * Puts each bundle option's description and picture on the storefront's option collection, as
- * `nebula_description`, `nebula_image` (media-relative) and `nebula_image_url`, with one query per
- * collection. A storefront theme reads them as plain data and needs no Nebula class.
+ * Puts each bundle option's description, picture and view on the storefront's option collection, as
+ * `nebula_description`, `nebula_image` (media-relative), `nebula_image_url` and `nebula_view` ('' for
+ * auto), with one query per collection. A storefront theme reads them as plain data and needs no Nebula class.
  */
 class AddOptionContent
 {
@@ -65,6 +65,7 @@ class AddOptionContent
             $option->setData('nebula_description', $found['description'] ?? '');
             $option->setData('nebula_image', $found['image'] ?? '');
             $option->setData('nebula_image_url', $found['image_url'] ?? '');
+            $option->setData('nebula_view', $found['view'] ?? '');
         }
     }
 }

@@ -112,7 +112,7 @@ class SaveOptionContentTest extends TestCase
     public function testAMixedPostLandsOnTheSavedIdsAndSkipsTheDeletedOption(): void
     {
         [$product, $options] = $this->saveThroughCore([
-            $this->posted(['option_id' => (string) self::EXISTING, 'nebula_description' => 'Edited', 'nebula_image' => 'wysiwyg/a.jpg']),
+            $this->posted(['option_id' => (string) self::EXISTING, 'nebula_description' => 'Edited', 'nebula_image' => 'wysiwyg/a.jpg', 'nebula_view' => 'chips']),
             $this->posted(['option_id' => (string) self::DELETED, 'delete' => '1', 'nebula_description' => 'Gone']),
             $this->posted(['option_id' => '', 'nebula_description' => 'Brand new', 'nebula_image' => '']),
         ], 0);
@@ -120,16 +120,16 @@ class SaveOptionContentTest extends TestCase
         $written = [];
         $content = $this->createMock(OptionContent::class);
         $content->method('write')->willReturnCallback(
-            static function (int $id, int $store, ?string $description, ?string $image) use (&$written): void {
-                $written[$id] = [$store, $description, $image];
+            static function (int $id, int $store, ?string $description, ?string $image, ?string $view = null) use (&$written): void {
+                $written[$id] = [$store, $description, $image, $view];
             }
         );
 
         (new SaveOptionContent($content))->afterSaveBulk($this->createStub(SaveAction::class), null, $product, $options);
 
         self::assertSame([
-            self::EXISTING => [0, 'Edited', 'wysiwyg/a.jpg'],
-            self::NEW => [0, 'Brand new', ''],
+            self::EXISTING => [0, 'Edited', 'wysiwyg/a.jpg', 'chips'],
+            self::NEW => [0, 'Brand new', '', null],
         ], $written);
     }
 
@@ -150,7 +150,7 @@ class SaveOptionContentTest extends TestCase
         ], 2);
 
         $content = $this->createMock(OptionContent::class);
-        $content->expects(self::once())->method('write')->with(self::EXISTING, 2, 'Hallo', null);
+        $content->expects(self::once())->method('write')->with(self::EXISTING, 2, 'Hallo', null, null);
 
         (new SaveOptionContent($content))->afterSaveBulk($this->createStub(SaveAction::class), null, $product, $options);
     }

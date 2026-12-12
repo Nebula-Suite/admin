@@ -11,10 +11,10 @@ use Magento\Framework\DataObject;
 use Nebula\Theme\Model\Bundle\OptionContent;
 
 /**
- * Saves each bundle option's description and picture once core has saved the option.
+ * Saves each bundle option's description, picture and view once core has saved the option.
  *
  * Core's bundle helper builds every option object from its whole posted array, so the builder's
- * `nebula_description` and `nebula_image` ride on the same object that receives the option's id
+ * `nebula_description`, `nebula_image` and `nebula_view` ride on the same object that receives the option's id
  * here, new options included. Nothing is matched by position. An option that did not post a key
  * (a REST save, an import) leaves that part of its content alone.
  */
@@ -41,8 +41,9 @@ class SaveOptionContent
             }
             $description = $option->hasData('nebula_description') ? (string) $option->getData('nebula_description') : null;
             $image = $option->hasData('nebula_image') ? (string) $option->getData('nebula_image') : null;
-            if ($description !== null || $image !== null) {
-                $this->content->write((int) $option->getOptionId(), $storeId, $description, $image);
+            $view = $option->hasData('nebula_view') ? (string) $option->getData('nebula_view') : null;
+            if ($description !== null || $image !== null || $view !== null) {
+                $this->content->write((int) $option->getOptionId(), $storeId, $description, $image, $view);
             }
         }
         return $result;

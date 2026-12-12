@@ -14,7 +14,7 @@ use Nebula\Theme\Model\Bundle\OptionContent;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Store 0 holds the default description and the global picture; a store view holds only its own text.
+ * Store 0 holds the default description, the global picture and the view; a store view holds only its own text.
  */
 class OptionContentTest extends TestCase
 {
@@ -74,6 +74,26 @@ class OptionContentTest extends TestCase
         self::assertArrayNotHasKey(9, $content);
     }
 
+    public function testTheViewIsGlobalAndAnUnknownStoredViewReadsAsAuto(): void
+    {
+        $content = $this->content([
+            ['option_id' => '7', 'store_id' => '0', 'description' => null, 'image' => null, 'view' => 'chips'],
+            ['option_id' => '8', 'store_id' => '0', 'description' => 'x', 'image' => null, 'view' => 'carousel'],
+        ])->read([7, 8], 2);
+
+        self::assertSame('chips', $content[7]['view']);
+        self::assertSame('', $content[8]['view']);
+    }
+
+    public function testAViewIsStoredOnStoreZeroAndAutoStoresNull(): void
+    {
+        $this->content()->write(7, 2, null, null, 'rows');
+        $this->content()->write(8, 0, null, null, 'auto');
+
+        self::assertSame(['upsert', ['option_id' => 7, 'store_id' => 0, 'view' => 'rows']], $this->calls[0]);
+        self::assertSame(['upsert', ['option_id' => 8, 'store_id' => 0, 'view' => null]], $this->calls[2]);
+    }
+
     public function testReadingNoOptionsRunsNoQuery(): void
     {
         self::assertSame([], $this->content()->read([], 0));
@@ -91,7 +111,7 @@ class OptionContentTest extends TestCase
         $this->content()->write(7, 2, '  ', null);
 
         self::assertSame(['upsert', ['option_id' => 7, 'store_id' => 2, 'description' => null]], $this->calls[0]);
-        self::assertSame(['delete', ['option_id = ?' => 7, 'description IS NULL', 'image IS NULL']], $this->calls[1]);
+        self::assertSame(['delete', ['option_id = ?' => 7, 'description IS NULL', 'image IS NULL', 'view IS NULL']], $this->calls[1]);
     }
 
     public function testAPictureOutsideTheMediaDirectoryIsRefused(): void

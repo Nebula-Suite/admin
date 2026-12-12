@@ -7,6 +7,7 @@ namespace Nebula\Theme\ViewModel;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Attribute\Source\Status;
 use Magento\CatalogInventory\Api\StockRegistryInterface;
+use Magento\Framework\Module\Manager as ModuleManager;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Nebula\Theme\Model\Bundle\OptionContent;
@@ -20,11 +21,15 @@ class BundleOptions implements ArgumentInterface
     /** Core's `price_type` value for a bundle whose price is the sum of its products. */
     private const PRICE_DYNAMIC = 0;
 
+    /** The storefront module that renders the option views; without it every option shows as cards. */
+    private const VIEWS_MODULE = 'Nebula_StorefrontPro';
+
     public function __construct(
         private readonly ProductThumbnailResolver $thumbnailResolver,
         private readonly StockRegistryInterface $stockRegistry,
         private readonly StoreManagerInterface $storeManager,
-        private readonly OptionContent $optionContent
+        private readonly OptionContent $optionContent,
+        private readonly ModuleManager $moduleManager
     ) {
     }
 
@@ -61,6 +66,7 @@ class BundleOptions implements ArgumentInterface
                 'default_description' => $storeId !== 0 ? ($own['default_description'] ?? '') : '',
                 'image' => $own['image'] ?? '',
                 'image_url' => $own['image_url'] ?? '',
+                'view' => ($own['view'] ?? '') !== '' ? $own['view'] : 'auto',
                 'selections' => [],
             ];
 
@@ -100,6 +106,14 @@ class BundleOptions implements ArgumentInterface
     {
         return $entity->getData('price_type') === null
             || (int) $entity->getData('price_type') === self::PRICE_DYNAMIC;
+    }
+
+    /**
+     * @return bool true when the storefront can render a per option view, so the builder offers the choice
+     */
+    public function hasOptionViews(): bool
+    {
+        return $this->moduleManager->isEnabled(self::VIEWS_MODULE);
     }
 
     /**

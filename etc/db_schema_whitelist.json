@@ -4,7 +4,8 @@
             "option_id": true,
             "store_id": true,
             "description": true,
-            "image": true
+            "image": true,
+            "view": true
         },
         "constraint": {
             "PRIMARY": true,

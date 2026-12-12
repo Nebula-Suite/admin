@@ -2,14 +2,16 @@
 <schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
     <!--
-        A bundle option's description and picture. Store 0 holds the default description and the
-        picture; a store view row holds only its own description. Deleting the option deletes its rows.
+        A bundle option's description, picture and storefront view. Store 0 holds the default description,
+        the picture and the view; a store view row holds only its own description. Deleting the option
+        deletes its rows.
     -->
-    <table name="nebula_bundle_option_content" resource="default" engine="innodb" comment="Nebula bundle option description and picture">
+    <table name="nebula_bundle_option_content" resource="default" engine="innodb" comment="Nebula bundle option description, picture and view">
         <column xsi:type="int" name="option_id" unsigned="true" nullable="false" identity="false" comment="Bundle option ID"/>
         <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" identity="false" comment="Store ID"/>
         <column xsi:type="text" name="description" nullable="true" comment="Description"/>
         <column xsi:type="varchar" name="image" length="255" nullable="true" comment="Picture, relative to the media directory"/>
+        <column xsi:type="varchar" name="view" length="16" nullable="true" comment="Storefront option view, null for auto"/>
         <constraint xsi:type="primary" referenceId="PRIMARY">
             <column name="option_id"/>
             <column name="store_id"/>

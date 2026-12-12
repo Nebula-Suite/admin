@@ -27,6 +27,7 @@ $config = json_encode([
     'formKey' => $formBlock->getFormKey(),
     'currency' => $viewModel->getCurrencySymbol(),
     'dynamicPrice' => $viewModel->isDynamicPrice($entity),
+    'optionViews' => $viewModel->hasOptionViews(),
     'labels' => [
         'optionName' => (string) __('Option %1'),
         'noTitle' => (string) __('%1 has no title.'),
@@ -98,6 +99,15 @@ $grip = static fn (string $attr, string $label): string => '<button type="button
                                 x-text="option.image_url ? '<?= $escaper->escapeJs((string) __('Replace')) ?>' : '<?= $escaper->escapeJs((string) __('Choose')) ?>'"></button>
                         <button type="button" class="nebula-icon-btn nebula-icon-btn--danger" x-show="option.image_url" @click="clearImage(option)"
                                 aria-label="<?= $escaper->escapeHtmlAttr((string) __('Remove picture')) ?>"><?= /* @noEscape */ $remove ?></button>
+                    </div>
+                    <div x-show="optionViews">
+                        <label class="nebula-stack-label" :for="'nebula-bundle-view-' + option._key"><?= $escaper->escapeHtml((string) __('Shop view')) ?></label>
+                        <select class="nebula-control nebula-control--sm" :id="'nebula-bundle-view-' + option._key" x-model="option.view">
+                            <option value="auto"><?= $escaper->escapeHtml((string) __('Default (picture cards)')) ?></option>
+                            <option value="cards"><?= $escaper->escapeHtml((string) __('Picture cards')) ?></option>
+                            <option value="rows"><?= $escaper->escapeHtml((string) __('Rows')) ?></option>
+                            <option value="chips"><?= $escaper->escapeHtml((string) __('Chips')) ?></option>
+                        </select>
                     </div>
                 </div>
 
