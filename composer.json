@@ -1,14 +1,15 @@
 {
     "name": "nebula/module-ui-bridge",
     "description": "Nebula_UiBridge — Part of the Nebula admin theme for Magento Open Source and MageOS.",
-    "homepage": "https://gitlab.qoliber.dev/nebula/ui-bridge",
+    "homepage": "https://github.com/Nebula-Suite/module-nebula-ui-bridge",
     "support": {
-        "source": "https://gitlab.qoliber.dev/nebula/ui-bridge",
-        "issues": "https://gitlab.qoliber.dev/nebula/ui-bridge/-/issues"
+        "source": "https://github.com/Nebula-Suite/module-nebula-ui-bridge",
+        "docs": "https://docs.nebula-suite.io/admin/developer/ui-bridge/",
+        "issues": "https://github.com/Nebula-Suite/module-nebula-ui-bridge/issues"
     },
     "type": "magento2-module",
-    "version": "1.0.0",
-    "license": "proprietary",
+    "version": "1.0.1",
+    "license": ["OSL-3.0", "AFL-3.0"],
     "authors": [
         {
             "name": "Qoliber",
@@ -37,12 +38,7 @@
         }
     },
     "extra": {
-        "nebula-license": {
-            "name": "Nebula Community License",
-            "version": "1.0",
-            "file": "LICENSE.md"
-        },
-        "nebula-release": "1.0.0"
+        "nebula-release": "1.0.1"
     },
     "conflict": {
         "qoliber/nebula-ui-bridge": "*"

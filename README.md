@@ -2,7 +2,7 @@
 
 Nebula_UiBridge — Part of the Nebula admin theme for Magento Open Source and MageOS.
 
-Source repository: [nebula/ui-bridge](https://gitlab.qoliber.dev/nebula/ui-bridge).
+Source repository: [Nebula-Suite/module-nebula-ui-bridge](https://github.com/Nebula-Suite/module-nebula-ui-bridge). Documentation: [docs.nebula-suite.io](https://docs.nebula-suite.io/admin/developer/ui-bridge/).
 The Composer package remains `nebula/module-ui-bridge`, and the Magento module remains `Nebula_UiBridge`.
 
 ```sh
@@ -10,7 +10,7 @@ composer require nebula/module-ui-bridge:^1.0
 php bin/magento setup:upgrade
 ```
 
-Version 1.0.0 is the initial Nebula release. Distributed under the [Nebula Community License (NCL) v1.0](LICENSE.md); source available, with original author and third-party notices retained. Composer uses `proprietary` because NCL has no registered SPDX identifier.
+Nebula UI Bridge is free and open source under the dual [OSL 3.0](https://opensource.org/license/osl-3-0) and [AFL 3.0](https://opensource.org/license/afl-3-0) licenses (see [LICENSE.md](LICENSE.md)). Composer's `license` field is `["OSL-3.0", "AFL-3.0"]`. Original Qoliber and third-party copyright and attribution notices are retained.
 
 ## Package documentation
 
