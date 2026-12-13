@@ -18,4 +18,4 @@ Initial release of `nebula/module-merchandiser`.
 - Visual product merchandising and category product ordering tools.
 - Composer installation for Magento Open Source and MageOS.
 - PHP 8.3, 8.4 and 8.5 support.
-- Nebula Community License (NCL) v1.0.
+- Licensed under OSL-3.0 and AFL-3.0.
