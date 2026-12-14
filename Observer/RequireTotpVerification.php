@@ -57,6 +57,8 @@ class RequireTotpVerification implements ObserverInterface
         'customer_account_loginpost',
     ];
 
+    private const SECTION_LOAD_ACTION = 'customer_section_load';
+
     public function __construct(
         private readonly CustomerSession $customerSession,
         private readonly TotpSecretStorage $secretStorage,
@@ -88,6 +90,12 @@ class RequireTotpVerification implements ObserverInterface
         }
 
         $fullActionName = strtolower((string) $action->getFullActionName());
+        if ($fullActionName === self::SECTION_LOAD_ACTION) {
+            $this->answerSectionLoadEmpty($observer);
+
+            return;
+        }
+
         if (in_array($fullActionName, self::ALLOWED_ACTIONS, true)) {
             return;
         }
@@ -108,6 +116,28 @@ class RequireTotpVerification implements ObserverInterface
         $response = $controller?->getResponse();
         if ($response instanceof HttpResponse) {
             $response->setRedirect($this->url->getUrl('nebulapasskey/totp/challenge'));
+        }
+    }
+
+    /**
+     * Answers the private content request with no sections instead of the challenge redirect.
+     *
+     * The sections hold the cart, saved addresses and card summaries, which a session that has not
+     * passed the second factor must not receive. An empty answer lets the header render as a guest
+     * while the challenge is open. The no-store headers are the ones the section controller sets, so a
+     * full page cache never keeps the empty answer for a customer who has since verified.
+     */
+    private function answerSectionLoadEmpty(Observer $observer): void
+    {
+        $this->actionFlag->set('', Action::FLAG_NO_DISPATCH, '1');
+
+        $response = $observer->getEvent()->getData('controller_action')?->getResponse();
+        if ($response instanceof HttpResponse) {
+            $response->setHttpResponseCode(200);
+            $response->setHeader('Content-Type', 'application/json', true);
+            $response->setHeader('Cache-Control', 'max-age=0, must-revalidate, no-cache, no-store', true);
+            $response->setHeader('Pragma', 'no-cache', true);
+            $response->setBody('{}');
         }
     }
 }
