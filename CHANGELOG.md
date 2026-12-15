@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- The order view header has a `nebula.order_view.status` container (Nebula-Suite/admin#6). Its default child, `nebula.order_view.status.chip`, renders the status chip as before, so a module can replace or extend the header status by layout without copying `order/view.phtml`. The rendered HTML is unchanged.
+
 ### Repository
 
 - Development moved from `Nebula-Suite/nebula-admin` to the `Nebula-Suite/admin` monorepo. Every package now lives in `src/<mirror>`: `code/Nebula/<Module>` became `src/module-nebula-*` (and `src/nebula-module-upgrade`, `src/magento2-nebula-theme-switcher`), and `design/adminhtml/Nebula/backend` became `src/theme-adminhtml-nebula`. Each package is still split to the same read-only mirror, with its history; Composer package names, module names, versions and the `nebula/admin` metapackage are unchanged.

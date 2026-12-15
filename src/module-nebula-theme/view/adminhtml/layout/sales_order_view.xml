@@ -14,7 +14,13 @@
         <referenceContainer name="content" htmlTag="div">
             <block class="Nebula\Theme\Block\OrderView"
                    name="nebula.order_view"
-                   after="-"/>
+                   after="-">
+                <container name="nebula.order_view.status" as="status">
+                    <block class="Nebula\Theme\Block\OrderView"
+                           name="nebula.order_view.status.chip"
+                           template="Nebula_Theme::order/view/status-chip.phtml"/>
+                </container>
+            </block>
         </referenceContainer>
 
         <!-- Core's items block keeps its per-type renderers (bundle, and any a third-party type
