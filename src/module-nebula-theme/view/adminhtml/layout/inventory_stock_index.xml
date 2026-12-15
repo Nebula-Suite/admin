@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!--
+    Stocks (inventory/stock/index). Same shape as the Sources listing: core
+    mounts the inventory_stock_listing Knockout listing, which this theme does
+    not boot. Nothing to remove — NebulaUiRemoval's reader plugin never
+    schedules a <uiComponent> once a Nebula grid JSON of the same id exists.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="content" htmlTag="div">
+            <block class="Nebula\Grid\Block\Grid"
+                   name="nebula.inventory_stock_listing"
+                   after="-">
+                <arguments>
+                    <argument name="grid_id" xsi:type="string">inventory_stock_listing</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

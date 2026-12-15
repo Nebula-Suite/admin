@@ -1,0 +1,103 @@
+{
+  "id": "newsletter_queue_listing",
+  "acl": "Magento_Newsletter::queue",
+  "dataSource": {
+    "provider": "grid.collection",
+    "config": {
+      "collection": "newsletter_queue.collection"
+    }
+  },
+  "settings": {
+    "pageSize": 20,
+    "pageSizes": [10, 20, 50, 100],
+    "defaultSort": {
+      "field": "start_at",
+      "direction": "desc"
+    },
+    "massActions": false
+  },
+  "columns": {
+    "queue_id": {
+      "label": "ID",
+      "type": "text",
+      "sortable": true,
+      "filter": false,
+      "index": "queue_id",
+      "position": 10
+    },
+    "newsletter_subject": {
+      "label": "Subject",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "index": "newsletter_subject",
+      "position": 20
+    },
+    "status": {
+      "label": "Status",
+      "type": "badge",
+      "sortable": true,
+      "filter": "select",
+      "filterOptions": {
+        "0": "Not Sent",
+        "1": "Sending",
+        "2": "Cancelled",
+        "3": "Sent",
+        "4": "Paused"
+      },
+      "index": "queue_status",
+      "options": {
+        "0": {"label": "Not Sent", "class": "neutral"},
+        "1": {"label": "Sending", "class": "info"},
+        "2": {"label": "Cancelled", "class": "error"},
+        "3": {"label": "Sent", "class": "success"},
+        "4": {"label": "Paused", "class": "warning"}
+      },
+      "position": 30
+    },
+    "start_at": {
+      "label": "Queue Start",
+      "type": "date",
+      "sortable": true,
+      "filter": "date",
+      "index": "queue_start_at",
+      "position": 40
+    },
+    "finish_at": {
+      "label": "Queue End",
+      "type": "date",
+      "sortable": true,
+      "filter": "date",
+      "index": "queue_finish_at",
+      "position": 50
+    },
+    "subscribers_sent": {
+      "label": "Processed",
+      "type": "text",
+      "sortable": false,
+      "filter": false,
+      "index": "subscribers_sent",
+      "position": 60
+    },
+    "subscribers_total": {
+      "label": "Recipients",
+      "type": "text",
+      "sortable": false,
+      "filter": false,
+      "index": "subscribers_total",
+      "position": 70
+    },
+    "actions": {
+      "label": "",
+      "type": "actions",
+      "actions": [
+        {
+          "label": "Edit",
+          "url": "newsletter/queue/edit/id/{{queue_id}}"
+        }
+      ],
+      "position": 999
+    }
+  }
+}

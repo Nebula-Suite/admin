@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!--
+    Sources (inventory/source/index). Core mounts the inventory_source_listing
+    Knockout listing, which this theme does not boot, so the page rendered as a
+    title bar and an Add button over empty space. Nothing to remove here:
+    NebulaUiRemoval's reader plugin never schedules a <uiComponent> once a
+    Nebula grid JSON of the same id exists, so naming the definition
+    inventory_source_listing is what takes the stock listing down.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="content" htmlTag="div">
+            <block class="Nebula\Grid\Block\Grid"
+                   name="nebula.inventory_source_listing"
+                   after="-">
+                <arguments>
+                    <argument name="grid_id" xsi:type="string">inventory_source_listing</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

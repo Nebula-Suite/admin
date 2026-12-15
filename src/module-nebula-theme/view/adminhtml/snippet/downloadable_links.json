@@ -1,0 +1,4 @@
+{
+  "id": "downloadable_links",
+  "template": "Nebula_Theme::snippet/downloadable_links.phtml"
+}

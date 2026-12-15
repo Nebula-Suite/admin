@@ -1,0 +1,57 @@
+<?php
+
+/**
+ * A bundle on an invoice or credit memo, with the selections this document covers grouped under
+ * their bundle option. Prices sit on the parent for a fixed-price bundle and on each selection
+ * for a dynamic one (`canShowPriceInfo()`). Core's invoice and credit memo bundle renderers, which
+ * differ only in markup, with Nebula markup.
+ */
+
+declare(strict_types=1);
+
+/** @var \Magento\Bundle\Block\Adminhtml\Sales\Order\Items\Renderer $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Magento\Catalog\Helper\Data|null $catalogHelper */
+$catalogHelper = $block->getData('catalogHelper');
+$parent = $block->getItem();
+$rows = $block->getChildren($parent) ?? [$parent];
+$previousOptionId = null;
+?>
+<?php foreach ($rows as $item) : ?>
+    <?php
+    $block->setPriceDataObject($item);
+    $isChild = (bool) $item->getOrderItem()->getParentItem();
+    $showPrice = $block->canShowPriceInfo($item);
+    $attributes = $isChild ? $block->getSelectionAttributes($item) : null;
+    ?>
+    <?php if ($attributes && $attributes['option_id'] !== $previousOptionId) : ?>
+        <?php $previousOptionId = $attributes['option_id']; ?>
+        <tr class="nebula-doc-table__group">
+            <td colspan="7"><?= $escaper->escapeHtml($attributes['option_label']) ?></td>
+        </tr>
+    <?php endif; ?>
+    <tr class="<?= $isChild ? 'nebula-doc-table__child' : 'nebula-doc-table__parent' ?>">
+        <td>
+            <?php if ($isChild) : ?>
+                <?= /* @noEscape */ $block->getValueHtml($item) ?>
+            <?php else : ?>
+                <?php
+                $sku = $escaper->escapeHtml((string) $item->getSku());
+                $options = $block->getOrderOptions();
+                ?>
+                <div class="nebula-doc-table__name"><?= $escaper->escapeHtml($item->getName()) ?></div>
+                <div class="nebula-doc-table__sku">
+                    <?= $escaper->escapeHtml(__('SKU')) ?>:
+                    <?= /* @noEscape */ implode('<br>', $catalogHelper ? $catalogHelper->splitSku($sku) : [$sku]) ?>
+                </div>
+                <?php include $block->getTemplateFile('Nebula_Theme::sales/items/options.phtml'); ?>
+            <?php endif; ?>
+        </td>
+        <td class="num"><?= $showPrice ? $block->getColumnHtml($item, 'price') : '' ?></td>
+        <td class="num"><?= $showPrice ? $escaper->escapeHtml((string) ((float) $item->getQty() * 1)) : '' ?></td>
+        <td class="num"><?= $showPrice ? $block->getColumnHtml($item, 'subtotal') : '' ?></td>
+        <td class="num"><?= /* @noEscape */ $showPrice ? $block->displayPriceAttribute('tax_amount') : '' ?></td>
+        <td class="num"><?= /* @noEscape */ $showPrice ? $block->displayPriceAttribute('discount_amount') : '' ?></td>
+        <td class="num nebula-doc-table__name"><?= $showPrice ? $block->getColumnHtml($item, 'total') : '' ?></td>
+    </tr>
+<?php endforeach; ?>

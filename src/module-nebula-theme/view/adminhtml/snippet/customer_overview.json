@@ -1,0 +1,4 @@
+{
+    "id": "customer_overview",
+    "template": "Nebula_Theme::customer/snippet/overview.phtml"
+}

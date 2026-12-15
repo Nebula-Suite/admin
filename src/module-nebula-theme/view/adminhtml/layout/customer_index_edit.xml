@@ -1,0 +1,54 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="nebula_eav_form"/>
+    <body>
+        <referenceBlock name="customer_form" remove="true"/>
+        <referenceBlock name="customer_edit_tabs" remove="true"/>
+        <!--
+            Magento_LoginAsCustomerAdminUi pulls its confirmation popup in on this
+            page with `<update handle="loginascustomer_confirmation_popup"/>`. The
+            button that opened it was declared on customer_form, which is removed
+            above, so the block, its template and confirmation-popup.js were being
+            delivered on every customer edit page with nothing able to call
+            window.lacConfirmationPopup. Nebula asks its own dialog now.
+        -->
+        <referenceBlock name="lac.confirmation.popup" remove="true"/>
+        <!--
+            Core's product-configure popup serves the legacy Shopping Cart and Wishlist tabs' Configure
+            action through RequireJS, which this page does not load; its script's require() could never run.
+        -->
+        <referenceBlock name="after.body.start.product_composite_configure" remove="true"/>
+        <referenceContainer name="left" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Nebula\Form\Block\EavForm"
+                   name="nebula.customer_edit"
+                   after="-">
+                <arguments>
+                    <argument name="form_id" xsi:type="string">customer_edit</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+        <referenceContainer name="before.body.end">
+            <block class="Magento\Framework\View\Element\Template"
+                   name="nebula.customer.scripts"
+                   template="Nebula_Theme::scripts/customer-addresses.phtml"/>
+            <!--
+                Both bundles drive rows that are not drawn for a role without the
+                matching permission, so without aclResource they are delivered to
+                every customer page and read by nothing. That is the shape this
+                screen already paid for once, in the inherited confirmation-popup
+                handle removed above.
+            -->
+            <block class="Magento\Framework\View\Element\Template"
+                   name="nebula.customer.password.scripts"
+                   aclResource="Nebula_Theme::customer_set_password"
+                   template="Nebula_Theme::scripts/customer-password.phtml"/>
+            <block class="Magento\Framework\View\Element\Template"
+                   name="nebula.customer.login_as.scripts"
+                   aclResource="Magento_LoginAsCustomer::login"
+                   template="Nebula_Theme::scripts/customer-login-as.phtml"/>
+        </referenceContainer>
+    </body>
+</page>

@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Sales\Block\Adminhtml\Items\Renderer\DefaultRenderer $block */
+$_item = $block->getItem();
+$orderItem = $_item->getOrderItem();
+$block->setPriceDataObject($_item);
+$qtyRows = [
+    ['label' => (string) __('Ordered'), 'value' => (float) $orderItem->getQtyOrdered()],
+    ['label' => (string) __('Invoiced'), 'value' => (float) $orderItem->getQtyInvoiced()],
+    ['label' => (string) __('Shipped'), 'value' => (float) $orderItem->getQtyShipped()],
+];
+
+if ((float) $orderItem->getQtyRefunded()) {
+    $qtyRows[] = ['label' => (string) __('Refunded'), 'value' => (float) $orderItem->getQtyRefunded()];
+}
+
+if ((float) $orderItem->getQtyCanceled()) {
+    $qtyRows[] = ['label' => (string) __('Canceled'), 'value' => (float) $orderItem->getQtyCanceled()];
+}
+?>
+<tr>
+    <td><?= $block->getColumnHtml($_item, 'name') ?></td>
+    <td class="num"><?= $block->getColumnHtml($_item, 'price') ?></td>
+    <td>
+        <?php // Compact label/number pairs, same as the invoice and shipment rows.?>
+        <div class="nebula-doc-qty">
+            <?php foreach ($qtyRows as $qtyRow) : ?>
+                <span class="nebula-doc-qty__row">
+                    <span><?= $escaper->escapeHtml($qtyRow['label']) ?></span>
+                    <span class="nebula-doc-qty__num"><?= (float) $qtyRow['value'] ?></span>
+                </span>
+            <?php endforeach; ?>
+        </div>
+    </td>
+    <?php if ($block->canParentReturnToStock($_item)) : ?>
+        <td>
+            <?php if ($block->canReturnItemToStock($_item)) : ?>
+                <label class="nebula-checkline">
+                    <input type="checkbox"
+                           name="creditmemo[items][<?= (int) $_item->getOrderItemId() ?>][back_to_stock]"
+                           value="1"<?= $_item->getBackToStock() ? ' checked' : '' ?>/>
+                </label>
+            <?php endif; ?>
+        </td>
+    <?php endif; ?>
+    <td>
+        <?php // qty-input is a JS selector: items.phtml watches it to enable Update.?>
+        <?php if ($block->canEditQty()) : ?>
+            <?= /* @noEscape */ $block->getLayout()
+                ->createBlock(\Magento\Backend\Block\Template::class)
+                ->setTemplate('Nebula_Component::partials/stepper.phtml')
+                ->setData([
+                    'name' => 'creditmemo[items][' . (int) $_item->getOrderItemId() . '][qty]',
+                    'value' => (string) ((float) $_item->getQty()),
+                    'min' => 0,
+                    'max' => (float) $orderItem->getQtyToRefund(),
+                    'decimals' => $orderItem->getIsQtyDecimal() ? 4 : 0,
+                    'inputClass' => 'qty-input',
+                ])->toHtml() ?>
+        <?php else : ?>
+            <span class="nebula-doc-qty__num"><?= (float) $_item->getQty() ?></span>
+        <?php endif; ?>
+    </td>
+    <td class="num"><?= $block->getColumnHtml($_item, 'subtotal') ?></td>
+    <td class="num"><?= /* @noEscape */ $block->displayPriceAttribute('tax_amount') ?></td>
+    <td class="num"><?= /* @noEscape */ $block->displayPriceAttribute('discount_amount') ?></td>
+    <td class="num nebula-doc-table__name"><?= $block->getColumnHtml($_item, 'total') ?></td>
+</tr>

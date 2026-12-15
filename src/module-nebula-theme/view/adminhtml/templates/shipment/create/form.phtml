@@ -1,0 +1,140 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @var \Magento\Shipping\Block\Adminhtml\Create\Form $block
+ * @var \Nebula\Theme\ViewModel\ShipmentLabels $shipmentLabels
+ */
+$shipmentLabels = $block->getData('shipmentLabels');
+$shipment = $block->getShipment();
+if (!$shipment) {
+    return;
+}
+$order = $shipment->getOrder();
+$backUrl = $block->getUrl('sales/order/view', ['order_id' => $order->getId()]);
+?>
+<form id="edit_form" method="post" action="<?= $block->escapeUrl($block->getSaveUrl()) ?>" class="space-y-6">
+    <?= $block->getBlockHtml('formkey') ?>
+
+    <div class="nebula-form-actions-bar sticky top-0 z-30 -mx-3 sm:-mx-6 mb-6 py-3 shadow-sm backdrop-blur-sm">
+        <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+            <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h1 class="nebula-page-title truncate">
+                        <?= $block->escapeHtml(__('New Shipment')) ?>
+                    </h1>
+                    <span class="nebula-chip nebula-chip--warning">
+                        <?= $block->escapeHtml(__('Draft')) ?>
+                    </span>
+                </div>
+                <p class="mt-1 text-sm text-gray-500">
+                    <?= $block->escapeHtml(__('Order #%1', $order->getRealOrderId())) ?>
+                    <?php if ($order->getCustomerName()) : ?>
+                        &middot; <?= $block->escapeHtml($order->getCustomerName()) ?>
+                    <?php endif; ?>
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="<?= $block->escapeUrl($backUrl) ?>"
+                   class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                    <?= $block->escapeHtml(__('Back')) ?>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <?= $block->getChildHtml('order_info') ?>
+
+    <section class="nebula-doc-cards">
+        <div class="nebula-panel">
+            <div class="nebula-panel__head">
+                <span class="nebula-panel__title"><?= $block->escapeHtml(__('Payment Information')) ?></span>
+            </div>
+            <div class="nebula-panel__body">
+                <dl class="nebula-info">
+                    <div>
+                        <dt class="nebula-info__label"><?= $block->escapeHtml(__('Method')) ?></dt>
+                        <dd class="nebula-info__value"><?= /* @noEscape */ $block->getPaymentHtml() ?></dd>
+                    </div>
+                    <div>
+                        <dt class="nebula-info__label"><?= $block->escapeHtml(__('Currency')) ?></dt>
+                        <dd class="nebula-info__value"><?= $block->escapeHtml($order->getOrderCurrencyCode()) ?></dd>
+                    </div>
+                </dl>
+            </div>
+        </div>
+
+        <div class="nebula-panel">
+            <div class="nebula-panel__head">
+                <span class="nebula-panel__title"><?= $block->escapeHtml(__('Shipping Information')) ?></span>
+            </div>
+            <div class="nebula-panel__body">
+                <dl class="nebula-info">
+                    <div>
+                        <dt class="nebula-info__label"><?= $block->escapeHtml(__('Method')) ?></dt>
+                        <dd class="nebula-info__value"><?= $block->escapeHtml($order->getShippingDescription()) ?></dd>
+                    </div>
+                    <div>
+                        <dt class="nebula-info__label"><?= $block->escapeHtml(__('Total Shipping Charges')) ?></dt>
+                        <dd class="nebula-info__value"><?= /* @noEscape */ $block->displayPriceAttribute('shipping_amount', false, ' ') ?></dd>
+                    </div>
+                </dl>
+            </div>
+        </div>
+    </section>
+
+    <?php
+    // MSI adds a "Source" selector here (and other extensions may add more). It
+    // rendered as bare text floating between the panels, so give it a panel of
+    // its own rather than leaving it unattached.
+    $extraShipmentInfo = trim((string) $block->getChildHtml('extra_shipment_info'));
+?>
+    <?php if ($extraShipmentInfo !== '') : ?>
+        <section class="nebula-panel">
+            <div class="nebula-panel__head">
+                <span class="nebula-panel__title"><?= $block->escapeHtml(__('Inventory')) ?></span>
+            </div>
+            <div class="nebula-panel__body nebula-legacy-embed"><?= /* @noEscape */ $extraShipmentInfo ?></div>
+        </section>
+    <?php endif; ?>
+
+    <div id="ship_items_container">
+        <?= $block->getItemsHtml() ?>
+    </div>
+
+    <?php $trackingHtml = trim((string) $block->getChildHtml('shipment_tracking')); ?>
+    <?php if ($trackingHtml !== '') : ?>
+        <section class="nebula-panel">
+            <div class="nebula-panel__head">
+                <span class="nebula-panel__title"><?= $block->escapeHtml(__('Tracking Information')) ?></span>
+            </div>
+            <div class="nebula-panel__body nebula-legacy-embed">
+                <?= /* @noEscape */ $trackingHtml ?>
+            </div>
+        </section>
+    <?php endif; ?>
+</form>
+<?php
+/*
+ * NEBULA: this file had a second copy of the `require(['jquery', 'mage/mage', 'prototype'])`
+ * validation binding that `shipment/create/container.phtml` already carried. Both are gone.
+ * Submit-time validation is `components/legacy-form-validate.ts`, opted into once by the
+ * `data-nebula-legacy-validate` wrapper the container renders around this form.
+ *
+ * Prototype was in the dependency list and nothing in the callback used it.
+ *
+ * NEBULA: the packaging popup below is rendered only when the order's carrier can actually create
+ * labels. Core reaches it through the "Create Shipping Label" checkbox, which core itself renders
+ * only under the same condition, so on a flatrate or tablerate store the popup was unreachable
+ * markup whose inline `require([...])` was the last thing forcing RequireJS onto this page.
+ * See `ViewModel\ShipmentLabels` and `layout/adminhtml_order_shipment_new.xml`.
+ */
+?>
+<?php if ($shipmentLabels->canCreateShippingLabel()) : ?>
+    <?php // Kept in the DOM (core's packaging JS opens it as a modal) but hidden so it never leaks inline.?>
+    <div class="hidden"><?= /* @noEscape */ $block->getChildHtml('shipment_packaging') ?></div>
+<?php endif; ?>

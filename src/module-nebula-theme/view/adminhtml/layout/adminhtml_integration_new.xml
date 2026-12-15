@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<!--
+    Core ships this page as admin-2columns-left, with the form's tabs living in
+    the left column. The Nebula form renders its own tabs, so that column is both
+    empty and still holding a third of the width.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="left" remove="true"/>
+    </body>
+</page>

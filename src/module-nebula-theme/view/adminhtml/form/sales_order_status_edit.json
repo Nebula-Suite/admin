@@ -1,0 +1,47 @@
+{
+  "id": "sales_order_status_edit",
+  "acl": "Magento_Sales::order_statuses",
+  "route": "sales_order_status_edit",
+  "dataSource": {
+    "provider": "order_status.form",
+    "config": {
+      "identifierParam": "status"
+    }
+  },
+  "settings": {
+    "title": "Order Status",
+    "titleField": "status",
+    "identifierField": "status",
+    "backUrl": "sales/order_status/index",
+    "saveUrl": "sales/order_status/save"
+  },
+  "fieldsets": {
+    "general": {
+      "label": "Order Status Information",
+      "position": 10,
+      "open": true,
+      "fields": {
+        "status": {
+          "label": "Status Code",
+          "type": "text",
+          "readonly": true,
+          "position": 10,
+          "note": "The status code is the identifier and cannot be changed."
+        },
+        "label": {
+          "label": "Status Label",
+          "type": "text",
+          "required": true,
+          "position": 20
+        }
+      }
+    },
+    "store_labels": {
+      "label": "Store View Specific Labels",
+      "position": 20,
+      "open": true,
+      "renderer": "snippet.order_status_labels",
+      "fields": {}
+    }
+  }
+}

@@ -1,0 +1,374 @@
+<?xml version="1.0" ?>
+<config
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd"
+>
+    <preference
+        for="Magento\Catalog\Block\Adminhtml\Product\Attribute"
+        type="Nebula\Theme\Block\Adminhtml\Product\Attribute"
+    />
+    <preference
+        for="Magento\CheckoutAgreements\Block\Adminhtml\Agreement"
+        type="Nebula\Theme\Block\Adminhtml\Checkout\Agreement\Manager"
+    />
+    <preference
+        for="Magento\Review\Block\Adminhtml\Rating"
+        type="Nebula\Theme\Block\Adminhtml\Review\Rating\Manager"
+    />
+    <preference
+        for="Magento\Tax\Block\Adminhtml\Rate\Toolbar\Save"
+        type="Nebula\Theme\Block\Adminhtml\Tax\Rate\Toolbar\Save"
+    />
+    <!--
+        Render Newsletter Templates as a NebulaGrid: the override skips the
+        legacy content block the vendor controller adds programmatically.
+    -->
+    <preference
+        for="Magento\Newsletter\Controller\Adminhtml\Template\Index"
+        type="Nebula\Theme\Controller\Adminhtml\Newsletter\Template\Index"
+    />
+
+    <!--
+        New Attribute Set. Core builds its form block with createBlock() and
+        passes it straight to addContent(), so the block has no layout name and
+        cannot be removed from the outside.
+    -->
+    <preference
+        for="Magento\Catalog\Controller\Adminhtml\Product\Set\Add"
+        type="Nebula\Theme\Controller\Adminhtml\Product\Set\Add"
+    />
+
+    <!--
+        A failed source save redirects to the blank Create Source page, losing
+        the admin's edits, because core passes the request data to its own
+        redirect helper on one branch out of three. See the plugin.
+    -->
+    <type name="Magento\InventoryAdminUi\Controller\Adminhtml\Source\Save">
+        <plugin
+            name="nebula_keep_failed_source_save_on_edit"
+            type="Nebula\Theme\Plugin\Inventory\KeepFailedSourceSaveOnEdit"
+        />
+    </type>
+
+    <!--
+        Core overwrites a product's save_rewrites_history with the store setting
+        while generating its rewrites, so the posted "Create Permanent Redirect"
+        box decided nothing. The regenerator reads that setting through
+        UrlKeyRedirectConfig, which the plugin gives the posted choice.
+    -->
+    <type name="Magento\CatalogUrlRewrite\Model\Product\CurrentUrlRewritesRegenerator">
+        <arguments>
+            <argument name="scopeConfig" xsi:type="object">Nebula\Theme\Model\Product\UrlKeyRedirectConfig</argument>
+        </arguments>
+        <plugin
+            name="nebula_apply_posted_url_key_redirect"
+            type="Nebula\Theme\Plugin\Catalog\ApplyPostedUrlKeyRedirect"
+        />
+    </type>
+
+    <type name="Magento\Customer\Api\GroupRepositoryInterface">
+        <plugin
+            name="nebula_record_last_saved_customer_group"
+            type="Nebula\Theme\Plugin\Customer\Group\RecordLastSavedGroup"
+        />
+    </type>
+
+    <type name="Magento\Customer\Controller\Adminhtml\Group\Save">
+        <plugin
+            name="nebula_customer_group_save_and_continue"
+            type="Nebula\Theme\Plugin\Customer\Group\SaveAndContinueStaysOnTheRecord"
+        />
+    </type>
+
+    <!--
+        Wizard ViewModels — passed into the widget instance wizard host
+        block via Magento_Widget/layout/adminhtml_widget_instance_edit.xml
+        as <argument xsi:type="object"> bindings. No <type> rules needed
+        here: the classes are concrete and ObjectManager can construct
+        them on its own. This block documents the wiring intent.
+
+          - Nebula\Theme\ViewModel\Widget\TypeListing
+          - Nebula\Theme\ViewModel\Widget\ParameterTranslator
+          - Nebula\Theme\ViewModel\Widget\ContainerCatalog
+          - Nebula\Theme\ViewModel\Widget\PageGroupCatalog
+          - Nebula\Theme\ViewModel\WidgetInstanceData
+          - Nebula\Theme\ViewModel\WidgetChooser\CmsBlock
+    -->
+
+    <!--
+        Live sidebar menu badges (generic MenuBadgeProviderInterface).
+
+        Providers that depend on an optional core module are bound as \Proxy, so building this
+        argument list on every admin request does not construct Review's collection factory -
+        which is what took the whole admin down when Magento_Review was disabled. The proxy
+        defers construction to the first call, and the provider's own Module\Manager guard
+        returns nothing when the module is off. Belt and braces on purpose: one covers
+        construction, the other the query.
+    -->
+    <type name="Nebula\Core\Block\Menu">
+        <arguments>
+            <argument name="badgeProviders" xsi:type="array">
+                <item name="pending_reviews" xsi:type="object">Nebula\Theme\Model\MenuBadge\PendingReviewsBadge\Proxy</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!-- Dashboard "needs attention" cards (generic DashboardActionProviderInterface). -->
+    <type name="Nebula\Core\ViewModel\Dashboard">
+        <arguments>
+            <argument name="actionProviders" xsi:type="array">
+                <item name="pending_reviews" xsi:type="object">Nebula\Theme\Model\DashboardAction\PendingReviewsAction\Proxy</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        Product gallery: accept the formats this install's image adapter can actually decode. The
+        controller's allowlist is a hardcoded private property with no DI seam, so the widening has
+        to happen at the one public method it has. No-ops on the default Gd2 adapter; see the plugin
+        and Nebula\Theme\Model\ProductImageFormats for why the answer is derived rather
+        than declared.
+    -->
+    <!--
+        Removing the last downloadable link or sample saves as a no-op in core: both update
+        handlers skip their delete pass on an empty list. Runs only when the Nebula section
+        posted its marker. See the plugin.
+    -->
+    <type name="Magento\Downloadable\Model\Link\UpdateHandler">
+        <plugin name="nebula_delete_emptied_downloadable_links"
+                type="Nebula\Theme\Plugin\Downloadable\DeleteEmptiedDownloadableRows"/>
+    </type>
+    <type name="Magento\Downloadable\Model\Sample\UpdateHandler">
+        <plugin name="nebula_delete_emptied_downloadable_samples"
+                type="Nebula\Theme\Plugin\Downloadable\DeleteEmptiedDownloadableRows"/>
+    </type>
+
+    <!--
+        A configurable's store-view attribute label cannot be held by core's product save; see the plugin.
+    -->
+    <type name="Magento\ConfigurableProduct\Model\Product\SaveHandler">
+        <plugin name="nebula_configurable_store_labels"
+                type="Nebula\Theme\Plugin\Configurable\SaveStoreLabels"/>
+    </type>
+
+    <type name="Magento\Catalog\Controller\Adminhtml\Product\Gallery\Upload">
+        <plugin name="nebula_widen_product_gallery_upload"
+                type="Nebula\Theme\Plugin\WidenProductGalleryUpload"/>
+    </type>
+
+    <!--
+        Records in the Cmd-K palette. The alias is the selection source registered above, so the
+        permission the palette obeys is the one the source class declares and the search endpoint
+        already checks; nothing here restates it. The label files the rows under a group, the way
+        a menu breadcrumb does for a page.
+
+        ORDER IS THE DISPLAY ORDER. Records are appended to the static page results in exactly the
+        sequence they appear here, never re-ranked, so this list is a judgement about what an admin
+        most often means. People and their orders first; then the catalog, because a product name or
+        SKU is what a merchant types most after an order number; the documents that hang off an order
+        next; content and promotions after them, because those are looked up by name rather than in a
+        hurry; store setup last (attributes, groups, rewrites, store views, admin users), because it
+        is touched least and only by roles that may open it.
+
+        Fifteen sources means up to fifteen requests per search, each returning at most five rows.
+        That is the cost of the owner's decisions on the Cmd-K search sources (the
+        catalog, then the store setup records of #818). Admin users were ruled out on #247 and
+        brought in by #818; each source is gated on the ACL resource of its own edit screen, so a
+        role that cannot manage admin users never queries them. Config fields stay out: they would
+        add ~1,500 near-duplicate labels and bury everything else.
+    -->
+    <type name="Nebula\Core\ViewModel\CommandPalette">
+        <arguments>
+            <argument name="recordSources" xsi:type="array">
+                <item name="customer" xsi:type="string">Customers</item>
+                <item name="sales_order" xsi:type="string">Orders</item>
+                <item name="catalog_product" xsi:type="string">Products</item>
+                <item name="catalog_category" xsi:type="string">Categories</item>
+                <item name="sales_invoice" xsi:type="string">Invoices</item>
+                <item name="sales_shipment" xsi:type="string">Shipments</item>
+                <item name="sales_creditmemo" xsi:type="string">Credit Memos</item>
+                <item name="cms_page" xsi:type="string">Pages</item>
+                <item name="cms_block" xsi:type="string">Blocks</item>
+                <item name="sales_rule" xsi:type="string">Cart Price Rules</item>
+                <item name="catalog_product_attribute" xsi:type="string">Product Attributes</item>
+                <item name="customer_group" xsi:type="string">Customer Groups</item>
+                <item name="url_rewrite" xsi:type="string">URL Rewrites</item>
+                <item name="store" xsi:type="string">Store Views</item>
+                <item name="admin_user" xsi:type="string">Admin Users</item>
+            </argument>
+            <argument name="recordPrefixes" xsi:type="array">
+                <item name="customer" xsi:type="string">c</item>
+                <item name="sales_order" xsi:type="string">o</item>
+                <item name="catalog_product" xsi:type="string">p</item>
+                <item name="catalog_category" xsi:type="string">cat</item>
+                <item name="sales_invoice" xsi:type="string">i</item>
+                <item name="sales_shipment" xsi:type="string">s</item>
+                <item name="sales_creditmemo" xsi:type="string">cm</item>
+                <item name="cms_page" xsi:type="string">pg</item>
+                <item name="cms_block" xsi:type="string">b</item>
+                <item name="sales_rule" xsi:type="string">r</item>
+            </argument>
+        </arguments>
+    </type>
+    <!--
+        Cmd-K jump: which admin URL names which record. `path` is the
+        route as the URL shows it (front name, controller, action; `admin` is the adminhtml front
+        name), `param` the path parameter holding the entity id, `source` the selection source that
+        answers for it and whose ACL resource gates the hit.
+    -->
+    <type name="Nebula\Component\Model\Selection\JumpResolver">
+        <arguments>
+            <argument name="routes" xsi:type="array">
+                <item name="customer_edit" xsi:type="array">
+                    <item name="path" xsi:type="string">customer/index/edit</item>
+                    <item name="param" xsi:type="string">id</item>
+                    <item name="source" xsi:type="string">customer</item>
+                </item>
+                <item name="sales_order_view" xsi:type="array">
+                    <item name="path" xsi:type="string">sales/order/view</item>
+                    <item name="param" xsi:type="string">order_id</item>
+                    <item name="source" xsi:type="string">sales_order</item>
+                </item>
+                <item name="catalog_category_edit" xsi:type="array">
+                    <item name="path" xsi:type="string">catalog/category/edit</item>
+                    <item name="param" xsi:type="string">id</item>
+                    <item name="source" xsi:type="string">catalog_category</item>
+                </item>
+                <item name="sales_invoice_view" xsi:type="array">
+                    <item name="path" xsi:type="string">sales/invoice/view</item>
+                    <item name="param" xsi:type="string">invoice_id</item>
+                    <item name="source" xsi:type="string">sales_invoice</item>
+                </item>
+                <item name="sales_order_invoice_view" xsi:type="array">
+                    <item name="path" xsi:type="string">sales/order_invoice/view</item>
+                    <item name="param" xsi:type="string">invoice_id</item>
+                    <item name="source" xsi:type="string">sales_invoice</item>
+                </item>
+                <item name="sales_shipment_view" xsi:type="array">
+                    <item name="path" xsi:type="string">sales/shipment/view</item>
+                    <item name="param" xsi:type="string">shipment_id</item>
+                    <item name="source" xsi:type="string">sales_shipment</item>
+                </item>
+                <item name="admin_order_shipment_view" xsi:type="array">
+                    <item name="path" xsi:type="string">admin/order_shipment/view</item>
+                    <item name="param" xsi:type="string">shipment_id</item>
+                    <item name="source" xsi:type="string">sales_shipment</item>
+                </item>
+                <item name="sales_creditmemo_view" xsi:type="array">
+                    <item name="path" xsi:type="string">sales/creditmemo/view</item>
+                    <item name="param" xsi:type="string">creditmemo_id</item>
+                    <item name="source" xsi:type="string">sales_creditmemo</item>
+                </item>
+                <item name="sales_order_creditmemo_view" xsi:type="array">
+                    <item name="path" xsi:type="string">sales/order_creditmemo/view</item>
+                    <item name="param" xsi:type="string">creditmemo_id</item>
+                    <item name="source" xsi:type="string">sales_creditmemo</item>
+                </item>
+                <item name="cms_page_edit" xsi:type="array">
+                    <item name="path" xsi:type="string">cms/page/edit</item>
+                    <item name="param" xsi:type="string">page_id</item>
+                    <item name="source" xsi:type="string">cms_page</item>
+                </item>
+                <item name="cms_block_edit" xsi:type="array">
+                    <item name="path" xsi:type="string">cms/block/edit</item>
+                    <item name="param" xsi:type="string">block_id</item>
+                    <item name="source" xsi:type="string">cms_block</item>
+                </item>
+                <item name="sales_rule_edit" xsi:type="array">
+                    <item name="path" xsi:type="string">sales_rule/promo_quote/edit</item>
+                    <item name="param" xsi:type="string">id</item>
+                    <item name="source" xsi:type="string">sales_rule</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <!--
+        Bulk attribute editing (#316). Selections at or below syncThreshold
+        save synchronously; larger ones publish to the stock
+        product_action_attribute.* queues and need running consumers.
+    -->
+    <type name="Nebula\Theme\Model\Product\BulkAttributeSaver">
+        <arguments>
+            <argument name="syncThreshold" xsi:type="number">100</argument>
+        </arguments>
+    </type>
+
+    <!--
+        Product save guard. Core's save reads a missing type field as "empty" and deletes or converts; each
+        preserver puts back the stored data of a Nebula form section that did not render. The key is the name a
+        rendered section posts in nebula_sections[].
+    -->
+    <type name="Magento\Catalog\Controller\Adminhtml\Product\Save">
+        <plugin name="nebula_preserve_unrendered_product_sections"
+                type="Nebula\Theme\Plugin\Catalog\PreserveUnrenderedProductSections"/>
+    </type>
+    <type name="Magento\Catalog\Controller\Adminhtml\Product\Initialization\Helper\AttributeFilter">
+        <plugin name="nebula_keep_store_defaults_unwritten"
+                type="Nebula\Theme\Plugin\Catalog\KeepStoreDefaultsUnwritten"/>
+    </type>
+    <type name="Magento\Catalog\Model\ResourceModel\Product\MediaGalleryValue">
+        <plugin name="nebula_skip_inherited_gallery_store_values"
+                type="Nebula\Theme\Plugin\Catalog\SkipInheritedGalleryStoreValues"/>
+    </type>
+    <type name="Nebula\Theme\Plugin\Catalog\PreserveUnrenderedProductSections">
+        <arguments>
+            <argument name="preservers" xsi:type="array">
+                <item name="downloadable" xsi:type="object">Nebula\Theme\Model\Product\SaveGuard\DownloadableType</item>
+                <item name="grouped" xsi:type="object">Nebula\Theme\Model\Product\SaveGuard\GroupedLinks</item>
+                <item name="configurable" xsi:type="object">Nebula\Theme\Model\Product\SaveGuard\ConfigurableAttributes</item>
+                <item name="bundle" xsi:type="object">Nebula\Theme\Model\Product\SaveGuard\BundleOptions</item>
+                <item name="sources" xsi:type="object">Nebula\Theme\Model\Product\SaveGuard\SourceItems</item>
+                <item name="stock_data" xsi:type="object">Nebula\Theme\Model\Product\SaveGuard\StockData</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\Catalog\Model\Product\TypeTransitionManager">
+        <plugin name="nebula_hold_product_type_on_save"
+                type="Nebula\Theme\Plugin\Catalog\HoldProductTypeOnSave"
+                sortOrder="-100"/>
+    </type>
+
+    <!--
+        Order-create Configure dialog. One section per thing an admin chooses before a product goes on the order, in
+        dialog order; a third-party product type adds its own item.
+    -->
+    <type name="Nebula\Theme\Model\OrderCreate\Configure\ProductConfiguration">
+        <arguments>
+            <argument name="sections" xsi:type="array">
+                <item name="configurable" xsi:type="object">Nebula\Theme\Model\OrderCreate\Configure\ConfigurableSection</item>
+                <item name="bundle" xsi:type="object">Nebula\Theme\Model\OrderCreate\Configure\BundleSection</item>
+                <item name="grouped" xsi:type="object">Nebula\Theme\Model\OrderCreate\Configure\GroupedSection</item>
+                <item name="downloadable" xsi:type="object">Nebula\Theme\Model\OrderCreate\Configure\DownloadableSection</item>
+                <item name="custom_options" xsi:type="object">Nebula\Theme\Model\OrderCreate\Configure\CustomOptionsSection</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        The order-create cart lists each line's choices through core's ConfigurationPool. Core registers the bundle
+        and downloadable readers for the storefront only, so the admin area would fall back to the default reader
+        and show a bundle's selections and a download's links as nothing. The area list replaces the global one
+        rather than adding to it, so the default reader is restated.
+    -->
+    <type name="Magento\Catalog\Helper\Product\ConfigurationPool">
+        <arguments>
+            <argument name="instancesByType" xsi:type="array">
+                <item name="default" xsi:type="object">Magento\Catalog\Helper\Product\Configuration</item>
+                <item name="bundle" xsi:type="object">Magento\Bundle\Helper\Catalog\Product\Configuration</item>
+                <item name="downloadable" xsi:type="object">Magento\Downloadable\Helper\Catalog\Product\Configuration</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\Customer\Block\Adminhtml\System\Config\Validatevat">
+        <arguments>
+            <argument name="data" xsi:type="array">
+                <item name="country_filter" xsi:type="object">Magento\Config\ViewModel\CountryFilter</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\Config\Block\System\Config\Form\Field">
+        <plugin name="nebula_theme_scope_hint" type="Nebula\Theme\Plugin\Config\RenderScopeHint" sortOrder="20"/>
+        <!-- AvS_ScopeHint's own popover, when that module is installed (a sequence entry in module.xml keeps this after it) -->
+        <plugin name="avs_scopehint_plugin_inject_popover" disabled="true"/>
+    </type>
+</config>

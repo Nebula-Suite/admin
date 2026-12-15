@@ -1,0 +1,83 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Nebula\Theme\ViewModel\WeightField $viewModel */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\WeightField) {
+    throw new \RuntimeException(
+        'Nebula snippet "weight_field": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\WeightField). Check the SnippetViewModelRegistry binding or layout wiring.'
+    );
+}
+
+$entity = $block->getData('entity');
+$formBlock = $block->getData('form_block');
+
+// Composite products derive weight from children
+if ($formBlock && $formBlock->isCompositeProduct()) {
+    return;
+}
+
+$weight = $entity ? $entity->getData('weight') : null;
+// Core converts simple and virtual on this switch, so it follows the type, as core's own form does.
+$hasWeight = $entity ? (bool) $entity->getTypeInstance()->hasWeight() : true;
+
+$weightUnit = $viewModel->getWeightUnit();
+
+?>
+
+<div x-data="{
+        hasWeight: <?= $hasWeight ? 'true' : 'false' ?>,
+        weight: '<?= $escaper->escapeJs((string) ($weight ?? '')) ?>',
+        init() {
+            var models = Alpine.store('nebulaModels');
+            if (models) models.register('section:weight', this);
+        },
+        destroy() {
+            var models = Alpine.store('nebulaModels');
+            if (models) models.unregister('section:weight');
+        },
+        serialize() {
+            var pairs = [
+                { name: 'product[product_has_weight]', value: this.hasWeight ? '1' : '0' }
+            ];
+            if (this.hasWeight) {
+                pairs.push({ name: 'product[weight]', value: this.weight || '' });
+            } else {
+                pairs.push({ name: 'product[weight]', value: '' });
+            }
+            return pairs;
+        }
+     }" class="grid grid-cols-3 gap-4 py-4">
+    <label for="nebula-eav-weight" class="nebula-form-row__label">
+        <?= $escaper->escapeHtml((string) __('Weight')) ?>
+    </label>
+    <div class="col-span-2">
+        <!-- Has weight toggle -->
+        <div class="flex items-center gap-3 mb-3">
+            <button type="button" @click="hasWeight = !hasWeight" :aria-expanded="hasWeight"
+                    class="nebula-switch"
+                    role="switch" :aria-checked="hasWeight">
+            </button>
+            <span class="nebula-switch-label" :class="hasWeight && 'nebula-switch-label--on'"
+                  x-text="hasWeight ? '<?= $escaper->escapeJs((string) __('This item has weight')) ?>' : '<?= $escaper->escapeJs((string) __('This item has no weight')) ?>'"></span>
+        </div>
+
+        <!-- Weight input + unit -->
+        <div x-show="hasWeight" x-collapse>
+            <div class="flex items-center gap-2">
+                <input type="number"
+                       id="nebula-eav-weight"
+                       x-model="weight"
+                       step="0.01"
+                       min="0"
+                       placeholder="0.00"
+                       class="nebula-control max-w-32">
+                <span class="nebula-unit"><?= $escaper->escapeHtml($weightUnit) ?></span>
+            </div>
+        </div>
+    </div>
+</div>

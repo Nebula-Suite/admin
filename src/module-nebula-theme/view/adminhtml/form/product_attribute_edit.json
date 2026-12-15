@@ -1,0 +1,256 @@
+{
+  "id": "product_attribute_edit",
+  "acl": "Magento_Catalog::attributes_attributes",
+  "route": ["catalog_product_attribute_edit", "catalog_product_attribute_new"],
+  "replaces": ["attribute_edit_tabs", "attribute_edit_content", "attribute_edit_js"],
+  "dataSource": {
+    "provider": "attribute.form",
+    "config": {
+      "identifierParam": "attribute_id"
+    }
+  },
+  "settings": {
+    "title": "Product Attribute",
+    "saveUrl": "catalog/product_attribute/save",
+    "backUrl": "catalog/product_attribute/index",
+    "deleteUrl": "catalog/product_attribute/delete",
+    "identifierField": "attribute_id",
+    "identifierParam": "attribute_id",
+    "layout": "two-column"
+  },
+  "fieldsets": {
+    "properties": {
+      "label": "Properties",
+      "position": 10,
+      "open": true,
+      "column": "left",
+      "fields": {
+        "frontend_label[0]": {
+          "label": "Default Label",
+          "type": "text",
+          "required": true,
+          "position": 10
+        },
+        "attribute_code": {
+          "label": "Attribute Code",
+          "type": "text",
+          "required": true,
+          "position": 20,
+          "disableOnEdit": true,
+          "note": "Max 30 characters. Use only letters (a-z), numbers (0-9) or underscore (_)"
+        },
+        "frontend_input": {
+          "label": "Catalog Input Type",
+          "type": "select",
+          "required": true,
+          "optionsSource": "magento.catalog.attribute.inputtype",
+          "position": 30,
+          "disableOnEdit": true
+        },
+        "is_required": {
+          "label": "Values Required",
+          "type": "toggle",
+          "position": 40
+        },
+        "update_product_preview_image": {
+          "label": "Update Product Preview Image",
+          "type": "toggle",
+          "position": 42,
+          "note": "Filtering by this attribute will update the product image on catalog page",
+          "disabledWhen": {"field": "frontend_input", "notIn": ["swatch_visual", "swatch_text"], "hide": true}
+        },
+        "use_product_image_for_swatch": {
+          "label": "Use Product Image for Swatch if Possible",
+          "type": "toggle",
+          "position": 44,
+          "note": "Allows use fallback logic for replacing swatch image with product swatch or base image",
+          "disabledWhen": {"field": "frontend_input", "notIn": ["swatch_visual"], "hide": true}
+        },
+        "is_global": {
+          "label": "Scope",
+          "type": "select",
+          "position": 50,
+          "options": [
+            {"value": "1", "label": "Global"},
+            {"value": "2", "label": "Website"},
+            {"value": "0", "label": "Store View"}
+          ]
+        },
+        "is_unique": {
+          "label": "Unique Value",
+          "type": "toggle",
+          "position": 60
+        },
+        "frontend_class": {
+          "label": "Input Validation",
+          "type": "select",
+          "position": 70,
+          "options": [
+            {"value": "", "label": "None"},
+            {"value": "validate-number", "label": "Decimal Number"},
+            {"value": "validate-digits", "label": "Integer Number"},
+            {"value": "validate-email", "label": "Email"},
+            {"value": "validate-url", "label": "URL"},
+            {"value": "validate-alpha", "label": "Letters"},
+            {"value": "validate-alphanum", "label": "Letters and Numbers"}
+          ]
+        },
+        "default_value_text": {
+          "label": "Default Value",
+          "type": "text",
+          "position": 80,
+          "disabledWhen": {"field": "frontend_input", "notIn": ["text", "price", "image", "weight"], "hide": true}
+        },
+        "default_value_textarea": {
+          "label": "Default Value",
+          "type": "textarea",
+          "position": 81,
+          "disabledWhen": {"field": "frontend_input", "notIn": ["textarea", "texteditor"], "hide": true}
+        },
+        "default_value_date": {
+          "label": "Default Value",
+          "type": "date",
+          "position": 82,
+          "disabledWhen": {"field": "frontend_input", "notIn": ["date"], "hide": true}
+        },
+        "default_value_datetime": {
+          "label": "Default Value",
+          "type": "datetime",
+          "position": 83,
+          "postFormat": "short",
+          "disabledWhen": {"field": "frontend_input", "notIn": ["datetime"], "hide": true}
+        },
+        "default_value_yesno": {
+          "label": "Default Value",
+          "type": "select",
+          "position": 84,
+          "options": [
+            {"value": "0", "label": "No"},
+            {"value": "1", "label": "Yes"}
+          ],
+          "disabledWhen": {"field": "frontend_input", "notIn": ["boolean"], "hide": true}
+        }
+      }
+    },
+    "labels": {
+      "label": "",
+      "position": 15,
+      "column": "right",
+      "renderer": "snippet.attribute_labels",
+      "fields": {}
+    },
+    "storefront": {
+      "label": "Storefront Properties",
+      "position": 20,
+      "column": "third",
+      "fields": {
+        "is_searchable": {
+          "label": "Use in Search",
+          "type": "toggle",
+          "position": 10
+        },
+        "search_weight": {
+          "label": "Search Weight",
+          "type": "select",
+          "position": 15,
+          "default": "1",
+          "note": "10 is the highest priority/heaviest weighting.",
+          "options": [
+            {"value": "1", "label": "1"},
+            {"value": "2", "label": "2"},
+            {"value": "3", "label": "3"},
+            {"value": "4", "label": "4"},
+            {"value": "5", "label": "5"},
+            {"value": "6", "label": "6"},
+            {"value": "7", "label": "7"},
+            {"value": "8", "label": "8"},
+            {"value": "9", "label": "9"},
+            {"value": "10", "label": "10"}
+          ],
+          "disabledWhen": {"field": "is_searchable", "equals": "0", "hide": true}
+        },
+        "is_visible_in_advanced_search": {
+          "label": "Visible in Advanced Search",
+          "type": "toggle",
+          "position": 20
+        },
+        "is_filterable": {
+          "label": "Use in Layered Navigation",
+          "type": "select",
+          "position": 22,
+          "default": "0",
+          "note": "Can be used only with catalog input type Yes/No, Dropdown, Multiple Select and Price.",
+          "options": [
+            {"value": "0", "label": "No"},
+            {"value": "1", "label": "Filterable (with results)"},
+            {"value": "2", "label": "Filterable (no results)"}
+          ],
+          "disabledWhen": {"field": "frontend_input", "notIn": ["boolean", "select", "multiselect", "price", "swatch_text", "swatch_visual"]}
+        },
+        "is_filterable_in_search": {
+          "label": "Use in Search Results Layered Navigation",
+          "type": "toggle",
+          "position": 24,
+          "note": "Can be used only with catalog input type Yes/No, Dropdown, Multiple Select and Price.",
+          "disabledWhen": {"field": "frontend_input", "notIn": ["boolean", "select", "multiselect", "price", "swatch_text", "swatch_visual"]}
+        },
+        "position": {
+          "label": "Position",
+          "type": "number",
+          "position": 26,
+          "note": "Position of attribute in layered navigation block.",
+          "disabledWhen": {"field": "is_filterable", "equals": "0"}
+        },
+        "is_comparable": {
+          "label": "Comparable on Storefront",
+          "type": "toggle",
+          "position": 30
+        },
+        "is_used_for_promo_rules": {
+          "label": "Use for Promo Rule Conditions",
+          "type": "toggle",
+          "position": 40
+        },
+        "is_html_allowed_on_front": {
+          "label": "Allow HTML Tags on Storefront",
+          "type": "toggle",
+          "position": 50
+        },
+        "is_visible_on_front": {
+          "label": "Visible on Catalog Pages",
+          "type": "toggle",
+          "position": 60
+        },
+        "used_in_product_listing": {
+          "label": "Used in Product Listing",
+          "type": "toggle",
+          "position": 70
+        },
+        "used_for_sort_by": {
+          "label": "Used for Sorting in Listing",
+          "type": "toggle",
+          "position": 80
+        },
+        "is_used_in_grid": {
+          "label": "Add to Column Options",
+          "type": "toggle",
+          "default": true,
+          "position": 90
+        },
+        "is_filterable_in_grid": {
+          "label": "Use in Filter Options",
+          "type": "toggle",
+          "default": true,
+          "position": 100
+        }
+      }
+    },
+    "options": {
+      "label": "",
+      "position": 30,
+      "column": "full",
+      "renderer": "snippet.attribute_options",
+      "fields": {}
+    }
+  }
+}

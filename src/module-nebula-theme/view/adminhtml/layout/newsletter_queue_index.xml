@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!--
+    Newsletter Queue (newsletter/queue/index). The vendor grid container
+    `adminhtml.newsletter.queue.grid.container` (and its layout-defined
+    Widget\Grid child) is declared in layout XML, so it can be removed by name.
+    The controller is pure-layout, so removing the container + inserting the
+    NebulaGrid is all that is needed.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="adminhtml.newsletter.queue.grid.container" remove="true"/>
+        <referenceContainer name="content" htmlTag="div">
+            <block class="Nebula\Grid\Block\Grid"
+                   name="nebula.newsletter_queue_listing"
+                   after="-">
+                <arguments>
+                    <argument name="grid_id" xsi:type="string">newsletter_queue_listing</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

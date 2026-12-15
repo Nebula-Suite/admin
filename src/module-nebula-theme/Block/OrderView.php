@@ -1,0 +1,256 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Nebula\Theme\Block;
+
+use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\Data\Form\FormKey;
+use Magento\Framework\Pricing\PriceCurrencyInterface;
+use Magento\Framework\View\Element\Template;
+use Magento\Framework\View\Element\Template\Context;
+use Magento\Sales\Api\Data\OrderInterface;
+use Magento\Sales\Api\OrderRepositoryInterface;
+use Magento\Sales\Helper\Reorder as ReorderHelper;
+
+class OrderView extends Template
+{
+    private ?OrderInterface $order = null;
+
+    public function __construct(
+        Context $context,
+        private readonly OrderRepositoryInterface $orderRepository,
+        private readonly FormKey $formKey,
+        private readonly PriceCurrencyInterface $priceCurrency,
+        private readonly AuthorizationInterface $authorization,
+        private readonly ReorderHelper $reorderHelper,
+        array $data = []
+    ) {
+        parent::__construct($context, $data);
+        $this->setTemplate('Nebula_Theme::order/view.phtml');
+    }
+
+    public function getOrder(): ?OrderInterface
+    {
+        if ($this->order === null) {
+            $orderId = (int) $this->getRequest()->getParam('order_id');
+
+            if ($orderId) {
+                try {
+                    $this->order = $this->orderRepository->get($orderId);
+                } catch (\Exception $e) {
+                    $this->order = null;
+                }
+            }
+        }
+
+        return $this->order;
+    }
+
+    public function getFormKeyValue(): string
+    {
+        return $this->formKey->getFormKey();
+    }
+
+    public function formatPrice(float|string|null $price): string
+    {
+        return $this->priceCurrency->format((float) $price, false, 2);
+    }
+
+    public function getBackUrl(): string
+    {
+        return $this->getUrl('sales/order/');
+    }
+
+    public function getInvoiceUrl(): string
+    {
+        return $this->getUrl('sales/order_invoice/start', ['order_id' => $this->getOrder()?->getEntityId()]);
+    }
+
+    public function canSendEmail(): bool
+    {
+        $order = $this->getOrder();
+
+        return $order !== null
+            && !$order->isCanceled()
+            && $this->authorization->isAllowed('Magento_Sales::email');
+    }
+
+    public function getEmailUrl(): string
+    {
+        return $this->getUrl('sales/order/email', ['order_id' => $this->getOrder()?->getEntityId()]);
+    }
+
+    public function getShipUrl(): string
+    {
+        // Shipment admin controllers register under the `adminhtml` route id
+        // (Magento_Shipping/etc/adminhtml/routes.xml), not `sales`. Using `sales`
+        // here 404s the Ship button.
+        return $this->getUrl('adminhtml/order_shipment/start', ['order_id' => $this->getOrder()?->getEntityId()]);
+    }
+
+    public function getCreditMemoUrl(): string
+    {
+        return $this->getUrl('sales/order_creditmemo/start', ['order_id' => $this->getOrder()?->getEntityId()]);
+    }
+
+    public function getCancelUrl(): string
+    {
+        return $this->getUrl('sales/*/cancel', ['order_id' => $this->getOrder()?->getEntityId()]);
+    }
+
+    public function getHoldUrl(): string
+    {
+        return $this->getUrl('sales/*/hold', ['order_id' => $this->getOrder()?->getEntityId()]);
+    }
+
+    public function getUnholdUrl(): string
+    {
+        return $this->getUrl('sales/*/unhold', ['order_id' => $this->getOrder()?->getEntityId()]);
+    }
+
+    /**
+     * Void an authorised-but-uncaptured payment. Gated on the invoice ACL rather
+     * than a void-specific one, matching core: voiding is the inverse of taking
+     * the money, so it belongs to whoever may invoice.
+     */
+    public function canVoidPayment(): bool
+    {
+        $order = $this->getOrder();
+
+        return $order !== null
+            && $this->authorization->isAllowed('Magento_Sales::invoice')
+            && $order->canVoidPayment();
+    }
+
+    public function getVoidPaymentUrl(): string
+    {
+        return $this->getUrl('sales/*/voidPayment', ['order_id' => $this->getOrder()?->getEntityId()]);
+    }
+
+    /**
+     * Accept / Deny, shown only while a gateway holds the order in review
+     * (PayPal fraud filters and similar). Rare, but the one moment an admin
+     * cannot do the job anywhere else.
+     */
+    public function canReviewPayment(): bool
+    {
+        $order = $this->getOrder();
+
+        return $order !== null
+            && $this->authorization->isAllowed('Magento_Sales::review_payment')
+            && $order->canReviewPayment();
+    }
+
+    /**
+     * Ask the gateway where the review got to, for the gateways that answer.
+     * Separate from canReviewPayment: an order can be updatable without being
+     * acceptable, and vice versa.
+     */
+    public function canFetchPaymentReviewUpdate(): bool
+    {
+        $order = $this->getOrder();
+
+        return $order !== null
+            && $this->authorization->isAllowed('Magento_Sales::review_payment')
+            && $order->canFetchPaymentReviewUpdate();
+    }
+
+    public function getReviewPaymentUrl(string $action): string
+    {
+        return $this->getUrl(
+            'sales/*/reviewPayment',
+            ['order_id' => $this->getOrder()?->getEntityId(), 'action' => $action]
+        );
+    }
+
+    /**
+     * Edit link for one of the order's addresses. Empty when the admin may not
+     * edit orders, so the caller can simply print it.
+     */
+    public function getAddressEditUrl(?\Magento\Sales\Api\Data\OrderAddressInterface $address): string
+    {
+        if ($address === null || !$this->authorization->isAllowed('Magento_Sales::actions_edit')) {
+            return '';
+        }
+
+        return $this->getUrl('sales/order/address', ['address_id' => $address->getId()]);
+    }
+
+    public function canReorder(): bool
+    {
+        $order = $this->getOrder();
+
+        return $order !== null
+            && $this->authorization->isAllowed('Magento_Sales::reorder')
+            && $this->reorderHelper->isAllowed($order->getStore())
+            && $order->canReorderIgnoreSalable();
+    }
+
+    public function getReorderUrl(): string
+    {
+        return $this->getUrl('sales/order_create/reorder', ['order_id' => $this->getOrder()?->getEntityId()]);
+    }
+
+    public function getCommentUrl(): string
+    {
+        return $this->getUrl('sales/order/addComment', ['order_id' => $this->getOrder()?->getEntityId()]);
+    }
+
+    public function getStatusLabel(): string
+    {
+        $order = $this->getOrder();
+
+        return $order ? (string) $order->getStatusLabel() : '';
+    }
+
+    /**
+     * A tone, not a hue pair.
+     *
+     * Warning is "waiting on someone", which is what an order that is new, unpaid, under review
+     * or on hold has in common. Muted is "nothing left to do", which `closed` shares with a state
+     * this map does not recognise. The two that are neither read as themselves: `processing` is
+     * running, `complete` went well, `canceled` did not.
+     *
+     * @return string
+     */
+    public function getStatusChipModifier(): string
+    {
+        $order = $this->getOrder();
+
+        if (!$order) {
+            return 'nebula-chip--muted';
+        }
+
+        return match ($order->getState()) {
+            'new', 'pending_payment', 'payment_review', 'holded' => 'nebula-chip--warning',
+            'processing' => 'nebula-chip--info',
+            'complete' => 'nebula-chip--ok',
+            'canceled' => 'nebula-chip--error',
+            default => 'nebula-chip--muted',
+        };
+    }
+
+    public function getFormattedAddress(\Magento\Sales\Api\Data\OrderAddressInterface $address): string
+    {
+        $parts = array_filter([
+            $address->getFirstname() . ' ' . $address->getLastname(),
+            $address->getCompany(),
+            implode(', ', $address->getStreet() ?? []),
+            $address->getCity() . ', ' . $address->getRegion() . ' ' . $address->getPostcode(),
+            $address->getCountryId(),
+            'T: ' . $address->getTelephone(),
+        ]);
+
+        return implode("\n", $parts);
+    }
+
+    public function getPaymentMethodTitle(): string
+    {
+        try {
+            return (string) $this->getOrder()?->getPayment()?->getMethodInstance()?->getTitle();
+        } catch (\Exception $e) {
+            return (string) ($this->getOrder()?->getPayment()?->getMethod() ?? '');
+        }
+    }
+}

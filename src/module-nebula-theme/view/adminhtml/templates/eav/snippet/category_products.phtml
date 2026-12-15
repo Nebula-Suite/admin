@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Nebula\Theme\ViewModel\CategoryProducts $viewModel */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\CategoryProducts) {
+    throw new \RuntimeException(
+        'Nebula snippet "category_products": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\CategoryProducts). Check the SnippetViewModelRegistry binding or layout wiring.'
+    );
+}
+
+$entity = $block->getData('entity');
+$formBlock = $block->getData('form_block');
+
+$assignedProducts = $viewModel->getAssignedProducts($entity);
+
+$searchUrl = $formBlock->getUrl('nebula/grid/productSearch');
+$formKey = $formBlock->getFormKey();
+
+$totalAssigned = $viewModel->getAssignedCount($entity);
+$isTruncated = $totalAssigned > count($assignedProducts);
+?>
+
+<?php
+/*
+ * NO `category_products` HIDDEN INPUT HERE. Deliberate, and it must stay
+ * deliberate until the merchandiser lands.
+ *
+ * `Catalog\Controller\Adminhtml\Category\Save` treats a posted
+ * `category_products` map as the *complete* assignment list, and
+ * `ResourceModel\Category::_saveCategoryProducts()` deletes every existing row
+ * absent from it. This template used to post a map built from the rows it had
+ * rendered, which is a bounded page (100 at All Store Views, and at store-view
+ * scope only the products the *storefront* index holds). On a 347-product
+ * category that silently deleted 247 assignments on any save, including a save
+ * that only changed the category name.
+ *
+ * Omitting the field makes `getPostedProducts()` return null, and
+ * `_saveCategoryProducts()` returns early without touching a single row. The
+ * tab is therefore read-only, which is what it already was in practice: the
+ * selection widget below posts `category_products_ids[]`, and no server code
+ * reads that field.
+ *
+ * Editing comes back with Nebula_Merchandiser, which writes a diff
+ * through its own endpoint instead of rewriting the category on every save.
+ * See docs-repo:nebula-admin/superpowers/specs/2026-08-11-nebula-category-merchandiser-design.md §2.2.
+ */
+?>
+<div class="min-h-0">
+    <div class="nebula-alert mb-3">
+        <?php if ($isTruncated) : ?>
+            <?= $escaper->escapeHtml(
+                (string) __(
+                    'Showing %1 of %2 assigned products. This list is read-only; '
+                    . 'assignments are unchanged when you save the category.',
+                    count($assignedProducts),
+                    $totalAssigned
+                )
+            ) ?>
+        <?php else : ?>
+            <?= $escaper->escapeHtml(
+                (string) __(
+                    '%1 assigned products. This list is read-only; assignments are '
+                    . 'unchanged when you save the category.',
+                    $totalAssigned
+                )
+            ) ?>
+        <?php endif; ?>
+    </div>
+
+    <div class="max-h-[calc(100vh-18rem)] overflow-y-auto pe-1">
+        <?php
+        /** @var \Magento\Framework\View\Element\Template $renderer */
+        $renderer = $formBlock->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class);
+$formBlock->setModuleOnBlock($renderer, 'Nebula_Component::snippet/product_selector.phtml');
+$renderer->setTemplate('Nebula_Component::snippet/product_selector.phtml');
+$renderer->setData('field_name', 'category_products_ids[]');
+$renderer->setData('selected_products', $assignedProducts);
+$renderer->setData('search_url', $searchUrl);
+$renderer->setData('form_key', $formKey);
+$renderer->setData('label', (string) __('Products in Category'));
+$renderer->setData('max_results', 20);
+
+echo $renderer->toHtml();
+?>
+    </div>
+</div>

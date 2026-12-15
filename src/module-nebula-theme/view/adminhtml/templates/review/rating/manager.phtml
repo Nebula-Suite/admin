@@ -1,0 +1,58 @@
+<?php
+
+/**
+ * Review rating manager — grid plus a modal new/edit form.
+ *
+ * Behaviour is ts/components/record-manager.ts (`nebulaRecordManager`), shared with the
+ * tax rate, tax rule and Terms and Conditions managers. See the tax rate template for
+ * the reasoning; this page only differs in its labels and in needing the core
+ * review/rating route rewritten onto the Nebula one.
+ *
+ * @var \Nebula\Theme\Block\Adminhtml\Review\Rating\Manager $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+declare(strict_types=1);
+
+$config = json_encode([
+    'open' => $block->shouldOpenModal(),
+    'isEditing' => $block->isEditing(),
+    'redirectOnClose' => $block->shouldRedirectOnClose(),
+    'indexUrl' => $block->getIndexUrl(),
+    'newUrl' => $block->getNewUrl(),
+    'editUrlTemplate' => $block->getEditUrlTemplate(),
+    'loadUrl' => $block->getCurrentLoadUrl(),
+    'routeBasePath' => $block->getRouteBasePath(),
+    'legacyRouteBasePath' => $block->getLegacyRouteBasePath(),
+    'title' => $block->getModalTitle(),
+    'description' => $block->getModalDescription(),
+    'deleteUrl' => $block->getDeleteUrl(),
+    'formSelector' => 'form',
+    'stripSelectors' => ['.nebula-form-actions-bar'],
+    'labels' => [
+        'loadError' => (string) __('Could not load the rating form.'),
+        'saveError' => (string) __('Could not save the rating.'),
+        'deleteError' => (string) __('Could not delete the rating.'),
+        'deleteTitle' => (string) __('Delete this rating?'),
+        'deleteMessage' => (string) __('The rating and every vote cast on it will be removed.'),
+        'deleteConfirm' => (string) __('Delete rating'),
+        'deleteCancel' => (string) __('Keep rating'),
+    ],
+], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+?>
+<div x-data="nebulaRecordManager(JSON.parse($el.dataset.managerConfig || '{}'))"
+     data-manager-config="<?= $escaper->escapeHtmlAttr($config) ?>"
+     @click.capture="handleTriggerClick($event)">
+    <div x-show="!modalOpen">
+        <?php // The Add button comes from the grid definition, like every other listing.?>
+        <?= /* @noEscape */ $block->getGridHtml() ?>
+    </div>
+
+    <?= /* @noEscape */ $block->getLayout()
+        ->createBlock(\Magento\Framework\View\Element\Template::class)
+        ->setTemplate('Nebula_Theme::record/panel.phtml')
+        ->setFormHtml($block->getFormHtml())
+        ->setDeleteLabel(__('Delete Rating'))
+        ->setSaveLabel(__('Save Rating'))
+        ->toHtml() ?>
+</div>

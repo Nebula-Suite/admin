@@ -1,0 +1,16 @@
+<!-- Page Layouts row: layout-handle select sourced from PageLayoutConfig.
+     Renders when row.page_group === 'page_layouts'. -->
+<template x-if="rowEntityKind(row) === 'page_layout'">
+    <div class="flex items-center gap-3">
+        <label :for="'nebula-widget-layout-handle-' + idx" class="nebula-form-row__label w-24 shrink-0">Page Layout <span class="nebula-req">*</span></label>
+        <select x-model="row.layout_handle"
+                :id="'nebula-widget-layout-handle-' + idx"
+                x-init="$nextTick(() => { $el.value = row.layout_handle })"
+                class="nebula-control flex-1">
+            <option value="">&mdash; Select page layout &mdash;</option>
+            <template x-for="opt in pageLayoutOptions" :key="opt.value">
+                <option :value="opt.value" x-text="opt.label"></option>
+            </template>
+        </select>
+    </div>
+</template>

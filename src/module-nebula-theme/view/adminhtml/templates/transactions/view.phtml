@@ -1,0 +1,191 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Payment transaction detail. Same page vocabulary as the order, invoice and
+ * credit memo views: a sticky action bar, then panels.
+ *
+ * Nothing here is editable. A transaction is a record of something a gateway
+ * already did, so the only actions are Back and — when the payment method can
+ * actually ask the gateway — Fetch.
+ *
+ * @var \Nebula\Theme\Block\TransactionView $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$transaction = $block->getTransaction();
+
+if (!$transaction) {
+    return;
+}
+
+$children = $block->getChildTransactions();
+$rawDetails = $block->getRawDetails();
+$parentUrl = $block->getParentUrl();
+?>
+
+<div class="nebula-transaction-view">
+    <div class="nebula-form-actions-bar nebula-divider-b sticky top-0 z-30 mb-6 -mx-3 sm:-mx-6 py-3">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div class="flex min-w-0 flex-auto flex-wrap items-center gap-x-3 gap-y-1">
+                <h1 class="nebula-page-title truncate">
+                    <?= $escaper->escapeHtml(__('Transaction #%1', $transaction->getTxnId())) ?>
+                </h1>
+                <span class="nebula-chip <?= $transaction->getIsClosed() ? 'nebula-chip--neutral' : 'nebula-chip--success' ?>">
+                    <?= $escaper->escapeHtml($transaction->getIsClosed() ? __('Closed') : __('Open')) ?>
+                </span>
+                <p class="nebula-page-subtitle truncate">
+                    <?= $escaper->escapeHtml(__($transaction->getTxnType())) ?>
+                    &middot; <?= $escaper->escapeHtml($block->formatDate(
+                        $transaction->getCreatedAt(),
+                        \IntlDateFormatter::MEDIUM,
+                        true
+                    )) ?>
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="<?= $escaper->escapeUrl($block->getBackUrl()) ?>" class="nebula-btn nebula-btn--ghost">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                    <?= $escaper->escapeHtml(__('Back')) ?>
+                </a>
+                <?php if ($block->canFetch()) : ?>
+                    <a href="<?= $escaper->escapeUrl($block->getFetchUrl()) ?>" class="nebula-btn nebula-btn--primary">
+                        <?= $escaper->escapeHtml(__('Fetch')) ?>
+                    </a>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+
+    <div class="nebula-panel nebula-panel--spaced">
+        <div class="nebula-panel__head">
+            <span class="nebula-panel__title"><?= $escaper->escapeHtml(__('Transaction Data')) ?></span>
+        </div>
+        <div class="nebula-panel__body">
+            <dl class="nebula-info">
+                <div>
+                    <dt class="nebula-info__label"><?= $escaper->escapeHtml(__('Transaction ID')) ?></dt>
+                    <dd class="nebula-info__value"><?= $escaper->escapeHtml($transaction->getTxnId()) ?></dd>
+                </div>
+                <div>
+                    <dt class="nebula-info__label"><?= $escaper->escapeHtml(__('Parent Transaction ID')) ?></dt>
+                    <dd class="nebula-info__value">
+                        <?php if ($parentUrl !== '') : ?>
+                            <a href="<?= $escaper->escapeUrl($parentUrl) ?>" class="nebula-grid__link">
+                                <?= $escaper->escapeHtml($transaction->getParentTxnId()) ?>
+                            </a>
+                        <?php else : ?>
+                            <?= $escaper->escapeHtml(__('N/A')) ?>
+                        <?php endif; ?>
+                    </dd>
+                </div>
+                <div>
+                    <dt class="nebula-info__label"><?= $escaper->escapeHtml(__('Order')) ?></dt>
+                    <dd class="nebula-info__value">
+                        <a href="<?= $escaper->escapeUrl($block->getOrderUrl()) ?>" class="nebula-grid__link">
+                            <?= $escaper->escapeHtml($block->getOrderIncrementId()) ?>
+                        </a>
+                    </dd>
+                </div>
+                <div>
+                    <dt class="nebula-info__label"><?= $escaper->escapeHtml(__('Transaction Type')) ?></dt>
+                    <dd class="nebula-info__value"><?= $escaper->escapeHtml(__($transaction->getTxnType())) ?></dd>
+                </div>
+                <div>
+                    <dt class="nebula-info__label"><?= $escaper->escapeHtml(__('Is Closed')) ?></dt>
+                    <dd class="nebula-info__value">
+                        <?= $escaper->escapeHtml($transaction->getIsClosed() ? __('Yes') : __('No')) ?>
+                    </dd>
+                </div>
+                <div>
+                    <dt class="nebula-info__label"><?= $escaper->escapeHtml(__('Created At')) ?></dt>
+                    <dd class="nebula-info__value">
+                        <?= $escaper->escapeHtml($block->formatDate(
+                            $transaction->getCreatedAt(),
+                            \IntlDateFormatter::MEDIUM,
+                            true
+                        )) ?>
+                    </dd>
+                </div>
+            </dl>
+        </div>
+    </div>
+
+    <div class="nebula-panel nebula-panel--spaced">
+        <div class="nebula-panel__head">
+            <span class="nebula-panel__title"><?= $escaper->escapeHtml(__('Child Transactions')) ?></span>
+        </div>
+        <?php if ($children === []) : ?>
+            <div class="nebula-panel__body">
+                <p class="nebula-info__empty"><?= $escaper->escapeHtml(__('No child transactions.')) ?></p>
+            </div>
+        <?php else : ?>
+            <div class="nebula-panel__body nebula-doc-table__scroll">
+                <table class="nebula-doc-table">
+                    <thead>
+                        <tr>
+                            <th><?= $escaper->escapeHtml(__('Transaction ID')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('Type')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('Closed')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('Created At')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($children as $child) : ?>
+                            <tr>
+                                <td>
+                                    <a href="<?= $escaper->escapeUrl($block->viewUrl($child->getId())) ?>"
+                                       class="nebula-grid__link">
+                                        <?= $escaper->escapeHtml($child->getTxnId()) ?>
+                                    </a>
+                                </td>
+                                <td><?= $escaper->escapeHtml(__($child->getTxnType())) ?></td>
+                                <td><?= $escaper->escapeHtml($child->getIsClosed() ? __('Yes') : __('No')) ?></td>
+                                <td><?= $escaper->escapeHtml($block->formatDate(
+                                    $child->getCreatedAt(),
+                                    \IntlDateFormatter::MEDIUM,
+                                    true
+                                )) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </div>
+
+    <div class="nebula-panel">
+        <div class="nebula-panel__head">
+            <span class="nebula-panel__title"><?= $escaper->escapeHtml(__('Transaction Details')) ?></span>
+        </div>
+        <?php if ($rawDetails === []) : ?>
+            <div class="nebula-panel__body">
+                <p class="nebula-info__empty">
+                    <?= $escaper->escapeHtml(__('The gateway returned no payload for this transaction.')) ?>
+                </p>
+            </div>
+        <?php else : ?>
+            <div class="nebula-panel__body nebula-doc-table__scroll">
+                <table class="nebula-doc-table">
+                    <thead>
+                        <tr>
+                            <th><?= $escaper->escapeHtml(__('Key')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('Value')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($rawDetails as $key => $value) : ?>
+                            <tr>
+                                <td><?= $escaper->escapeHtml($key) ?></td>
+                                <td><?= $escaper->escapeHtml($value) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>

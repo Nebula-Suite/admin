@@ -1,0 +1,4 @@
+{
+  "id": "widget_chooser_conditions",
+  "template": "Nebula_Theme::widget/chooser/conditions.phtml"
+}

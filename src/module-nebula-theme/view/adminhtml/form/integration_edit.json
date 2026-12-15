@@ -1,0 +1,117 @@
+{
+  "id": "integration_edit",
+  "acl": "Magento_Integration::manage",
+  "route": [
+    "adminhtml_integration_new",
+    "adminhtml_integration_edit"
+  ],
+  "replaces": [
+    "integration_edit_content",
+    "integration_edit_tabs"
+  ],
+  "dataSource": {
+    "provider": "integration.form",
+    "config": {
+      "identifierParam": "id"
+    }
+  },
+  "settings": {
+    "title": "Integration",
+    "identifierField": "integration_id",
+    "backUrl": "adminhtml/integration/index",
+    "saveUrl": "adminhtml/integration/save"
+  },
+  "fieldsets": {
+    "general": {
+      "label": "General",
+      "position": 10,
+      "open": true,
+      "fields": {
+        "name": {
+          "label": "Name",
+          "type": "text",
+          "required": true,
+          "position": 10
+        },
+        "email": {
+          "label": "Email",
+          "type": "email",
+          "position": 20
+        },
+        "endpoint": {
+          "label": "Callback URL",
+          "type": "text",
+          "position": 30,
+          "note": "Where OAuth credentials are sent when OAuth is used for token exchange. Use https."
+        },
+        "identity_link_url": {
+          "label": "Identity link URL",
+          "type": "text",
+          "position": 40,
+          "note": "Where the user is sent to link their third party account with these credentials."
+        }
+      }
+    },
+    "verification": {
+      "label": "Current User Identity Verification",
+      "position": 20,
+      "open": true,
+      "fields": {
+        "current_password": {
+          "label": "Your Password",
+          "type": "password",
+          "required": true,
+          "position": 10,
+          "note": "Enter your current password to confirm these changes. Nothing is saved without it."
+        }
+      }
+    }
+  },
+  "layout": [
+    {
+      "id": "integration_tabs",
+      "type": "tabs",
+      "children": [
+        {
+          "id": "integration_info_tab",
+          "label": "Integration Info",
+          "children": [
+            {
+              "id": "integration_general_section",
+              "type": "section",
+              "label": "General",
+              "fields": [
+                "name",
+                "email",
+                "endpoint",
+                "identity_link_url"
+              ]
+            },
+            {
+              "id": "integration_verification_section",
+              "type": "section",
+              "label": "Current User Identity Verification",
+              "fields": [
+                "current_password"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "integration_api_tab",
+          "label": "API",
+          "children": [
+            {
+              "id": "integration_api_section",
+              "type": "section",
+              "label": "Available APIs",
+              "renderer": "snippet.integration_resources_tree",
+              "all_field_name": "all_resources",
+              "subject_noun": "integration"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

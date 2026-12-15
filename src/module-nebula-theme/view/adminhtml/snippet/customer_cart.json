@@ -1,0 +1,4 @@
+{
+    "id": "customer_cart",
+    "template": "Nebula_Theme::customer/snippet/cart.phtml"
+}

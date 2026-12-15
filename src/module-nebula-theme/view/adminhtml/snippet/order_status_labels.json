@@ -1,0 +1,4 @@
+{
+  "id": "order_status_labels",
+  "template": "Nebula_Theme::snippet/order_status_labels.phtml"
+}

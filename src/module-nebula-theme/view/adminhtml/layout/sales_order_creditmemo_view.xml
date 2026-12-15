@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="page.title" remove="true"/>
+        <referenceContainer name="page.main.actions" remove="true"/>
+        <referenceBlock name="page.actions.toolbar" remove="true"/>
+        <referenceBlock name="sales_creditmemo_view" template="Nebula_Theme::blank.phtml"/>
+        <referenceContainer name="left" remove="true"/>
+        <referenceContainer name="content" htmlTag="div">
+            <block class="Nebula\Theme\Block\CreditmemoView"
+                   name="nebula.creditmemo_view"
+                   after="-"/>
+        </referenceContainer>
+
+        <!-- Core's items block keeps its per-type renderers; only the templates are Nebula's. -->
+        <move element="creditmemo_items" destination="nebula.creditmemo_view" as="items"/>
+        <referenceBlock name="creditmemo_items" template="Nebula_Theme::sales/doc/items/table.phtml"/>
+        <referenceBlock name="creditmemo_items.default" template="Nebula_Theme::sales/doc/items/renderer/default.phtml"/>
+        <referenceBlock name="creditmemo_items.bundle" template="Nebula_Theme::sales/doc/items/renderer/bundle.phtml"/>
+        <referenceBlock name="column_name" template="Nebula_Theme::sales/items/column/name.phtml"/>
+        <referenceBlock name="column_name_grouped" template="Nebula_Theme::sales/items/column/name.phtml"/>
+        <referenceBlock name="column_name_downloadable" template="Nebula_Theme::sales/items/column/name.phtml"/>
+    </body>
+</page>

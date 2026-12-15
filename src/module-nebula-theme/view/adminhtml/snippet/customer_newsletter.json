@@ -1,0 +1,4 @@
+{
+    "id": "customer_newsletter",
+    "template": "Nebula_Theme::customer/snippet/newsletter.phtml"
+}

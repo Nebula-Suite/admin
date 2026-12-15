@@ -1,0 +1,108 @@
+{
+  "id": "newsletter_template_listing",
+  "acl": "Magento_Newsletter::template",
+  "dataSource": {
+    "provider": "grid.collection",
+    "config": {
+      "collection": "newsletter_template.collection",
+      "method": "useOnlyActual"
+    }
+  },
+  "settings": {
+    "addButton": {"label": "Add New Template", "url": "newsletter/template/new"},
+    "pageSize": 20,
+    "pageSizes": [10, 20, 50, 100],
+    "defaultSort": {
+      "field": "added_at",
+      "direction": "desc"
+    },
+    "massActions": false
+  },
+  "columns": {
+    "id": {
+      "label": "ID",
+      "type": "text",
+      "sortable": true,
+      "filter": false,
+      "index": "template_id",
+      "position": 10
+    },
+    "code": {
+      "label": "Template",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "index": "template_code",
+      "position": 20
+    },
+    "subject": {
+      "label": "Subject",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "index": "template_subject",
+      "position": 30
+    },
+    "sender": {
+      "label": "Sender",
+      "type": "text",
+      "sortable": true,
+      "filter": false,
+      "index": "template_sender_email",
+      "position": 40
+    },
+    "type": {
+      "label": "Type",
+      "type": "badge",
+      "sortable": true,
+      "filter": "select",
+      "index": "template_type",
+      "filterOptions": {
+        "1": "Text",
+        "2": "HTML"
+      },
+      "options": {
+        "1": {"label": "Text", "class": "neutral"},
+        "2": {"label": "HTML", "class": "info"}
+      },
+      "position": 50
+    },
+    "added_at": {
+      "label": "Added",
+      "type": "date",
+      "sortable": true,
+      "filter": "date",
+      "index": "added_at",
+      "position": 60
+    },
+    "modified_at": {
+      "label": "Updated",
+      "type": "date",
+      "sortable": true,
+      "filter": "date",
+      "index": "modified_at",
+      "position": 70
+    },
+    "actions": {
+      "label": "",
+      "type": "actions",
+      "actions": [
+        {
+          "label": "Edit",
+          "url": "newsletter/template/edit/id/{{template_id}}"
+        },
+        {
+          "label": "Queue Newsletter",
+          "url": "newsletter/queue/edit/template_id/{{template_id}}"
+        },
+        {
+          "label": "Preview",
+          "url": "newsletter/template/preview/id/{{template_id}}"
+        }
+      ],
+      "position": 999
+    }
+  }
+}

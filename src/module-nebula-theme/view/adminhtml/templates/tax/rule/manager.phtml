@@ -1,0 +1,56 @@
+<?php
+
+/**
+ * Tax rule manager — grid plus a modal new/edit form.
+ *
+ * Behaviour is ts/components/record-manager.ts (`nebulaRecordManager`), shared with the
+ * tax rate, review rating and Terms and Conditions managers. See the tax rate template
+ * for the reasoning. This page differs only in its labels and in `stripSelectors`: the
+ * tax rule form ships its own sticky actions bar, which would sit inside the dialog
+ * duplicating the buttons above it.
+ *
+ * @var \Nebula\Theme\Block\Adminhtml\Tax\Rule\Manager $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+declare(strict_types=1);
+
+$config = json_encode([
+    'open' => $block->shouldOpenModal(),
+    'isEditing' => $block->isEditing(),
+    'redirectOnClose' => $block->shouldRedirectOnClose(),
+    'indexUrl' => $block->getIndexUrl(),
+    'newUrl' => $block->getNewUrl(),
+    'loadUrl' => $block->getCurrentLoadUrl(),
+    'routeBasePath' => $block->getRouteBasePath(),
+    'title' => $block->getModalTitle(),
+    'description' => $block->getModalDescription(),
+    'deleteUrl' => $block->getDeleteUrl(),
+    'formSelector' => 'form',
+    'stripSelectors' => ['.nebula-form-actions-bar'],
+    'labels' => [
+        'loadError' => (string) __('Could not load the tax rule form.'),
+        'saveError' => (string) __('Could not save the tax rule.'),
+        'deleteError' => (string) __('Could not delete the tax rule.'),
+        'deleteTitle' => (string) __('Delete this tax rule?'),
+        'deleteMessage' => (string) __('The rule will be removed. The rates and classes it used are kept.'),
+        'deleteConfirm' => (string) __('Delete rule'),
+        'deleteCancel' => (string) __('Keep rule'),
+    ],
+], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+?>
+<div x-data="nebulaRecordManager(JSON.parse($el.dataset.managerConfig || '{}'))"
+     data-manager-config="<?= $escaper->escapeHtmlAttr($config) ?>"
+     @click.capture="handleTriggerClick($event)">
+    <div x-show="!modalOpen">
+        <?= /* @noEscape */ $block->getGridHtml() ?>
+    </div>
+
+    <?= /* @noEscape */ $block->getLayout()
+        ->createBlock(\Magento\Framework\View\Element\Template::class)
+        ->setTemplate('Nebula_Theme::record/panel.phtml')
+        ->setFormHtml($block->getFormHtml())
+        ->setDeleteLabel(__('Delete Rule'))
+        ->setSaveLabel(__('Save Rule'))
+        ->toHtml() ?>
+</div>

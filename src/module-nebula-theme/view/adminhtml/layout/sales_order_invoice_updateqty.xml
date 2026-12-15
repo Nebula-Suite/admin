@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<!--
+    NEBULA: the partial that `Update Qty's` swaps in.
+
+    `Controller\Adminhtml\Order\Invoice\UpdateQty` answers with
+    `$resultPageFactory->create()->getLayout()->getBlock('order_items')->toHtml()` and adds no
+    handle of its own, so the response is built from THIS handle — not from
+    `sales_order_invoice_new`. Without these two lines the AJAX reply is core's `order_items`
+    markup, and the merchant watches a styled Nebula panel be replaced by an unstyled core one
+    the moment the button works. That is a worse bug than the button doing nothing, which is
+    why it ships with #97 rather than after it.
+
+    Only the two blocks the response actually contains are overridden. `form`, `order_info` and
+    the page containers are not in this render, and referencing them here would be layout that
+    never runs.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="order_items" template="Nebula_Theme::invoice/create/items.phtml"/>
+        <referenceBlock name="order_items.default" template="Nebula_Theme::invoice/create/items/renderer/default.phtml"/>
+        <referenceBlock name="order_items.bundle" template="Nebula_Theme::invoice/create/items/renderer/bundle.phtml"/>
+        <referenceBlock name="column_name" template="Nebula_Theme::sales/items/column/name.phtml"/>
+        <referenceBlock name="column_name_grouped" template="Nebula_Theme::sales/items/column/name.phtml"/>
+        <referenceBlock name="column_name_downloadable" template="Nebula_Theme::sales/items/column/name.phtml">
+            <arguments>
+                <argument name="link_counts" xsi:type="string">bought</argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>

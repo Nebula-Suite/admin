@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Nebula order-create: "Add Products" picker (Phase 4).
+ *
+ * Reuses the product preset over nebulaSelection (thumbnail/name/sku/price + the
+ * modal picker, unchanged) with per-item qty enabled. This block renders INSIDE
+ * the admin #edit_form, so it cannot use its own <form> (nested forms are
+ * illegal). The nebulaOrderAddProducts bridge scrapes the picker's staged hidden
+ * inputs (item[i][id]/[position]/[qty]) into a throwaway form posted to the PRG
+ * add-to-quote controller (nebula/orderCreate/addProducts), which adds them to
+ * the quote and redirects back. A product that needs choices first (options,
+ * bundle selections, grouped quantities, links) goes through the Configure
+ * dialog below on the way. See docs-repo:nebula-admin/modernization/order-create-rebuild.md.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$config = $escaper->escapeHtmlAttr(json_encode([
+    'postUrl' => $block->getUrl('nebula/orderCreate/addProducts'),
+    'configurationUrl' => $block->getUrl('nebula/orderCreate/productConfiguration'),
+], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR));
+
+// Drive the reusable product preset: the picker writes an item[i][id]/[qty]
+// "links" payload and shows the qty column; product_selector.phtml supplies the
+// columns, result layout, and the catalog_product search source.
+$block->setData('field_name', 'item');
+$block->setData('field_format', 'links');
+$block->setData('with_qty', true);
+$block->setData('selected_products', []);
+$block->setData('label', (string) __('Products to add'));
+$block->setData('empty_label', (string) __('No products staged. Use “Add Products” to search the catalog.'));
+?>
+<div class="nebula-order-add-products" x-data="nebulaOrderAddProducts(<?= /* @noEscape */ $config ?>)">
+    <?php include $block->getTemplateFile('Nebula_Component::snippet/product_selector.phtml'); ?>
+    <div class="mt-3 flex justify-end">
+        <button type="button"
+                @click="submit()"
+                :disabled="loading"
+                class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 transition-colors cursor-pointer">
+            <?= $escaper->escapeHtml((string) __('Add to Order')) ?>
+        </button>
+    </div>
+
+    <?php
+    $configureConfirmLabel = (string) __('Add to Order');
+    $configureFileNote = (string) __('This option takes a file, which cannot be attached from the order screen.');
+    include $block->getTemplateFile('Nebula_Theme::configure/dialog.phtml');
+    ?>
+</div>

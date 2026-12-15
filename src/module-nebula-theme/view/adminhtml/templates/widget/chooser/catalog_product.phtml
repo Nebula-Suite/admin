@@ -1,0 +1,102 @@
+<?php
+
+/**
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+// Rows are fetched when the modal first opens. Every admin page that carries the directive assets renders this
+// chooser, and searching here at render time cost 600 ms on pages that never open it (#719).
+$searchUrl = $block->getUrl('nebula/widgetchooser/product');
+?>
+
+<div x-data="{
+        open: false,
+        query: '',
+        initial: { total: 0, rows: [] },
+        loaded: false,
+        loading: false,
+        failed: false,
+        fieldName: null,
+        load() {
+            if (this.loaded || this.loading) {
+                return;
+            }
+            this.loading = true;
+            this.failed = false;
+            fetch('<?= $escaper->escapeJs($searchUrl) ?>', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(r => r.ok ? r.json() : Promise.reject(r.status))
+                .then(data => { this.initial = data; this.loaded = true; })
+                .catch(() => { this.failed = true; })
+                .finally(() => { this.loading = false; });
+        }
+     }"
+     @open-chooser-catalog-product.window="
+         open = true;
+         fieldName = $event.detail.fieldName;
+         query = '';
+         load();
+     "
+     @keydown.escape.window="open = false">
+    <template x-if="open">
+        <div class="fixed inset-0 z-[10000] flex items-center justify-center">
+            <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" @click="open = false"></div>
+            <div class="relative w-full max-w-3xl max-h-[80vh] flex flex-col rounded-2xl bg-white shadow-2xl"
+                 role="dialog" aria-modal="true" @click.stop>
+                <div class="nebula-modal__head sticky top-0 z-10 flex items-center justify-between">
+                    <h3 class="nebula-modal__title">Select Product</h3>
+                    <button type="button" @click="open = false" class="nebula-link-action">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="nebula-divider-b px-6 py-3">
+                    <input type="text" x-model="query" placeholder="Filter by name or SKU&hellip;"
+                     aria-label="Filter by name or SKU"
+                           class="nebula-control"/>
+                </div>
+
+                <div class="flex-1 overflow-y-auto px-6 py-4">
+                    <table class="nebula-doc-table">
+                        <thead>
+                            <tr>
+                                <th class="px-3 py-2 text-start font-semibold">Name</th>
+                                <th class="px-3 py-2 text-start font-semibold">SKU</th>
+                                <th class="px-3 py-2 text-start font-semibold">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="row in initial.rows.filter(r => !query || (r.label + ' ' + r.sku).toLowerCase().includes(query.toLowerCase()))" :key="row.value">
+                                <?php /* Row selects. `tabindex` and the keydown handlers, not `role="button"`:
+                                     the row keeps its table semantics so a screen reader still reads it as a row of
+                                     the results table, and it becomes operable rather than being relabelled. */ ?>
+                                <tr class="cursor-pointer" tabindex="0"
+                                    @click="$dispatch('chooser:selected', {fieldName, value: row.value, label: row.label + ' (' + row.sku + ')'}); open = false"
+                                    @keydown.enter.prevent="$dispatch('chooser:selected', {fieldName, value: row.value, label: row.label + ' (' + row.sku + ')'}); open = false"
+                                    @keydown.space.prevent="$dispatch('chooser:selected', {fieldName, value: row.value, label: row.label + ' (' + row.sku + ')'}); open = false">
+                                    <td class="px-3 py-2" x-text="row.label"></td>
+                                    <td class="px-3 py-2 font-mono text-xs" x-text="row.sku"></td>
+                                    <td class="px-3 py-2">
+                                        <span :class="row.status === 'enabled' ? 'nebula-text-ok' : 'nebula-tree__note'"
+                                              x-text="row.status === 'enabled' ? 'Enabled' : 'Disabled'"></span>
+                                    </td>
+                                </tr>
+                            </template>
+                            <template x-if="loading">
+                                <tr><td colspan="3" class="nebula-empty-hint">Loading products&hellip;</td></tr>
+                            </template>
+                            <template x-if="failed">
+                                <tr><td colspan="3" class="nebula-empty-hint">Products could not be loaded.</td></tr>
+                            </template>
+                            <template x-if="loaded && !initial.rows.length">
+                                <tr><td colspan="3" class="nebula-empty-hint">No products defined.</td></tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </template>
+</div>

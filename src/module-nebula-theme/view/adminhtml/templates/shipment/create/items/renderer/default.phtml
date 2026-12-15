@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Sales\Block\Adminhtml\Items\Renderer\DefaultRenderer $block */
+$_item = $block->getItem();
+$orderItem = $_item->getOrderItem();
+$qtyRows = [
+    ['label' => (string) __('Ordered'), 'value' => (float) $orderItem->getQtyOrdered()],
+    ['label' => (string) __('Shipped'), 'value' => (float) $orderItem->getQtyShipped()],
+];
+$qtyToShip = (float) $_item->getQty();
+$canShipPartially = $block->canShipPartiallyItem();
+?>
+<tr>
+    <td><?= $block->getColumnHtml($_item, 'name') ?></td>
+    <td>
+        <div class="nebula-doc-qty">
+            <?php foreach ($qtyRows as $qtyRow) : ?>
+                <span class="nebula-doc-qty__row">
+                    <span><?= $block->escapeHtml($qtyRow['label']) ?></span>
+                    <span class="nebula-doc-qty__num"><?= /* @noEscape */ $qtyRow['value'] * 1 ?></span>
+                </span>
+            <?php endforeach; ?>
+        </div>
+    </td>
+    <td>
+        <?php if ($canShipPartially) : ?>
+            <?= /* @noEscape */ $block->getLayout()
+                ->createBlock(\Magento\Backend\Block\Template::class)
+                ->setTemplate('Nebula_Component::partials/stepper.phtml')
+                ->setData([
+                    'name' => 'shipment[items][' . (int) $_item->getOrderItemId() . ']',
+                    'value' => (string) ($qtyToShip * 1),
+                    'min' => 0,
+                    'max' => (float) $orderItem->getQtyToShip(),
+                    'decimals' => $orderItem->getIsQtyDecimal() ? 4 : 0,
+                    // qty-item is the selector items.phtml validates on submit.
+                    'inputClass' => 'qty-item',
+                ])->toHtml() ?>
+        <?php else : ?>
+            <?php // Not partially shippable: the qty is fixed, so it is a single
+                  // all-or-nothing checkbox rather than an editable field.?>
+            <input type="hidden" name="shipment[items][<?= (int) $_item->getOrderItemId() ?>]" value="0"/>
+            <label class="nebula-checkline">
+                <input type="checkbox"
+                       name="shipment[items][<?= (int) $_item->getOrderItemId() ?>]"
+                       value="<?= /* @noEscape */ $qtyToShip * 1 ?>" checked/>
+                <span class="nebula-doc-qty__num"><?= /* @noEscape */ $qtyToShip * 1 ?></span>
+            </label>
+        <?php endif; ?>
+    </td>
+</tr>

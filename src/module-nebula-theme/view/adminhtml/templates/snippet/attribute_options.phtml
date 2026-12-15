@@ -1,0 +1,217 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Nebula\Theme\ViewModel\AttributeOptions $viewModel */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\AttributeOptions) {
+    throw new \RuntimeException(
+        'Nebula snippet "attribute_options": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\AttributeOptions). Check the SnippetViewModelRegistry binding or layout wiring.'
+    );
+}
+
+$formBlock = $block->getData('form_block');
+$entityData = $formBlock ? $formBlock->getEntityData() : [];
+$attributeId = $entityData['attribute_id'] ?? null;
+$frontendInput = $entityData['frontend_input'] ?? 'text';
+$isSelectType = in_array($frontendInput, ['select', 'multiselect', 'swatch_visual', 'swatch_text'], true);
+$isNew = $attributeId === null;
+
+// A new attribute's type is still being chosen, so the editor follows the type field live. A saved one's is fixed.
+if (!$isNew && !$isSelectType) {
+    return;
+}
+
+$existingOptions = $viewModel->getExistingOptions($attributeId !== null ? (int) $attributeId : null);
+$storesData = $viewModel->getStoresData();
+
+$configJson = $escaper->escapeHtmlAttr(json_encode([
+    'options' => $existingOptions,
+    'inputType' => $frontendInput,
+    'stores' => $storesData,
+    'inputField' => $isNew ? 'frontend_input' : null,
+    'uploadUrl' => $viewModel->getSwatchUploadUrl(),
+    'formKey' => $formBlock ? (string) $formBlock->getFormKey() : '',
+]));
+
+?>
+
+
+<div class="nebula-panel-plain mb-6"
+     x-data="nebulaAttributeOptions(<?= /* @noEscape */ $configJson ?>)"
+     x-show="active">
+    <fieldset class="contents" :disabled="!active">
+    <div class="nebula-divider-b px-6 py-4">
+        <h2 class="nebula-modal__title">
+            <?= $escaper->escapeHtml((string)__('Manage Options')) ?>
+        </h2>
+    </div>
+    <div class="px-6 py-4">
+        <!-- Table -->
+        <div x-show="visibleOptions.length > 0" class="nebula-panel-plain nebula-doc-table__scroll">
+            <table class="nebula-doc-table">
+                <thead>
+                    <tr>
+                        <th class="w-10">
+                            <span class="sr-only"><?= $escaper->escapeHtml((string)__('Reorder')) ?></span>
+                        </th>
+                        <th class="w-16">
+                            <?= $escaper->escapeHtml((string)__('Default')) ?>
+                        </th>
+                        <th x-show="isVisualSwatch">
+                            <?= $escaper->escapeHtml((string)__('Swatch')) ?>
+                        </th>
+                        <th>
+                            <?= $escaper->escapeHtml((string)__('Admin')) ?>
+                            <span x-show="isTextSwatch" class="block text-xs font-normal normal-case"><?= $escaper->escapeHtml((string) __('Swatch, then label')) ?></span>
+                        </th>
+                        <?php foreach ($storesData as $store) : ?>
+                            <th>
+                                <?= $escaper->escapeHtml($store['name']) ?>
+                                <span x-show="isTextSwatch" class="block text-xs font-normal normal-case"><?= $escaper->escapeHtml((string) __('Swatch, then label')) ?></span>
+                            </th>
+                        <?php endforeach; ?>
+                        <th class="w-20">
+                            <?= $escaper->escapeHtml((string)__('Position')) ?>
+                        </th>
+                        <th class="w-10"></th>
+                    </tr>
+                </thead>
+                <tbody x-init="initSortable($el)">
+                    <template x-for="(option, index) in options" :key="option.id">
+                        <tr x-show="!option.is_delete"
+                            :data-option-id="option.id"
+                            :data-option-deleted="option.is_delete ? '1' : '0'">
+                            <!-- Drag handle. The Position field below is still editable and is the
+                                 pointer-and-keyboard alternative to dragging (WCAG 2.5.7). -->
+                            <td class="text-center">
+                                <span class="nebula-array-drag-handle inline-flex h-6 w-6 items-center justify-center"
+                                      aria-hidden="true"
+                                      title="<?= $escaper->escapeHtmlAttr((string) __('Drag to reorder')) ?>">&#10303;</span>
+                            </td>
+
+                            <!-- Default radio/checkbox -->
+                            <td class="text-center">
+                                <template x-if="inputType !== 'multiselect'">
+                                    <input type="radio"
+                                        :aria-label="'<?= $escaper->escapeJs((string) __('Default')) ?>: ' + (option.label || '')"
+                                           :value="option.id"
+                                           :checked="option.is_default"
+                                           @click="setDefault(index)"
+                                           class="nebula-checkbox">
+                                </template>
+                                <template x-if="inputType === 'multiselect'">
+                                    <input type="checkbox"
+                                        :aria-label="'<?= $escaper->escapeJs((string) __('Default')) ?>: ' + (option.label || '')"
+                                           :value="option.id"
+                                           :checked="option.is_default"
+                                           @click="setDefault(index)"
+                                           class="nebula-checkbox">
+                                </template>
+                            </td>
+
+                            <!-- Visual swatch: a colour or an uploaded image, stored at the admin store only -->
+                            <td x-show="isVisualSwatch">
+                                <div class="flex items-center gap-2">
+                                    <template x-if="option.swatch_url">
+                                        <img :src="option.swatch_url" alt="" class="h-8 w-8 rounded border object-cover">
+                                    </template>
+                                    <input type="color"
+                                           :aria-label="'<?= $escaper->escapeJs((string) __('Swatch colour')) ?>: ' + (option.label || '')"
+                                           :value="(option.swatch || '').charAt(0) === '#' ? option.swatch : '#000000'"
+                                           :class="(option.swatch || '').charAt(0) === '#' ? '' : 'opacity-40'"
+                                           @input="setColour(option, $event.target.value)"
+                                           class="h-8 w-10 cursor-pointer">
+                                    <label class="nebula-btn nebula-btn--soft nebula-btn--xs cursor-pointer">
+                                        <?= $escaper->escapeHtml((string) __('Image')) ?>
+                                        <input type="file" accept="image/png,image/jpeg,image/gif" class="sr-only"
+                                               :aria-label="'<?= $escaper->escapeJs((string) __('Upload swatch image')) ?>: ' + (option.label || '')"
+                                               @change="uploadSwatch(option, $event)">
+                                    </label>
+                                    <button type="button" x-show="option.swatch"
+                                            @click="clearSwatch(option)"
+                                            class="nebula-icon-btn"
+                                            :aria-label="'<?= $escaper->escapeJs((string) __('Remove swatch')) ?>: ' + (option.label || '')"
+                                            title="<?= $escaper->escapeHtmlAttr((string) __('Remove swatch')) ?>">&times;</button>
+                                </div>
+                                <p x-show="option.swatch_error" x-text="option.swatch_error" class="nebula-field-error mt-1" role="alert"></p>
+                            </td>
+
+                            <!-- Admin label (store 0), with the admin text swatch above it on a text swatch attribute -->
+                            <td>
+                                <input type="text" x-show="isTextSwatch"
+                                       :aria-label="'<?= $escaper->escapeJs((string) __('Admin swatch')) ?>'"
+                                       :value="option.swatch_text?.[0] || ''"
+                                       @input="option.swatch_text = { ...(option.swatch_text || {}), 0: $event.target.value }"
+                                       class="nebula-control nebula-control--sm mb-1"
+                                       placeholder="<?= $escaper->escapeHtmlAttr((string) __('Swatch')) ?>">
+                                <input type="text"
+                                        :aria-label="'<?= $escaper->escapeJs((string) __('Admin label')) ?>'"
+                                       x-model="option.label"
+                                       class="nebula-control nebula-control--sm"
+                                       placeholder="<?= $escaper->escapeHtmlAttr((string)__('Admin label')) ?>">
+                            </td>
+
+                            <!-- Per-store labels -->
+                            <?php foreach ($storesData as $store) : ?>
+                                <td>
+                                    <input type="text" x-show="isTextSwatch"
+                                           :aria-label="'<?= $escaper->escapeJs($store['name'] . ' ' . __('swatch')) ?>'"
+                                           :value="option.swatch_text?.[<?= (int)$store['id'] ?>] || ''"
+                                           @input="option.swatch_text = { ...(option.swatch_text || {}), <?= (int)$store['id'] ?>: $event.target.value }"
+                                           class="nebula-control nebula-control--sm mb-1"
+                                           placeholder="<?= $escaper->escapeHtmlAttr((string) __('Swatch')) ?>">
+                                    <input type="text"
+                                        :aria-label="'<?= $escaper->escapeJs($store['name']) ?>'"
+                                           :value="option.store_labels[<?= (int)$store['id'] ?>] || ''"
+                                           @input="option.store_labels[<?= (int)$store['id'] ?>] = $event.target.value"
+                                           class="nebula-control nebula-control--sm"
+                                           placeholder="<?= $escaper->escapeHtmlAttr($store['name']) ?>">
+                                </td>
+                            <?php endforeach; ?>
+
+                            <!-- Sort order -->
+                            <td>
+                                <input type="number"
+                                        :aria-label="'<?= $escaper->escapeJs((string) __('Sort order')) ?>: ' + (option.label || '')"
+                                       x-model="option.sort_order"
+                                       min="0" step="1"
+                                       class="nebula-control nebula-control--sm w-20">
+                            </td>
+
+                            <!-- Delete -->
+                            <td class="text-center">
+                                <button @click="removeOption(index)" type="button"
+                                        class="nebula-icon-btn nebula-icon-btn--danger"
+                                        title="<?= $escaper->escapeHtmlAttr((string)__('Remove')) ?>">
+                                    <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/>
+                                    </svg>
+                                </button>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Empty state -->
+        <div x-show="visibleOptions.length === 0" class="nebula-empty-hint">
+            <?= $escaper->escapeHtml((string)__('No options defined. Click "Add Option" to create one.')) ?>
+        </div>
+
+        <!-- Add button -->
+        <button @click="addOption()" type="button"
+                class="nebula-btn nebula-btn--dashed mt-3">
+            <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+            </svg>
+            <?= $escaper->escapeHtml((string)__('Add Option')) ?>
+        </button>
+    </div>
+    </fieldset>
+</div>

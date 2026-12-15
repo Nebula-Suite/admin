@@ -1,0 +1,44 @@
+<?php
+
+/**
+ * Items on an invoice or credit memo: core's `invoice_items` / `creditmemo_items` block, moved into
+ * the Nebula view. A document holds a row for every order item it covers, children included, so
+ * rows whose order item has a parent are skipped here and drawn by their parent's renderer.
+ */
+
+declare(strict_types=1);
+
+/** @var \Magento\Sales\Block\Adminhtml\Items\AbstractItems $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$document = $block->getInvoice() ?: $block->getCreditmemo();
+if (!$document) {
+    return;
+}
+?>
+<table class="nebula-doc-table">
+    <thead>
+        <tr>
+            <th><?= $escaper->escapeHtml(__('Product')) ?></th>
+            <th class="num"><?= $escaper->escapeHtml(__('Price')) ?></th>
+            <th class="num"><?= $escaper->escapeHtml(__('Qty')) ?></th>
+            <th class="num"><?= $escaper->escapeHtml(__('Subtotal')) ?></th>
+            <th class="num"><?= $escaper->escapeHtml(__('Tax')) ?></th>
+            <th class="num"><?= $escaper->escapeHtml(__('Discount')) ?></th>
+            <th class="num"><?= $escaper->escapeHtml(__('Row Total')) ?></th>
+        </tr>
+    </thead>
+    <tbody>
+        <?php foreach ($document->getAllItems() as $item) : ?>
+            <?php if ($item->getOrderItem()->getParentItem()) {
+                continue;
+            } ?>
+            <?= $block->getItemHtml($item) ?>
+            <?php $extraInfoHtml = trim((string) $block->getItemExtraInfoHtml($item->getOrderItem())); ?>
+            <?php if ($extraInfoHtml !== '') : ?>
+                <tr class="nebula-doc-table__extra">
+                    <td colspan="7"><?= /* @noEscape */ $extraInfoHtml ?></td>
+                </tr>
+            <?php endif; ?>
+        <?php endforeach; ?>
+    </tbody>
+</table>

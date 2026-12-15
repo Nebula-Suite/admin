@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Nebula\Theme\ViewModel\GroupedProducts $viewModel */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\GroupedProducts) {
+    throw new \RuntimeException(
+        'Nebula snippet "grouped_products": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\GroupedProducts). Check the SnippetViewModelRegistry binding or layout wiring.'
+    );
+}
+
+$entity = $block->getData('entity');
+$formBlock = $block->getData('form_block');
+$currency = $viewModel->getCurrencySymbol();
+
+$picker = $formBlock->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class);
+$picker->setData([
+    'field_name' => 'links[associated]',
+    'field_format' => 'links',
+    'with_qty' => true,
+    // Zero is core's "the shopper enters the quantity".
+    'qty_min' => 0,
+    'sortable' => true,
+    'items' => $viewModel->getChildren($entity),
+    'value_key' => 'id',
+    'columns' => [
+        ['key' => 'thumbnail', 'type' => 'thumbnail', 'label' => (string) __('Image')],
+        ['key' => 'name', 'type' => 'text', 'label' => (string) __('Name')],
+        ['key' => 'sku', 'type' => 'mono', 'label' => (string) __('SKU')],
+        ['key' => 'price', 'type' => 'price', 'label' => (string) __('Price'), 'align' => 'right', 'prefix' => $currency],
+    ],
+    'result_display' => [
+        'thumbnail_key' => 'thumbnail',
+        'primary_key' => 'name',
+        'secondary' => [['key' => 'sku', 'mono' => true], ['key' => 'type_id', 'badge' => true]],
+        'trailing_key' => 'price',
+        'trailing_prefix' => $currency,
+    ],
+    'max_results' => 15,
+    'search_url' => $formBlock->getUrl('nebula/selection/search'),
+    'search_params' => ['source' => 'catalog_product_grouped_child'],
+    'form_key' => $formBlock->getFormKey(),
+    'label' => (string) __('Grouped Products'),
+    'add_label' => (string) __('Add Products to Group'),
+    'empty_label' => (string) __('No products in this group yet.'),
+    'search_title' => (string) __('Add Products to Group'),
+    'search_placeholder' => (string) __('Search by name or SKU...'),
+    'no_results_label' => (string) __('No simple, virtual or downloadable products found.'),
+]);
+$picker->setTemplate('Nebula_Component::snippet/selection.phtml');
+?>
+<?php // Tells the save guard this section rendered: an emptied list then means "no children". ?>
+<input type="hidden" name="nebula_sections[]" value="grouped">
+<p class="nebula-form-row__note">
+    <?= $escaper->escapeHtml((string) __('Default Qty is the quantity pre-filled for the shopper; 0 leaves it empty.')) ?>
+</p>
+<?= $picker->toHtml() ?>

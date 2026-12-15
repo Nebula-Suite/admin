@@ -1,0 +1,76 @@
+{
+  "id": "sales_order_create_customer",
+  "acl": "Magento_Sales::create",
+  "dataSource": {
+    "provider": "customer.grid"
+  },
+  "settings": {
+    "pageSize": 20,
+    "pageSizes": [10, 20, 50, 100],
+    "defaultSort": {
+      "field": "entity_id",
+      "direction": "desc"
+    },
+    "massActions": false,
+    "rowUrl": "sales/order_create/index/customer_id/{{entity_id}}",
+    "addButton": {
+      "label": "Create New Customer",
+      "url": "nebula/orderCreate/newCustomer"
+    }
+  },
+  "columns": {
+    "entity_id": {
+      "label": "ID",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "position": 10
+    },
+    "name": {
+      "label": "Name",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "position": 20
+    },
+    "email": {
+      "label": "Email",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "position": 30
+    },
+    "billing_telephone": {
+      "label": "Phone",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "position": 40
+    },
+    "billing_postcode": {
+      "label": "ZIP/Post Code",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "position": 50
+    },
+    "billing_country_id": {
+      "label": "Country",
+      "type": "text",
+      "sortable": true,
+      "filter": "select",
+      "filterOptionsSource": "magento.directory.country",
+      "position": 60
+    },
+    "website_id": {
+      "label": "Website",
+      "type": "text",
+      "sortable": true,
+      "filter": "select",
+      "filterOptionsSource": "magento.theme.scope.website",
+      "position": 70
+    }
+  }
+}

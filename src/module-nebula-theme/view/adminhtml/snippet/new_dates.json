@@ -1,0 +1,4 @@
+{
+  "id": "new_dates",
+  "template": "Nebula_Theme::eav/snippet/new_dates.phtml"
+}

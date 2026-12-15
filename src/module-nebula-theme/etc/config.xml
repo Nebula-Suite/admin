@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!--
+    The template a merchant can point elsewhere. This is a template selector, not
+    a feature flag: the feature's on switch is the ACL resource
+    Nebula_Theme::customer_set_password, which is per role and needs no
+    cache flush. A merchant who wants different copy must not have to fork the
+    module to get it, which is the only reason there is any configuration here.
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <nebula>
+            <customer_password>
+                <set_by_admin_template>nebula_customer_password_set_by_admin_template</set_by_admin_template>
+            </customer_password>
+        </nebula>
+    </default>
+</config>

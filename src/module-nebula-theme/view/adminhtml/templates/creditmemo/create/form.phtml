@@ -1,0 +1,214 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Sales\Block\Adminhtml\Order\Creditmemo\Create\Form $block */
+$creditmemo = $block->getCreditmemo();
+
+if (!$creditmemo) {
+    return;
+}
+
+$order = $creditmemo->getOrder();
+$invoice = $creditmemo->getInvoice();
+$headerText = $block->getParentBlock() ? (string) $block->getParentBlock()->getHeaderText() : (string) __('New Credit Memo');
+$financialSnapshot = [
+    [
+        'label' => (string) __('Paid Amount'),
+        'value' => $order->formatPrice((float) $order->getTotalInvoiced()),
+    ],
+    [
+        'label' => (string) __('Refund Amount'),
+        'value' => $order->formatPrice((float) $order->getTotalRefunded()),
+    ],
+    [
+        'label' => (string) __('Shipping Amount'),
+        'value' => $order->formatPrice((float) $order->getShippingInvoiced()),
+    ],
+    [
+        'label' => (string) __('Order Grand Total'),
+        'value' => $order->formatPrice((float) $order->getGrandTotal()),
+    ],
+];
+?>
+<form id="edit_form"
+      method="post"
+      action="<?= $escaper->escapeUrl($block->getSaveUrl()) ?>"
+      class="space-y-6"
+      x-data="{
+          tab: window.location.hash === '#refund' ? 'refund' : 'overview',
+          setTab(tab) {
+              this.tab = tab;
+              if (window.history && window.history.replaceState) {
+                  window.history.replaceState(null, '', tab === 'refund' ? '#refund' : '#overview');
+              }
+          }
+      }">
+    <?= $block->getBlockHtml('formkey') ?>
+
+    <div class="nebula-form-actions-bar sticky top-0 z-30 -mx-3 sm:-mx-6 mb-6 py-3 shadow-sm backdrop-blur-sm">
+        <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+            <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h1 class="nebula-page-title truncate">
+                        <?= $escaper->escapeHtml($headerText) ?>
+                    </h1>
+                    <span class="nebula-chip nebula-chip--warning">
+                        <?= $escaper->escapeHtml(__('Draft')) ?>
+                    </span>
+                </div>
+                <p class="mt-1 text-sm text-gray-500">
+                    <?php if ($invoice) : ?>
+                        <?= $escaper->escapeHtml(__('Invoice #%1', $invoice->getIncrementId())) ?>
+                    <?php else : ?>
+                        <?= $escaper->escapeHtml(__('Order #%1', $order->getIncrementId())) ?>
+                    <?php endif; ?>
+                    <?php if ($order->getCustomerName()) : ?>
+                        &middot; <?= $escaper->escapeHtml($order->getCustomerName()) ?>
+                    <?php endif; ?>
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="<?= $escaper->escapeUrl($block->getParentBlock() ? $block->getParentBlock()->getBackUrl() : '#') ?>"
+                   class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                    <?= $escaper->escapeHtml(__('Back')) ?>
+                </a>
+                <button type="button"
+                        onclick="window.location.reload()"
+                        class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h5M20 20v-5h-5M5.64 18.36A9 9 0 1020 12"/>
+                    </svg>
+                    <?= $escaper->escapeHtml(__('Reset')) ?>
+                </button>
+            </div>
+        </div>
+
+        <div class="mt-4 border-t border-gray-200 pt-4">
+            <?php // Underline tabs from the shared primitive; the active state stays a
+                  // :class binding because which tab is active is Alpine state.?>
+            <nav class="nebula-tabs" aria-label="<?= $escaper->escapeHtmlAttr(__('Credit Memo Sections')) ?>">
+                <button type="button"
+                        class="nebula-tab"
+                        :class="tab === 'overview' && 'is-active'"
+                        :aria-selected="tab === 'overview' ? 'true' : 'false'"
+                        @click="setTab('overview')">
+                    <?= $escaper->escapeHtml(__('Overview')) ?>
+                </button>
+                <button type="button"
+                        class="nebula-tab"
+                        :class="tab === 'refund' && 'is-active'"
+                        :aria-selected="tab === 'refund' ? 'true' : 'false'"
+                        @click="setTab('refund')">
+                    <?= $escaper->escapeHtml(__('Refund')) ?>
+                </button>
+            </nav>
+            <div class="pt-3">
+                <p class="nebula-doc-note" x-show="tab === 'overview'" x-cloak>
+                    <?= $escaper->escapeHtml(__('Review the order context first, then continue to the refund workflow.')) ?>
+                </p>
+                <p class="nebula-doc-note" x-show="tab === 'refund'" x-cloak>
+                    <?= $escaper->escapeHtml(__('Adjust quantities, review totals, and complete the refund.')) ?>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div x-show="tab === 'overview'" x-cloak class="space-y-6">
+        <?= $block->getChildHtml('order_info') ?>
+
+        <section class="nebula-stats">
+            <?php foreach ($financialSnapshot as $card) : ?>
+                <div class="nebula-stat">
+                    <div class="nebula-stat__label"><?= $escaper->escapeHtml($card['label']) ?></div>
+                    <div class="nebula-stat__value"><?= /* @noEscape */ $card['value'] ?></div>
+                </div>
+            <?php endforeach; ?>
+        </section>
+
+        <section class="nebula-doc-cards">
+            <div class="nebula-panel">
+                <div class="nebula-panel__head">
+                    <span class="nebula-panel__title"><?= $escaper->escapeHtml(__('Payment Information')) ?></span>
+                </div>
+                <div class="nebula-panel__body">
+                    <dl class="nebula-info">
+                        <div>
+                            <dt class="nebula-info__label"><?= $escaper->escapeHtml(__('Method')) ?></dt>
+                            <dd class="nebula-info__value"><?= /* @noEscape */ $block->getChildHtml('order_payment') ?></dd>
+                        </div>
+                        <div>
+                            <dt class="nebula-info__label"><?= $escaper->escapeHtml(__('Currency')) ?></dt>
+                            <dd class="nebula-info__value"><?= $escaper->escapeHtml($order->getOrderCurrencyCode()) ?></dd>
+                        </div>
+                        <?php $paymentAdditional = trim((string) $block->getChildHtml('order_payment_additional')); ?>
+                        <?php if ($paymentAdditional !== '') : ?>
+                            <div>
+                                <dd class="nebula-info__value"><?= /* @noEscape */ $paymentAdditional ?></dd>
+                            </div>
+                        <?php endif; ?>
+                    </dl>
+                </div>
+            </div>
+
+            <?php if (!$order->getIsVirtual()) : ?>
+                <?php
+                // Shipping charges: which of incl/excl tax to show is a store setting, and
+                // both are shown when the store asks for both and they differ.
+                $taxHelper = $this->helper(\Magento\Tax\Helper\Data::class);
+                $storeId = $block->getSource()->getStoreId();
+                $shippingExcl = $taxHelper->displaySalesPriceInclTax($storeId)
+                    ? $block->displayShippingPriceInclTax($order)
+                    : $block->displayPriceAttribute('shipping_amount', false, ' ');
+                $shippingIncl = $block->displayShippingPriceInclTax($order);
+                $showBoth = $taxHelper->displaySalesBothPrices($storeId) && $shippingIncl !== $shippingExcl;
+                ?>
+                <div class="nebula-panel">
+                    <div class="nebula-panel__head">
+                        <span class="nebula-panel__title"><?= $escaper->escapeHtml(__('Shipping Information')) ?></span>
+                    </div>
+                    <div class="nebula-panel__body">
+                        <dl class="nebula-info">
+                            <div>
+                                <dt class="nebula-info__label"><?= $escaper->escapeHtml(__('Method')) ?></dt>
+                                <dd class="nebula-info__value"><?= $escaper->escapeHtml($order->getShippingDescription()) ?></dd>
+                            </div>
+                            <div>
+                                <dt class="nebula-info__label"><?= $escaper->escapeHtml(__('Total Shipping Charges')) ?></dt>
+                                <dd class="nebula-info__value">
+                                    <?= /* @noEscape */ $shippingExcl ?>
+                                    <?php if ($showBoth) : ?>
+                                        <span class="nebula-info__sub">
+                                            <?= $escaper->escapeHtml(__('Incl. Tax')) ?> <?= /* @noEscape */ $shippingIncl ?>
+                                        </span>
+                                    <?php endif; ?>
+                                </dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
+            <?php endif; ?>
+        </section>
+
+        <section class="nebula-panel nebula-doc-cta">
+            <div class="nebula-panel__body nebula-doc-cta__row">
+                <div>
+                    <span class="nebula-panel__title"><?= $escaper->escapeHtml(__('Ready to refund?')) ?></span>
+                    <p class="nebula-doc-note">
+                        <?= $escaper->escapeHtml(__('Switch to the refund tab to update quantities, review totals, and submit the credit memo.')) ?>
+                    </p>
+                </div>
+                <button type="button" class="nebula-btn nebula-btn--primary" @click="setTab('refund')">
+                    <?= $escaper->escapeHtml(__('Go to Refund')) ?>
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <div id="creditmemo_item_container" x-show="tab === 'refund'" x-cloak>
+        <?= $block->getChildHtml('order_items') ?>
+    </div>
+</form>

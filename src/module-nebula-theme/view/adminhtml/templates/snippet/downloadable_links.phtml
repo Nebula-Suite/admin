@@ -1,0 +1,377 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Nebula\Theme\ViewModel\DownloadableLinks $viewModel */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\DownloadableLinks) {
+    throw new \RuntimeException(
+        'Nebula snippet "downloadable_links": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\DownloadableLinks). Check the SnippetViewModelRegistry binding.'
+    );
+}
+
+$entity = $block->getData('entity');
+$formBlock = $block->getData('form_block');
+
+// Core's panel shows on the three types its type transition can turn into one another.
+$types = ['simple', 'virtual', 'downloadable'];
+if (!$entity instanceof \Magento\Catalog\Model\Product || !in_array($entity->getTypeId(), $types, true)) {
+    return;
+}
+
+$config = json_encode(
+    $viewModel->getConfig($entity, (string) $formBlock->getFormKey()),
+    JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR
+);
+
+$fileLabel = $escaper->escapeHtml(__('File'));
+$urlLabel = $escaper->escapeHtml(__('URL'));
+
+/**
+ * The file / URL pair a link, a link's sample and a sample all share.
+ *
+ * @param array{row: string, type: string, url: string, file: string, slot: string, kind: string,
+ *              error: string, legend: string, optional: bool} $spec `row` is the Alpine expression
+ *        naming the row; `type`, `url` and `file` are its properties; `slot` says which of the
+ *        row's files an upload feeds; `kind` is the upload endpoint type; `error` the key in
+ *        row.errors.
+ * @return string
+ */
+$resourcePicker = static function (array $spec) use ($escaper, $fileLabel, $urlLabel): string {
+    $row = $spec['row'];
+    $typeProp = $spec['type'];
+    $urlProp = $spec['url'];
+    $fileProp = $spec['file'];
+    $slot = $spec['slot'];
+    $kind = $spec['kind'];
+    $errorKey = $spec['error'];
+    $legend = $spec['legend'];
+    $optional = $spec['optional'];
+    $noFile = $escaper->escapeHtml($optional ? __('No sample') : __('No file uploaded'));
+    $upload = $escaper->escapeHtmlAttr($escaper->escapeJs(__('Upload file')));
+    $replace = $escaper->escapeHtmlAttr($escaper->escapeJs(__('Replace')));
+    $optionalJs = $optional ? 'true' : 'false';
+    $missing = $escaper->escapeHtml(__('The stored file is missing from disk. Upload it again, or customers get an error.'));
+    $clear = $escaper->escapeHtmlAttr(__('Remove sample'));
+    $placeholder = $escaper->escapeHtmlAttr(__('https://'));
+    $legendHtml = $escaper->escapeHtml($legend);
+
+    return <<<HTML
+<fieldset class="min-w-0">
+    <legend class="nebula-stack-label">{$legendHtml}</legend>
+    <div class="inline-flex rounded-md shadow-sm mb-2" role="group">
+        <button type="button" class="nebula-segment nebula-segment--first"
+                :class="{$row}.{$typeProp} === 'file' && 'is-selected'"
+                :aria-pressed="{$row}.{$typeProp} === 'file' ? 'true' : 'false'"
+                @click="{$row}.{$typeProp} = 'file'">{$fileLabel}</button>
+        <button type="button" class="nebula-segment nebula-segment--last"
+                :class="{$row}.{$typeProp} === 'url' && 'is-selected'"
+                :aria-pressed="{$row}.{$typeProp} === 'url' ? 'true' : 'false'"
+                @click="{$row}.{$typeProp} = 'url'">{$urlLabel}</button>
+    </div>
+    <div x-show="{$row}.{$typeProp} === 'url'">
+        <input type="url" class="nebula-control" placeholder="{$placeholder}"
+               aria-label="{$legendHtml} {$urlLabel}"
+               :class="{$row}.errors['{$errorKey}'] && 'nebula-field-error'"
+               x-model.trim="{$row}.{$urlProp}">
+    </div>
+    <div x-show="{$row}.{$typeProp} === 'file'" class="flex flex-wrap items-center gap-2">
+        <template x-if="{$row}.{$fileProp}">
+            <span class="flex items-center gap-2 min-w-0">
+                <a x-show="{$row}.{$fileProp}.url" :href="{$row}.{$fileProp}.url" target="_blank" rel="noopener"
+                   class="nebula-link truncate" x-text="{$row}.{$fileProp}.name"></a>
+                <span x-show="!{$row}.{$fileProp}.url" class="truncate" x-text="{$row}.{$fileProp}.name"></span>
+                <span class="nebula-option-card__meta whitespace-nowrap" x-show="{$row}.{$fileProp}.size"
+                      x-text="formatSize({$row}.{$fileProp}.size)"></span>
+            </span>
+        </template>
+        <span x-show="!{$row}.{$fileProp}" class="nebula-option-card__meta">{$noFile}</span>
+        <label class="nebula-btn nebula-btn--soft nebula-btn--xs cursor-pointer">
+            <span x-text="{$row}.{$fileProp} ? '{$replace}' : '{$upload}'"></span>
+            <input type="file" class="sr-only" :disabled="{$row}.uploading"
+                   @change="onFileChosen(\$event, {$row}, '{$slot}', '{$kind}')">
+        </label>
+        <button type="button" x-show="{$optionalJs} && {$row}.{$fileProp}"
+                class="nebula-icon-remove" aria-label="{$clear}"
+                @click="{$row}.{$fileProp} = null">
+            <svg width="14" height="14" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+        </button>
+        <svg x-show="{$row}.uploading" width="16" height="16" class="nebula-grid__spinner animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+    </div>
+    <p x-show="{$row}.{$typeProp} === 'file' && {$row}.{$fileProp} && {$row}.{$fileProp}.missing"
+       class="nebula-alert nebula-alert--warning mt-2">{$missing}</p>
+    <template x-if="{$row}.errors['{$errorKey}']">
+        <p class="nebula-field-error-msg" role="alert" x-text="{$row}.errors['{$errorKey}']"></p>
+    </template>
+</fieldset>
+HTML;
+};
+
+$dragHandle = static function (string $label) use ($escaper): string {
+    $labelAttr = $escaper->escapeHtmlAttr($label);
+    return <<<HTML
+<button type="button" data-drag-handle class="nebula-tree__handle is-draggable cursor-grab" aria-label="{$labelAttr}">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <circle cx="9" cy="5" r="1.5"/><circle cx="15" cy="5" r="1.5"/><circle cx="9" cy="12" r="1.5"/>
+        <circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="15" cy="19" r="1.5"/>
+    </svg>
+</button>
+HTML;
+};
+
+$moveButtons = static function (string $list, string $index, string $count) use ($escaper): string {
+    $up = $escaper->escapeHtmlAttr(__('Move up'));
+    $down = $escaper->escapeHtmlAttr(__('Move down'));
+    return <<<HTML
+<button type="button" class="nebula-icon-btn" aria-label="{$up}" :disabled="{$index} === 0"
+        @click="moveRow('{$list}', {$index}, {$index} - 1)">
+    <svg width="14" height="14" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 15.75 7.5-7.5 7.5 7.5"/></svg>
+</button>
+<button type="button" class="nebula-icon-btn" aria-label="{$down}" :disabled="{$index} === {$count} - 1"
+        @click="moveRow('{$list}', {$index}, {$index} + 1)">
+    <svg width="14" height="14" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+</button>
+HTML;
+};
+
+$removeIcon = '<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" '
+    . 'stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" '
+    . 'stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165'
+    . 'L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 '
+    . '48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916'
+    . 'c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 '
+    . '48.667 0 0 0-7.5 0"/></svg>';
+$addIcon = '<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" '
+    . 'stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" '
+    . 'stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>';
+?>
+<div x-data="nebulaDownloadableLinks(<?= $escaper->escapeHtmlAttr($config) ?>)" class="space-y-6">
+
+    <div>
+        <div class="nebula-inline-control">
+            <button type="button" role="switch" class="nebula-switch"
+                    :aria-checked="active ? 'true' : 'false'"
+                    :disabled="weightBlocks"
+                    aria-labelledby="nebula-downloadable-switch-label"
+                    aria-describedby="nebula-downloadable-switch-note"
+                    @click="downloadable = !downloadable"></button>
+            <span id="nebula-downloadable-switch-label" class="nebula-inline-control__label">
+                <?= $escaper->escapeHtml(__('Is this downloadable Product?')) ?>
+            </span>
+        </div>
+        <p id="nebula-downloadable-switch-note" x-show="weightBlocks" x-cloak class="nebula-form-row__note">
+            <?= $escaper->escapeHtml(__('To enable the option set the weight to no')) ?>
+        </p>
+    </div>
+
+    <div x-show="active" x-cloak class="nebula-bundle-builder">
+    <div class="nebula-bundle-builder__layout">
+    <div class="nebula-bundle-builder__main">
+    <div class="space-y-6">
+
+    <p x-show="willBecomeVirtual" x-cloak class="nebula-alert nebula-alert--warning">
+        <?= $escaper->escapeHtml(__('With no links and no samples, Magento saves this product as a virtual product.')) ?>
+    </p>
+
+    <?php /* Links */ ?>
+    <section class="space-y-3" aria-labelledby="nebula-downloadable-links-heading">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+            <div class="min-w-0 flex-1">
+                <label for="nebula-downloadable-links-title" id="nebula-downloadable-links-heading" class="nebula-stack-label">
+                    <?= $escaper->escapeHtml(__('Links section title')) ?>
+                </label>
+                <input id="nebula-downloadable-links-title" type="text" class="nebula-control" x-model="linksTitle">
+            </div>
+            <div class="nebula-inline-control">
+                <button type="button" role="switch" class="nebula-switch"
+                        :aria-checked="linksPurchasedSeparately ? 'true' : 'false'"
+                        aria-labelledby="nebula-downloadable-separately-label"
+                        @click="linksPurchasedSeparately = !linksPurchasedSeparately"></button>
+                <span id="nebula-downloadable-separately-label" class="nebula-inline-control__label">
+                    <?= $escaper->escapeHtml(__('Links can be purchased separately')) ?>
+                </span>
+            </div>
+        </div>
+
+        <div class="space-y-3" data-downloadable-sort="links">
+            <template x-for="(link, li) in links" :key="link.uid">
+                <div class="nebula-option-card" data-sort-row>
+                    <div class="nebula-option-card__head">
+                        <div class="flex items-center gap-2 min-w-0 flex-1">
+                            <?= /* @noEscape */ $dragHandle((string) __('Drag to reorder link')) ?>
+                            <input type="text" class="nebula-control"
+                                   aria-label="<?= $escaper->escapeHtmlAttr(__('Link title')) ?>"
+                                   placeholder="<?= $escaper->escapeHtmlAttr(__('Link title')) ?>"
+                                   :class="link.errors.title && 'nebula-field-error'"
+                                   :disabled="isStoreView && link.use_default_title"
+                                   x-model="link.title">
+                            <label x-show="isStoreView" class="nebula-inline-control whitespace-nowrap">
+                                <input type="checkbox" class="nebula-checkbox" x-model="link.use_default_title">
+                                <span class="nebula-inline-control__label"><?= $escaper->escapeHtml(__('Use Default Value')) ?></span>
+                            </label>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <?= /* @noEscape */ $moveButtons('links', 'li', 'links.length') ?>
+                            <button type="button" class="nebula-icon-btn nebula-icon-btn--danger"
+                                    aria-label="<?= $escaper->escapeHtmlAttr(__('Remove link')) ?>"
+                                    @click="removeRow('links', li)"><?= /* @noEscape */ $removeIcon ?></button>
+                        </div>
+                    </div>
+                    <template x-if="link.errors.title">
+                        <p class="nebula-field-error-msg px-5" role="alert" x-text="link.errors.title"></p>
+                    </template>
+
+                    <div class="grid gap-4 p-5" :class="priceEditable ? 'md:grid-cols-3' : 'md:grid-cols-2'">
+                        <div x-show="priceEditable">
+                            <label class="nebula-stack-label" :for="'nebula-dl-price-' + link.uid">
+                                <?= $escaper->escapeHtml(__('Price')) ?>
+                            </label>
+                            <div class="flex items-center gap-2">
+                                <span class="nebula-unit" x-show="currencySymbol" x-text="currencySymbol"></span>
+                                <input type="number" min="0" step="0.01" class="nebula-control" :id="'nebula-dl-price-' + link.uid"
+                                       :class="link.errors.price && 'nebula-field-error'"
+                                       :disabled="isStoreView && priceIsWebsiteScoped && link.use_default_price"
+                                       x-model="link.price">
+                            </div>
+                            <label x-show="isStoreView && priceIsWebsiteScoped" class="nebula-inline-control mt-1">
+                                <input type="checkbox" class="nebula-checkbox" x-model="link.use_default_price">
+                                <span class="nebula-inline-control__label"><?= $escaper->escapeHtml(__('Use Default Value')) ?></span>
+                            </label>
+                            <template x-if="link.errors.price">
+                                <p class="nebula-field-error-msg" role="alert" x-text="link.errors.price"></p>
+                            </template>
+                        </div>
+                        <div>
+                            <label class="nebula-stack-label" :for="'nebula-dl-downloads-' + link.uid">
+                                <?= $escaper->escapeHtml(__('Max. Downloads')) ?>
+                            </label>
+                            <input type="number" min="0" step="1" class="nebula-control" :id="'nebula-dl-downloads-' + link.uid"
+                                   :class="link.errors.number_of_downloads && 'nebula-field-error'"
+                                   :disabled="link.is_unlimited"
+                                   x-model="link.number_of_downloads">
+                            <label class="nebula-inline-control mt-1">
+                                <input type="checkbox" class="nebula-checkbox" x-model="link.is_unlimited">
+                                <span class="nebula-inline-control__label"><?= $escaper->escapeHtml(__('Unlimited')) ?></span>
+                            </label>
+                            <template x-if="link.errors.number_of_downloads">
+                                <p class="nebula-field-error-msg" role="alert" x-text="link.errors.number_of_downloads"></p>
+                            </template>
+                        </div>
+                        <div>
+                            <label class="nebula-stack-label" :for="'nebula-dl-shareable-' + link.uid">
+                                <?= $escaper->escapeHtml(__('Shareable')) ?>
+                            </label>
+                            <select class="nebula-control" :id="'nebula-dl-shareable-' + link.uid" x-model="link.is_shareable">
+                                <option value="2" x-text="shareableByConfig
+                                    ? '<?= $escaper->escapeJs(__('Use config (Yes)')) ?>'
+                                    : '<?= $escaper->escapeJs(__('Use config (No)')) ?>'"></option>
+                                <option value="1"><?= $escaper->escapeHtml(__('Yes')) ?></option>
+                                <option value="0"><?= $escaper->escapeHtml(__('No')) ?></option>
+                            </select>
+                        </div>
+                        <div class="grid gap-4 md:grid-cols-2" :class="priceEditable ? 'md:col-span-3' : 'md:col-span-2'">
+                            <?= /* @noEscape */ $resourcePicker([
+                                'row' => 'link', 'type' => 'type', 'url' => 'link_url', 'file' => 'file',
+                                'slot' => 'link', 'kind' => 'links', 'error' => 'link',
+                                'legend' => (string) __('Download'), 'optional' => false,
+                            ]) ?>
+                            <?= /* @noEscape */ $resourcePicker([
+                                'row' => 'link', 'type' => 'sample_type', 'url' => 'sample_url', 'file' => 'sample_file',
+                                'slot' => 'sample', 'kind' => 'link_samples', 'error' => 'sample',
+                                'legend' => (string) __('Sample'), 'optional' => true,
+                            ]) ?>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </div>
+
+        <button type="button" class="nebula-btn nebula-btn--soft" @click="addLink()">
+            <?= /* @noEscape */ $addIcon ?><?= $escaper->escapeHtml(__('Add Link')) ?>
+        </button>
+    </section>
+
+    <?php /* Samples */ ?>
+    <section class="space-y-3" aria-labelledby="nebula-downloadable-samples-heading">
+        <div>
+            <label for="nebula-downloadable-samples-title" id="nebula-downloadable-samples-heading" class="nebula-stack-label">
+                <?= $escaper->escapeHtml(__('Samples section title')) ?>
+            </label>
+            <input id="nebula-downloadable-samples-title" type="text" class="nebula-control" x-model="samplesTitle">
+        </div>
+
+        <div class="space-y-3" data-downloadable-sort="samples">
+            <template x-for="(sample, si) in samples" :key="sample.uid">
+                <div class="nebula-option-card" data-sort-row>
+                    <div class="nebula-option-card__head">
+                        <div class="flex items-center gap-2 min-w-0 flex-1">
+                            <?= /* @noEscape */ $dragHandle((string) __('Drag to reorder sample')) ?>
+                            <input type="text" class="nebula-control"
+                                   aria-label="<?= $escaper->escapeHtmlAttr(__('Sample title')) ?>"
+                                   placeholder="<?= $escaper->escapeHtmlAttr(__('Sample title')) ?>"
+                                   :class="sample.errors.title && 'nebula-field-error'"
+                                   :disabled="isStoreView && sample.use_default_title"
+                                   x-model="sample.title">
+                            <label x-show="isStoreView" class="nebula-inline-control whitespace-nowrap">
+                                <input type="checkbox" class="nebula-checkbox" x-model="sample.use_default_title">
+                                <span class="nebula-inline-control__label"><?= $escaper->escapeHtml(__('Use Default Value')) ?></span>
+                            </label>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <?= /* @noEscape */ $moveButtons('samples', 'si', 'samples.length') ?>
+                            <button type="button" class="nebula-icon-btn nebula-icon-btn--danger"
+                                    aria-label="<?= $escaper->escapeHtmlAttr(__('Remove sample')) ?>"
+                                    @click="removeRow('samples', si)"><?= /* @noEscape */ $removeIcon ?></button>
+                        </div>
+                    </div>
+                    <template x-if="sample.errors.title">
+                        <p class="nebula-field-error-msg px-5" role="alert" x-text="sample.errors.title"></p>
+                    </template>
+                    <div class="p-5">
+                        <?= /* @noEscape */ $resourcePicker([
+                            'row' => 'sample', 'type' => 'type', 'url' => 'sample_url', 'file' => 'file',
+                            'slot' => 'sample', 'kind' => 'samples', 'error' => 'sample',
+                            'legend' => (string) __('Sample'), 'optional' => false,
+                        ]) ?>
+                    </div>
+                </div>
+            </template>
+        </div>
+
+        <button type="button" class="nebula-btn nebula-btn--soft" @click="addSample()">
+            <?= /* @noEscape */ $addIcon ?><?= $escaper->escapeHtml(__('Add Sample')) ?>
+        </button>
+    </section>
+
+    </div>
+    </div>
+
+    <aside class="nebula-bundle-builder__rail" aria-label="<?= $escaper->escapeHtmlAttr(__('Downloadable summary')) ?>">
+        <div class="nebula-option-card nebula-option-card__body">
+            <p class="nebula-option-card__meta"><?= $escaper->escapeHtml(__('Price range')) ?></p>
+            <p class="nebula-bundle-price" aria-live="polite"
+               x-text="priceRange.min === priceRange.max ? money(priceRange.min) : money(priceRange.min) + ' – ' + money(priceRange.max)"></p>
+            <p class="nebula-option-card__meta"
+               x-text="linksPurchasedSeparately && links.length > 0
+                   ? '<?= $escaper->escapeJs(__('The product price plus the cheapest link, up to every link.')) ?>'
+                   : '<?= $escaper->escapeJs(__('Links come with the product, so customers pay the product price.')) ?>'"></p>
+        </div>
+        <div class="nebula-option-card nebula-option-card__body">
+            <p class="nebula-option-card__meta"><?= $escaper->escapeHtml(__('Check before saving')) ?></p>
+            <p x-show="problems.length === 0"><span class="nebula-chip nebula-chip--ok"><?= $escaper->escapeHtml(__('No problems found')) ?></span></p>
+            <ul class="nebula-bundle-problems">
+                <template x-for="(p, pi) in problems" :key="'p' + pi">
+                    <li><span class="nebula-chip" :class="p.level === 'error' ? 'nebula-chip--error' : 'nebula-chip--warning'"
+                              x-text="p.level === 'error' ? '<?= $escaper->escapeJs(__('Fix')) ?>' : '<?= $escaper->escapeJs(__('Check')) ?>'"></span>
+                        <span x-text="p.text"></span></li>
+                </template>
+            </ul>
+        </div>
+    </aside>
+    </div>
+    </div>
+</div>

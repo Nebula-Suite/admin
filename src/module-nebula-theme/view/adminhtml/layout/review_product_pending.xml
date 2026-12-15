@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<!--
+    Pending Reviews (review/product/pending). Same suppression mechanism as the
+    All view: RemoveLegacyGridBlocks blanks the vendor container once a
+    NebulaGrid block is present. The pending grid uses its own definition
+    (review_product_pending) whose provider constrains the collection to
+    pending reviews.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <!-- Remove the orphaned vendor page-header toolbar (see index handle).
+             Pending has no add button, matching the vendor's pending view. -->
+        <referenceBlock name="page.actions.toolbar" remove="true"/>
+        <referenceContainer name="content" htmlTag="div">
+            <block class="Nebula\Grid\Block\Grid"
+                   name="nebula.review_product_pending"
+                   after="-">
+                <arguments>
+                    <argument name="grid_id" xsi:type="string">review_product_pending</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

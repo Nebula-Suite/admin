@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="adminhtml.catalog.product.set.edit.wrapper" remove="true"/>
+        <referenceBlock name="adminhtml.catalog.product.set.edit.configurable" remove="true"/>
+        <referenceContainer name="content" htmlTag="div">
+            <block class="Nebula\Theme\Block\AttributeSetEdit"
+                   name="nebula.attribute_set_edit"
+                   after="-"/>
+        </referenceContainer>
+        <!--
+            attributeSetEditor lives in nebula-catalog-product.js, and this route never loaded it,
+            so the compiled component was dead code and the page ran a hand-maintained copy inlined
+            in the template instead. The bundle is 22KB and this is a catalog product screen; the
+            alternative was a second entry point carrying one component.
+        -->
+        <referenceContainer name="before.body.end">
+            <block class="Magento\Framework\View\Element\Template"
+                   name="nebula.attribute_set.scripts"
+                   template="Nebula_Theme::scripts/catalog-product.phtml"/>
+        </referenceContainer>
+    </body>
+</page>

@@ -1,0 +1,262 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Nebula\Theme\ViewModel\CustomerAddresses $viewModel */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\CustomerAddresses) {
+    throw new \RuntimeException(
+        'Nebula snippet "customer_addresses": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\CustomerAddresses). Check the SnippetViewModelRegistry binding or layout wiring.'
+    );
+}
+
+$entity = $block->getData('entity');
+$formBlock = $block->getData('form_block');
+$entityId = $entity ? $entity->getId() : null;
+$addresses = $formBlock ? ($formBlock->getFieldValue('addresses') ?? []) : [];
+
+$config = json_encode([
+    'existingAddresses' => $addresses,
+    'countries' => $viewModel->getCountries(),
+    'regionsByCountry' => $viewModel->getRegionsByCountry(),
+    'defaultBilling' => $formBlock ? $formBlock->getFieldValue('default_billing') : null,
+    'defaultShipping' => $formBlock ? $formBlock->getFieldValue('default_shipping') : null,
+], JSON_HEX_APOS | JSON_HEX_QUOT);
+?>
+
+<div x-data="nebulaCustomerAddresses(<?= $escaper->escapeHtmlAttr($config) ?>)">
+
+    <!-- Address Cards Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" x-show="addresses.length > 0">
+        <template x-for="(addr, i) in addresses" :key="i">
+            <div class="nebula-option-card relative p-5">
+                <!-- Badges -->
+                <div class="flex items-center gap-2 mb-3">
+                    <span x-show="isDefaultBilling(i)"
+                          class="nebula-chip nebula-chip--ok">
+                        <i class="fa-solid fa-file-invoice me-1"></i>
+                        <?= $escaper->escapeHtml((string)__('Default Billing')) ?>
+                    </span>
+                    <span x-show="isDefaultShipping(i)"
+                          class="nebula-chip nebula-chip--info">
+                        <i class="fa-solid fa-truck me-1"></i>
+                        <?= $escaper->escapeHtml((string)__('Default Shipping')) ?>
+                    </span>
+                </div>
+
+                <!-- Address Details -->
+                <div class="nebula-address-lines space-y-0.5">
+                    <p class="nebula-option-card__title" x-text="addr.firstname + ' ' + addr.lastname"></p>
+                    <p x-show="addr.company" x-text="addr.company"></p>
+                    <p x-text="formatStreet(addr)"></p>
+                    <p>
+                        <span x-text="addr.city"></span><span x-show="addr.region">, <span x-text="addr.region"></span></span>
+                        <span x-show="addr.postcode" x-text="' ' + addr.postcode"></span>
+                    </p>
+                    <p x-text="countryLabel(addr.country_id)"></p>
+                    <p x-show="addr.telephone" class="mt-1">
+                        <i class="fa-solid fa-phone nebula-tree__note me-1"></i>
+                        <span x-text="addr.telephone"></span>
+                    </p>
+                </div>
+
+                <!-- Actions -->
+                <div class="nebula-divider-t mt-4 pt-3 flex items-center justify-between">
+                    <div class="flex items-center gap-1">
+                        <button type="button" x-show="!isDefaultBilling(i)" @click="setDefaultBilling(i)"
+                                class="nebula-link-action px-2 py-1">
+                            <?= $escaper->escapeHtml((string)__('Set Billing')) ?>
+                        </button>
+                        <button type="button" x-show="!isDefaultShipping(i)" @click="setDefaultShipping(i)"
+                                class="nebula-link-action px-2 py-1">
+                            <?= $escaper->escapeHtml((string)__('Set Shipping')) ?>
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button type="button" @click="openEditor(i)"
+                                class="nebula-icon-btn">
+                            <i class="fa-solid fa-pencil text-xs"></i>
+                            <?= $escaper->escapeHtml((string)__('Edit')) ?>
+                        </button>
+                        <button type="button" @click="removeAddress(i)"
+                                :aria-label="'<?= $escaper->escapeJs((string) __('Remove address')) ?>: ' + (addr.firstname || '') + ' ' + (addr.lastname || '')"
+                                :title="'<?= $escaper->escapeJs((string) __('Remove address')) ?>: ' + (addr.firstname || '') + ' ' + (addr.lastname || '')"
+                                class="nebula-icon-btn nebula-icon-btn--danger">
+                            <i class="fa-solid fa-trash text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
+
+    <!-- Empty State / Add Button -->
+    <div class="mt-4">
+        <div x-show="addresses.length === 0" class="nebula-dropzone">
+            <i class="fa-solid fa-map-location-dot nebula-dropzone__icon text-4xl"></i>
+            <p class="nebula-dropzone__title"><?= $escaper->escapeHtml((string)__('No addresses added')) ?></p>
+            <p class="nebula-dropzone__text"><?= $escaper->escapeHtml((string)__('Add billing and shipping addresses for this customer.')) ?></p>
+            <button @click="openEditor()" type="button"
+                    class="nebula-btn nebula-btn--primary mt-6">
+                <i class="fa-solid fa-plus"></i>
+                <?= $escaper->escapeHtml((string)__('Add Address')) ?>
+            </button>
+        </div>
+        <div x-show="addresses.length > 0" class="flex justify-center mt-4">
+            <button @click="openEditor()" type="button"
+                    class="nebula-btn nebula-btn--dashed">
+                <i class="fa-solid fa-plus"></i>
+                <?= $escaper->escapeHtml((string)__('Add Address')) ?>
+            </button>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <dialog x-ref="nebulaModal" class="nebula-modal"
+            @cancel.prevent="closeModal()" @click.self="closeModal()">
+
+        <!-- Modal Panel -->
+        <div :class="modalSizeClass"
+             class="nebula-modal--frame relative w-full max-h-[90vh] flex flex-col overflow-hidden"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="nebula-customer-address-modal-title">
+
+            <!-- Header -->
+            <div class="nebula-wizard__head">
+                <div class="flex items-center justify-between">
+                    <h2 id="nebula-customer-address-modal-title" class="nebula-wizard__title"
+                        x-text="editIndex !== null ? '<?= $escaper->escapeJs((string)__('Edit Address')) ?>' : '<?= $escaper->escapeJs((string)__('Add Address')) ?>'"></h2>
+                    <button @click="closeModal()" type="button" class="nebula-link-action">
+                        <svg width="24" height="24" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Form Content -->
+            <div class="px-8 py-6 overflow-y-auto flex-1">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Left Column -->
+                    <div class="space-y-4">
+                        <div>
+                            <label for="nebula-customer-address-firstname" class="nebula-form-row__label mb-1 block"><?= $escaper->escapeHtml((string)__('First Name')) ?> <span class="nebula-req">*</span></label>
+                            <input id="nebula-customer-address-firstname" type="text" x-model="formFirstname"
+                                   class="nebula-control">
+                        </div>
+                        <div>
+                            <label for="nebula-customer-address-lastname" class="nebula-form-row__label mb-1 block"><?= $escaper->escapeHtml((string)__('Last Name')) ?> <span class="nebula-req">*</span></label>
+                            <input id="nebula-customer-address-lastname" type="text" x-model="formLastname"
+                                   class="nebula-control">
+                        </div>
+                        <div>
+                            <label for="nebula-customer-address-company" class="nebula-form-row__label mb-1 block"><?= $escaper->escapeHtml((string)__('Company')) ?></label>
+                            <input id="nebula-customer-address-company" type="text" x-model="formCompany"
+                                   class="nebula-control">
+                        </div>
+                        <div>
+                            <label for="nebula-customer-address-telephone" class="nebula-form-row__label mb-1 block"><?= $escaper->escapeHtml((string)__('Phone')) ?> <span class="nebula-req">*</span></label>
+                            <input id="nebula-customer-address-telephone" type="text" x-model="formTelephone"
+                                   class="nebula-control">
+                        </div>
+                        <div>
+                            <label for="nebula-customer-address-fax" class="nebula-form-row__label mb-1 block"><?= $escaper->escapeHtml((string)__('Fax')) ?></label>
+                            <input id="nebula-customer-address-fax" type="text" x-model="formFax"
+                                   class="nebula-control">
+                        </div>
+                    </div>
+
+                    <!-- Right Column -->
+                    <div class="space-y-4">
+                        <div>
+                            <label for="nebula-customer-address-street-1" class="nebula-form-row__label mb-1 block"><?= $escaper->escapeHtml((string)__('Street Address')) ?> <span class="nebula-req">*</span></label>
+                            <input id="nebula-customer-address-street-1" type="text" x-model="formStreet0" placeholder="<?= $escaper->escapeHtmlAttr((string)__('Street Line 1')) ?>"
+                                   class="nebula-control">
+                            <input type="text" x-model="formStreet1"
+                                   aria-label="<?= $escaper->escapeHtmlAttr((string)__('Street Line 2')) ?>"
+                                   placeholder="<?= $escaper->escapeHtmlAttr((string)__('Street Line 2')) ?>"
+                                   class="nebula-control mt-2">
+                        </div>
+                        <div>
+                            <label for="nebula-customer-address-city" class="nebula-form-row__label mb-1 block"><?= $escaper->escapeHtml((string)__('City')) ?> <span class="nebula-req">*</span></label>
+                            <input id="nebula-customer-address-city" type="text" x-model="formCity"
+                                   class="nebula-control">
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label :for="hasRegions ? 'nebula-customer-address-region-id' : 'nebula-customer-address-region'"
+                                       class="nebula-form-row__label mb-1 block">
+                                    <?= $escaper->escapeHtml((string)__('State/Region')) ?>
+                                    <span x-show="hasRegions" class="nebula-req">*</span>
+                                </label>
+                                <!-- Dropdown when country has predefined regions -->
+                                <select id="nebula-customer-address-region-id" x-show="hasRegions" x-model="formRegionId"
+                                        @change="formRegion = currentRegions.find(r => r.value === formRegionId)?.label || ''"
+                                        class="nebula-control">
+                                    <option value=""><?= $escaper->escapeHtml((string)__('-- Select Region --')) ?></option>
+                                    <template x-for="reg in currentRegions" :key="reg.value">
+                                        <option :value="reg.value" x-text="reg.label"></option>
+                                    </template>
+                                </select>
+                                <!-- Freeform text when country has no predefined regions -->
+                                <input id="nebula-customer-address-region" x-show="!hasRegions" type="text" x-model="formRegion"
+                                       placeholder="<?= $escaper->escapeHtmlAttr((string)__('Region/Province')) ?>"
+                                       class="nebula-control">
+                            </div>
+                            <div>
+                                <label for="nebula-customer-address-postcode" class="nebula-form-row__label mb-1 block"><?= $escaper->escapeHtml((string)__('ZIP/Postal Code')) ?></label>
+                                <input id="nebula-customer-address-postcode" type="text" x-model="formPostcode"
+                                       class="nebula-control">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="nebula-customer-address-country" class="nebula-form-row__label mb-1 block"><?= $escaper->escapeHtml((string)__('Country')) ?> <span class="nebula-req">*</span></label>
+                            <select id="nebula-customer-address-country" x-model="formCountryId"
+                                    class="nebula-control">
+                                <option value=""><?= $escaper->escapeHtml((string)__('-- Select Country --')) ?></option>
+                                <template x-for="c in countries" :key="c.value">
+                                    <option :value="c.value" x-text="c.label" :selected="c.value === formCountryId"></option>
+                                </template>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Default checkboxes -->
+                <div class="nebula-divider-t mt-6 pt-4 flex items-center gap-6">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" x-model="formDefaultBilling"
+                               class="nebula-checkbox">
+                        <span class="nebula-inline-control__label"><?= $escaper->escapeHtml((string)__('Set as Default Billing')) ?></span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" x-model="formDefaultShipping"
+                               class="nebula-checkbox">
+                        <span class="nebula-inline-control__label"><?= $escaper->escapeHtml((string)__('Set as Default Shipping')) ?></span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="nebula-wizard__foot">
+                <button type="button" @click="closeModal()"
+                        class="nebula-btn nebula-btn--ghost">
+                    <?= $escaper->escapeHtml((string)__('Cancel')) ?>
+                </button>
+                <button type="button" @click="saveAddress()" :disabled="!canSave"
+                        class="nebula-btn nebula-btn--primary">
+                    <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                    </svg>
+                    <span x-text="editIndex !== null ? '<?= $escaper->escapeJs((string)__('Update Address')) ?>' : '<?= $escaper->escapeJs((string)__('Add Address')) ?>'"></span>
+                </button>
+            </div>
+        </div>
+    </dialog>
+
+</div>

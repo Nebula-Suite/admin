@@ -1,0 +1,82 @@
+{
+  "id": "checkout_agreement_edit",
+  "acl": "Magento_CheckoutAgreements::checkoutagreement",
+  "route": "checkout_agreement_edit",
+  "dataSource": {
+    "provider": "checkout_agreement.form",
+    "config": {
+      "identifierParam": "id"
+    }
+  },
+  "settings": {
+    "title": "Terms and Conditions",
+    "identifierField": "agreement_id",
+    "backUrl": "nebula/agreement/index",
+    "deleteUrl": "nebula/agreement/delete",
+    "saveUrl": "nebula/agreement/save"
+  },
+  "fieldsets": {
+    "general": {
+      "label": "General",
+      "position": 10,
+      "open": true,
+      "fields": {
+        "name": {
+          "label": "Condition Name",
+          "type": "text",
+          "required": true,
+          "position": 10
+        },
+        "is_active": {
+          "label": "Enabled",
+          "type": "toggle",
+          "position": 20
+        },
+        "is_html": {
+          "label": "Show Content as",
+          "type": "select",
+          "options": [
+            { "value": "0", "label": "Text" },
+            { "value": "1", "label": "HTML" }
+          ],
+          "position": 30
+        },
+        "mode": {
+          "label": "Applied",
+          "type": "select",
+          "options": [
+            { "value": "0", "label": "Automatically" },
+            { "value": "1", "label": "Manually" }
+          ],
+          "position": 40
+        },
+        "stores": {
+          "label": "Store View",
+          "type": "multiselect",
+          "optionsSource": "nebula.store.view",
+          "required": true,
+          "position": 50,
+          "placeholder": "Search store views..."
+        },
+        "checkbox_text": {
+          "label": "Checkbox Text",
+          "type": "textarea",
+          "required": true,
+          "position": 60
+        },
+        "content": {
+          "label": "Content",
+          "type": "wysiwyg",
+          "required": true,
+          "position": 70
+        },
+        "content_height": {
+          "label": "Content Height (css)",
+          "type": "text",
+          "position": 80,
+          "note": "example: 100px, 10em, 100%"
+        }
+      }
+    }
+  }
+}

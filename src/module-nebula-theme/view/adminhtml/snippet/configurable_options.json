@@ -1,0 +1,4 @@
+{
+  "id": "configurable_options",
+  "template": "Nebula_Theme::snippet/configurable_options.phtml"
+}

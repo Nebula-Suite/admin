@@ -1,0 +1,215 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * "New Review" action + modal for the Reviews grid.
+ *
+ * A primary button sits above the grid; it opens an Alpine modal
+ * (nebulaReviewModal) whose form posts to the stock create controller
+ * `review/product/post`. The product is chosen with the shared nebulaSelection
+ * picker in single-select mode (source catalog_product), so it reuses the same
+ * browse / filter / paginate UX as every other Nebula chooser. The remaining
+ * fields mirror the stock review form (nickname, summary, review, status,
+ * visibility). Ratings are intentionally left to the edit screen for now.
+ *
+ * @var \Magento\Backend\Block\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+/** @var \Nebula\Theme\ViewModel\Review\NewReview $viewModel */
+$viewModel = $block->getData('view_model');
+
+$postUrl = $viewModel->getPostUrl();
+$formKey = $viewModel->getFormKey();
+$statusOptions = $viewModel->getStatusOptions();
+$storeOptions = $viewModel->getStoreOptions();
+$ratings = $viewModel->getRatings();
+
+$modalConfigJson = json_encode([
+    'postUrl' => $postUrl,
+    'ratings' => $ratings,
+], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+?>
+
+<div class="nebula-review-actions" x-data="nebulaReviewModal(<?= $escaper->escapeHtmlAttr($modalConfigJson) ?>)">
+
+    <div class="mb-4 flex items-center justify-end">
+        <button type="button" @click="open()"
+                class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 transition-colors cursor-pointer">
+            <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+            </svg>
+            <?= $escaper->escapeHtml((string) __('New Review')) ?>
+        </button>
+    </div>
+
+    <div x-show="modalOpen" x-cloak
+         class="fixed inset-0 z-[9990] flex items-start justify-center overflow-y-auto py-10"
+         @keydown.escape.window="close()">
+
+        <div x-show="modalOpen"
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+             class="fixed inset-0 bg-black/50 backdrop-blur-sm" @click="close()"></div>
+
+        <div class="relative w-full max-w-2xl rounded-2xl bg-white shadow-2xl"
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
+             @click.stop>
+
+            <form method="post" :action="postUrl" x-ref="reviewForm" @submit="onSubmit($event)">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+
+                <div class="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+                    <h2 class="text-lg font-semibold text-gray-900"><?= $escaper->escapeHtml((string) __('New Review')) ?></h2>
+                    <button type="button" @click="close()"
+                            class="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors cursor-pointer">
+                        <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="max-h-[70vh] space-y-5 overflow-y-auto px-6 py-5">
+
+                    <?php
+                    // Product picker — shared nebulaSelection in single-select mode.
+                    // Posts one hidden `product_id` input for the chosen product.
+                    $block->setData('field_name', 'product_id');
+$block->setData('field_format', 'flat');
+$block->setData('single', true);
+$block->setData('value_key', 'id');
+$block->setData('items', []);
+$block->setData('columns', [
+    ['key' => 'thumbnail', 'type' => 'thumbnail', 'label' => (string) __('Image')],
+    ['key' => 'name', 'type' => 'text', 'label' => (string) __('Name')],
+    ['key' => 'sku', 'type' => 'mono', 'label' => (string) __('SKU')],
+]);
+$block->setData('result_display', [
+    'thumbnail_key' => 'thumbnail',
+    'primary_key' => 'name',
+    'secondary' => [
+        ['key' => 'sku', 'mono' => true],
+        ['key' => 'type_id', 'badge' => true],
+    ],
+    'trailing_key' => 'price',
+    'trailing_prefix' => $viewModel->getCurrencySymbol(),
+]);
+$block->setData('search_url', $viewModel->getSearchUrl());
+$block->setData('search_params', ['source' => 'catalog_product']);
+$block->setData('form_key', $formKey);
+$block->setData('max_results', 15);
+$block->setData('label', (string) __('Product'));
+$block->setData('add_label', (string) __('Select Product'));
+$block->setData('empty_label', (string) __('No product selected yet.'));
+$block->setData('search_title', (string) __('Select a Product'));
+$block->setData('search_placeholder', (string) __('Search by name or SKU...'));
+$block->setData('no_results_label', (string) __('No products found.'));
+include $block->getTemplateFile('Nebula_Component::snippet/selection.phtml');
+?>
+
+                    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                        <div>
+                            <label for="nebula-review-nickname" class="mb-1 block text-sm font-medium text-gray-700">
+                                <?= $escaper->escapeHtml((string) __('Nickname')) ?> <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" id="nebula-review-nickname" name="nickname" required
+                                   class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="nebula-review-status" class="mb-1 block text-sm font-medium text-gray-700">
+                                <?= $escaper->escapeHtml((string) __('Status')) ?>
+                            </label>
+                            <select id="nebula-review-status" name="status_id"
+                                    class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none">
+                                <?php foreach ($statusOptions as $opt) : ?>
+                                    <option value="<?= $escaper->escapeHtmlAttr((string) $opt['value']) ?>" <?= $opt['selected'] ? 'selected' : '' ?>>
+                                        <?= $escaper->escapeHtml($opt['label']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="nebula-review-title" class="mb-1 block text-sm font-medium text-gray-700">
+                            <?= $escaper->escapeHtml((string) __('Summary of Review')) ?> <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" id="nebula-review-title" name="title" required
+                               class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label for="nebula-review-detail" class="mb-1 block text-sm font-medium text-gray-700">
+                            <?= $escaper->escapeHtml((string) __('Review')) ?> <span class="text-red-500">*</span>
+                        </label>
+                        <textarea id="nebula-review-detail" name="detail" rows="5" required
+                                  class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"></textarea>
+                    </div>
+
+                    <?php if (!empty($ratings)) : ?>
+                        <div>
+                            <span class="mb-1 block text-sm font-medium text-gray-700"><?= $escaper->escapeHtml((string) __('Rating')) ?></span>
+                            <div class="space-y-2.5 rounded-lg border border-gray-200 px-4 py-3">
+                                <template x-for="r in ratings" :key="r.id">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-sm text-gray-700" x-text="r.code"></span>
+                                        <div class="flex items-center gap-1">
+                                            <button type="button" x-show="ratingValues[r.id] > 0" @click="ratingValues[r.id] = 0"
+                                                    class="me-1 text-xs text-gray-400 hover:text-gray-600 cursor-pointer"><?= $escaper->escapeHtml((string) __('Clear')) ?></button>
+                                            <template x-for="v in 5" :key="v">
+                                                <button type="button" @click="setRating(r.id, v)"
+                                                        class="transition-colors cursor-pointer hover:text-amber-400"
+                                                        :class="starActive(r.id, v) ? 'text-amber-400' : 'text-gray-300'"
+                                                        :aria-label="v + ' / 5'">
+                                                    <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                                                        <path d="M10 15.27 4.122 18.36l1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.905 1.123 6.545z"/>
+                                                    </svg>
+                                                </button>
+                                            </template>
+                                        </div>
+                                        <template x-if="ratingValues[r.id] > 0">
+                                            <input type="hidden" :name="'ratings[' + r.id + ']'" :value="optionFor(r, ratingValues[r.id])">
+                                        </template>
+                                    </div>
+                                </template>
+                            </div>
+                            <p class="mt-1 text-xs text-gray-500"><?= $escaper->escapeHtml((string) __('Optional. Click a star to rate, click it again to clear.')) ?></p>
+                        </div>
+                    <?php endif; ?>
+
+                    <?php if (!empty($storeOptions)) : ?>
+                        <div>
+                            <label for="nebula-review-stores" class="mb-1 block text-sm font-medium text-gray-700">
+                                <?= $escaper->escapeHtml((string) __('Visibility')) ?>
+                            </label>
+                            <select id="nebula-review-stores" name="select_stores[]" multiple size="<?= (int) min(5, max(2, count($storeOptions))) ?>"
+                                    class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none">
+                                <?php foreach ($storeOptions as $opt) : ?>
+                                    <option value="<?= $escaper->escapeHtmlAttr($opt['value']) ?>" selected>
+                                        <?= str_repeat('&nbsp;&nbsp;', (int) $opt['depth']) ?><?= $escaper->escapeHtml($opt['label']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                            <p class="mt-1 text-xs text-gray-500"><?= $escaper->escapeHtml((string) __('Store views where this review is visible.')) ?></p>
+                        </div>
+                    <?php endif; ?>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4">
+                    <button type="button" @click="close()"
+                            class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 cursor-pointer">
+                        <?= $escaper->escapeHtml((string) __('Cancel')) ?>
+                    </button>
+                    <button type="submit"
+                            class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 transition-colors cursor-pointer">
+                        <?= $escaper->escapeHtml((string) __('Save Review')) ?>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

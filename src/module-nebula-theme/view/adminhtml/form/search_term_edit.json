@@ -1,0 +1,56 @@
+{
+  "id": "search_term_edit",
+  "acl": "Magento_Search::search",
+  "route": "search_term_edit",
+  "dataSource": {
+    "provider": "search_term.form",
+    "config": {
+      "identifierParam": "id"
+    }
+  },
+  "settings": {
+    "title": "Search Term",
+    "identifierField": "query_id",
+    "backUrl": "search/term/index",
+    "deleteUrl": "search/term/delete",
+    "saveUrl": "search/term/save"
+  },
+  "fieldsets": {
+    "general": {
+      "label": "General",
+      "position": 10,
+      "open": true,
+      "fields": {
+        "query_text": {
+          "label": "Search Query",
+          "type": "text",
+          "required": true,
+          "position": 10
+        },
+        "store_id": {
+          "label": "Store",
+          "type": "select",
+          "required": true,
+          "optionsSource": "magento.store.system",
+          "optionsMethod": "getStoreValuesForForm",
+          "position": 20
+        },
+        "redirect": {
+          "label": "Redirect URL",
+          "type": "text",
+          "position": 30,
+          "note": "example: http://domain.com"
+        },
+        "display_in_terms": {
+          "label": "Display in Suggested Terms",
+          "type": "select",
+          "options": [
+            { "value": "1", "label": "Yes" },
+            { "value": "0", "label": "No" }
+          ],
+          "position": 40
+        }
+      }
+    }
+  }
+}

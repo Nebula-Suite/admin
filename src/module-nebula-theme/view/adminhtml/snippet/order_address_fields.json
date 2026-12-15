@@ -1,0 +1,4 @@
+{
+  "id": "order_address_fields",
+  "template": "Nebula_Theme::snippet/order-address-fields.phtml"
+}

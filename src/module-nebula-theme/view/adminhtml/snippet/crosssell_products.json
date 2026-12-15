@@ -1,0 +1,4 @@
+{
+  "id": "crosssell_products",
+  "template": "Nebula_Theme::eav/snippet/related_products.phtml"
+}

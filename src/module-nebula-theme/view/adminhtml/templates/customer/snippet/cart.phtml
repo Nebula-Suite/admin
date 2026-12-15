@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Nebula\Theme\ViewModel\CustomerCart $viewModel */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\CustomerCart) {
+    throw new \RuntimeException(
+        'Nebula snippet "customer_cart": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\CustomerCart). Check the SnippetViewModelRegistry binding or layout wiring.'
+    );
+}
+
+$formBlock = $block->getData('form_block');
+$cart = $formBlock ? ($formBlock->getFieldValue('_cart') ?? []) : [];
+$items = $cart['items'] ?? [];
+
+$customerId = $formBlock ? (string) ($formBlock->getEntityId() ?? '') : '';
+$config = $escaper->escapeHtmlAttr((string) json_encode([
+    'items' => array_values($items),
+    'cartTotal' => (string) ($cart['cart_total_formatted'] ?? ''),
+    'customerId' => $customerId,
+    'itemUrl' => $block->getUrl('nebula/customerCart/item'),
+    'updateUrl' => $block->getUrl('nebula/customerCart/update'),
+], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR));
+?>
+
+<div x-data="nebulaCustomerCart(<?= /* @noEscape */ $config ?>)">
+    <div class="text-center py-8" x-show="items.length === 0">
+        <div class="nebula-metric__icon nebula-metric__icon--muted mb-3">
+            <i class="fa-solid fa-cart-shopping text-lg"></i>
+        </div>
+        <p class="nebula-dropzone__text"><?= $escaper->escapeHtml((string) __('The shopping cart is empty.')) ?></p>
+    </div>
+
+    <template x-if="items.length > 0">
+        <div>
+            <p class="nebula-field-error-msg mb-3" role="alert" x-show="message" x-text="message"></p>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr>
+                            <th class="px-4 py-3"><?= $escaper->escapeHtml((string) __('Product')) ?></th>
+                            <th class="px-4 py-3"><?= $escaper->escapeHtml((string) __('SKU')) ?></th>
+                            <th class="px-4 py-3 text-center"><?= $escaper->escapeHtml((string) __('Qty')) ?></th>
+                            <th class="px-4 py-3 text-end"><?= $escaper->escapeHtml((string) __('Price')) ?></th>
+                            <th class="px-4 py-3 text-end"><?= $escaper->escapeHtml((string) __('Subtotal')) ?></th>
+                            <th class="px-4 py-3"><span class="sr-only"><?= $escaper->escapeHtml((string) __('Action')) ?></span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template x-for="item in items" :key="item.id">
+                            <tr>
+                                <td class="nebula-doc-table__name">
+                                    <span x-text="item.name"></span>
+                                    <template x-for="option in item.options" :key="option.label">
+                                        <span class="nebula-mini-table__muted block text-xs">
+                                            <span x-text="option.label"></span>: <span x-text="option.value"></span>
+                                        </span>
+                                    </template>
+                                </td>
+                                <td class="nebula-mini-table__mono" x-text="item.sku"></td>
+                                <td class="text-center" x-text="item.qty * 1"></td>
+                                <td class="num" x-text="item.price_formatted"></td>
+                                <td class="num nebula-doc-table__name" x-text="item.subtotal_formatted"></td>
+                                <td class="text-end">
+                                    <button type="button" class="nebula-btn nebula-btn--ghost nebula-btn--xs"
+                                            x-show="item.configurable"
+                                            :disabled="busyId !== 0"
+                                            :aria-label="'<?= $escaper->escapeJs((string) __('Configure')) ?> ' + item.name"
+                                            @click="configureLine(item.id)">
+                                        <?= $escaper->escapeHtml((string) __('Configure')) ?>
+                                    </button>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="nebula-modal__footer" x-show="cartTotal">
+                <div class="text-sm">
+                    <span class="nebula-mini-table__muted"><?= $escaper->escapeHtml((string) __('Cart Total:')) ?></span>
+                    <span class="nebula-info__value ms-2" x-text="cartTotal"></span>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <?php
+    $configureConfirmLabel = (string) __('Update');
+    $configureFileNote = (string) __('This option takes a file, which cannot be changed here.');
+    include $block->getTemplateFile('Nebula_Theme::configure/dialog.phtml');
+    ?>
+</div>

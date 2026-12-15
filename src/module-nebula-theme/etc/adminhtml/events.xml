@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <event name="nebula_grid_data_fetched_after">
+        <observer name="nebula_theme_review_grid_columns"
+                  instance="Nebula\Theme\Observer\ReviewGridColumns"/>
+    </event>
+    <event name="layout_load_before">
+        <observer name="nebula_theme_shipment_label_bootstrap"
+                  instance="Nebula\Theme\Observer\ShipmentLabelBootstrap"/>
+    </event>
+</config>

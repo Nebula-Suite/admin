@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="adminhtml.tax.rate.container" remove="true"/>
+        <!-- The embedded NebulaForm renders its own nebula-page-title, so leaving Magento's title
+             block in place gives this page TWO visible h1 elements about 75px apart, and they do
+             not even agree: "New Tax Rate" above "Add New Tax Rate". Guarded by
+             tests/playwright/specs/page-title.spec.ts. -->
+        <referenceBlock name="page.title" remove="true"/>
+        <referenceContainer name="content" htmlTag="div">
+            <block class="Nebula\Theme\Block\Adminhtml\Tax\Rate\Manager"
+                   name="nebula.tax_rate_manager"
+                   after="-">
+                <block class="Nebula\Grid\Block\Grid"
+                       name="nebula.tax_rate_listing"
+                       as="grid">
+                    <arguments>
+                        <argument name="grid_id" xsi:type="string">tax_rate_listing</argument>
+                    </arguments>
+                </block>
+                <block class="Nebula\Form\Block\Form"
+                       name="nebula.tax_rate_form"
+                       as="form">
+                    <arguments>
+                        <argument name="form_id" xsi:type="string">tax_rate_edit</argument>
+                    </arguments>
+                </block>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

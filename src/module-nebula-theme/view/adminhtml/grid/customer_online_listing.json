@@ -1,0 +1,74 @@
+{
+  "id": "customer_online_listing",
+  "acl": "Magento_Customer::online",
+  "dataSource": {
+    "provider": "grid.collection",
+    "config": {
+      "collection": "customer_online.collection"
+    }
+  },
+  "settings": {
+    "pageSize": 20,
+    "pageSizes": [10, 20, 50, 100],
+    "defaultSort": {
+      "field": "last_visit_at",
+      "direction": "desc"
+    },
+    "massActions": false,
+    "emptyState": {
+      "title": "Nobody is online right now",
+      "description": "Magento records a visitor only when a request changes something, such as signing in, adding to the cart or submitting a form. Page views are not recorded, so a shopper who is only browsing does not appear here."
+    }
+  },
+  "columns": {
+    "customer_id": {
+      "label": "ID",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "index": "main_table.customer_id",
+      "position": 10
+    },
+    "firstname": {
+      "label": "First Name",
+      "type": "text",
+      "emptyText": "Guest",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "position": 20
+    },
+    "lastname": {
+      "label": "Last Name",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "position": 30
+    },
+    "email": {
+      "label": "Email",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "position": 40
+    },
+    "last_visit_at": {
+      "label": "Last Activity",
+      "type": "date",
+      "sortable": true,
+      "filter": "date",
+      "index": "main_table.last_visit_at",
+      "position": 50
+    },
+    "visitor_type": {
+      "label": "Type",
+      "type": "select",
+      "sortable": false,
+      "filter": "select",
+      "filterOptionsSource": "magento.customer.online.type",
+      "position": 60
+    }
+  }
+}

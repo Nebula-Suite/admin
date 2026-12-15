@@ -1,0 +1,30 @@
+<?php
+
+/**
+ * NEBULA: `$block->getFormInitScripts()` and `$block->getFormScripts()` were called here and both
+ * emitted an empty string. Verified 2026-08-21: nothing in `module-sales` or `module-shipping`
+ * writes to `_formInitScripts` or `_formScripts` (only `module-review` and the base
+ * `Widget\Form\Container` touch them), so on this page the getters returned '' every time.
+ *
+ * Two dead calls into core's legacy script pipeline, removed. Not a behaviour change: a view-source
+ * diff of this page is identical before and after.
+ *
+ * NEBULA: the `require(['jquery', 'mage/mage'])` binding that ran
+ * `$('#edit_form').mage('form').mage('validation')` is gone, and with it one of the reasons this
+ * page booted RequireJS. Submit-time validation is `components/legacy-form-validate.ts`, opted
+ * into by the wrapper below. The attribute is on the wrapper rather than the form because core's
+ * `Widget\Form\Container` emits the `<form>` and `Framework\Data\Form` renders a fixed
+ * attribute list, so a template cannot put a data attribute on it.
+ *
+ * On this screen the `<form>` is not core's anyway: `shipment/create/form.phtml` renders its own
+ * and had a second, identical copy of the same `require` binding. One wrapper here covers both,
+ * because the binder is delegated and the form is a descendant of this element.
+ */
+
+declare(strict_types=1);
+
+/** @var \Magento\Backend\Block\Widget\Form\Container $block */
+?>
+<div data-nebula-legacy-validate>
+    <?= $block->getFormHtml() ?>
+</div>

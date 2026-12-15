@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Nebula order-create Order Summary rail. Totals from the Summary view model,
+ * plus the confirmation-email toggle and a Submit Order button. It renders
+ * inside #edit_form, so the button is a plain type="submit" that posts the whole
+ * order form to the core save controller (createOrder). Replaces the legacy
+ * totals.phtml chrome. See docs-repo:nebula-admin/modernization/order-create-data-step-plan.md.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+/** @var \Nebula\Theme\ViewModel\OrderCreate\Summary $summary */
+$summary = $block->getData('summary_view_model');
+$rows = $summary->getRows();
+?>
+<div class="nebula-order-summary">
+    <div class="nebula-order-summary__head">
+        <span class="nebula-order-summary__title"><?= $escaper->escapeHtml(__('Order Summary')) ?></span>
+    </div>
+    <div class="nebula-order-summary__body">
+        <div class="nebula-order-summary__rows">
+            <?php foreach ($rows as $row) : ?>
+                <div class="nebula-order-summary__row<?= $row['negative'] ? ' is-discount' : '' ?>">
+                    <span class="lbl"><?= $escaper->escapeHtml($row['label']) ?></span>
+                    <span class="val num"><?= /* @noEscape */ $row['value'] ?></span>
+                </div>
+            <?php endforeach; ?>
+            <div class="nebula-order-summary__divider"></div>
+            <div class="nebula-order-summary__grand">
+                <span class="lbl"><?= $escaper->escapeHtml(__('Grand Total')) ?></span>
+                <span class="val num"><?= /* @noEscape */ $summary->getGrandTotal() ?></span>
+            </div>
+        </div>
+
+        <div class="nebula-order-summary__foot">
+            <?php
+            // Deliberately NOT posting collect_shipping_rates here.
+            //
+            // The finding doc originally recommended it, to refresh the rate for
+            // the final address. It is the wrong move: core's Save runs
+            // _processActionData('save') first, which imports the posted order data
+            // (setting shipping_method), THEN applies shipping_as_billing, THEN
+            // collects rates if this flag is present. The shipping_as_billing step
+            // clones the billing address over the shipping one
+            // (setShippingAsBilling → addData of the whole billing data array), and
+            // billing carries shipping_method null, so the method is wiped. With
+            // the flag set, collectTotals() runs at exactly that moment and prices
+            // shipping at 0.
+            //
+            // Removing it was necessary but not sufficient. The clone also zeroes
+            // shipping_amount and shipping_description, and Save's second
+            // importPostData restores only the method, so orders still saved with
+            // shipping 0 (#000000055, #000000056). That is fixed in data.phtml,
+            // which now pins shipping_as_billing to 0 and posts a real shipping
+            // address instead of asking the server to copy billing over it. See
+            // docs-repo:nebula-admin/modernization/order-create-submit-shipping-method-finding.md.
+?>
+            <label class="nebula-order-summary__check">
+                <input type="checkbox" id="send_confirmation" name="order[send_confirmation]" value="1" checked="checked">
+                <?= $escaper->escapeHtml(__('Email order confirmation')) ?>
+            </label>
+            <button type="submit" class="nebula-order-summary__submit">
+                <?= $escaper->escapeHtml(__('Submit Order')) ?>
+            </button>
+            <p class="nebula-order-summary__note"><?= $escaper->escapeHtml(__('Currency: %1', $summary->getCurrencyLabel())) ?></p>
+        </div>
+    </div>
+</div>

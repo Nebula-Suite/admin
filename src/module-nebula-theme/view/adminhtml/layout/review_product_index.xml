@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<!--
+    All Reviews (review/product/index). The vendor grid container
+    (Magento\Review\Block\Adminhtml\Main) is added programmatically by the
+    controller, so there is no stable layout block name to `remove`. Instead,
+    Plugin\RemoveLegacyGridBlocks blanks the legacy Widget\Grid\Container output
+    whenever a NebulaGrid block is present in the layout, so inserting the grid
+    below is sufficient to suppress the double render.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <!--
+            The vendor Main container pushes its "New Review" button to the
+            shared page.actions.toolbar during _prepareLayout, so blanking the
+            container body leaves an orphaned, non-functional button in the page
+            header. Remove that toolbar; the Nebula "New Review" modal block
+            below re-introduces a working add flow in a single step.
+        -->
+        <referenceBlock name="page.actions.toolbar" remove="true"/>
+        <referenceContainer name="content" htmlTag="div">
+            <!-- Single-step "New Review" modal (product picker + review fields),
+                 posting to the stock review/product/post controller. -->
+            <block class="Magento\Backend\Block\Template"
+                   name="nebula.review_product.new"
+                   template="Nebula_Theme::review/new-review.phtml"
+                   before="-">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Nebula\Theme\ViewModel\Review\NewReview</argument>
+                </arguments>
+            </block>
+            <block class="Nebula\Grid\Block\Grid"
+                   name="nebula.review_product"
+                   after="-">
+                <arguments>
+                    <argument name="grid_id" xsi:type="string">review_product</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

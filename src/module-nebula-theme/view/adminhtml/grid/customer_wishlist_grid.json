@@ -1,0 +1,91 @@
+{
+    "id": "customer_wishlist_grid",
+    "acl": "Magento_Customer::manage",
+    "dataSource": {
+        "provider": "grid.collection",
+        "config": {
+            "collection": "wishlist_item.collection",
+            "method": "addDaysInWishlist",
+            "scope": {
+                "method": "addCustomerIdFilter",
+                "param": "customer_id"
+            }
+        }
+    },
+    "settings": {
+        "rowUrl": "catalog/product/edit/id/{{product_id}}",
+        "pageSize": 10,
+        "pageSizes": [
+            10,
+            20,
+            50
+        ],
+        "defaultSort": {
+            "field": "added_at",
+            "direction": "desc"
+        },
+        "massActions": false,
+        "emptyState": {
+            "title": "This customer's wish list is empty"
+        }
+    },
+    "columns": {
+        "product_name": {
+            "label": "Product",
+            "type": "text",
+            "sortable": false,
+            "filter": false,
+            "position": 10
+        },
+        "description": {
+            "label": "Comment",
+            "type": "text",
+            "sortable": false,
+            "filter": false,
+            "hideBelow": "lg",
+            "position": 20
+        },
+        "qty": {
+            "label": "Qty",
+            "type": "text",
+            "sortable": true,
+            "filter": false,
+            "position": 30
+        },
+        "added_at": {
+            "label": "Added",
+            "type": "date",
+            "sortable": true,
+            "filter": "date",
+            "position": 40
+        },
+        "days_in_wishlist": {
+            "label": "Days in Wish List",
+            "type": "text",
+            "sortable": false,
+            "filter": false,
+            "hideBelow": "md",
+            "position": 50
+        },
+        "store_id": {
+            "label": "Store",
+            "type": "select",
+            "sortable": true,
+            "filter": "select",
+            "filterOptionsSource": "magento.store.system",
+            "hideBelow": "md",
+            "position": 60
+        },
+        "actions": {
+            "label": "",
+            "type": "actions",
+            "actions": [
+                {
+                    "label": "View product",
+                    "url": "catalog/product/edit/id/{{product_id}}"
+                }
+            ],
+            "position": 999
+        }
+    }
+}

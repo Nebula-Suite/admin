@@ -1,0 +1,94 @@
+<?php
+
+/**
+ * A bundle on the New Invoice page, its selections grouped under their bundle option. Core's
+ * invoice create bundle renderer with Nebula markup, and core's rules for which row takes the qty:
+ * a bundle that ships together is invoiced on the parent (its selections show their qty read-only),
+ * one that ships separately on the rows that carry prices (`canShowPriceInfo()`).
+ */
+
+declare(strict_types=1);
+
+/** @var \Magento\Bundle\Block\Adminhtml\Sales\Order\Items\Renderer $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Magento\Catalog\Helper\Data|null $catalogHelper */
+$catalogHelper = $block->getData('catalogHelper');
+$parent = $block->getItem();
+$rows = $block->getChildren($parent) ?? [$parent];
+$shipTogether = !$parent->getOrderItem()->isShipSeparately();
+$previousOptionId = null;
+?>
+<?php foreach ($rows as $item) : ?>
+    <?php
+    $block->setPriceDataObject($item);
+    $orderItem = $item->getOrderItem();
+    $isChild = (bool) $orderItem->getParentItem();
+    $showPrice = $block->canShowPriceInfo($item);
+    $showQty = $showPrice || $shipTogether;
+    $attributes = $isChild ? $block->getSelectionAttributes($item) : null;
+    ?>
+    <?php if ($attributes && $attributes['option_id'] !== $previousOptionId) : ?>
+        <?php $previousOptionId = $attributes['option_id']; ?>
+        <tr class="nebula-doc-table__group">
+            <td colspan="8"><?= $escaper->escapeHtml($attributes['option_label']) ?></td>
+        </tr>
+    <?php endif; ?>
+    <tr class="<?= $isChild ? 'nebula-doc-table__child' : 'nebula-doc-table__parent' ?>">
+        <td>
+            <?php if ($isChild) : ?>
+                <?= /* @noEscape */ $block->getValueHtml($item) ?>
+            <?php else : ?>
+                <?php
+                $sku = $escaper->escapeHtml((string) $item->getSku());
+                $options = $block->getOrderOptions();
+                ?>
+                <div class="nebula-doc-table__name"><?= $escaper->escapeHtml($item->getName()) ?></div>
+                <div class="nebula-doc-table__sku">
+                    <?= $escaper->escapeHtml(__('SKU')) ?>:
+                    <?= /* @noEscape */ implode('<br>', $catalogHelper ? $catalogHelper->splitSku($sku) : [$sku]) ?>
+                </div>
+                <?php include $block->getTemplateFile('Nebula_Theme::sales/items/options.phtml'); ?>
+            <?php endif; ?>
+        </td>
+        <td class="num"><?= $showQty ? $block->getColumnHtml($item, 'price') : '' ?></td>
+        <td>
+            <?php if ($showQty) : ?>
+                <?php $qtyRows = [
+                    ['label' => __('Ordered'), 'value' => (float) $orderItem->getQtyOrdered()],
+                    ['label' => __('Invoiced'), 'value' => (float) $orderItem->getQtyInvoiced()],
+                    ['label' => __('Shipped'), 'value' => $block->isShipmentSeparately($item) ? (float) $orderItem->getQtyShipped() : 0.0],
+                    ['label' => __('Refunded'), 'value' => (float) $orderItem->getQtyRefunded()],
+                    ['label' => __('Canceled'), 'value' => (float) $orderItem->getQtyCanceled()],
+                ]; ?>
+                <?php include $block->getTemplateFile('Nebula_Theme::sales/items/qty.phtml'); ?>
+            <?php elseif ($block->isShipmentSeparately($item)) : ?>
+                <?php $qtyRows = [
+                    ['label' => __('Ordered'), 'value' => (float) $orderItem->getQtyOrdered()],
+                    ['label' => __('Shipped'), 'value' => (float) $orderItem->getQtyShipped()],
+                ]; ?>
+                <?php include $block->getTemplateFile('Nebula_Theme::sales/items/qty.phtml'); ?>
+            <?php endif; ?>
+        </td>
+        <td>
+            <?php if ($showQty && $block->canEditQty() && !($isChild && $shipTogether)) : ?>
+                <?= /* @noEscape */ $block->getLayout()
+                    ->createBlock(\Magento\Backend\Block\Template::class)
+                    ->setTemplate('Nebula_Component::partials/stepper.phtml')
+                    ->setData([
+                        'name' => 'invoice[items][' . (int) $item->getOrderItemId() . ']',
+                        'value' => (string) ((float) $item->getQty()),
+                        'min' => 0,
+                        'max' => (float) $orderItem->getQtyToInvoice(),
+                        'decimals' => $orderItem->getIsQtyDecimal() ? 4 : 0,
+                        'inputClass' => 'qty-input',
+                    ])->toHtml() ?>
+            <?php elseif ($showQty) : ?>
+                <span class="nebula-doc-qty__num"><?= $escaper->escapeHtml((string) ((float) $item->getQty() * 1)) ?></span>
+            <?php endif; ?>
+        </td>
+        <td class="num"><?= $showPrice ? $block->getColumnHtml($item, 'subtotal') : '' ?></td>
+        <td class="num"><?= /* @noEscape */ $showPrice ? $block->displayPriceAttribute('tax_amount') : '' ?></td>
+        <td class="num"><?= /* @noEscape */ $showPrice ? $block->displayPriceAttribute('discount_amount') : '' ?></td>
+        <td class="num nebula-doc-table__name"><?= $showPrice ? $block->getColumnHtml($item, 'total') : '' ?></td>
+    </tr>
+<?php endforeach; ?>

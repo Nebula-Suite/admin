@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+
+$entity = $block->getData('entity');
+$formBlock = $block->getData('form_block');
+$definition = $formBlock->getDefinition();
+$fieldPrefix = $definition['settings']['fieldPrefix'] ?? '';
+
+$fields = [
+    'no_index' => ['label' => __('No Index'), 'value' => $entity ? (bool) $entity->getData('no_index') : false],
+    'no_follow' => ['label' => __('No Follow'), 'value' => $entity ? (bool) $entity->getData('no_follow') : false],
+    'no_archive' => ['label' => __('No Archive'), 'value' => $entity ? (bool) $entity->getData('no_archive') : false],
+];
+?>
+
+<div class="nebula-form-row nebula-form-row--ruled mt-2">
+    <span id="nebula-eav-indexing" class="nebula-form-row__label"><?= $escaper->escapeHtml((string) __('Indexing')) ?></span>
+    <div class="nebula-form-row__body flex items-center gap-6" role="group" aria-labelledby="nebula-eav-indexing">
+        <?php foreach ($fields as $code => $field) : ?>
+            <?php
+            $name = $fieldPrefix ? $fieldPrefix . '[' . $code . ']' : $code;
+            $isOn = $field['value'];
+            ?>
+        <div x-data="{ on: <?= $isOn ? 'true' : 'false' ?> }" class="flex items-center gap-2">
+            <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" :value="on ? 1 : 0">
+            <button type="button" @click="on = !on"
+                    class="nebula-switch"
+                    role="switch" :aria-checked="on">
+            </button>
+            <span class="nebula-switch-label" :class="on && 'nebula-switch-label--on'"><?= $escaper->escapeHtml((string) $field['label']) ?></span>
+        </div>
+        <?php endforeach; ?>
+    </div>
+</div>

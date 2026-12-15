@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <!--
+            Core's container, and the name matters: it is
+            `adminhtml.system.email.template.container`, declared by
+            Magento_Email's own adminhtml_email_template_index.xml.
+
+            This line used to name `admin.system.email.template`, which no
+            layout in the tree declares. `remove="true"` on a block that does
+            not exist removes nothing and reports nothing, so the page went on
+            rendering core's whole container ON TOP of Nebula's grid: an "Add
+            New Template" button whose handler widget/button.phtml drops — it
+            is inert, and carries data-nebula-dropped-onclick to say so — and
+            the legacy `systemEmailTemplateGrid` underneath it. Two grids and a
+            dead button on a screen the baseline called "replaced".
+
+            Found 2026-08-23 by the dropped-handler marker from phase 3.2, and
+            it is the exact shape this plan is about: a removal that looked
+            right, changed nothing, and failed loudly nowhere.
+        -->
+        <referenceBlock name="adminhtml.system.email.template.container" remove="true"/>
+        <referenceContainer name="content" htmlTag="div">
+            <block class="Nebula\Grid\Block\Grid"
+                   name="nebula.email_template_listing"
+                   after="-">
+                <arguments>
+                    <argument name="grid_id" xsi:type="string">email_template_listing</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

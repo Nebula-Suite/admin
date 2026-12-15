@@ -1,0 +1,4 @@
+{
+  "id": "bundle_options",
+  "template": "Nebula_Theme::snippet/bundle_options.phtml"
+}

@@ -1,0 +1,165 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * The edit-order-address form body.
+ *
+ * A snippet rather than a JSON field list for two reasons. The field set is a
+ * store's decision, read from the `adminhtml_customer_address` attribute
+ * assignment (see the ViewModel), so it cannot be written down in a definition.
+ * And the country/region pair is a live dependency: a country with regions gets
+ * a select, one without gets a free-text box, and the swap happens as you use
+ * it.
+ *
+ * The inputs carry real `name` attributes and post the ordinary way, like the
+ * tax rate location snippet. `Order\AddressSave` reads a flat POST straight into
+ * `$address->addData()`, so the names are the attribute codes, and street posts
+ * as `street[N]` which the order address model implodes on setData.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\OrderAddressFields) {
+    throw new \RuntimeException(
+        'Nebula snippet "order_address_fields": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\OrderAddressFields). '
+        . 'Check the SnippetViewModelRegistry binding.'
+    );
+}
+
+$entityData = (array) $block->getData('entity_data');
+
+$streetLines = [];
+$rawStreet = $entityData['street'] ?? '';
+if (is_array($rawStreet)) {
+    $streetLines = array_values($rawStreet);
+} elseif ($rawStreet !== '') {
+    $streetLines = preg_split('/\r\n|\r|\n/', (string) $rawStreet) ?: [];
+}
+
+$state = json_encode([
+    'country' => (string) ($entityData['country_id'] ?? ''),
+    'regionId' => (string) ($entityData['region_id'] ?? ''),
+    'region' => (string) ($entityData['region'] ?? ''),
+    'regions' => $viewModel->getRegionMap(),
+], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+
+/** Open a labelled row. The caller writes the control and closes it. */
+$openRow = static function (string $id, string $label, bool $required) use ($escaper): string {
+    return '<div class="nebula-form-row">'
+        . '<label for="' . $escaper->escapeHtmlAttr($id) . '" class="nebula-form-row__label">'
+        . $escaper->escapeHtml($label)
+        . ($required ? '<span class="nebula-req" aria-hidden="true">*</span>' : '')
+        . '</label>'
+        . '<div class="nebula-form-row__body">';
+};
+$closeRow = '</div></div>';
+?>
+<div x-data="nebulaCountryRegion(JSON.parse($el.dataset.addressState || '{}'))"
+     data-address-state="<?= $escaper->escapeHtmlAttr($state) ?>">
+
+    <?php foreach ($viewModel->getFields() as $field) : ?>
+        <?php $code = $field['code']; ?>
+
+        <?php if ($field['kind'] === 'plain') : ?>
+            <?php
+            $id = 'order-address-' . $code;
+            $value = (string) ($entityData[$code] ?? '');
+
+            if ($field['options'] !== []) {
+                $control = '<select id="' . $escaper->escapeHtmlAttr($id) . '"'
+                    . ' name="' . $escaper->escapeHtmlAttr($code) . '"'
+                    . ' class="nebula-control"' . ($field['required'] ? ' required' : '') . '>';
+                foreach ($field['options'] as $option) {
+                    $control .= '<option value="' . $escaper->escapeHtmlAttr($option['value']) . '"'
+                        . ($option['value'] === $value ? ' selected' : '') . '>'
+                        . $escaper->escapeHtml($option['label']) . '</option>';
+                }
+                $control .= '</select>';
+            } else {
+                $control = '<input type="text" id="' . $escaper->escapeHtmlAttr($id) . '"'
+                    . ' name="' . $escaper->escapeHtmlAttr($code) . '"'
+                    . ' value="' . $escaper->escapeHtmlAttr($value) . '"'
+                    . ' class="nebula-control"' . ($field['required'] ? ' required' : '') . '>';
+            }
+        ?>
+            <?= /* @noEscape */ $openRow($id, $field['label'], $field['required']) ?>
+            <?= /* @noEscape */ $control ?>
+            <?= /* @noEscape */ $closeRow ?>
+
+        <?php elseif ($field['kind'] === 'street') : ?>
+            <?php // As many lines as the attribute's multiline count declares.?>
+            <?php for ($line = 0; $line < $viewModel->getStreetLineCount(); $line++) : ?>
+                <?php
+            $id = 'order-address-street-' . $line;
+                $required = $line === 0 && $field['required'];
+                ?>
+                <?= /* @noEscape */ $openRow($id, $line === 0 ? $field['label'] : '', $required) ?>
+                <input type="text"
+                       id="<?= $escaper->escapeHtmlAttr($id) ?>"
+                       name="street[<?= (int) $line ?>]"
+                       value="<?= $escaper->escapeHtmlAttr((string) ($streetLines[$line] ?? '')) ?>"
+                       class="nebula-control"
+                       <?= $required ? 'required' : '' ?>>
+                <?= /* @noEscape */ $closeRow ?>
+            <?php endfor; ?>
+
+        <?php elseif ($field['kind'] === 'country') : ?>
+            <?= /* @noEscape */ $openRow('order-address-country', $field['label'], $field['required']) ?>
+            <select id="order-address-country"
+                    name="country_id"
+                    x-model="country"
+                    @change="onCountryChange()"
+                    class="nebula-control"
+                    <?= $field['required'] ? 'required' : '' ?>>
+                <?php foreach ($viewModel->getCountryOptions() as $option) : ?>
+                    <option value="<?= $escaper->escapeHtmlAttr((string) $option['value']) ?>">
+                        <?= $escaper->escapeHtml((string) $option['label']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+            <?= /* @noEscape */ $closeRow ?>
+
+        <?php elseif ($field['kind'] === 'region') : ?>
+            <?= /* @noEscape */ $openRow('order-address-region', $field['label'], $field['required']) ?>
+            <?php
+            // Both controls always post, and only their visibility swaps. The
+            // first version disabled the hidden one, which reads cleaner and is
+            // wrong: a disabled control is not submitted, so moving from a
+            // country with states to one without left the old `region_id` out of
+            // the POST entirely and `addData` kept it. The order then claimed a
+            // Dutch address in California. Core posts both for the same reason.
+            //
+            // AddressSave rewrites `region` and `region_code` from `region_id`
+            // whenever `region_id` is non-empty, so the pair stays consistent
+            // whichever one the admin actually filled in.
+            //
+            // x-model applies before x-for has built the options, so the select
+            // would settle on the first one — reapply on the next tick, the same
+            // fix the tax rate form needed.
+            ?>
+            <select id="order-address-region"
+                    name="region_id"
+                    x-show="hasRegions"
+                    x-model="regionId"
+                    x-init="$nextTick(() => { $el.value = regionId; })"
+                    class="nebula-control">
+                <option value=""><?= $escaper->escapeHtml(__('Please select a region, state or province.')) ?></option>
+                <template x-for="option in regionOptions" :key="option.value">
+                    <option :value="option.value" x-text="option.label"></option>
+                </template>
+            </select>
+            <input type="text"
+                   aria-label="<?= $escaper->escapeHtmlAttr(__('Region, state or province')) ?>"
+                   name="region"
+                   x-show="!hasRegions"
+                   x-model="region"
+                   class="nebula-control"
+                   x-cloak>
+            <?= /* @noEscape */ $closeRow ?>
+        <?php endif; ?>
+    <?php endforeach; ?>
+</div>

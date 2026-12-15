@@ -1,0 +1,85 @@
+<?php
+
+/**
+ * A bundle on the New Shipment page, its selections grouped under their bundle option. Core's
+ * shipment create bundle renderer with Nebula markup: a bundle that ships together is shipped on
+ * the parent row, one that ships separately on each selection (`isShipmentSeparately()` answers
+ * true for exactly those rows). Qty input as the default renderer does it.
+ */
+
+declare(strict_types=1);
+
+/** @var \Magento\Bundle\Block\Adminhtml\Sales\Order\Items\Renderer $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Magento\Catalog\Helper\Data|null $catalogHelper */
+$catalogHelper = $block->getData('catalogHelper');
+$parent = $block->getItem();
+$rows = $block->getChildren($parent) ?? [$parent];
+$canShipPartially = $block->canShipPartiallyItem();
+$previousOptionId = null;
+?>
+<?php foreach ($rows as $item) : ?>
+    <?php
+    $orderItem = $item->getOrderItem();
+    $isChild = (bool) $orderItem->getParentItem();
+    $ships = $block->isShipmentSeparately($item);
+    $attributes = $isChild ? $block->getSelectionAttributes($item) : null;
+    $qtyToShip = (float) $item->getQty();
+    ?>
+    <?php if ($attributes && $attributes['option_id'] !== $previousOptionId) : ?>
+        <?php $previousOptionId = $attributes['option_id']; ?>
+        <tr class="nebula-doc-table__group">
+            <td colspan="3"><?= $escaper->escapeHtml($attributes['option_label']) ?></td>
+        </tr>
+    <?php endif; ?>
+    <tr class="<?= $isChild ? 'nebula-doc-table__child' : 'nebula-doc-table__parent' ?>">
+        <td>
+            <?php if ($isChild) : ?>
+                <?= /* @noEscape */ $block->getValueHtml($item) ?>
+            <?php else : ?>
+                <?php
+                $sku = $escaper->escapeHtml((string) $item->getSku());
+                $options = $block->getOrderOptions();
+                ?>
+                <div class="nebula-doc-table__name"><?= $escaper->escapeHtml($item->getName()) ?></div>
+                <div class="nebula-doc-table__sku">
+                    <?= $escaper->escapeHtml(__('SKU')) ?>:
+                    <?= /* @noEscape */ implode('<br>', $catalogHelper ? $catalogHelper->splitSku($sku) : [$sku]) ?>
+                </div>
+                <?php include $block->getTemplateFile('Nebula_Theme::sales/items/options.phtml'); ?>
+            <?php endif; ?>
+        </td>
+        <td>
+            <?php if ($ships) : ?>
+                <?php $qtyRows = [
+                    ['label' => __('Ordered'), 'value' => (float) $orderItem->getQtyOrdered()],
+                    ['label' => __('Shipped'), 'value' => (float) $orderItem->getQtyShipped()],
+                ]; ?>
+                <?php include $block->getTemplateFile('Nebula_Theme::sales/items/qty.phtml'); ?>
+            <?php endif; ?>
+        </td>
+        <td>
+            <?php if ($ships && $canShipPartially) : ?>
+                <?= /* @noEscape */ $block->getLayout()
+                    ->createBlock(\Magento\Backend\Block\Template::class)
+                    ->setTemplate('Nebula_Component::partials/stepper.phtml')
+                    ->setData([
+                        'name' => 'shipment[items][' . (int) $item->getOrderItemId() . ']',
+                        'value' => (string) ($qtyToShip * 1),
+                        'min' => 0,
+                        'max' => (float) $orderItem->getQtyToShip(),
+                        'decimals' => $orderItem->getIsQtyDecimal() ? 4 : 0,
+                        'inputClass' => 'qty-item',
+                    ])->toHtml() ?>
+            <?php elseif ($ships) : ?>
+                <input type="hidden" name="shipment[items][<?= (int) $item->getOrderItemId() ?>]" value="0"/>
+                <label class="nebula-checkline">
+                    <input type="checkbox"
+                           name="shipment[items][<?= (int) $item->getOrderItemId() ?>]"
+                           value="<?= $escaper->escapeHtmlAttr((string) ($qtyToShip * 1)) ?>" checked/>
+                    <span class="nebula-doc-qty__num"><?= $escaper->escapeHtml((string) ($qtyToShip * 1)) ?></span>
+                </label>
+            <?php endif; ?>
+        </td>
+    </tr>
+<?php endforeach; ?>

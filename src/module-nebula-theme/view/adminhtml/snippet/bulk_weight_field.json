@@ -1,0 +1,4 @@
+{
+  "id": "bulk_weight_field",
+  "template": "Nebula_Theme::eav/snippet/bulk_weight_field.phtml"
+}

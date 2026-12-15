@@ -1,0 +1,76 @@
+<?php
+
+/**
+ * Customer edit, Reviews tab: `customer_reviews_grid`, fetched when the panel scrolls into view. Built the way
+ * `orders_lazy.phtml` is, for the reasons its comments give: the id comes from `form_block`, the
+ * trigger is an IntersectionObserver (this estate has no `x-intersect`), and `nebula/grid/data`
+ * answers JSON.
+ */
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$formBlock = $block->getData('form_block');
+if (!$formBlock) {
+    return;
+}
+
+$entityId = (int) ($formBlock->getEntityId() ?? 0);
+if ($entityId === 0) {
+    return;
+}
+
+$gridUrl = $escaper->escapeUrl($formBlock->getUrl('nebula/grid/data'));
+?>
+<div x-data="{
+        loaded: false,
+        loading: false,
+        failed: false,
+        html: '',
+        load() {
+            if (this.loaded || this.loading) {
+                return;
+            }
+            this.loading = true;
+            this.failed = false;
+            fetch('<?= /* @noEscape */ $gridUrl ?>?id=customer_reviews_grid&customer_id=<?= /* @noEscape */ $entityId ?>')
+                .then(r => r.json())
+                .then(data => { this.html = data.html || ''; this.loaded = true; this.loading = false; })
+                .catch(() => { this.loading = false; this.failed = true; });
+        }
+     }"
+     x-init="
+        const observer = new IntersectionObserver((entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+                observer.disconnect();
+                load();
+            }
+        });
+        observer.observe($el);
+     ">
+
+    <template x-if="loading">
+        <div class="flex items-center justify-center py-12">
+            <i class="fa-solid fa-spinner fa-spin nebula-upload-status text-xl me-3"></i>
+            <span class="nebula-dropzone__text"><?= $escaper->escapeHtml((string) __('Loading reviews...')) ?></span>
+        </div>
+    </template>
+
+    <template x-if="loaded">
+        <div x-html="html"></div>
+    </template>
+
+    <template x-if="failed">
+        <div class="nebula-empty-hint">
+            <?= $escaper->escapeHtml((string) __('The reviews could not be loaded.')) ?>
+        </div>
+    </template>
+
+    <template x-if="!loaded && !loading && !failed">
+        <div class="nebula-empty-hint">
+            <i class="fa-solid fa-arrow-down me-1"></i>
+            <?= $escaper->escapeHtml((string) __('Scroll to load reviews')) ?>
+        </div>
+    </template>
+</div>

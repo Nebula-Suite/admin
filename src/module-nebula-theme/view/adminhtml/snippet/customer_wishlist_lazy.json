@@ -1,0 +1,4 @@
+{
+    "id": "customer_wishlist_lazy",
+    "template": "Nebula_Theme::customer/snippet/wishlist_lazy.phtml"
+}

@@ -1,0 +1,4 @@
+{
+  "id": "widget_instance_wizard",
+  "template": "Nebula_Theme::widget/widget-instance-wizard.phtml"
+}

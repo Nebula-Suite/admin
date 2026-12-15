@@ -1,0 +1,89 @@
+{
+  "id": "review_rating_edit",
+  "acl": "Magento_Review::ratings",
+  "dataSource": {
+    "provider": "review_rating.form",
+    "config": {
+      "identifierParam": "id"
+    }
+  },
+  "settings": {
+    "title": "Rating",
+    "identifierField": "id",
+    "backUrl": "nebula/rating/index",
+    "deleteUrl": "nebula/rating/delete",
+    "saveUrl": "nebula/rating/save"
+  },
+  "fieldsets": {
+    "rating": {
+      "label": "Rating Title",
+      "position": 10,
+      "open": true,
+      "fields": {
+        "rating_code": {
+          "label": "Default Value",
+          "type": "text",
+          "required": true,
+          "position": 10,
+          "note": "Shown wherever a store view has no title of its own."
+        },
+        "stores": {
+          "label": "Visibility",
+          "type": "multiselect",
+          "optionsSource": "nebula.store.view",
+          "position": 20
+        },
+        "is_active": {
+          "label": "Is Active",
+          "type": "toggle",
+          "position": 30
+        },
+        "position": {
+          "label": "Sort Order",
+          "type": "number",
+          "position": 40
+        }
+      }
+    }
+  },
+  "layout": [
+    {
+      "id": "rating_row",
+      "type": "row",
+      "children": [
+        {
+          "id": "rating_title_column",
+          "type": "column",
+          "width": "1/2",
+          "children": [
+            {
+              "id": "rating_title_section",
+              "type": "section",
+              "label": "Rating Title",
+              "fields": ["rating_code"]
+            },
+            {
+              "id": "rating_store_titles_section",
+              "type": "section",
+              "label": "Store View Titles",
+              "renderer": "snippet.rating_store_titles"
+            }
+          ]
+        },
+        {
+          "id": "rating_visibility_column",
+          "type": "column",
+          "width": "1/2",
+          "children": [
+            {
+              "id": "rating_visibility_section",
+              "type": "section",
+              "label": "Rating Visibility",
+              "fields": ["stores", "is_active", "position"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

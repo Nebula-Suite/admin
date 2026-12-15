@@ -1,0 +1,87 @@
+{
+  "id": "newsletter_problem_listing",
+  "acl": "Magento_Newsletter::problem",
+  "dataSource": {
+    "provider": "grid.collection",
+    "config": {
+      "collection": "newsletter_problem.collection"
+    }
+  },
+  "settings": {
+    "pageSize": 20,
+    "pageSizes": [10, 20, 50, 100],
+    "defaultSort": {
+      "field": "problem_id",
+      "direction": "desc"
+    },
+    "massActionIdField": "problem_id",
+    "massActions": [
+      {
+        "id": "unsubscribe",
+        "label": "Unsubscribe Selected",
+        "url": "nebula/problem/massUnsubscribe",
+        "field": "problem"
+      },
+      {
+        "id": "delete",
+        "label": "Delete Selected Problems",
+        "url": "nebula/problem/massDelete",
+        "field": "problem",
+        "confirm": "Delete the selected problems? This cannot be undone."
+      }
+    ]
+  },
+  "columns": {
+    "problem_id": {
+      "label": "ID",
+      "type": "text",
+      "sortable": true,
+      "filter": false,
+      "index": "problem_id",
+      "position": 10
+    },
+    "subscriber_email": {
+      "label": "Subscriber",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "index": "subscriber_email",
+      "position": 20
+    },
+    "queue_start_at": {
+      "label": "Queue Start Date",
+      "type": "date",
+      "sortable": true,
+      "filter": "date",
+      "index": "queue_start_at",
+      "position": 30
+    },
+    "template_subject": {
+      "label": "Queue Subject",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "index": "template_subject",
+      "position": 40
+    },
+    "problem_error_code": {
+      "label": "Error Code",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "index": "problem_error_code",
+      "position": 50
+    },
+    "problem_error_text": {
+      "label": "Error Text",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "index": "problem_error_text",
+      "position": 60
+    }
+  }
+}

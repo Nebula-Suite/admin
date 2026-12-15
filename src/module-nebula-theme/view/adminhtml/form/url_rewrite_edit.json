@@ -1,0 +1,67 @@
+{
+  "id": "url_rewrite_edit",
+  "acl": "Magento_UrlRewrite::urlrewrite",
+  "route": "adminhtml_url_rewrite_edit",
+  "routeWhen": {
+    "param": {
+      "product": null,
+      "category": null,
+      "cms_page": null
+    }
+  },
+  "replacesClass": "Magento\\UrlRewrite\\Block\\Edit",
+  "dataSource": {
+    "provider": "url_rewrite.form",
+    "config": {
+      "identifierParam": "id"
+    }
+  },
+  "settings": {
+    "title": "URL Rewrite",
+    "identifierField": "url_rewrite_id",
+    "identifierParam": "id",
+    "backUrl": "adminhtml/url_rewrite/index",
+    "saveUrl": "adminhtml/url_rewrite/save",
+    "deleteUrl": "adminhtml/url_rewrite/delete"
+  },
+  "fieldsets": {
+    "general": {
+      "label": "General",
+      "position": 10,
+      "open": true,
+      "fields": {
+        "store_id": {
+          "label": "Store",
+          "type": "select",
+          "required": true,
+          "optionsSource": "magento.store.system",
+          "optionsMethod": "getStoreValuesForForm",
+          "position": 10
+        },
+        "request_path": {
+          "label": "Request Path",
+          "type": "text",
+          "required": true,
+          "position": 20
+        },
+        "target_path": {
+          "label": "Target Path",
+          "type": "text",
+          "required": true,
+          "position": 30
+        },
+        "redirect_type": {
+          "label": "Redirect Type",
+          "type": "select",
+          "optionsSource": "magento.urlrewrite.option",
+          "position": 40
+        },
+        "description": {
+          "label": "Description",
+          "type": "textarea",
+          "position": 50
+        }
+      }
+    }
+  }
+}

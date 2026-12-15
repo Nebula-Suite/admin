@@ -1,0 +1,4 @@
+{
+  "id": "attribute_labels",
+  "template": "Nebula_Theme::snippet/attribute_labels.phtml"
+}

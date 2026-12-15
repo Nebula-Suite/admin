@@ -1,0 +1,41 @@
+<?php
+
+/**
+ * One order item row. The product cell comes from core's name column for the item's type, which
+ * is how a downloadable item gets its links and a grouped one its own name block.
+ */
+
+declare(strict_types=1);
+
+/** @var \Magento\Sales\Block\Adminhtml\Order\View\Items\Renderer\DefaultRenderer $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$item = $block->getItem();
+$block->setPriceDataObject($item);
+$qtyRows = [
+    ['label' => __('Ordered'), 'value' => (float) $item->getQtyOrdered()],
+    ['label' => __('Invoiced'), 'value' => (float) $item->getQtyInvoiced()],
+    ['label' => __('Shipped'), 'value' => (float) $item->getQtyShipped()],
+    ['label' => __('Refunded'), 'value' => (float) $item->getQtyRefunded()],
+    ['label' => __('Canceled'), 'value' => (float) $item->getQtyCanceled()],
+];
+?>
+<tr>
+    <td><?= $block->getColumnHtml($item, 'name') ?></td>
+    <td><span class="nebula-chip nebula-chip--muted"><?= $escaper->escapeHtml((string) $item->getStatus()) ?></span></td>
+    <td class="num">
+        <?= $block->getColumnHtml($item, 'price') ?>
+        <div class="nebula-doc-table__sub">
+            <?= $escaper->escapeHtml(__('Original')) ?>: <?= /* @noEscape */ $block->displayPriceAttribute('original_price') ?>
+        </div>
+    </td>
+    <td class="num">
+        <?php include $block->getTemplateFile('Nebula_Theme::sales/items/qty.phtml'); ?>
+    </td>
+    <td class="num"><?= $block->getColumnHtml($item, 'subtotal') ?></td>
+    <td class="num">
+        <?= /* @noEscape */ $block->displayPriceAttribute('tax_amount') ?>
+        <span class="nebula-doc-table__nowrap">· <?= /* @noEscape */ $block->displayTaxPercent($item) ?></span>
+    </td>
+    <td class="num"><?= /* @noEscape */ $block->displayPriceAttribute('discount_amount') ?></td>
+    <td class="num nebula-doc-table__name"><?= $block->getColumnHtml($item, 'total') ?></td>
+</tr>

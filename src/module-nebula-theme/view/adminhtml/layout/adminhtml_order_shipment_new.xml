@@ -1,0 +1,53 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <!--
+            NEBULA: New Shipment was the fourth and last screen in the admin bootstrapping RequireJS,
+            and it no longer does on any store whose carrier cannot create shipping labels.
+
+            Three call sites went natively: the duplicated `require(['jquery', 'mage/mage'])` form
+            validation in container.phtml and form.phtml (now the shared binder in
+            `components/legacy-form-validate.ts`), and core's tracking control, which is a Nebula
+            override at `Magento_Shipping/templates/order/tracking.phtml` because it is core's file
+            rendered inside a Nebula page and the gate cannot see it.
+
+            The fourth is core's packaging dialog. It is reachable only through the "Create Shipping
+            Label" checkbox, which core renders only when the order's carrier can make labels, so on
+            a flatrate or tablerate store it was unreachable markup whose inline `require([...])` was
+            forcing the whole bootstrap onto the page. It is now conditional:
+            `Observer\ShipmentLabelBootstrap` adds `adminhtml_order_shipment_new_labels` when a
+            label-capable carrier shipped the order, and that handle carries the scaffold this file
+            used to: the require.js link and block, RequireJs\Block\Html\Head\Config, both
+            Translation blocks, and the components and calendar blocks.
+
+            `head.critical` and `head.additional` stay: generic containers, unrelated to RequireJS.
+
+            docs-repo:nebula-admin/modernization/requirejs/P5-P7-PLAN.md
+        -->
+        <block class="Magento\Framework\View\Element\Template"
+               name="head.critical"
+               as="head.critical"
+               template="Magento_Backend::page/container.phtml"/>
+        <block class="Magento\Framework\View\Element\Template"
+               name="head.additional"
+               template="Magento_Backend::page/container.phtml"/>
+
+        <referenceBlock name="page.title" remove="true"/>
+        <referenceContainer name="page.main.actions" remove="true"/>
+        <referenceBlock name="page.actions.toolbar" remove="true"/>
+
+        <referenceBlock name="sales_shipment_create" template="Nebula_Theme::shipment/create/container.phtml"/>
+        <referenceBlock name="form" template="Nebula_Theme::shipment/create/form.phtml">
+            <arguments>
+                <argument name="shipmentLabels" xsi:type="object">Nebula\Theme\ViewModel\ShipmentLabels</argument>
+            </arguments>
+        </referenceBlock>
+        <referenceBlock name="order_info" template="Nebula_Theme::sales/doc/order-info.phtml"/>
+        <referenceBlock name="order_items" template="Nebula_Theme::shipment/create/items.phtml"/>
+        <referenceBlock name="default" template="Nebula_Theme::shipment/create/items/renderer/default.phtml"/>
+        <referenceBlock name="order_items.bundle" template="Nebula_Theme::shipment/create/items/renderer/bundle.phtml"/>
+        <referenceBlock name="column_name" template="Nebula_Theme::sales/items/column/name.phtml"/>
+        <referenceBlock name="column_name_grouped" template="Nebula_Theme::sales/items/column/name.phtml"/>
+    </body>
+</page>

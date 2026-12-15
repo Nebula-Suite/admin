@@ -1,0 +1,164 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Nebula\Theme\Block\CreditmemoView $block */
+$creditmemo = $block->getCreditmemo();
+
+if (!$creditmemo) {
+    return;
+}
+
+$order = $creditmemo->getOrder();
+$billing = $order?->getBillingAddress();
+$shipping = $order?->getShippingAddress();
+$comments = $creditmemo->getCommentsCollection();
+?>
+
+<div class="nebula-creditmemo-view">
+    <!-- Action Bar -->
+    <div class="nebula-form-actions-bar nebula-divider-b sticky top-0 z-30 mb-6 -mx-3 sm:-mx-6 py-3">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div class="flex min-w-0 flex-auto flex-wrap items-center gap-x-3 gap-y-1">
+                <h1 class="nebula-page-title truncate">
+                    <?= $escaper->escapeHtml(__('Credit Memo #%1', $creditmemo->getIncrementId())) ?>
+                </h1>
+                <span class="nebula-chip <?= $escaper->escapeHtmlAttr($block->getStateChipModifier()) ?>">
+                    <?= $escaper->escapeHtml($block->getStateLabel()) ?>
+                </span>
+                <p class="nebula-page-subtitle">
+                    <a href="<?= $escaper->escapeUrl($block->getOrderUrl()) ?>" class="nebula-grid__link">
+                        <?= $escaper->escapeHtml(__('Order #%1', $order?->getIncrementId())) ?>
+                    </a>
+                    &middot; <?= $escaper->escapeHtml($block->formatDate($creditmemo->getCreatedAt(), \IntlDateFormatter::MEDIUM, true)) ?>
+                </p>
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="<?= $escaper->escapeUrl($block->getBackUrl()) ?>"
+                   class="nebula-btn nebula-btn--ghost">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                    <?= $escaper->escapeHtml(__('Back')) ?>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Section: 3 columns -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <!-- Billing Address -->
+        <div class="nebula-option-card p-5">
+            <h3 class="nebula-tree__heading mb-3 block">
+                <?= $escaper->escapeHtml(__('Billing Address')) ?>
+            </h3>
+            <?php if ($billing) : ?>
+                <div class="nebula-address-lines whitespace-pre-line leading-relaxed">
+                    <?= $escaper->escapeHtml($block->getFormattedAddress($billing)) ?>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <!-- Shipping Address -->
+        <div class="nebula-option-card p-5">
+            <h3 class="nebula-tree__heading mb-3 block">
+                <?= $escaper->escapeHtml(__('Shipping Address')) ?>
+            </h3>
+            <?php if ($shipping) : ?>
+                <div class="nebula-address-lines whitespace-pre-line leading-relaxed">
+                    <?= $escaper->escapeHtml($block->getFormattedAddress($shipping)) ?>
+                </div>
+            <?php else : ?>
+                <p class="nebula-tree__note italic"><?= $escaper->escapeHtml(__('Virtual Order — No shipping address')) ?></p>
+            <?php endif; ?>
+        </div>
+
+        <!-- Payment & Refund Method -->
+        <div class="nebula-option-card p-5">
+            <h3 class="nebula-tree__heading mb-3 block">
+                <?= $escaper->escapeHtml(__('Payment')) ?>
+            </h3>
+            <div class="space-y-3">
+                <div>
+                    <span class="nebula-tree__heading"><?= $escaper->escapeHtml(__('Payment Method')) ?></span>
+                    <p class="nebula-info__value mt-0.5"><?= $escaper->escapeHtml($block->getPaymentMethodTitle()) ?></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Items Refunded -->
+    <div class="nebula-option-card mb-6">
+        <div class="nebula-option-card__head">
+            <h3 class="nebula-option-card__title"><?= $escaper->escapeHtml(__('Items Refunded')) ?></h3>
+        </div>
+        <div class="nebula-doc-table__scroll">
+            <?= $block->getChildHtml('items') ?>
+        </div>
+
+        <!-- Totals -->
+        <div class="nebula-modal__footer">
+            <div class="flex justify-end">
+                <dl class="w-72 space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <dt class="nebula-info__label"><?= $escaper->escapeHtml(__('Subtotal')) ?></dt>
+                        <dd class="nebula-info__value"><?= $escaper->escapeHtml($block->formatPrice($creditmemo->getSubtotal())) ?></dd>
+                    </div>
+                    <?php if ((float) $creditmemo->getShippingAmount() > 0) : ?>
+                        <div class="flex justify-between">
+                            <dt class="nebula-info__label"><?= $escaper->escapeHtml(__('Shipping Refunded')) ?></dt>
+                            <dd class="nebula-info__value"><?= $escaper->escapeHtml($block->formatPrice($creditmemo->getShippingAmount())) ?></dd>
+                        </div>
+                    <?php endif; ?>
+                    <?php if ((float) $creditmemo->getDiscountAmount() != 0) : ?>
+                        <div class="flex justify-between">
+                            <dt class="nebula-info__label"><?= $escaper->escapeHtml(__('Discount')) ?></dt>
+                            <dd class="nebula-info__value"><?= $escaper->escapeHtml($block->formatPrice($creditmemo->getDiscountAmount())) ?></dd>
+                        </div>
+                    <?php endif; ?>
+                    <?php if ((float) $creditmemo->getTaxAmount() > 0) : ?>
+                        <div class="flex justify-between">
+                            <dt class="nebula-info__label"><?= $escaper->escapeHtml(__('Tax')) ?></dt>
+                            <dd class="nebula-info__value"><?= $escaper->escapeHtml($block->formatPrice($creditmemo->getTaxAmount())) ?></dd>
+                        </div>
+                    <?php endif; ?>
+                    <div class="nebula-divider-t flex justify-between pt-2">
+                        <dt class="nebula-stat__value--strong"><?= $escaper->escapeHtml(__('Refund Total')) ?></dt>
+                        <dd class="nebula-text-error font-semibold"><?= $escaper->escapeHtml($block->formatPrice($creditmemo->getGrandTotal())) ?></dd>
+                    </div>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <!-- Comments -->
+    <?php if ($comments && count($comments) > 0) : ?>
+    <div class="nebula-option-card">
+        <div class="nebula-option-card__head">
+            <h3 class="nebula-option-card__title"><?= $escaper->escapeHtml(__('Credit Memo History')) ?></h3>
+        </div>
+        <div class="px-5 py-4">
+            <div class="space-y-0">
+                <?php foreach ($comments as $comment) : ?>
+                    <div class="nebula-timeline__item">
+                        <div class="nebula-timeline__dot"></div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2 mb-0.5">
+                                <span class="nebula-info__sub">
+                                    <?= $escaper->escapeHtml($block->formatDate($comment->getCreatedAt(), \IntlDateFormatter::MEDIUM, true)) ?>
+                                </span>
+                                <?php if ($comment->getIsCustomerNotified()) : ?>
+                                    <span class="nebula-text-ok text-xs"><?= $escaper->escapeHtml(__('Customer Notified')) ?></span>
+                                <?php endif; ?>
+                            </div>
+                            <?php if ($comment->getComment()) : ?>
+                                <p class="nebula-info__value"><?= $escaper->escapeHtml($comment->getComment()) ?></p>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+</div>

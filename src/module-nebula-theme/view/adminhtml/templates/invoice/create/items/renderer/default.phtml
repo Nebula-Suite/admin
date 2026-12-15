@@ -1,0 +1,66 @@
+<?php
+
+/**
+ * NEBULA: the qty field was `invoice[items][<id>][qty]`. Core expects a scalar keyed by order item
+ * id, `invoice[items][<id>]`, and `InvoiceService::prepareInvoice()` does `$totalQty += $qty` with
+ * it, so the extra level made every submit die with
+ * "Unsupported operand types: int + array" at InvoiceService.php:177.
+ *
+ * It went unnoticed because the Submit Invoice button had no handler: Nebula's widget/button.phtml
+ * drops any onclick that is not a bare setLocation(), and core asks for this one through
+ * `onclick="disableElements('submit-button');$('edit_form').submit()"`. Nothing ever posted the
+ * form, so the wrong field name never had a chance to fail. Both fixed 2026-08-21.
+ */
+
+declare(strict_types=1);
+
+/** @var \Magento\Sales\Block\Adminhtml\Items\Renderer\DefaultRenderer $block */
+$_item = $block->getItem();
+$orderItem = $_item->getOrderItem();
+$block->setPriceDataObject($_item);
+$qtyRows = [
+    ['label' => (string) __('Ordered'), 'value' => (float) $orderItem->getQtyOrdered()],
+    ['label' => (string) __('Invoiced'), 'value' => (float) $orderItem->getQtyInvoiced()],
+    ['label' => (string) __('Shipped'), 'value' => (float) $orderItem->getQtyShipped()],
+];
+?>
+<tr>
+    <td><?= $block->getColumnHtml($_item, 'name') ?></td>
+    <td class="num"><?= $block->getColumnHtml($_item, 'price') ?></td>
+    <td>
+        <?php // Compact label/number pairs instead of three bordered boxes.?>
+        <div class="nebula-doc-qty">
+            <?php foreach ($qtyRows as $qtyRow) : ?>
+                <span class="nebula-doc-qty__row">
+                    <span><?= $block->escapeHtml($qtyRow['label']) ?></span>
+                    <span class="nebula-doc-qty__num"><?= /* @noEscape */ $qtyRow['value'] * 1 ?></span>
+                </span>
+            <?php endforeach; ?>
+        </div>
+    </td>
+    <td>
+        <?php if ($block->canEditQty()) : ?>
+            <?= /* @noEscape */ $block->getLayout()
+                ->createBlock(\Magento\Backend\Block\Template::class)
+                ->setTemplate('Nebula_Component::partials/stepper.phtml')
+                ->setData([
+                    'name' => 'invoice[items][' . (int) $_item->getOrderItemId() . ']',
+                    'value' => (string) ((float) $_item->getQty()),
+                    'min' => 0,
+                    // The ceiling core enforces anyway: Invoice\Item::setQty()
+                    // caps at this, so a row that could only ever post 4 now says
+                    // so on the button instead of on the error page.
+                    'max' => (float) $orderItem->getQtyToInvoice(),
+                    'decimals' => $orderItem->getIsQtyDecimal() ? 4 : 0,
+                    // qty-input is a JS selector on the sales create screens.
+                    'inputClass' => 'qty-input',
+                ])->toHtml() ?>
+        <?php else : ?>
+            <span class="nebula-doc-qty__num"><?= (float) $_item->getQty() ?></span>
+        <?php endif; ?>
+    </td>
+    <td class="num"><?= $block->getColumnHtml($_item, 'subtotal') ?></td>
+    <td class="num"><?= /* @noEscape */ $block->displayPriceAttribute('tax_amount') ?></td>
+    <td class="num"><?= /* @noEscape */ $block->displayPriceAttribute('discount_amount') ?></td>
+    <td class="num nebula-doc-table__name"><?= $block->getColumnHtml($_item, 'total') ?></td>
+</tr>

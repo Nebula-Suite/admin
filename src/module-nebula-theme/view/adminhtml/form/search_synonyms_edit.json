@@ -1,0 +1,55 @@
+{
+  "id": "search_synonyms_edit",
+  "acl": "Magento_Search::synonyms",
+  "route": "search_synonyms_edit",
+  "replaces": "search_synonyms_form",
+  "dataSource": {
+    "provider": "search_synonyms.form",
+    "config": {
+      "identifierParam": "group_id"
+    }
+  },
+  "settings": {
+    "title": "Synonym Group",
+    "titleField": "synonyms",
+    "identifierField": "group_id",
+    "backUrl": "search/synonyms/index",
+    "saveUrl": "search/synonyms/save",
+    "deleteUrl": "search/synonyms/delete"
+  },
+  "fieldsets": {
+    "general": {
+      "label": "General Information",
+      "position": 10,
+      "open": true,
+      "fields": {
+        "scope_id": {
+          "label": "Scope",
+          "type": "select",
+          "required": true,
+          "optionsSource": "nebula.search.synonym.scope",
+          "position": 10,
+          "note": "The websites and store views this synonym group applies to."
+        },
+        "synonyms": {
+          "label": "Synonyms",
+          "type": "textarea",
+          "required": true,
+          "rows": 4,
+          "position": 20,
+          "note": "Comma-separated. Searching for any one of these terms also matches the others, so \"shoes,footwear\" makes a search for shoes return footwear too."
+        },
+        "merge_on_conflict": {
+          "label": "Merge existing synonyms",
+          "type": "checkbox",
+          "submitName": "mergeOnConflict",
+          "trueValue": "true",
+          "falseValue": "false",
+          "position": 30,
+          "toggleLabel": "Merge on conflict",
+          "note": "When these terms already belong to another group in the same scope, merge the groups instead of refusing to save."
+        }
+      }
+    }
+  }
+}

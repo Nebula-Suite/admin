@@ -1,0 +1,98 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Nebula order-create cart (Phase A). Renders the current quote items natively —
+ * thumbnail, name, SKU, price, qty stepper, row subtotal, remove — from the Cart
+ * view model. Qty change and remove POST to PRG controllers
+ * (nebula/orderCreate/updateItemQty | removeItem) via the nebulaOrderCart bridge
+ * (the panel lives inside #edit_form, so it cannot use its own <form>). Replaces
+ * the legacy items_grid. See docs-repo:nebula-admin/modernization/order-create-data-step-plan.md.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+/** @var \Nebula\Theme\ViewModel\OrderCreate\Cart $cart */
+$cart = $block->getData('cart_view_model');
+$items = $cart->getItems();
+
+$config = $escaper->escapeHtmlAttr(json_encode([
+    'removeUrl' => $block->getUrl('nebula/orderCreate/removeItem'),
+    'updateUrl' => $block->getUrl('nebula/orderCreate/updateItemQty'),
+], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR));
+?>
+<div class="nebula-cart" x-data="nebulaOrderCart(<?= /* @noEscape */ $config ?>)">
+    <?php if ($items === []) : ?>
+        <div class="nebula-cart__empty">
+            <?= $escaper->escapeHtml(__('No products in this order yet. Use “Add Products” to search the catalog.')) ?>
+        </div>
+    <?php else : ?>
+        <div class="nebula-cart__scroll">
+            <table class="nebula-cart__table">
+                <thead>
+                    <tr>
+                        <th><?= $escaper->escapeHtml(__('Product')) ?></th>
+                        <th class="r"><?= $escaper->escapeHtml(__('Price')) ?></th>
+                        <th class="c"><?= $escaper->escapeHtml(__('Qty')) ?></th>
+                        <th class="r"><?= $escaper->escapeHtml(__('Subtotal')) ?></th>
+                        <th class="w"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($items as $it) : ?>
+                        <tr>
+                            <td>
+                                <div class="nebula-cart__prod">
+                                    <?php if ($it['thumbnail'] !== '') : ?>
+                                        <img class="nebula-cart__thumb" src="<?= $escaper->escapeUrl($it['thumbnail']) ?>" alt="" loading="lazy">
+                                    <?php else : ?>
+                                        <span class="nebula-cart__thumb nebula-cart__thumb--empty" aria-hidden="true">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                                        </span>
+                                    <?php endif; ?>
+                                    <div class="nebula-cart__meta">
+                                        <span class="nebula-cart__name"><?= $escaper->escapeHtml($it['name']) ?></span>
+                                        <span class="nebula-cart__sku"><?= $escaper->escapeHtml($it['sku']) ?></span>
+                                        <?php if ($it['options'] !== []) : ?>
+                                            <dl class="nebula-cart__options">
+                                                <?php foreach ($it['options'] as $option) : ?>
+                                                    <dt><?= $escaper->escapeHtml($option['label']) ?></dt>
+                                                    <dd><?= $escaper->escapeHtml($option['value']) ?></dd>
+                                                <?php endforeach; ?>
+                                            </dl>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="r num"><?= /* @noEscape */ $it['price'] ?></td>
+                            <td class="c">
+                                <?php
+                                // The shared stepper. The cart is server-rendered, so the
+                                // value comes from the row and the component reads it off
+                                // the DOM; the PRG round trip is still driven by `@change`,
+                                // which the stepper dispatches on every button press.
+                                echo $block->getLayout()
+                                    ->createBlock(\Magento\Backend\Block\Template::class)
+                                    ->setTemplate('Nebula_Component::partials/stepper.phtml')
+                                    ->setData([
+                                        'value' => (string) (0 + $it['qty']),
+                                        'min' => 1,
+                                        'attrs' => '@change="updateQty(' . (int) $it['id'] . ', $event.target.value)"',
+                                    ])->toHtml();
+                        ?>
+                            </td>
+                            <td class="r num"><?= /* @noEscape */ $it['rowTotal'] ?></td>
+                            <td class="r">
+                                <button type="button" class="nebula-cart__remove" @click="remove(<?= (int) $it['id'] ?>)" aria-label="<?= $escaper->escapeHtmlAttr(__('Remove item')) ?>">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                                </button>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</div>

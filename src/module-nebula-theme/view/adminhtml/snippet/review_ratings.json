@@ -1,0 +1,4 @@
+{
+  "id": "review_ratings",
+  "template": "Nebula_Theme::snippet/review_ratings.phtml"
+}

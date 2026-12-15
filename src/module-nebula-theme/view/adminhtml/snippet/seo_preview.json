@@ -1,0 +1,4 @@
+{
+  "id": "seo_preview",
+  "template": "Nebula_Theme::eav/snippet/seo_preview.phtml"
+}

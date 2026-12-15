@@ -1,0 +1,354 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Nebula\Theme\ViewModel\StockFields $viewModel */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\StockFields) {
+    throw new \RuntimeException(
+        'Nebula snippet "stock_fields": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\StockFields). Check the SnippetViewModelRegistry binding or layout wiring.'
+    );
+}
+
+$entity = $block->getData('entity');
+$formBlock = $block->getData('form_block');
+
+$stockItem = $viewModel->getStockItem(($entity && $entity->getId()) ? (int) $entity->getId() : null);
+
+$qty = $stockItem ? (float) $stockItem->getQty() : 0;
+$isInStock = $stockItem ? (int) $stockItem->getIsInStock() : 1;
+$isQtyProduct = $formBlock ? $formBlock->isQtyProduct() : true;
+$typeId = (string) (($formBlock ? $formBlock->getFieldValue('type_id') : null) ?? 'simple');
+$sourceRows = $viewModel->getSourceRows($typeId, ($entity && $entity->getId()) ? (string) $entity->getSku() : null);
+
+// Advanced inventory config — values come from the stock item; config defaults
+// from the StockFields ViewModel. Each entry: current value, useConfig flag,
+// and the resolved store-config default.
+$cfg = static fn (string $path): string => $viewModel->getConfigValue($path);
+$advancedConfig = json_encode([
+    'manageStock'        => ['value' => $stockItem ? (int) $stockItem->getManageStock() : 1, 'useConfig' => $stockItem ? (bool) $stockItem->getUseConfigManageStock() : true, 'configDefault' => (int) $cfg('cataloginventory/item_options/manage_stock')],
+    'minQty'             => ['value' => $stockItem ? (float) $stockItem->getMinQty() : 0, 'useConfig' => $stockItem ? (bool) $stockItem->getUseConfigMinQty() : true, 'configDefault' => (float) $cfg('cataloginventory/item_options/min_qty')],
+    // Min Qty in Cart can be configured per customer group (a serialized list), which is not one number to post.
+    'minSaleQty'         => ['value' => $stockItem ? (float) $stockItem->getMinSaleQty() : 1, 'useConfig' => $stockItem ? (bool) $stockItem->getUseConfigMinSaleQty() : true, 'configDefault' => (float) $cfg('cataloginventory/item_options/min_sale_qty'), 'configPosts' => is_numeric($cfg('cataloginventory/item_options/min_sale_qty'))],
+    'maxSaleQty'         => ['value' => $stockItem ? (float) $stockItem->getMaxSaleQty() : 10000, 'useConfig' => $stockItem ? (bool) $stockItem->getUseConfigMaxSaleQty() : true, 'configDefault' => (float) $cfg('cataloginventory/item_options/max_sale_qty')],
+    'backorders'         => ['value' => $stockItem ? (int) $stockItem->getBackorders() : 0, 'useConfig' => $stockItem ? (bool) $stockItem->getUseConfigBackorders() : true, 'configDefault' => (int) $cfg('cataloginventory/item_options/backorders')],
+    'notifyStockQty'     => ['value' => $stockItem ? (float) $stockItem->getNotifyStockQty() : 1, 'useConfig' => $stockItem ? (bool) $stockItem->getUseConfigNotifyStockQty() : true, 'configDefault' => (float) $cfg('cataloginventory/item_options/notify_stock_qty')],
+    'enableQtyIncrements' => ['value' => $stockItem ? (int) $stockItem->getEnableQtyIncrements() : 0, 'useConfig' => $stockItem ? (bool) $stockItem->getUseConfigEnableQtyInc() : true, 'configDefault' => (int) $cfg('cataloginventory/item_options/enable_qty_increments')],
+    'qtyIncrements'      => ['value' => $stockItem ? (float) $stockItem->getQtyIncrements() : 1, 'useConfig' => $stockItem ? (bool) $stockItem->getUseConfigQtyIncrements() : true, 'configDefault' => (float) $cfg('cataloginventory/item_options/qty_increments')],
+    'isQtyDecimal'       => ['value' => $stockItem ? (int) $stockItem->getIsQtyDecimal() : 0],
+    'isDecimalDivided'   => ['value' => $stockItem ? (int) $stockItem->getIsDecimalDivided() : 0],
+], JSON_HEX_APOS | JSON_HEX_QUOT);
+?>
+
+<div x-data="nebulaStockFields(<?= $escaper->escapeHtmlAttr($advancedConfig) ?>)">
+    <?php if ($sourceRows !== null) : ?>
+    <?php /*
+        More than one source: core's form keeps stock per source and drops the product-level quantity and status,
+        so these rows are the only place a quantity can be entered. A single quantity field here was posted and
+        then lost, because the save guard refills stored source rows whenever `sources` is absent.
+    */ ?>
+    <div x-data="nebulaProductSources(JSON.parse($el.dataset.productSources || '{}'))"
+         data-product-sources="<?= $escaper->escapeHtmlAttr((string) json_encode($viewModel->getSourcePanelConfig($sourceRows), JSON_HEX_APOS | JSON_HEX_QUOT)) ?>">
+        <div class="nebula-panel-plain nebula-doc-table__scroll" x-show="assigned.length > 0">
+            <table class="nebula-doc-table" data-nebula-source-stock>
+                <thead>
+                    <tr>
+                        <th><?= $escaper->escapeHtml((string) __('Source')) ?></th>
+                        <th><?= $escaper->escapeHtml((string) __('Quantity')) ?></th>
+                        <th><?= $escaper->escapeHtml((string) __('Source Item Status')) ?></th>
+                        <th><?= $escaper->escapeHtml((string) __('Notify Quantity')) ?></th>
+                        <th class="w-10"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="(row, index) in assigned" :key="row.source_code">
+                        <tr>
+                            <td>
+                                <span x-text="row.name"></span>
+                            </td>
+                            <td>
+                                <input type="number" step="any" class="nebula-control nebula-control--sm" data-nebula-source-qty
+                                       :aria-label="'<?= $escaper->escapeJs((string) __('Quantity for')) ?> ' + row.name"
+                                       x-model="row.quantity">
+                            </td>
+                            <td>
+                                <select class="nebula-control nebula-control--sm" x-model="row.status"
+                                        :aria-label="'<?= $escaper->escapeJs((string) __('Source Item Status for')) ?> ' + row.name">
+                                    <option value="1"><?= $escaper->escapeHtml((string) __('In Stock')) ?></option>
+                                    <option value="0"><?= $escaper->escapeHtml((string) __('Out of Stock')) ?></option>
+                                </select>
+                            </td>
+                            <td>
+                                <div class="flex items-center gap-2">
+                                    <input type="number" step="any" class="nebula-control nebula-control--sm"
+                                           :aria-label="'<?= $escaper->escapeJs((string) __('Notify Quantity for')) ?> ' + row.name"
+                                           :readonly="row.notify_use_default"
+                                           x-model="row.notify_stock_qty">
+                                    <label class="nebula-inline-control">
+                                        <input type="checkbox" class="nebula-checkbox" x-model="row.notify_use_default">
+                                        <span class="nebula-inline-control__label"><?= $escaper->escapeHtml((string) __('Use Default')) ?></span>
+                                    </label>
+                                </div>
+                            </td>
+                            <td>
+                                <button type="button" class="nebula-btn nebula-btn--ghost" @click="unassign(index)"
+                                        data-nebula-source-unassign><?= $escaper->escapeHtml((string) __('Unassign')) ?></button>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+        <p class="nebula-form-row__note" x-show="assigned.length === 0">
+            <?= $escaper->escapeHtml((string) __('No source is assigned to this product, so it holds no stock.')) ?>
+        </p>
+
+        <div class="nebula-panel-plain mt-4" x-show="selectable.length > assigned.length">
+            <div class="nebula-option-toolbar">
+                <input type="text" x-model="search" class="nebula-grid-input"
+                       aria-label="<?= $escaper->escapeHtmlAttr((string) __('Search sources')) ?>"
+                       placeholder="<?= $escaper->escapeHtmlAttr((string) __('Search sources...')) ?>">
+                <span class="nebula-form-row__note">
+                    <span x-text="available.length"></span>
+                    <?= $escaper->escapeHtml((string) __('available')) ?>
+                </span>
+            </div>
+            <div class="max-h-72 overflow-y-auto">
+                <template x-for="source in available" :key="source.code">
+                    <div class="nebula-option-row">
+                        <span class="nebula-inline-control__label">
+                            <span x-text="source.name"></span>
+                            <span class="nebula-form-row__note" x-text="'(' + source.code + ')'"></span>
+                        </span>
+                        <span class="nebula-form-row__actions">
+                            <button type="button" class="nebula-btn nebula-btn--ghost" @click="assign(source.code)"
+                                    data-nebula-source-assign><?= $escaper->escapeHtml((string) __('Assign')) ?></button>
+                        </span>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
+    <?php else : ?>
+    <!-- Basic: Qty + Stock Status -->
+    <div class="grid grid-cols-2 gap-4">
+        <?php if ($isQtyProduct) : ?>
+        <div class="nebula-field">
+            <label for="stock-qty">
+                <?= $escaper->escapeHtml((string) __('Quantity')) ?>
+            </label>
+            <input type="number" id="stock-qty"
+                   name="product[quantity_and_stock_status][qty]"
+                   data-also-posts-as="product[stock_data][qty]"
+                   value="<?= $escaper->escapeHtmlAttr((string) $qty) ?>"
+                   step="any"
+                   class="nebula-control">
+        </div>
+        <?php endif; ?>
+        <div class="nebula-field">
+            <label for="stock-status">
+                <?= $escaper->escapeHtml((string) __('Stock Status')) ?>
+            </label>
+            <select id="stock-status"
+                    name="product[quantity_and_stock_status][is_in_stock]"
+                    data-also-posts-as="product[stock_data][is_in_stock]"
+                    class="nebula-control">
+                <option value="1" <?= $isInStock === 1 ? 'selected' : '' ?>><?= $escaper->escapeHtml((string) __('In Stock')) ?></option>
+                <option value="0" <?= $isInStock === 0 ? 'selected' : '' ?>><?= $escaper->escapeHtml((string) __('Out of Stock')) ?></option>
+            </select>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- Advanced Inventory -->
+    <div class="mt-4">
+        <button type="button" @click="showAdvanced = !showAdvanced"
+                class="nebula-disclosure" :aria-expanded="showAdvanced ? 'true' : 'false'">
+            <svg class="nebula-disclosure__icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+            <?= $escaper->escapeHtml((string) __('Advanced Inventory')) ?>
+        </button>
+
+        <div x-show="showAdvanced" x-collapse class="nebula-subpanel mt-4">
+            <div>
+
+                <!-- Manage Stock -->
+                <div class="nebula-config-row">
+                    <label for="stock-manage-stock" class="nebula-config-row__label"><?= $escaper->escapeHtml((string) __('Manage Stock')) ?></label>
+                    <div>
+                        <select id="stock-manage-stock" name="product[stock_data][manage_stock]" class="nebula-control"
+                                :disabled="fields.manageStock.useConfig">
+                            <option value="1" :selected="fields.manageStock.value === 1"><?= $escaper->escapeHtml((string) __('Yes')) ?></option>
+                            <option value="0" :selected="fields.manageStock.value === 0"><?= $escaper->escapeHtml((string) __('No')) ?></option>
+                        </select>
+                    </div>
+                    <label class="nebula-config-row__use">
+                        <input type="checkbox" name="product[stock_data][use_config_manage_stock]" value="1"
+                               x-model="fields.manageStock.useConfig"
+                               class="nebula-checkbox">
+                        <?= $escaper->escapeHtml((string) __('Use Config')) ?>
+                        <span class="nebula-config-row__default" x-text="'(' + (fields.manageStock.configDefault ? '<?= $escaper->escapeJs((string) __('Yes')) ?>' : '<?= $escaper->escapeJs((string) __('No')) ?>') + ')'"></span>
+                    </label>
+                </div>
+
+                <!-- Out-of-Stock Threshold -->
+                <div class="nebula-config-row">
+                    <label for="stock-min-qty" class="nebula-config-row__label"><?= $escaper->escapeHtml((string) __('Out-of-Stock Threshold')) ?></label>
+                    <div>
+                        <input id="stock-min-qty" type="number" name="product[stock_data][min_qty]"
+                               x-model="fields.minQty.value" step="any"
+                               :disabled="fields.minQty.useConfig"
+                               class="nebula-control">
+                    </div>
+                    <label class="nebula-config-row__use">
+                        <input type="checkbox" name="product[stock_data][use_config_min_qty]" value="1"
+                               x-model="fields.minQty.useConfig"
+                               class="nebula-checkbox">
+                        <?= $escaper->escapeHtml((string) __('Use Config')) ?>
+                        <span class="nebula-config-row__default" x-text="'(' + fields.minQty.configDefault + ')'"></span>
+                    </label>
+                </div>
+
+                <!-- Min Qty in Cart -->
+                <div class="nebula-config-row">
+                    <label for="stock-min-sale-qty" class="nebula-config-row__label"><?= $escaper->escapeHtml((string) __('Min Qty in Cart')) ?></label>
+                    <div>
+                        <input id="stock-min-sale-qty" type="number" name="product[stock_data][min_sale_qty]"
+                               x-model="fields.minSaleQty.value" step="1" min="1"
+                               :disabled="fields.minSaleQty.useConfig"
+                               class="nebula-control">
+                    </div>
+                    <label class="nebula-config-row__use">
+                        <input type="checkbox" name="product[stock_data][use_config_min_sale_qty]" value="1"
+                               x-model="fields.minSaleQty.useConfig"
+                               class="nebula-checkbox">
+                        <?= $escaper->escapeHtml((string) __('Use Config')) ?>
+                        <span class="nebula-config-row__default" x-text="'(' + fields.minSaleQty.configDefault + ')'"></span>
+                    </label>
+                </div>
+
+                <!-- Max Qty in Cart -->
+                <div class="nebula-config-row">
+                    <label for="stock-max-sale-qty" class="nebula-config-row__label"><?= $escaper->escapeHtml((string) __('Max Qty in Cart')) ?></label>
+                    <div>
+                        <input id="stock-max-sale-qty" type="number" name="product[stock_data][max_sale_qty]"
+                               x-model="fields.maxSaleQty.value" step="1" min="1"
+                               :disabled="fields.maxSaleQty.useConfig"
+                               class="nebula-control">
+                    </div>
+                    <label class="nebula-config-row__use">
+                        <input type="checkbox" name="product[stock_data][use_config_max_sale_qty]" value="1"
+                               x-model="fields.maxSaleQty.useConfig"
+                               class="nebula-checkbox">
+                        <?= $escaper->escapeHtml((string) __('Use Config')) ?>
+                        <span class="nebula-config-row__default" x-text="'(' + fields.maxSaleQty.configDefault + ')'"></span>
+                    </label>
+                </div>
+
+                <!-- Backorders -->
+                <div class="nebula-config-row">
+                    <label for="stock-backorders" class="nebula-config-row__label"><?= $escaper->escapeHtml((string) __('Backorders')) ?></label>
+                    <div>
+                        <select id="stock-backorders" name="product[stock_data][backorders]" class="nebula-control"
+                                :disabled="fields.backorders.useConfig">
+                            <option value="0" :selected="fields.backorders.value === 0"><?= $escaper->escapeHtml((string) __('No Backorders')) ?></option>
+                            <option value="1" :selected="fields.backorders.value === 1"><?= $escaper->escapeHtml((string) __('Allow Qty Below 0')) ?></option>
+                            <option value="2" :selected="fields.backorders.value === 2"><?= $escaper->escapeHtml((string) __('Allow Qty Below 0 and Notify')) ?></option>
+                        </select>
+                    </div>
+                    <label class="nebula-config-row__use">
+                        <input type="checkbox" name="product[stock_data][use_config_backorders]" value="1"
+                               x-model="fields.backorders.useConfig"
+                               class="nebula-checkbox">
+                        <?= $escaper->escapeHtml((string) __('Use Config')) ?>
+                    </label>
+                </div>
+
+                <!-- Notify Below Qty -->
+                <div class="nebula-config-row">
+                    <label for="stock-notify-stock-qty" class="nebula-config-row__label"><?= $escaper->escapeHtml((string) __('Notify Below Qty')) ?></label>
+                    <div>
+                        <input id="stock-notify-stock-qty" type="number" name="product[stock_data][notify_stock_qty]"
+                               x-model="fields.notifyStockQty.value" step="any"
+                               :disabled="fields.notifyStockQty.useConfig"
+                               class="nebula-control">
+                    </div>
+                    <label class="nebula-config-row__use">
+                        <input type="checkbox" name="product[stock_data][use_config_notify_stock_qty]" value="1"
+                               x-model="fields.notifyStockQty.useConfig"
+                               class="nebula-checkbox">
+                        <?= $escaper->escapeHtml((string) __('Use Config')) ?>
+                        <span class="nebula-config-row__default" x-text="'(' + fields.notifyStockQty.configDefault + ')'"></span>
+                    </label>
+                </div>
+
+                <?php if ($isQtyProduct) : ?>
+                <?php /*
+                    Posted on every save: core's StockDataFilter stores 0 for is_decimal_divided whenever it is
+                    absent, so a value set through an import or the API was lost on the next save here.
+                */ ?>
+                <div class="nebula-config-row">
+                    <label for="stock-is-qty-decimal" class="nebula-config-row__label"><?= $escaper->escapeHtml((string) __('Qty Uses Decimals')) ?></label>
+                    <div>
+                        <select id="stock-is-qty-decimal" name="product[stock_data][is_qty_decimal]" class="nebula-control"
+                                x-model.number="fields.isQtyDecimal.value">
+                            <option value="0"><?= $escaper->escapeHtml((string) __('No')) ?></option>
+                            <option value="1"><?= $escaper->escapeHtml((string) __('Yes')) ?></option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="nebula-config-row" x-show="fields.isQtyDecimal.value === 1">
+                    <label for="stock-is-decimal-divided" class="nebula-config-row__label"><?= $escaper->escapeHtml((string) __('Allow Multiple Boxes for Shipping')) ?></label>
+                    <div>
+                        <select id="stock-is-decimal-divided" name="product[stock_data][is_decimal_divided]" class="nebula-control"
+                                x-model.number="fields.isDecimalDivided.value">
+                            <option value="0"><?= $escaper->escapeHtml((string) __('No')) ?></option>
+                            <option value="1"><?= $escaper->escapeHtml((string) __('Yes')) ?></option>
+                        </select>
+                    </div>
+                </div>
+                <?php endif; ?>
+
+                <!-- Qty Increments -->
+                <div class="nebula-config-row">
+                    <label for="stock-enable-qty-increments" class="nebula-config-row__label"><?= $escaper->escapeHtml((string) __('Enable Qty Increments')) ?></label>
+                    <div>
+                        <select id="stock-enable-qty-increments" name="product[stock_data][enable_qty_increments]" class="nebula-control"
+                                :disabled="fields.enableQtyIncrements.useConfig">
+                            <option value="1" :selected="fields.enableQtyIncrements.value === 1"><?= $escaper->escapeHtml((string) __('Yes')) ?></option>
+                            <option value="0" :selected="fields.enableQtyIncrements.value === 0"><?= $escaper->escapeHtml((string) __('No')) ?></option>
+                        </select>
+                    </div>
+                    <label class="nebula-config-row__use">
+                        <input type="checkbox" name="product[stock_data][use_config_enable_qty_inc]" value="1"
+                               x-model="fields.enableQtyIncrements.useConfig"
+                               class="nebula-checkbox">
+                        <?= $escaper->escapeHtml((string) __('Use Config')) ?>
+                    </label>
+                </div>
+
+                <div class="nebula-config-row"
+                     x-show="fields.enableQtyIncrements.useConfig ? fields.enableQtyIncrements.configDefault === 1 : Number(fields.enableQtyIncrements.value) === 1">
+                    <label for="stock-qty-increments" class="nebula-config-row__label"><?= $escaper->escapeHtml((string) __('Qty Increments')) ?></label>
+                    <div>
+                        <input id="stock-qty-increments" type="number" name="product[stock_data][qty_increments]"
+                               x-model="fields.qtyIncrements.value" step="any" min="0"
+                               :disabled="fields.qtyIncrements.useConfig"
+                               class="nebula-control">
+                    </div>
+                    <label class="nebula-config-row__use">
+                        <input type="checkbox" name="product[stock_data][use_config_qty_increments]" value="1"
+                               x-model="fields.qtyIncrements.useConfig"
+                               class="nebula-checkbox">
+                        <?= $escaper->escapeHtml((string) __('Use Config')) ?>
+                        <span class="nebula-config-row__default" x-text="'(' + fields.qtyIncrements.configDefault + ')'"></span>
+                    </label>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>

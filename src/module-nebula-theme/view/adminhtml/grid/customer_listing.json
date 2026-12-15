@@ -1,0 +1,146 @@
+{
+  "id": "customer_listing",
+  "acl": "Magento_Customer::customer",
+  "dataSource": {
+    "provider": "customer.grid"
+  },
+  "settings": {
+    "rowUrl": true,
+    "pageSize": 20,
+    "pageSizes": [
+      10,
+      20,
+      50,
+      100
+    ],
+    "defaultSort": {
+      "field": "entity_id",
+      "direction": "desc"
+    },
+    "massActionIdField": "entity_id",
+    "massActions": [
+      {
+        "id": "delete",
+        "label": "Delete",
+        "url": "customer/index/massDelete",
+        "field": "selected",
+        "namespace": "customer_listing",
+        "confirm": "Delete the selected customers? This cannot be undone."
+      },
+      {
+        "id": "assign_group",
+        "label": "Assign a Customer Group",
+        "url": "customer/index/massAssignGroup",
+        "field": "selected",
+        "namespace": "customer_listing",
+        "additional": [
+          {
+            "name": "group",
+            "label": "Customer Group",
+            "type": "select",
+            "optionsSource": "magento.customer.group.source"
+          }
+        ]
+      },
+      {
+        "id": "subscribe",
+        "label": "Subscribe to Newsletter",
+        "url": "customer/index/massSubscribe",
+        "field": "selected",
+        "namespace": "customer_listing"
+      },
+      {
+        "id": "unsubscribe",
+        "label": "Unsubscribe from Newsletter",
+        "url": "customer/index/massUnsubscribe",
+        "field": "selected",
+        "namespace": "customer_listing"
+      }
+    ],
+    "addButton": {
+      "label": "Add New Customer",
+      "url": "customer/index/new"
+    }
+  },
+  "columns": {
+    "entity_id": {
+      "label": "ID",
+      "type": "text",
+      "sortable": true,
+      "filter": false,
+      "position": 10
+    },
+    "name": {
+      "label": "Name",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "position": 20
+    },
+    "email": {
+      "label": "Email",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "position": 30
+    },
+    "group_id": {
+      "label": "Group",
+      "type": "select",
+      "sortable": true,
+      "filter": "select",
+      "filterOptionsSource": "magento.customer.group.source",
+      "position": 40
+    },
+    "billing_telephone": {
+      "label": "Phone",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "position": 50
+    },
+    "billing_postcode": {
+      "label": "Zip",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "position": 60
+    },
+    "billing_country_id": {
+      "label": "Country",
+      "type": "text",
+      "sortable": true,
+      "filter": "select",
+      "filterOptionsSource": "magento.directory.country",
+      "position": 70
+    },
+    "website_id": {
+      "label": "Website",
+      "type": "select",
+      "sortable": true,
+      "filter": "select",
+      "filterOptionsSource": "magento.theme.scope.website",
+      "position": 80
+    },
+    "created_at": {
+      "label": "Created",
+      "type": "date",
+      "sortable": true,
+      "filter": "date",
+      "position": 90
+    },
+    "actions": {
+      "label": "",
+      "type": "actions",
+      "actions": [
+        {
+          "label": "Edit",
+          "url": "customer/index/edit/id/{{entity_id}}"
+        }
+      ],
+      "position": 999
+    }
+  }
+}

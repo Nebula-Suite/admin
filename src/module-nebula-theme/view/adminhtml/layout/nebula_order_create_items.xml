@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Shared handle: mount the Nebula product picker + cart under the core `items`
+ * block. Pulled into every handle that renders the items section (the full page
+ * AND the legacy loadBlock AJAX partials) so a legacy `order.loadArea()` re-render
+ * cannot wipe the picker/cart. See docs-repo:nebula-admin/modernization/order-create-data-step-plan.md
+ * (Phase A) and order-create-rebuild.md.
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="items">
+            <block class="Magento\Framework\View\Element\Template"
+                   name="nebula.order_create.cart"
+                   as="nebula.cart"
+                   template="Nebula_Theme::order/create/cart.phtml">
+                <arguments>
+                    <argument name="cart_view_model" xsi:type="object">Nebula\Theme\ViewModel\OrderCreate\Cart</argument>
+                </arguments>
+            </block>
+            <block class="Magento\Framework\View\Element\Template"
+                   name="nebula.order_create.add_products"
+                   as="nebula.add_products"
+                   template="Nebula_Theme::order/create/add-products.phtml"/>
+        </referenceBlock>
+        <!-- Order Summary rail, rendered by the Nebula data.phtml override. The
+             `data` block only exists in the full-page and loadBlock_data handles;
+             a harmless broken-reference note is logged for loadBlock_items. -->
+        <referenceBlock name="data">
+            <block class="Magento\Framework\View\Element\Template"
+                   name="nebula.order_create.summary"
+                   as="nebula.summary"
+                   template="Nebula_Theme::order/create/summary.phtml">
+                <arguments>
+                    <argument name="summary_view_model" xsi:type="object">Nebula\Theme\ViewModel\OrderCreate\Summary</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

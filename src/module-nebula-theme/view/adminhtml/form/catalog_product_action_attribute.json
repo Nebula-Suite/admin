@@ -1,0 +1,20 @@
+{
+  "id": "catalog_product_action_attribute",
+  "type": "eav",
+  "entity": "catalog_product",
+  "acl": "Magento_Catalog::update_attributes",
+  "settings": {
+    "title": "Update Attributes",
+    "template": "Nebula_Theme::product/bulk-attributes.phtml",
+    "saveUrl": "nebula/bulkAttributes/save",
+    "backUrl": "catalog/product/index",
+    "fieldPrefix": "attributes",
+    "saveAndContinue": false,
+    "hiddenParams": ["store"]
+  },
+  "overrides": {
+    "fields": {
+      "weight": { "renderer": "snippet.bulk_weight_field" }
+    }
+  }
+}

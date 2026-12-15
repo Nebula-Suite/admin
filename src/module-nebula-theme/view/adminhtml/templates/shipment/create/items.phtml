@@ -1,0 +1,266 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Shipping\Block\Adminhtml\Create\Items $block */
+/** @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer */
+$shipment = $block->getShipment();
+if (!$shipment) {
+    return;
+}
+$items = $shipment->getAllItems();
+$canCreateLabel = $block->canCreateShippingLabel();
+$invalidQtyMessage = (string) __('Invalid value(s) for Qty to Ship');
+?>
+<div class="nebula-doc-grid">
+    <div class="nebula-doc-main">
+        <div class="nebula-panel">
+            <div class="nebula-panel__head">
+                <span class="nebula-panel__title"><?= $block->escapeHtml(__('Items to Ship')) ?></span>
+                <?php if (count($items)) : ?>
+                    <span class="nebula-chip nebula-chip--muted">
+                        <?= $block->escapeHtml(__('%1 items', count($items))) ?>
+                    </span>
+                <?php endif; ?>
+            </div>
+
+            <?php if (count($items)) : ?>
+                <div class="nebula-panel__body nebula-doc-table__scroll">
+                    <table class="nebula-doc-table">
+                        <thead>
+                            <tr>
+                                <th><?= $block->escapeHtml(__('Product')) ?></th>
+                                <th><?= $block->escapeHtml(__('Qty')) ?></th>
+                                <th><?= $block->escapeHtml(__('Qty to Ship')) ?></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($items as $item) : ?>
+                                <?php if ($item->getOrderItem()->getParentItem()) : ?>
+                                    <?php continue; ?>
+                                <?php endif; ?>
+                                <?= $block->getItemHtml($item) ?>
+                                <?php $extraInfoHtml = trim((string) $block->getItemExtraInfoHtml($item->getOrderItem())); ?>
+                                <?php if ($extraInfoHtml !== '') : ?>
+                                    <tr class="nebula-doc-table__extra">
+                                        <td colspan="3"><?= /* @noEscape */ $extraInfoHtml ?></td>
+                                    </tr>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php else : ?>
+                <div class="nebula-panel__body">
+                    <p class="nebula-info__empty"><?= $block->escapeHtml(__('No items to ship.')) ?></p>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <div class="nebula-panel">
+            <div class="nebula-panel__head">
+                <span class="nebula-panel__title"><?= $block->escapeHtml(__('Shipment Comments')) ?></span>
+            </div>
+            <div class="nebula-panel__body">
+                <p class="nebula-doc-note"><?= $block->escapeHtml(__('Add an internal note and choose whether to share it with the customer.')) ?></p>
+                <div class="nebula-field nebula-field--full">
+                    <label for="shipment_comment_text"><?= $block->escapeHtml(__('Comment Text')) ?></label>
+                    <textarea id="shipment_comment_text"
+                              class="nebula-control"
+                              name="shipment[comment_text]"
+                              rows="6"><?= $block->escapeHtml($shipment->getCommentText()) ?></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <?php // Options and Submit sit in the sticky rail, mirroring the invoice page.?>
+    <aside class="nebula-doc-rail">
+        <div class="nebula-order-summary">
+            <div class="nebula-order-summary__head">
+                <span class="nebula-order-summary__title"><?= $block->escapeHtml(__('Shipment Options')) ?></span>
+            </div>
+            <div class="nebula-order-summary__body">
+                <div class="nebula-order-summary__foot">
+                    <?php // NEBULA: core hung `onclick="toggleCreateLabelCheckbox();"` here. The
+                          // listener is bound natively in the script at the end of this file, which
+                          // also has to keep the global alive because core's packaging popup calls
+                          // it back by name when the user cancels out of it.?>
+                    <?php if ($canCreateLabel) : ?>
+                        <label class="nebula-order-summary__check">
+                            <input id="create_shipping_label"
+                                   name="shipment[create_shipping_label]"
+                                   value="1"
+                                   type="checkbox"/>
+                            <?= $block->escapeHtml(__('Create Shipping Label')) ?>
+                        </label>
+                    <?php endif; ?>
+
+                    <label class="nebula-order-summary__check">
+                        <input id="notify_customer"
+                               name="shipment[comment_customer_notify]"
+                               value="1"
+                               type="checkbox"/>
+                        <?= $block->escapeHtml(__('Append Comments')) ?>
+                    </label>
+
+                    <?php if ($block->canSendShipmentEmail()) : ?>
+                        <label class="nebula-order-summary__check">
+                            <input id="send_email"
+                                   name="shipment[send_email]"
+                                   value="1"
+                                   type="checkbox"/>
+                            <?= $block->escapeHtml(__('Email Copy of Shipment')) ?>
+                        </label>
+                    <?php endif; ?>
+
+                    <div class="nebula-legacy-embed">
+                        <?= $block->getChildHtml('submit_before') ?>
+                    </div>
+
+                    <?php
+                    /*
+                     * NEBULA: this was `getChildHtml('submit_button')`, and that button could never
+                     * be clicked. Core's `Create\Items` block asks for the submit through
+                     * `onclick="submitShipment(this);"`, and `widget/button.phtml` drops every
+                     * onclick that is not a bare `setLocation()`, so the page rendered an inert
+                     * `type="button"`. New Shipment has never been submittable under Nebula. Exactly
+                     * the defect phase 3 found on New Invoice, in the same place, for the same
+                     * reason: verified 2026-08-22 before this file changed.
+                     *
+                     * A real submit button now, so the browser fires a submit event that
+                     * `components/legacy-form-validate.ts` can validate. The `submit-button` class
+                     * stays because `disableElements('submit-button')` targets it.
+                     */
+?>
+                    <button type="submit"
+                            form="edit_form"
+                            class="submit-button nebula-btn nebula-btn--primary nebula-doc-btn--block">
+                        <span><?= $block->escapeHtml(__('Submit Shipment')) ?></span>
+                    </button>
+
+                    <div class="nebula-legacy-embed">
+                        <?= $block->getChildHtml('submit_after') ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<?php
+/*
+ * NEBULA: core's `Magento_Shipping::create/items.phtml` ended in a
+ * `require(["jquery", "Magento_Ui/js/modal/alert", "prototype"])` block that defined five globals.
+ * This template replaced the markup around it in an earlier pass and dropped the script, which left
+ * three separate things broken and invisible, all verified 2026-08-22:
+ *
+ *   - `toggleCreateLabelCheckbox()` was still referenced from the checkbox onclick and did not
+ *     exist, so the click threw ReferenceError.
+ *   - `bindSendEmail` never ran, so "Append Comments" was enabled with no email to append to.
+ *   - `submitShipment()` never existed, though nothing noticed because the button that called it
+ *     was inert anyway.
+ *
+ * Plain DOM now, no Prototype, with three deliberate differences from core.
+ *
+ * 1. The submit is a real submit button (see above), so this is a `submit` listener rather than an
+ *    onclick handler. `components/legacy-form-validate.ts` listens in the capture phase and has
+ *    already run by the time this fires, hence the `defaultPrevented` guard: if the shared
+ *    validator rejected the form there is nothing left to do.
+ * 2. `Magento_Ui/js/modal/alert` becomes `window.nebulaToast`, which is the house pattern and does
+ *    not need a module loader. It fails open to no message rather than blocking the submit, because
+ *    the qty check itself still stops the submit either way.
+ * 3. `disableElements('submit-button')` is not called on the way out. Core used it to stop a double
+ *    submit from an onclick that could not be cancelled; a native submit on a navigating form does
+ *    not need it, and re-enabling it correctly after a failed validation is the bug phase 3 fixed on
+ *    the credit memo.
+ *
+ * The globals are still exported. Core's packaging popup calls `toggleCreateLabelCheckbox()` by
+ * name from its cancel callback, and that popup is the one path on this screen still served by
+ * RequireJS.
+ */
+$scriptString = <<<script
+(function () {
+    var form = document.getElementById('edit_form');
+
+    var all = function (selector) {
+        return Array.prototype.slice.call(document.querySelectorAll(selector));
+    };
+
+    var sendEmail = document.getElementById('send_email');
+    var notifyCustomer = document.getElementById('notify_customer');
+    var createLabel = document.getElementById('create_shipping_label');
+
+    var bindSendEmail = function () {
+        if (!sendEmail || !notifyCustomer) {
+            return;
+        }
+        notifyCustomer.disabled = !sendEmail.checked;
+    };
+
+    // Core appended an ellipsis to the button label to say "this opens a dialog rather than saving".
+    var toggleCreateLabelCheckbox = function () {
+        var label = document.querySelector('.submit-button span');
+        if (!createLabel || !label) {
+            return;
+        }
+        if (createLabel.checked) {
+            if (!/\.\.\.\$/.test(label.textContent)) {
+                label.textContent += '...';
+            }
+        } else {
+            label.textContent = label.textContent.replace(/\.\.\.\$/, '');
+        }
+    };
+
+    var validQtyItems = function () {
+        return all('.qty-item').every(function (item) {
+            var val = parseFloat(item.value);
+            return !isNaN(val) && val >= 0;
+        });
+    };
+
+    if (sendEmail) {
+        sendEmail.addEventListener('change', bindSendEmail);
+        bindSendEmail();
+    }
+
+    if (createLabel) {
+        createLabel.addEventListener('change', toggleCreateLabelCheckbox);
+    }
+
+    if (form) {
+        form.addEventListener('submit', function (event) {
+            if (event.defaultPrevented) {
+                return;
+            }
+
+            if (!validQtyItems()) {
+                event.preventDefault();
+                if (typeof window.nebulaToast === 'function') {
+                    window.nebulaToast('error', '{$block->escapeJs($invalidQtyMessage)}');
+                }
+                return;
+            }
+
+            // Label creation collects package contents first, in core's packaging dialog, and that
+            // dialog posts the form itself once the packages are confirmed.
+            if (createLabel && createLabel.checked && window.packaging) {
+                event.preventDefault();
+                window.packaging.showWindow();
+            }
+        });
+    }
+
+    window.bindSendEmail = bindSendEmail;
+    window.toggleCreateLabelCheckbox = toggleCreateLabelCheckbox;
+    window.validQtyItems = validQtyItems;
+    window.submitShipment = function () {
+        if (form) {
+            form.requestSubmit();
+        }
+    };
+})();
+script;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $scriptString, false) ?>

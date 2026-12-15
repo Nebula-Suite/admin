@@ -1,0 +1,188 @@
+{
+  "id": "inventory_source_listing",
+  "acl": "Magento_InventoryApi::source",
+  "dataSource": {
+    "provider": "grid.collection",
+    "config": {
+      "collection": "inventory_source.collection"
+    }
+  },
+  "settings": {
+    "pageSize": 20,
+    "pageSizes": [10, 20, 50, 100],
+    "defaultSort": {
+      "field": "source_code",
+      "direction": "asc"
+    },
+    "addButton": {
+      "label": "Add New Source",
+      "url": "inventory/source/new",
+      "acl": "Magento_InventoryApi::source_edit"
+    },
+    "massActionIdField": "source_code",
+    "massActions": [
+      {
+        "id": "enable",
+        "label": "Enable",
+        "field": "selected",
+        "namespace": "inventory_source_listing",
+        "url": "inventory/source/massEnable",
+        "confirm": "Enable the selected sources?"
+      },
+      {
+        "id": "disable",
+        "label": "Disable",
+        "field": "selected",
+        "namespace": "inventory_source_listing",
+        "url": "inventory/source/massDisable",
+        "confirm": "Disable the selected sources? The Default Source cannot be disabled."
+      },
+      {
+        "id": "delete",
+        "label": "Delete",
+        "field": "selected",
+        "namespace": "inventory_source_listing",
+        "url": "inventory/source/massDelete",
+        "confirm": "Are you sure you want to delete the selected sources? A source that is assigned to a stock, or that carries source items, is skipped."
+      }
+    ]
+  },
+  "columns": {
+    "source_code": {
+      "label": "Code",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "position": 10
+    },
+    "name": {
+      "label": "Name",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "position": 20
+    },
+    "enabled": {
+      "label": "Is Enabled",
+      "type": "badge",
+      "sortable": true,
+      "filter": "select",
+      "options": {
+        "1": { "label": "Enabled", "class": "success" },
+        "0": { "label": "Disabled", "class": "error" }
+      },
+      "position": 30
+    },
+    "contact_name": {
+      "label": "Contact Name",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "hiddenByDefault": true,
+      "position": 40
+    },
+    "email": {
+      "label": "Email",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "hiddenByDefault": true,
+      "position": 50
+    },
+    "phone": {
+      "label": "Phone",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "hiddenByDefault": true,
+      "position": 60
+    },
+    "fax": {
+      "label": "Fax",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "hiddenByDefault": true,
+      "position": 70
+    },
+    "country_id": {
+      "label": "Country",
+      "type": "select",
+      "sortable": true,
+      "filter": "select",
+      "filterOptionsSource": "magento.directory.country",
+      "hiddenByDefault": true,
+      "position": 80
+    },
+    "region_id": {
+      "label": "State/Province",
+      "type": "select",
+      "sortable": false,
+      "filter": false,
+      "filterOptionsSource": "magento.directory.region",
+      "hiddenByDefault": true,
+      "position": 90
+    },
+    "region": {
+      "label": "State/Province (custom)",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "hiddenByDefault": true,
+      "position": 100
+    },
+    "city": {
+      "label": "City",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "hiddenByDefault": true,
+      "position": 110
+    },
+    "street": {
+      "label": "Street",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "hiddenByDefault": true,
+      "position": 120
+    },
+    "postcode": {
+      "label": "Postcode",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "hiddenByDefault": true,
+      "position": 130
+    },
+    "latitude": {
+      "label": "Latitude",
+      "type": "text",
+      "sortable": true,
+      "filter": "range",
+      "hiddenByDefault": true,
+      "position": 140
+    },
+    "longitude": {
+      "label": "Longitude",
+      "type": "text",
+      "sortable": true,
+      "filter": "range",
+      "hiddenByDefault": true,
+      "position": 150
+    },
+    "actions": {
+      "label": "",
+      "type": "actions",
+      "actions": [
+        {
+          "label": "Edit",
+          "url": "inventory/source/edit/source_code/{{source_code}}"
+        }
+      ],
+      "position": 999
+    }
+  }
+}

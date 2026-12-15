@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <!--
+        Same event core uses to force an administrator's password change. There is
+        no customer equivalent in Magento, which is the gap this fills: a reset
+        link may be ignored and a lock stops the customer entirely, and a support
+        call leaves an account in between.
+    -->
+    <event name="controller_action_predispatch">
+        <observer name="nebula_force_customer_password_change"
+                  instance="Nebula\Theme\Observer\Frontend\ForceCustomerPasswordChange"/>
+    </event>
+</config>

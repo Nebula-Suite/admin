@@ -1,0 +1,30 @@
+<?php
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Nebula\Theme\ViewModel\WebsiteCheckboxes $viewModel */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Theme\ViewModel\WebsiteCheckboxes) {
+    throw new \RuntimeException(
+        'Nebula snippet "website_checkboxes": view_model was not injected '
+        . '(expected \Nebula\Theme\ViewModel\WebsiteCheckboxes). Check the SnippetViewModelRegistry binding or layout wiring.'
+    );
+}
+
+$formBlock = $block->getData('form_block');
+$entity = $block->getData('entity');
+
+$websites = $viewModel->getWebsites();
+$assignedIds = $viewModel->getCheckedWebsiteIds($entity instanceof \Magento\Framework\DataObject ? $entity : null);
+?>
+<div class="space-y-2">
+  <?php foreach ($websites as $website) : ?>
+  <label class="flex items-center gap-3">
+    <input type="checkbox" name="product[website_ids][]"
+           value="<?= $escaper->escapeHtmlAttr((string) $website->getId()) ?>"
+           <?= in_array((int) $website->getId(), $assignedIds, true) ? 'checked' : '' ?>
+           class="nebula-checkbox">
+    <span class="nebula-inline-control__label"><?= $escaper->escapeHtml($website->getName()) ?></span>
+  </label>
+  <?php endforeach; ?>
+</div>

@@ -1,0 +1,4 @@
+{
+  "id": "tax_rate_titles",
+  "template": "Nebula_Theme::snippet/tax-rate-titles.phtml"
+}

@@ -1,0 +1,11 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+?>
+<span class="nebula-chip <?= $escaper->escapeHtmlAttr((string) $block->getData('badge_class')) ?>">
+    <?= $escaper->escapeHtml((string) $block->getData('label')) ?>
+</span>

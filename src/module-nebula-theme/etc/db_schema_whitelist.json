@@ -1,0 +1,16 @@
+{
+    "nebula_bundle_option_content": {
+        "column": {
+            "option_id": true,
+            "store_id": true,
+            "description": true,
+            "image": true,
+            "view": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "NEBULA_BNDL_OPT_CONTENT_OPT_ID_CAT_PRD_BNDL_OPT_OPT_ID": true,
+            "NEBULA_BUNDLE_OPTION_CONTENT_STORE_ID_STORE_STORE_ID": true
+        }
+    }
+}

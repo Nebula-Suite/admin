@@ -1,0 +1,4 @@
+{
+  "id": "category_products",
+  "template": "Nebula_Theme::eav/snippet/category_products.phtml"
+}

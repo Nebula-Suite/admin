@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Nebula — native Account fields grid (create-order rebuild, R2).
+ *
+ * Renders the mockup's Account Information 2-col grid (Email, Customer Group,
+ * First Name, Last Name) from the AccountForm ViewModel using the reusable
+ * field.phtml partial. Input names are the exact legacy names
+ * (order[account][...]) so the existing Save/importPostData path is untouched.
+ *
+ * Rendered by data.phtml via a Backend Template block carrying the
+ * `account_form` data key.
+ *
+ * @var \Magento\Backend\Block\Template $block
+ */
+
+use Nebula\Theme\ViewModel\OrderCreate\AccountForm;
+
+/** @var AccountForm|null $accountForm */
+$accountForm = $block->getData('account_form');
+if (!$accountForm instanceof AccountForm) {
+    return;
+}
+
+$values = $accountForm->getValues();
+
+/** Render one field.phtml partial with the given data. */
+$field = static function (array $data) use ($block): string {
+    return $block->getLayout()
+        ->createBlock(\Magento\Backend\Block\Template::class)
+        ->setTemplate('Nebula_Theme::order/create/partials/field.phtml')
+        ->setData($data)
+        ->toHtml();
+};
+?>
+<div class="nebula-grid2 nebula-account-fields">
+    <?= /* @noEscape */ $field([
+        'label' => (string) __('Email'),
+        'name' => $accountForm->getFieldName('email'),
+        'value' => $values['email'],
+        'type' => 'email',
+        'required' => true,
+        'id' => 'nebula-account-email',
+    ]) ?>
+    <?= /* @noEscape */ $field([
+        'label' => (string) __('Customer Group'),
+        'name' => $accountForm->getFieldName('group_id'),
+        'value' => $values['group_id'],
+        'type' => 'select',
+        'options' => $accountForm->getGroupOptions(),
+        'required' => true,
+        'id' => 'nebula-account-group',
+    ]) ?>
+    <?= /* @noEscape */ $field([
+        'label' => (string) __('First Name'),
+        'name' => $accountForm->getFieldName('firstname'),
+        'value' => $values['firstname'],
+        'required' => true,
+        'id' => 'nebula-account-firstname',
+    ]) ?>
+    <?= /* @noEscape */ $field([
+        'label' => (string) __('Last Name'),
+        'name' => $accountForm->getFieldName('lastname'),
+        'value' => $values['lastname'],
+        'required' => true,
+        'id' => 'nebula-account-lastname',
+    ]) ?>
+</div>

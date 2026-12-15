@@ -1,0 +1,108 @@
+{
+  "id": "cms_page_listing",
+  "acl": "Magento_Cms::page",
+  "dataSource": {
+    "provider": "grid.collection",
+    "config": {
+      "collection": "cms_page.collection"
+    }
+  },
+  "settings": {
+    "pageSize": 20,
+    "pageSizes": [
+      10,
+      20,
+      50
+    ],
+    "defaultSort": {
+      "field": "page_id",
+      "direction": "asc"
+    },
+    "addButton": {
+      "label": "Add New Page",
+      "url": "cms/page/new"
+    },
+    "massActionIdField": "page_id",
+    "massActions": [
+      {
+        "id": "delete",
+        "label": "Delete",
+        "url": "cms/page/massDelete",
+        "field": "selected",
+        "namespace": "cms_page_listing",
+        "confirm": "Delete the selected pages? This cannot be undone."
+      },
+      {
+        "id": "enable",
+        "label": "Enable",
+        "url": "cms/page/massEnable",
+        "field": "selected",
+        "namespace": "cms_page_listing"
+      },
+      {
+        "id": "disable",
+        "label": "Disable",
+        "url": "cms/page/massDisable",
+        "field": "selected",
+        "namespace": "cms_page_listing"
+      }
+    ]
+  },
+  "columns": {
+    "page_id": {
+      "label": "ID",
+      "type": "text",
+      "sortable": true,
+      "filter": false,
+      "position": 10
+    },
+    "title": {
+      "label": "Title",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "position": 20
+    },
+    "identifier": {
+      "label": "URL Key",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "position": 30
+    },
+    "is_active": {
+      "label": "Status",
+      "renderer": "snippet.status_badge",
+      "sortable": true,
+      "filter": "select",
+      "position": 40
+    },
+    "creation_time": {
+      "label": "Created",
+      "type": "date",
+      "sortable": true,
+      "filter": "date",
+      "position": 50
+    },
+    "update_time": {
+      "label": "Modified",
+      "type": "date",
+      "sortable": true,
+      "filter": "date",
+      "position": 60
+    },
+    "actions": {
+      "label": "",
+      "type": "actions",
+      "actions": [
+        {
+          "label": "Edit",
+          "url": "cms/page/edit/page_id/{{page_id}}"
+        }
+      ],
+      "position": 999
+    }
+  }
+}

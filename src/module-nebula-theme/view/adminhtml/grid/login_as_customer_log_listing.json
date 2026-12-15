@@ -1,0 +1,65 @@
+{
+  "id": "login_as_customer_log_listing",
+  "acl": "Magento_LoginAsCustomerLog::login_log",
+  "dataSource": {
+    "provider": "grid.collection",
+    "config": {
+      "collection": "login_as_customer_log.collection"
+    }
+  },
+  "settings": {
+    "pageSize": 20,
+    "pageSizes": [10, 20, 50, 100],
+    "defaultSort": {
+      "field": "time",
+      "direction": "desc"
+    },
+    "massActions": false
+  },
+  "columns": {
+    "log_id": {
+      "label": "ID",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "position": 10
+    },
+    "customer_id": {
+      "label": "Customer ID",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "position": 20
+    },
+    "customer_email": {
+      "label": "Customer Email",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "position": 30
+    },
+    "user_id": {
+      "label": "Admin ID",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "position": 40
+    },
+    "user_name": {
+      "label": "Admin Name",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "position": 50
+    },
+    "time": {
+      "label": "Logged In",
+      "type": "date",
+      "sortable": true,
+      "filter": "date",
+      "position": 60
+    }
+  }
+}

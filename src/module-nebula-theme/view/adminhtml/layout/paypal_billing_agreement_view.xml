@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!--
+    Billing agreement detail. Core ships this as admin-2columns-left with a two-
+    tab strip in the left column, both tabs unreachable under this theme. The
+    Nebula page is one column with both tabs as panels, so the tab strip, the
+    left container and the sales order grid the Orders tab borrows all go.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="page.title" remove="true"/>
+        <referenceContainer name="page.main.actions" remove="true"/>
+        <referenceBlock name="paypal.billing.agreement.view" remove="true"/>
+        <referenceBlock name="paypal.billing.agreement.tabs" remove="true"/>
+        <referenceBlock name="sales_order.grid.container" remove="true"/>
+        <referenceContainer name="content" htmlTag="div">
+            <block class="Nebula\Theme\Block\BillingAgreementView"
+                   name="nebula.billing_agreement_view"
+                   after="-"/>
+        </referenceContainer>
+    </body>
+</page>

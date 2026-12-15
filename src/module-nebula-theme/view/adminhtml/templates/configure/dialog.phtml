@@ -1,0 +1,218 @@
+<?php
+
+/**
+ * The Configure dialog: a product's choices (configurable attributes, bundle selections, grouped quantities,
+ * downloadable links, custom options). Included inside an Alpine component that spreads `createConfigureDialog()`.
+ *
+ * @var \Magento\Framework\Escaper $escaper
+ * @var string $configureConfirmLabel what the confirm button says
+ * @var string $configureFileNote why a file option cannot be set here
+ */
+?>
+<dialog x-ref="configure" class="nebula-modal nebula-modal--sheet nebula-configure"
+        aria-labelledby="nebula-configure-title" @cancel.prevent="cancel()"
+        @keydown.enter="onEnter($event)">
+    <template x-if="product">
+        <div class="nebula-configure__panel">
+            <header class="nebula-configure__head">
+                <p class="nebula-configure__step" x-show="step" x-text="step"></p>
+                <h2 id="nebula-configure-title" class="nebula-configure__title" x-text="product.name"></h2>
+                <p class="nebula-configure__sku" x-text="product.sku"></p>
+            </header>
+            <div class="nebula-configure__body">
+                <template x-for="(section, si) in product.sections" :key="si">
+                    <div class="nebula-configure__section">
+                        <template x-if="section.kind === 'configurable'">
+                            <div class="nebula-configure__group">
+                                <template x-for="attribute in section.attributes" :key="attribute.id">
+                                    <label class="nebula-configure__field">
+                                        <span class="nebula-configure__label" x-text="attribute.label"></span>
+                                        <select class="nebula-control" x-model="draft.superAttribute[attribute.id]">
+                                            <option value=""><?= $escaper->escapeHtml(__('Choose an option')) ?></option>
+                                            <template x-for="value in attribute.values" :key="value.id">
+                                                <option :value="value.id" x-text="value.label"
+                                                        :selected="String(draft.superAttribute[attribute.id] ?? '') === String(value.id)"
+                                                        :disabled="!isAvailable(section, attribute.id, value.id)"></option>
+                                            </template>
+                                        </select>
+                                    </label>
+                                </template>
+                            </div>
+                        </template>
+
+                        <template x-if="section.kind === 'bundle'">
+                            <div class="nebula-configure__group">
+                                <template x-for="option in section.options" :key="option.id">
+                                    <fieldset class="nebula-configure__fieldset">
+                                        <legend class="nebula-configure__label">
+                                            <span x-text="option.title"></span>
+                                            <span class="nebula-configure__required" x-show="option.required" aria-hidden="true">*</span>
+                                        </legend>
+                                        <template x-for="sel in option.selections" :key="sel.id">
+                                            <label class="nebula-configure__choice" :class="{ 'is-disabled': !sel.salable }">
+                                                <input :type="isMultiBundle(option.input) ? 'checkbox' : 'radio'"
+                                                       :name="'nebula_configure_bundle_' + option.id"
+                                                       :checked="isPicked(option.id, sel.id)" :disabled="!sel.salable"
+                                                       @change="toggleSelection(option, sel.id)">
+                                                <span class="nebula-configure__choice-name" x-text="sel.name"></span>
+                                                <span class="nebula-configure__stock" x-show="!sel.salable"><?= $escaper->escapeHtml(__('Out of stock')) ?></span>
+                                                <span class="nebula-configure__price" x-text="sel.price"></span>
+                                            </label>
+                                        </template>
+                                        <label class="nebula-configure__choice" x-show="!option.required && !isMultiBundle(option.input)">
+                                            <input type="radio" :name="'nebula_configure_bundle_' + option.id"
+                                                   :checked="!(draft.bundleOption[option.id] || []).length"
+                                                   @change="toggleSelection(option, '')">
+                                            <span class="nebula-configure__choice-name"><?= $escaper->escapeHtml(__('None')) ?></span>
+                                        </label>
+                                        <label class="nebula-configure__qty" x-show="!isMultiBundle(option.input) && canChangeBundleQty(option)">
+                                            <span><?= $escaper->escapeHtml(__('Qty')) ?></span>
+                                            <input type="number" min="1" step="any" class="nebula-control nebula-control--sm"
+                                                   x-model.number="draft.bundleQty[option.id]">
+                                        </label>
+                                    </fieldset>
+                                </template>
+                            </div>
+                        </template>
+
+                        <template x-if="section.kind === 'grouped'">
+                            <table class="nebula-configure__table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col"><?= $escaper->escapeHtml(__('Product')) ?></th>
+                                        <th scope="col" class="r"><?= $escaper->escapeHtml(__('Price')) ?></th>
+                                        <th scope="col" class="r"><?= $escaper->escapeHtml(__('Qty')) ?></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template x-for="child in section.children" :key="child.id">
+                                        <tr>
+                                            <td>
+                                                <span class="nebula-configure__choice-name" x-text="child.name"></span>
+                                                <span class="nebula-configure__sku" x-text="child.sku"></span>
+                                                <span class="nebula-configure__stock" x-show="!child.salable"><?= $escaper->escapeHtml(__('Out of stock')) ?></span>
+                                            </td>
+                                            <td class="r" x-text="child.price"></td>
+                                            <td class="r">
+                                                <input type="number" min="0" step="any" class="nebula-control nebula-control--sm nebula-configure__qty-input"
+                                                       :aria-label="'<?= $escaper->escapeJs((string) __('Qty')) ?> ' + child.name"
+                                                       :disabled="!child.salable" x-model.number="draft.groupedQty[child.id]">
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </template>
+
+                        <template x-if="section.kind === 'downloadable'">
+                            <fieldset class="nebula-configure__fieldset">
+                                <legend class="nebula-configure__label">
+                                    <span x-text="section.title || '<?= $escaper->escapeJs((string) __('Links')) ?>'"></span>
+                                    <span class="nebula-configure__required" aria-hidden="true">*</span>
+                                </legend>
+                                <template x-for="link in section.links" :key="link.id">
+                                    <label class="nebula-configure__choice">
+                                        <input type="checkbox" :checked="draft.links.includes(link.id)" @change="toggleLink(link.id)">
+                                        <span class="nebula-configure__choice-name" x-text="link.title"></span>
+                                        <span class="nebula-configure__price" x-text="link.price"></span>
+                                    </label>
+                                </template>
+                            </fieldset>
+                        </template>
+
+                        <template x-if="section.kind === 'custom_options'">
+                            <div class="nebula-configure__group">
+                                <template x-for="option in section.options" :key="option.id">
+                                    <div>
+                                        <template x-if="['field', 'area', 'drop_down', 'date', 'date_time', 'time'].includes(option.type)">
+                                            <label class="nebula-configure__field">
+                                                <span class="nebula-configure__label">
+                                                    <span x-text="option.title"></span>
+                                                    <span class="nebula-configure__required" x-show="option.required" aria-hidden="true">*</span>
+                                                    <span class="nebula-configure__price" x-show="option.price" x-text="option.price"></span>
+                                                </span>
+                                                <template x-if="option.type === 'field'">
+                                                    <input type="text" class="nebula-control" x-model="draft.options[option.id]"
+                                                           :maxlength="option.maxCharacters || null">
+                                                </template>
+                                                <template x-if="option.type === 'area'">
+                                                    <textarea class="nebula-control" rows="3" x-model="draft.options[option.id]"
+                                                              :maxlength="option.maxCharacters || null"></textarea>
+                                                </template>
+                                                <template x-if="option.type === 'drop_down'">
+                                                    <select class="nebula-control" x-model="draft.options[option.id]">
+                                                        <option value=""><?= $escaper->escapeHtml(__('Choose an option')) ?></option>
+                                                        <template x-for="value in option.values" :key="value.id">
+                                                            <option :value="value.id" x-text="value.price ? value.title + ' +' + value.price : value.title"
+                                                                    :selected="String(draft.options[option.id] ?? '') === String(value.id)"></option>
+                                                        </template>
+                                                    </select>
+                                                </template>
+                                                <template x-if="option.type === 'date'">
+                                                    <input type="date" class="nebula-control" x-model="draft.options[option.id]">
+                                                </template>
+                                                <template x-if="option.type === 'date_time'">
+                                                    <input type="datetime-local" class="nebula-control" x-model="draft.options[option.id]">
+                                                </template>
+                                                <template x-if="option.type === 'time'">
+                                                    <input type="time" class="nebula-control" x-model="draft.options[option.id]">
+                                                </template>
+                                            </label>
+                                        </template>
+                                        <template x-if="['radio', 'checkbox', 'multiple'].includes(option.type)">
+                                            <fieldset class="nebula-configure__fieldset">
+                                                <legend class="nebula-configure__label">
+                                                    <span x-text="option.title"></span>
+                                                    <span class="nebula-configure__required" x-show="option.required" aria-hidden="true">*</span>
+                                                </legend>
+                                                <label class="nebula-configure__choice" x-show="option.type === 'radio' && !option.required">
+                                                    <input type="radio" :name="'nebula_configure_option_' + option.id"
+                                                           :checked="!draft.options[option.id]" @change="draft.options[option.id] = ''">
+                                                    <span class="nebula-configure__choice-name"><?= $escaper->escapeHtml(__('None')) ?></span>
+                                                </label>
+                                                <template x-for="value in option.values" :key="value.id">
+                                                    <label class="nebula-configure__choice">
+                                                        <template x-if="option.type === 'radio'">
+                                                            <input type="radio" :name="'nebula_configure_option_' + option.id"
+                                                                   :checked="draft.options[option.id] === value.id"
+                                                                   @change="draft.options[option.id] = value.id">
+                                                        </template>
+                                                        <template x-if="option.type !== 'radio'">
+                                                            <input type="checkbox" :checked="hasOptionValue(option.id, value.id)"
+                                                                   @change="toggleOptionValue(option.id, value.id)">
+                                                        </template>
+                                                        <span class="nebula-configure__choice-name" x-text="value.title"></span>
+                                                        <span class="nebula-configure__price" x-text="value.price"></span>
+                                                    </label>
+                                                </template>
+                                            </fieldset>
+                                        </template>
+                                        <template x-if="option.type === 'file'">
+                                            <p class="nebula-configure__note">
+                                                <span class="nebula-configure__label" x-text="option.title"></span>
+                                                <?= $escaper->escapeHtml($configureFileNote) ?>
+                                            </p>
+                                        </template>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+                <ul class="nebula-configure__errors" role="alert" x-show="errors.length">
+                    <template x-for="error in errors" :key="error">
+                        <li x-text="error"></li>
+                    </template>
+                </ul>
+            </div>
+            <footer class="nebula-configure__foot">
+                <button type="button" class="nebula-btn nebula-btn--ghost" @click="cancel()">
+                    <?= $escaper->escapeHtml(__('Cancel')) ?>
+                </button>
+                <button type="button" class="nebula-btn nebula-btn--primary" @click="confirm()">
+                    <?= $escaper->escapeHtml($configureConfirmLabel) ?>
+                </button>
+            </footer>
+        </div>
+    </template>
+</dialog>
