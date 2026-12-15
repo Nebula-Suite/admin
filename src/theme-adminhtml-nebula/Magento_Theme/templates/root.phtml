@@ -1,0 +1,338 @@
+<?php
+/**
+ * Nebula — root template
+ * Nebula-native screens avoid RequireJS. Legacy admin pages can still restore
+ * the stock Magento RequireJS bootstrap by providing $requireJs.
+ *
+ * Available vars (from \Magento\Framework\View\Result\Page::render):
+ * $htmlAttributes, $headAttributes, $bodyAttributes,
+ * $headContent, $headCritical, $headAssets, $headAdditional,
+ * $requireJs, $loaderIcon, $layoutContent
+ */
+
+/** @var \Magento\Framework\View\Result\Page $this */
+
+// nebula:allow-object-manager root-page-template — root.phtml is rendered by
+// Magento's Result\Page which does not accept block arguments; this single
+// lookup is the one place in Nebula where a ViewModel cannot be bound via
+// layout XML.
+$nebulaRootViewModel = \Magento\Framework\App\ObjectManager::getInstance()
+    ->get(\Nebula\Component\ViewModel\Root::class);
+// nebula:allow-object-manager root-page-template — same exception: root.phtml is
+// not rendered by the block template engine, so $secureRenderer is not
+// auto-injected here as it is in normal .phtml. It is needed to emit the inline
+// <script>/<style> below with a CSP nonce.
+$secureRenderer = \Magento\Framework\App\ObjectManager::getInstance()
+    ->get(\Magento\Framework\View\Helper\SecureHtmlRenderer::class);
+$skinCss = $nebulaRootViewModel->getInlineSkinCss();
+// Every enabled module's view/adminhtml/web/css/module.css, by convention — the build-free way
+// for a module to style its admin markup. Emitted BEFORE app.css so the theme wins a tie, which
+// is how the storefront emits its own module.css, and before the skin so the merchant can
+// override both. Owner decision 2026-09-19 (#186): one cascade rule across both areas, at the
+// cost of a module's ability to override the theme by order. Specificity, not order.
+$moduleStylesheetUrls = array_map(
+    fn (string $id): string => $this->getViewFileUrl($id),
+    $nebulaRootViewModel->getModuleStylesheetIds()
+);
+$nebulaIsDeveloper = $nebulaRootViewModel->isDeveloperMode();
+// #325: the pill is this administrator's choice; the console warnings below are not.
+$nebulaInertNotice = $nebulaRootViewModel->isInertNoticeVisible();
+// The install-built stylesheet (bin/magento nebula:css:build → pub/media/nebula/app.css) serves
+// while it exists; otherwise the packaged one. Same file name, mtime in the query string.
+$cssUrl = $nebulaRootViewModel->getProjectStylesheetUrl() ?? $this->getViewFileUrl('css/dist/app.css');
+$faUrl = $this->getViewFileUrl('css/fontawesome.min.css');
+// nebula:allow-object-manager root-page-template — same exception as the two lookups above:
+// Result\Page accepts no block arguments, so a configured favicon cannot reach this template any
+// other way. Unconfigured installs keep the theme's own mark.
+$nebulaBranding = \Magento\Framework\App\ObjectManager::getInstance()
+    ->get(\Nebula\Core\ViewModel\AdminBranding::class);
+$faviconUrl = $nebulaBranding->getFaviconUrl() ?? $this->getViewFileUrl('images/nebula-logo.png');
+
+/*
+ * A bare render: no admin chrome, no theme JS, no reveal-on-load gate.
+ *
+ * These handles produce a document that is framed and previewed, not navigated
+ * to — the rendered newsletter email behind Preview Template. Two things about
+ * the normal shell are actively wrong there. The preview iframe is sandboxed
+ * without `allow-scripts` (a template is admin-authored content and may carry a
+ * <script>, which must never run same-origin in the admin), so every script this
+ * template emits is blocked and logged as a console error. And `data-nebula-loading`
+ * hides the body until JS removes it, which in a frame where JS cannot run means
+ * the preview is one CSS rule away from rendering nothing at all.
+ *
+ * So the chrome is skipped rather than the sandbox loosened.
+ */
+$nebulaBareHandles = ['newsletter_template_preview_popup'];
+$nebulaIsBare = (bool) array_intersect(
+    $nebulaBareHandles,
+    $this->getLayout()->getUpdate()->getHandles()
+);
+
+?>
+<!-- NEBULA_ROOT_PHTML_MARKER -->
+<!doctype html>
+<html <?= /* @noEscape */ $htmlAttributes ?> class="h-full bg-gray-100 dark:bg-gray-900">
+    <head <?= /* @noEscape */ $headAttributes ?>>
+        <meta charset="utf-8">
+        <?php if (!$nebulaIsBare) : ?>
+        <?php ob_start(); ?>
+            // Sync dark-mode resolution — runs BEFORE the html element paints
+            // so html bg picks up the dark variant on first frame. Without this,
+            // html bg-gray-100 paints light, then body dark class kicks in
+            // later → visible white→dark flash on every navigation.
+            (function () {
+                var stored = localStorage.getItem('nebula_dark');
+                var dark = stored === 'true'
+                    || (stored === null && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                if (dark) document.documentElement.classList.add('dark');
+                // Set colorScheme to align light-dark() tokens with the active mode.
+                // When stored is null the :root color-scheme: light dark declaration
+                // already auto-follows the OS; only override when the user has an
+                // explicit preference stored.
+                if (stored !== null) {
+                    document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+                }
+                if (localStorage.getItem('nebula_sidebar') === 'collapsed') {
+                    document.documentElement.classList.add('sidebar-collapsed');
+                }
+            })();
+        <?php $rootDarkModeScript = ob_get_clean(); ?>
+        <?= /* @noEscape */ $secureRenderer->renderTag('script', [], $rootDarkModeScript, false) ?>
+        <?php endif; ?>
+        <?php ob_start(); ?>
+            [x-cloak]{display:none!important}
+            /* FOUC kill-switch: body stays invisible until layout content is
+               parsed + Alpine has hydrated. Inline rule means it applies from
+               byte zero, before app.css arrives over the network. */
+            body[data-nebula-loading]{visibility:hidden}
+        <?php $rootCloakStyle = ob_get_clean(); ?>
+        <?= /* @noEscape */ $secureRenderer->renderTag('style', [], $rootCloakStyle, false) ?>
+        <?php if (!empty($requireJs)): ?>
+            <?= /* @noEscape */ $requireJs ?>
+        <?php else: ?>
+            <?php
+            /*
+             * Nebula: shim for legacy require() / require.config() calls from modules on
+             * Nebula-native pages, where RequireJS is intentionally absent.
+             *
+             * It swallows the call rather than throwing, on purpose: a third-party admin module
+             * that expects RequireJS should degrade, not take the page down with it.
+             *
+             * IT NOW SAYS SO. The silent version is what let three dead `require()` calls survive
+             * for months inside our OWN templates: the variable manager, the newsletter preview and
+             * Currency Rates each shipped a callback that was never invoked and nothing anywhere
+             * said a word. The gate catches ours now, but it only reads this repository, so a
+             * third-party module asking for modules that will never arrive is still invisible
+             * without this warning.
+             *
+             * `console.warn` and not `console.error`, and never a throw: this is information about
+             * an extension, not a failure of the page. The module names are the useful part, so
+             * they are what gets logged.
+             */
+            ob_start(); ?>
+                (function () {
+                // The caller's own frame, because the warning is useless without it: every one of
+                // these calls is an inline <script> in the document, so the frame is a view-source
+                // line number and that is enough to find the template that emitted it.
+                //
+                // Wrapped, because everything this block defines on `window` is deliberate and this
+                // helper is not: it is the one name here that should not become a global.
+                var nebulaCaller = function () {
+                    try {
+                        return ' (called from ' + ((new Error()).stack || '').split('\n')[3].trim() + ')';
+                    } catch (e) {
+                        return '';
+                    }
+                };
+                // Besides warning, every shim below records what it swallowed so the page can say
+                // so: `components/inert-notice.ts` renders the ledger as a small pill in developer
+                // mode. A console line is read by someone who already suspects something; the pill
+                // is for the developer who does not yet.
+                var nebulaRecordInert = function (shim, caller) {
+                    (window.NebulaInertCalls = window.NebulaInertCalls || []).push({ shim: shim, caller: caller });
+                    try {
+                        document.dispatchEvent(new CustomEvent('nebula:inert-shim', { detail: { shim: shim, caller: caller } }));
+                    } catch (e) {}
+                };
+
+                window.require = function(deps, callback) {
+                    if (typeof deps === 'object' && !Array.isArray(deps)) return; // require.config({})
+
+                    console.warn(
+                        '[Nebula] [dead-require] RequireJS is not loaded on this page, so this '
+                        + 'require() will never call back. Modules asked for: '
+                        + (Array.isArray(deps) ? deps.join(', ') : String(deps))
+                        + nebulaCaller()
+                    );
+                    nebulaRecordInert('require()', nebulaCaller());
+                };
+                window.require.config = function() {};
+                window.define = function(id) {
+                    console.warn(
+                        '[Nebula] [dead-require] AMD define() on a page with no module loader; '
+                        + 'nothing will consume this module: '
+                        + (typeof id === 'string' ? id : '(anonymous)')
+                        + nebulaCaller()
+                    );
+                    nebulaRecordInert('define()', nebulaCaller());
+                };
+                window.define.amd = {};
+                /*
+                 * The other shims on this page, and until now the quiet ones.
+                 *
+                 * These three are stubs for legacy admin globals that Prototype and the legacy
+                 * admin shell used to define. They accept the call, do nothing and return, which
+                 * is exactly the silence the require() shim above kept until phase 6 — and the
+                 * silence is the bug. Every one of them is a feature that is ABSENT rather than
+                 * broken: click Use system value on Stores > Configuration and the field it is
+                 * supposed to enable simply does not change, with a clean console.
+                 *
+                 * So each stub now names itself and its caller's frame, on the same terms as the
+                 * require() shim: console.warn, never a throw, and the call is still swallowed.
+                 * Making them throw would convert nine silently missing features into nine broken
+                 * pages, which is worse and is not what this is for.
+                 *
+                 * DEVELOPER MODE ONLY. A merchant cannot act on any of it. The flag is read once
+                 * here rather than per call, and the check stays inside the returned function so
+                 * production keeps a no-op with one boolean test in it.
+                 *
+                 * The tag is `[inert-shim]` and not bare `[Nebula]` on purpose: both browser
+                 * sweeps bucket every `[Nebula]` warning into the dead-require inventory they
+                 * ratchet on, so an untagged warning here would be counted as a dead require()
+                 * and would raise a baseline that means something else.
+                 */
+                var nebulaDeveloperMode = <?= $nebulaIsDeveloper ? 'true' : 'false' ?>;
+                var nebulaInert = function (name, whatIsLost) {
+                    return function () {
+                        if (!nebulaDeveloperMode) return;
+                        console.warn(
+                            '[Nebula] [inert-shim] ' + name + ' is a compatibility stub on a page '
+                            + 'that does not load the legacy admin shell. The call was swallowed '
+                            + 'and ' + whatIsLost + nebulaCaller()
+                        );
+                        nebulaRecordInert(name, nebulaCaller());
+                    };
+                };
+
+                window.toggleValueElements = nebulaInert(
+                    'toggleValueElements()',
+                    'the fields it was asked to enable or disable were left as they were'
+                );
+                window.Element = window.Element || {};
+                window.Fieldset = {
+                    toggleCollapse: nebulaInert(
+                        'Fieldset.toggleCollapse()',
+                        'the section it was asked to open or close did not move'
+                    ),
+                    applyCollapse: nebulaInert(
+                        'Fieldset.applyCollapse()',
+                        'the section kept whatever open state the markup shipped with'
+                    )
+                };
+                window.fireEvent = nebulaInert(
+                    'fireEvent()',
+                    'no event was dispatched, so nothing listening for it ran'
+                );
+                })();
+            <?php $requireShimScript = ob_get_clean(); ?>
+            <?= /* @noEscape */ $secureRenderer->renderTag('script', [], $requireShimScript, false) ?>
+        <?php endif; ?>
+        <?php
+        /*
+         * The developer-mode flag, on the object the rest of the theme already uses.
+         *
+         * Phase 3 is about compatibility shims that swallow a call and say nothing, and two of
+         * them are in TypeScript rather than in this template: `legacy-form-validate.ts` lets a
+         * submit through when the validator is missing, and `form.ts` does the same on Nebula's
+         * own forms. Both of those are deliberate and both must stay deliberate — a validator that
+         * cannot load must not become a form that cannot be submitted — but they have to SAY so,
+         * and only to a developer.
+         *
+         * Emitted here rather than in the require shim below, because that block only runs on
+         * pages where RequireJS is absent and this has to be true on every page. Emitted before
+         * `$headContent` so it is set before the bundle loads: `validate.ts` merges into
+         * `window.Nebula` with `Object.assign({}, window.Nebula ?? {}, api)` rather than replacing
+         * it, so a value put here survives.
+         */
+        ob_start(); ?>
+            window.Nebula = window.Nebula || {};
+            window.Nebula.developerMode = <?= $nebulaIsDeveloper ? 'true' : 'false' ?>;
+            window.Nebula.inertNotice = <?= $nebulaInertNotice ? 'true' : 'false' ?>;
+            window.FORM_KEY = <?= /* @noEscape */ json_encode($nebulaRootViewModel->getFormKey(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+        <?php $nebulaModeScript = ob_get_clean(); ?>
+        <?= /* @noEscape */ $secureRenderer->renderTag('script', [], $nebulaModeScript, false) ?>
+        <?= /* @noEscape */ $headContent ?>
+        <?= /* @noEscape */ $headCritical ?? '' ?>
+        <?= /* @noEscape */ $headAssets ?? '' ?>
+        <?= /* @noEscape */ $headAdditional ?>
+        <link rel="icon" type="image/png" sizes="96x96" href="<?= /* @noEscape */ $faviconUrl ?>">
+        <link rel="apple-touch-icon" href="<?= /* @noEscape */ $faviconUrl ?>">
+        <link rel="stylesheet" href="<?= /* @noEscape */ $faUrl ?>">
+        <?php foreach ($moduleStylesheetUrls as $moduleStylesheetUrl): ?>
+            <link rel="stylesheet" href="<?= /* @noEscape */ $moduleStylesheetUrl ?>">
+        <?php endforeach; ?>
+        <link rel="stylesheet" href="<?= /* @noEscape */ $cssUrl ?>">
+        <?php if ($skinCss): ?>
+            <?= /* @noEscape */ $secureRenderer->renderTag('style', [], $skinCss, false) ?>
+        <?php endif; ?>
+        <?php if (!$nebulaIsBare) : ?>
+        <?php include __DIR__ . '/partials/runtime-bootstrap.phtml'; ?>
+        <?php endif; ?>
+    </head>
+    <body <?= /* @noEscape */ $bodyAttributes ?>
+          <?= $nebulaIsBare ? '' : 'data-nebula-loading' ?>
+          x-data="{}"
+          :class="($store.nebula.darkMode ? 'dark ' : '') + ($store.nebula.sidebarCollapsed ? 'sidebar-collapsed' : '')">
+        <?php if (!$nebulaIsBare) : ?>
+        <?php ob_start(); ?>
+            // Mirror the html-level classes onto body so existing CSS rules
+            // targeting body.dark / body.sidebar-collapsed keep working.
+            // Alpine's :class binding takes over once the store is initialised.
+            if (document.documentElement.classList.contains('dark')) {
+                document.body.classList.add('dark');
+            }
+            if (document.documentElement.classList.contains('sidebar-collapsed')) {
+                document.body.classList.add('sidebar-collapsed');
+            }
+        <?php $rootBodyClassScript = ob_get_clean(); ?>
+        <?= /* @noEscape */ $secureRenderer->renderTag('script', [], $rootBodyClassScript, false) ?>
+        <?php endif; ?>
+        <?= /* @noEscape */ $layoutContent ?>
+        <?php if (!$nebulaIsBare) : ?>
+        <?php ob_start(); ?>
+            // Reveal the body only once DOM is fully parsed, Alpine has booted,
+            // legacy mage-init has had a chance to fire, and the next paint is
+            // committed. Removes the data-nebula-loading attribute → CSS flips
+            // visibility to visible. Belt-and-braces: rAF after DOMContentLoaded,
+            // plus a hard timeout safety net so a rogue script can never leave
+            // the page hidden forever.
+            (function () {
+                var revealed = false;
+                function reveal() {
+                    if (revealed) return;
+                    revealed = true;
+                    document.body.removeAttribute('data-nebula-loading');
+                }
+                function ready() {
+                    requestAnimationFrame(reveal);
+                }
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', ready);
+                } else {
+                    ready();
+                }
+                setTimeout(reveal, 2000);
+            })();
+        <?php $rootRevealScript = ob_get_clean(); ?>
+        <?= /* @noEscape */ $secureRenderer->renderTag('script', [], $rootRevealScript, false) ?>
+        <?php endif; ?>
+        <!-- Mobile sidebar backdrop — closes the drawer when tapped -->
+        <div x-show="!$store.nebula.sidebarCollapsed"
+             x-cloak
+             @click="$store.nebula.toggleSidebar()"
+             class="lg:hidden fixed inset-0 z-40 bg-black/40"
+             aria-hidden="true"></div>
+        <?php include __DIR__ . '/components/confirm-dialog.phtml'; ?>
+        <?php include __DIR__ . '/components/prompt-dialog.phtml'; ?>
+    </body>
+</html>

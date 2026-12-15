@@ -1,0 +1,60 @@
+<?php
+/**
+ * Nebula Confirm Dialog — global singleton, included once via root.phtml.
+ *
+ * State lives in Alpine.store('nebulaConfirm'). The JS API
+ * window.Nebula.confirm({...}) is the only entrypoint; this file is purely
+ * presentation. See ts/confirm.ts for the state machine.
+ *
+ * Phase 3 moved the panel look onto the .nebula-modal__* vocabulary. It matters more
+ * here than anywhere: this dialog is what every destructive action in the admin asks
+ * through, and it was the one place still painting `bg-white`, `bg-red-100` and
+ * `bg-indigo-600` directly, so its danger and info variants were two sets of
+ * hand-picked utilities instead of two tokens.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ */
+?>
+<dialog
+    id="nebula-confirm-dialog"
+    x-data
+    aria-labelledby="nebula-confirm-title"
+    class="nebula-modal nebula-modal--sheet max-w-md"
+    @cancel.prevent="$store.nebulaConfirm.cancel()"
+    @click.self="$store.nebulaConfirm.cancel()"
+>
+        <div class="nebula-modal__body nebula-modal__row">
+            <div
+                class="nebula-modal__icon"
+                :class="$store.nebulaConfirm.options?.danger ? 'nebula-modal__icon--danger' : ''"
+            >
+                <svg x-show="$store.nebulaConfirm.options?.danger" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg>
+                <svg x-show="!$store.nebulaConfirm.options?.danger" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/></svg>
+            </div>
+            <div class="nebula-modal__copy">
+                <h2 id="nebula-confirm-title" class="nebula-modal__title" x-text="$store.nebulaConfirm.options?.title"></h2>
+                <p class="nebula-modal__text" x-text="$store.nebulaConfirm.options?.message"></p>
+            </div>
+        </div>
+        <div class="nebula-modal__footer">
+            <?php /* Hidden for an acknowledgement: a refusal the admin has to read has
+                     nothing to cancel, and offering two ways out of it invites the reading
+                     that one of them proceeds anyway. */ ?>
+            <button
+                type="button"
+                x-show="!$store.nebulaConfirm.options?.acknowledge"
+                data-nebula-confirm-cancel
+                @click="$store.nebulaConfirm.cancel()"
+                class="nebula-btn nebula-btn--ghost"
+                x-text="$store.nebulaConfirm.options?.cancelText ?? 'Cancel'"
+            ></button>
+            <button
+                type="button"
+                data-nebula-confirm-confirm
+                @click="$store.nebulaConfirm.confirm()"
+                class="nebula-btn"
+                :class="$store.nebulaConfirm.options?.danger ? 'nebula-btn--danger-solid' : 'nebula-btn--primary'"
+                x-text="$store.nebulaConfirm.options?.confirmText ?? 'Confirm'"
+            ></button>
+        </div>
+</dialog>

@@ -1,0 +1,211 @@
+/* --- Sidebar Layout (default) --- */
+.nebula-admin-layout {
+  @apply grid min-h-screen;
+  grid-template-columns: var(--nebula-sidebar-width) 1fr;
+  transition: grid-template-columns var(--nebula-transition-speed) ease;
+}
+body.sidebar-collapsed .nebula-admin-layout {
+  grid-template-columns: var(--nebula-sidebar-collapsed-width) 1fr;
+}
+.nebula-sidebar {
+  @apply flex flex-col sticky top-0 h-screen overflow-y-auto;
+  border-right: 1px solid var(--nebula-sidebar-border);
+  background: linear-gradient(
+    to bottom,
+    var(--nebula-sidebar-from),
+    var(--nebula-sidebar-via),
+    var(--nebula-sidebar-to)
+  );
+  transition: width var(--nebula-transition-speed) ease;
+}
+.nebula-sidebar-logo {
+  @apply flex items-center px-4 py-5;
+  border-bottom: 1px solid var(--nebula-sidebar-border);
+}
+
+/* Sidebar menu item colors — skinnable */
+.nebula-sidebar .nebula-menu-item {
+  color: var(--nebula-sidebar-text);
+  transition: all var(--nebula-transition-speed) ease;
+}
+.nebula-sidebar .nebula-menu-item:hover {
+  color: var(--nebula-sidebar-text-active);
+  background: var(--nebula-sidebar-hover-bg);
+}
+.nebula-sidebar .nebula-menu-item-active {
+  color: var(--nebula-sidebar-text-active);
+  background: var(--nebula-sidebar-active-bg);
+}
+.nebula-sidebar .nebula-menu-item-muted {
+  color: var(--nebula-sidebar-text-muted);
+}
+.nebula-sidebar .nebula-menu-item-muted:hover {
+  color: var(--nebula-sidebar-text-active);
+  background: var(--nebula-sidebar-hover-bg);
+}
+/* Removes an item from the Pinned list. Destructive, so it takes the error
+   colour on hover rather than the rail's own accent. */
+.nebula-menu-unpin {
+  @apply flex items-center justify-center w-7 h-7 mr-1 rounded-md transition cursor-pointer;
+  color: var(--nebula-sidebar-text-muted);
+}
+.nebula-menu-unpin:hover {
+  color: var(--nebula-ink-error);
+  background: color-mix(in srgb, var(--nebula-color-error) 12%, transparent);
+}
+.nebula-sidebar-nav {
+  @apply flex-1;
+}
+
+/* Indent each nested list structurally, so every depth works in the compiled
+   stylesheet without generating utility names in the PHP renderer. */
+.nebula-menu-tree > li > button {
+  @apply font-semibold;
+}
+.nebula-menu-branch {
+  @apply mt-1 mb-1.5 ms-[1.375rem] ps-1.5;
+  border-inline-start: 1px solid var(--nebula-sidebar-tree-line);
+}
+.nebula-menu-branch > li {
+  @apply relative min-w-0;
+}
+.nebula-menu-branch > li::before {
+  @apply absolute -start-1.5 top-[1.0625rem] w-2 pointer-events-none;
+  content: "";
+  border-top: 1px solid var(--nebula-sidebar-tree-line);
+}
+
+/* --- Sidebar Collapsed State --- */
+body.sidebar-collapsed .nebula-sidebar-logo {
+  @apply justify-center px-2;
+}
+body.sidebar-collapsed .nebula-sidebar-nav {
+  @apply px-1;
+}
+body.sidebar-collapsed .nebula-menu-text,
+body.sidebar-collapsed .nebula-sidebar-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+body.sidebar-collapsed #nebula-pinned-list,
+body.sidebar-collapsed .nebula-pinned-section {
+  @apply hidden;
+}
+body.sidebar-collapsed .nebula-sidebar div:has(> #nebula-pinned-list) {
+  @apply px-0 pt-3 pb-2;
+}
+body.sidebar-collapsed
+  .nebula-sidebar
+  div:has(> #nebula-pinned-list)
+  > p.text-nebula-500 {
+  @apply flex items-center justify-center px-0 mb-0;
+  font-size: 0;
+  line-height: 1;
+}
+body.sidebar-collapsed
+  .nebula-sidebar
+  div:has(> #nebula-pinned-list)
+  > p.text-nebula-500
+  i {
+  margin-right: 0;
+  font-size: 0.75rem;
+  line-height: 1;
+}
+body.sidebar-collapsed
+  .nebula-sidebar
+  div:has(> #nebula-pinned-list)
+  + .mx-5.border-t.border-nebula-800 {
+  display: none;
+}
+/* Hide all submenus and chevrons when collapsed */
+body.sidebar-collapsed .nebula-sidebar-nav ul ul,
+body.sidebar-collapsed .nebula-sidebar-nav li > button svg,
+body.sidebar-collapsed .nebula-sidebar-nav li > button span,
+body.sidebar-collapsed .nebula-sidebar-nav li > a span {
+  @apply hidden;
+}
+/* Center the icons */
+body.sidebar-collapsed .nebula-sidebar-nav li > button,
+body.sidebar-collapsed .nebula-sidebar-nav li > a {
+  @apply justify-center px-0 py-2;
+}
+/* Hide pin buttons */
+body.sidebar-collapsed .nebula-sidebar-nav li > button[title="Pin"],
+body.sidebar-collapsed .nebula-sidebar-nav li > button[title="Unpin"] {
+  @apply hidden;
+}
+/* Logo star icon — inside the sidebar logo link */
+.nebula-logo-star {
+    color: var(--color-nebula-100);
+}
+
+/* Footer */
+.nebula-sidebar-footer-ink {
+  color: var(--nebula-sidebar-text-muted);
+}
+.nebula-sidebar-footer-ink:hover {
+  color: var(--nebula-sidebar-text-active);
+}
+body.sidebar-collapsed .nebula-sidebar .nebula-sidebar-footer-text {
+  @apply hidden;
+}
+/* Center footer icons */
+body.sidebar-collapsed .nebula-sidebar-footer {
+  @apply px-1;
+}
+body.sidebar-collapsed .nebula-sidebar-footer a {
+  @apply justify-center px-0;
+}
+
+/* --- Responsive: below 1024px — overlay drawer pattern --- */
+@media (max-width: 1023px) {
+    /* The sidebar is position:fixed below (out of grid flow), so .nebula-main is the only in-flow
+       grid item. With a two-track "0 1fr" grid it would auto-place into the FIRST (0-width) track and
+       collapse the content to its min-content width. A single track gives the content the full
+       width; the fixed sidebar overlays on top.
+       minmax(0, 1fr) rather than a bare 1fr: a bare 1fr track has an implicit min-width:auto, so a
+       wide child (grid table, long <pre>) grows the track and pushes the page past the viewport. */
+    .nebula-admin-layout,
+    body.sidebar-collapsed .nebula-admin-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .nebula-sidebar {
+        position: fixed;
+        z-index: 50;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: var(--nebula-sidebar-width);
+        transform: translateX(-100%);
+        transition: transform var(--nebula-transition-speed) ease,
+                    box-shadow var(--nebula-transition-speed) ease;
+    }
+    body:not(.sidebar-collapsed) .nebula-sidebar {
+        transform: translateX(0);
+        box-shadow: 8px 0 32px rgb(0 0 0 / 0.35);
+    }
+    /* Collapsed rules that change visual layout are irrelevant in overlay mode */
+    body.sidebar-collapsed .nebula-sidebar-logo {
+        justify-content: initial;
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+    body.sidebar-collapsed .nebula-sidebar-nav {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+}
+
+/* --- Responsive: below 768px — full-width drawer --- */
+@media (max-width: 767px) {
+    .nebula-sidebar {
+        width: min(85vw, var(--nebula-sidebar-width));
+    }
+}

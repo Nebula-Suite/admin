@@ -1,0 +1,57 @@
+<?xml version="1.0"?>
+<!--
+    Image roles for the Nebula admin.
+
+    Core's adminhtml theme declares three product image roles in
+    vendor/magento/theme-adminhtml-backend. NEBULA HAS NO PARENT THEME, so it
+    inherits none of them and has to restate them here.
+
+    Leaving them out did not fail loudly. `Helper\Image` takes the placeholder's
+    file name from the role's `type` via `getDestinationSubdir()`, so an
+    undeclared role produced the URL
+    `…/Magento_Catalog/images/product/placeholder/.jpg` — the type missing from
+    between the slash and the extension. Every product image on the category page
+    404ed, a hundred of them, and the console said nothing because a broken <img>
+    is not an error anyone logs. That was #9.
+
+    Nebula's own roles are separate and larger on purpose. 75x75 is fine for a
+    24px row icon and wrong for anything a merchant is meant to *look* at: the
+    merchandiser card renders at 48px, which on a 2x display needs 96px of
+    source. Rendering a 75px source larger is how the merchandiser shipped with
+    visibly blurry product images. `type="thumbnail"` keeps every role on the
+    thumbnail attribute, the same image core uses, so nothing new has to be
+    uploaded or reprocessed.
+-->
+<view xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:Config/etc/view.xsd">
+    <media>
+        <images module="Magento_Catalog">
+            <!-- Core's three, restated because there is no parent to inherit them
+                 from. Same ids, same sizes, same types as
+                 vendor/magento/theme-adminhtml-backend/etc/view.xml. -->
+            <image id="product_listing_thumbnail" type="thumbnail">
+                <width>75</width>
+                <height>75</height>
+            </image>
+            <image id="product_listing_thumbnail_preview" type="thumbnail"/>
+            <image id="product_thumbnail_image" type="thumbnail">
+                <width>75</width>
+                <height>75</height>
+            </image>
+
+            <!-- Merchandiser cards: the image is a quarter of the card and full
+                 card height, so ~100px on screen and 2x for retina. The category
+                 tab list reuses this role at a smaller slot; one cached resize
+                 serving both beats two roles over the same thumbnail. -->
+            <image id="nebula_product_card_thumbnail" type="thumbnail">
+                <width>200</width>
+                <height>200</height>
+            </image>
+            <!-- Search results and pickers: 40px slot, 2x. -->
+            <image id="nebula_product_picker_thumbnail" type="thumbnail">
+                <width>80</width>
+                <height>80</height>
+            </image>
+        </images>
+    </media>
+</view>

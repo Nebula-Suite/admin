@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Nebula — order-create Order Comment.
+ *
+ * Overrides the core comment.phtml for two reasons.
+ *
+ * 1. The core template ends with an inline
+ *    `require(['Magento_Sales/order/create/form'], ...) order.commentFieldsBind('order-comment')`.
+ *    That helper does `$('order-comment').select('input', 'textarea')` and relies
+ *    on core's data.phtml wrapping the child in `<fieldset id="order-comment">`,
+ *    so Prototype's element `select()` is what runs. The Nebula data.phtml owns
+ *    its own panel markup and has no such fieldset, so `$('order-comment')`
+ *    resolved to the textarea itself, whose native `select()` returns undefined,
+ *    and the helper threw "Cannot read properties of undefined (reading
+ *    'length')" on every page load.
+ * 2. The binding only exists to AJAX-save the comment on change. The Nebula page
+ *    does no per-field round trips; every field posts together on Submit Order
+ *    (same contract as the address panels). So the binding is not wanted, and
+ *    the fix is to drop it rather than to re-add a fieldset for it to find.
+ *
+ * The wrapper keeps `id="order-comment"` so any remaining legacy lookup finds a
+ * real container element (and, unlike core, the id is not duplicated on the
+ * textarea). The field name is unchanged, so Save is untouched. The panel
+ * <summary> in data.phtml is the heading, hence no inner label here.
+ *
+ * @var \Magento\Sales\Block\Adminhtml\Order\Create\Comment $block
+ */
+?>
+<div id="order-comment" class="nebula-order-comment">
+    <textarea class="nebula-control"
+              aria-label="<?= $block->escapeHtmlAttr(__('Order comment')) ?>"
+              name="order[comment][customer_note]"
+              rows="4"
+              placeholder="<?= $block->escapeHtmlAttr(__('Add a note to this order')) ?>"
+    ><?= $block->escapeHtml($block->getCommentNote()) ?></textarea>
+</div>

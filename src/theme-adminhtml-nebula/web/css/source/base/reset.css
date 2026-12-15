@@ -1,0 +1,106 @@
+/* ============================================================
+ * UTILITIES — things that can't be Tailwind classes
+ * ============================================================ */
+
+[x-cloak] {
+  display: none !important;
+}
+
+/*
+ * Global radius/shadow override — when skin sets these to 0/none,
+ * ALL elements respect it, even those using Tailwind utility classes directly.
+ */
+*,
+*::before,
+*::after {
+  --tw-radius-override: var(--nebula-radius-lg);
+}
+[class*="rounded-sm"] {
+  border-radius: var(--nebula-radius-sm);
+}
+[class*="rounded-md"] {
+  border-radius: var(--nebula-radius-md);
+}
+[class*="rounded-lg"] {
+  border-radius: var(--nebula-radius-lg);
+}
+[class*="rounded-xl"] {
+  border-radius: var(--nebula-radius-xl);
+}
+[class*="rounded-2xl"] {
+  border-radius: var(--nebula-radius-2xl);
+}
+[class*="rounded-full"] {
+  border-radius: var(--nebula-radius-full) !important;
+}
+[class*="shadow-sm"] {
+  box-shadow: var(--nebula-shadow-sm) !important;
+}
+[class*="shadow-md"] {
+  box-shadow: var(--nebula-shadow-md) !important;
+}
+[class*="shadow-lg"] {
+  box-shadow: var(--nebula-shadow-lg) !important;
+}
+
+/* Font size overrides — skins can change all text sizes */
+[class*="text-xs"] {
+  font-size: var(--nebula-font-size-xs);
+}
+[class*="text-sm"] {
+  font-size: var(--nebula-font-size-sm);
+}
+[class*="text-base"] {
+  font-size: var(--nebula-font-size-base);
+}
+[class*="text-lg"] {
+  font-size: var(--nebula-font-size-lg);
+}
+[class*="text-xl"]:not([class*="text-2xl"]) {
+  font-size: var(--nebula-font-size-xl);
+}
+[class*="text-2xl"] {
+  font-size: var(--nebula-font-size-2xl);
+}
+
+/* Font family override */
+body {
+  font-family: var(--nebula-font-family);
+}
+
+/*
+ * Reduced motion.
+ *
+ * Written once, globally, rather than as a guard around each rule that
+ * transitions a transform. There are thirteen such rules in this stylesheet and
+ * they are not where most of the admin's motion lives: Alpine's x-transition
+ * attributes name `scale-95` and `translate-y-1` in the templates, and Tailwind's
+ * `transition` utility is written inline on around two hundred elements. A
+ * per-rule `prefers-reduced-motion: no-preference` wrapper would have covered the
+ * thirteen and missed the rest, and the miss would have been invisible.
+ *
+ * !important is deliberate and is the canonical shape for this block: it has to
+ * beat utilities and inline transition declarations, which is the whole point.
+ *
+ * Spinners are exempt. A busy indicator that stops moving reads as a hung page,
+ * and 2.3.3 Animation from Interactions is about transitions rather than status.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-spin,
+  .nebula-spinner,
+  .nebula-grid__spinner {
+    animation-duration: 0.8s !important;
+    animation-iteration-count: infinite !important;
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["vitest/globals", "node"],
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": false,
+    "useDefineForClassFields": true
+  },
+  "include": ["ts/**/*.ts"],
+  // TECH DEBT (issue #36) is closed here by moving rather than by typing: ts/pages/dashboard.ts
+  // was Nebula Pro's dashboard and left this package on 2026-08-04 (OPEN-WAVES.md D37). Its 199
+  // errors moved with it and are reported, not excluded, by that package's own tsconfig.
+  "exclude": [
+    "node_modules",
+    "js/dist"
+  ]
+}

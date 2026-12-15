@@ -1,0 +1,36 @@
+<?php
+/**
+ * Nebula — order-create products section (Phase A).
+ *
+ * A Nebula panel: the native cart (nebula.cart, the quote's current items with
+ * qty/remove) above the "Add Products" picker (nebula.add_products). Replaces the
+ * legacy items_grid + inline Search\Grid. The legacy toolbar button is dropped.
+ * See docs-repo:nebula-admin/modernization/order-create-data-step-plan.md.
+ *
+ * @var \Magento\Sales\Block\Adminhtml\Order\Create\Items $block
+ */
+?>
+<?php
+$cartItems = $block->getItems();
+$lineCount = count($cartItems);
+$unitCount = 0.0;
+foreach ($cartItems as $cartItem) {
+    $unitCount += (float) $cartItem->getQty();
+}
+?>
+<div class="nebula-order-products">
+    <div class="nebula-order-products__head">
+        <span class="nebula-order-products__title"><?= $block->escapeHtml(__('Products')) ?></span>
+        <?php if ($lineCount > 0): ?>
+            <span class="nebula-order-products__chip"><?= $block->escapeHtml(
+                __('%1 lines · %2 units', $lineCount, (int) $unitCount)
+            ) ?></span>
+        <?php endif; ?>
+    </div>
+    <div class="nebula-order-products__body">
+        <?= $block->getChildHtml('nebula.cart') ?>
+        <div class="nebula-order-products__add">
+            <?= $block->getChildHtml('nebula.add_products') ?>
+        </div>
+    </div>
+</div>

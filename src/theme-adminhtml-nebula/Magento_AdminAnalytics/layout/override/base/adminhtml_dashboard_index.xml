@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<!--
+    Nebula: drop the Adobe usage-analytics notification from the dashboard.
+
+    `Magento_AdminAnalytics::notification.phtml` is nothing but an inline `define('analyticsPopupConfig')`,
+    and the only things that would consume it are two AMD modules behind Knockout modals. Nebula loads
+    no module loader on its own admin pages, so the define resolves to nobody and the theme's own
+    dead-require detector says so on every dashboard load.
+
+    The uiComponent beside it is the opt-in modal that would act on the answer. It goes for the same
+    reason, and because the header tracking block it reports to was already removed next door in
+    default.xml. Keeping the question without the thing that records the answer is the worse half.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body/>
+</page>

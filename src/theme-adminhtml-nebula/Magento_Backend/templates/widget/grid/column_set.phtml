@@ -1,0 +1,119 @@
+<?php
+/**
+ * Nebula — Grid column set (table body)
+ *
+ * @var \Magento\Backend\Block\Widget\Grid\ColumnSet $block
+ */
+
+$numColumns = count($block->getColumns());
+?>
+<?php if ($block->getCollection()): ?>
+    <?php if ($block->isHeaderVisible()): ?>
+        <thead class="nebula-grid__head">
+            <tr>
+                <?php foreach ($block->getColumns() as $column): ?>
+                    <?php if ($column->getHeaderHtml() === '&nbsp;'): ?>
+                        <th class="nebula-grid__th"
+                            data-column="<?= $block->escapeHtmlAttr($column->getId()) ?>"
+                            <?= $column->getHeaderHtmlProperty() ?>>&nbsp;</th>
+                    <?php else: ?>
+                        <?= $column->getHeaderHtml() ?>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            </tr>
+            <?php if ($block->isFilterVisible()): ?>
+                <tr class="nebula-grid__filters">
+                    <?php foreach ($block->getColumns() as $column): ?>
+                        <td class="nebula-grid__filter-cell" data-column="<?= $block->escapeHtmlAttr($column->getId()) ?>"
+                            <?= $column->getHeaderHtmlProperty() ?>>
+                            <?= $column->getFilterHtml() ?>
+                        </td>
+                    <?php endforeach; ?>
+                </tr>
+            <?php endif; ?>
+        </thead>
+    <?php endif; ?>
+
+    <tbody>
+        <?php if ($block->getCollection()->getSize() > 0 && !$block->getIsCollapsed()): ?>
+            <?php foreach ($block->getCollection() as $index => $item): ?>
+                <?php if (!$block->hasMultipleRows($item)): ?>
+                    <?php
+                    /* Row navigation. A legacy grid opts in with a `rowUrl` argument on its
+                       columnSet, and core's template turns that into an inline
+                       onclick="setLocation(…)". This override dropped it, so on such a grid
+                       the rows looked clickable and did nothing — Ratings had no way to open
+                       a record at all. Carried as data instead of inline JS: rows are not
+                       inside a nebulaGrid scope, so `nebulaLegacyRowNav` picks this up. */
+                    $rowUrl = (string) $block->getRowUrl($item);
+                    $isRowLink = $rowUrl !== '' && $rowUrl !== '#';
+                    // Assembled here rather than inline: a conditional spanning the
+                    // attribute keeps the line past the 120-character limit.
+                    $rowClass = 'nebula-grid__row'
+                        . ($isRowLink ? ' nebula-grid__row--link' : '')
+                        . ' ' . ($block->getRowClass($item) ?: '');
+                    ?>
+                    <tr data-role="row"
+                        <?php if ($isRowLink): ?>
+                            data-row-url="<?= $block->escapeHtmlAttr($rowUrl) ?>"
+                        <?php endif; ?>
+                        class="<?= $block->escapeHtmlAttr(trim($rowClass)) ?>">
+                        <?php foreach ($block->getColumns() as $column): ?>
+                            <?php if ($block->shouldRenderCell($item, $column)): ?>
+                                <td data-column="<?= $block->escapeHtmlAttr($column->getId()) ?>"
+                                    class="nebula-grid__cell <?= $column->getId() === 'massaction' ? 'nebula-grid__cell--checkbox' : '' ?>">
+                                    <?php $html = $column->getRowField($item); ?>
+                                    <?= /* @noEscape */ ($html !== '' ? $html : '&mdash;') ?>
+                                </td>
+                                <?php if ($block->shouldRenderEmptyCell($item, $column)): ?>
+                                    <td colspan="<?= $block->escapeHtmlAttr($block->getEmptyCellColspan($item)) ?>"
+                                        class="nebula-grid__cell nebula-grid__muted">
+                                        <?= $block->escapeHtml($block->getEmptyCellLabel()) ?>
+                                    </td>
+                                <?php endif; ?>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    </tr>
+                <?php else: ?>
+                    <?php $block->updateItemByFirstMultiRow($item); ?>
+                    <tr data-role="row" class="nebula-grid__row">
+                        <?php foreach ($block->getColumns() as $column): ?>
+                            <?php if ($block->shouldRenderCell($item, $column)): ?>
+                                <?php $rowspan = $block->getRowspan($item, $column); ?>
+                                <td data-column="<?= $block->escapeHtmlAttr($column->getId()) ?>"
+                                    <?= $rowspan ? 'rowspan="' . $rowspan . '"' : '' ?>
+                                    class="nebula-grid__cell">
+                                    <?php $html = $column->getRowField($item); ?>
+                                    <?= /* @noEscape */ ($html !== '' ? $html : '&mdash;') ?>
+                                </td>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    </tr>
+                    <?php $first = true; ?>
+                    <?php foreach ($block->getMultipleRows($item) as $row): ?>
+                        <?php if ($first) {
+                            $first = false;
+                            continue;
+                        } ?>
+                        <tr data-role="row" class="nebula-grid__row">
+                            <?php foreach ($block->getMultipleRowColumns($row) as $column): ?>
+                                <td data-column="<?= $block->escapeHtmlAttr($column->getId()) ?>"
+                                    class="nebula-grid__cell">
+                                    <?php $html = $column->getRowField($row); ?>
+                                    <?= /* @noEscape */ ($html !== '' ? $html : '&mdash;') ?>
+                                </td>
+                            <?php endforeach; ?>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        <?php elseif ($block->getEmptyText()): ?>
+            <tr>
+                <td colspan="<?= $block->escapeHtmlAttr($numColumns) ?>"
+                    class="nebula-grid__empty">
+                    <?= $block->escapeHtml($block->getEmptyText()) ?>
+                </td>
+            </tr>
+        <?php endif; ?>
+    </tbody>
+<?php endif; ?>

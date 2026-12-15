@@ -1,0 +1,79 @@
+/* =============================================================================
+ * .nebula-stepper — the numeric stepper primitive.
+ *
+ * The group draws the frame and the input inside it draws nothing, so the two
+ * buttons and the field read as one control rather than three. That is also
+ * why the input carries no `.nebula-control`: the component owns the border,
+ * the radius and the focus ring, and a control class inside would paint a
+ * second box 1px inside the first.
+ *
+ * Everything here is plain CSS on the `--nebula-*` tokens.
+ * ========================================================================== */
+
+.nebula-stepper {
+    display: inline-flex;
+    align-items: stretch;
+    height: 34px;
+    border: 1px solid var(--nebula-input-border);
+    border-radius: var(--nebula-input-radius);
+    background: var(--nebula-input-bg);
+    overflow: hidden;
+}
+
+/* The ring is drawn on the group, not on the field, so stepping with the
+   buttons and typing in the field look like the same control being used. */
+.nebula-stepper:focus-within {
+    border-color: var(--nebula-input-focus-border);
+    box-shadow: 0 0 0 3px var(--nebula-input-focus-ring);
+}
+
+.nebula-stepper__btn {
+    width: 28px;
+    flex: none;
+    border: none;
+    background: transparent;
+    color: var(--nebula-text-secondary);
+    font: inherit;
+    font-size: var(--nebula-font-size-base);
+    line-height: 1;
+    cursor: pointer;
+    user-select: none;
+}
+
+.nebula-stepper__btn:hover:not(:disabled) {
+    background: var(--nebula-bg-tertiary);
+    color: var(--nebula-text-primary);
+}
+
+/* Disabled rather than hidden: a button that disappears at the bound moves the
+   field under the pointer, so the next click lands on the wrong thing. */
+.nebula-stepper__btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.nebula-stepper__input {
+    width: 3.25rem;
+    flex: none;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    color: var(--nebula-text-primary);
+    font: inherit;
+    font-size: var(--nebula-font-size-sm);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    padding: 0;
+}
+
+/* The field's own ring is dropped because the group above already drew one on
+   `:focus-within`; without this the control gets two rings, 1px apart. */
+.nebula-stepper__input:focus-visible {
+    outline: none;
+}
+
+/* Wider field for a quantity that can carry decimals, so "12.5" is not
+   clipped in a box sized for "125". */
+.nebula-stepper--decimal .nebula-stepper__input {
+    width: 4.25rem;
+}

@@ -1,0 +1,70 @@
+/**
+ * Metric card: an icon, a number, and what the number means.
+ *
+ * Phase 5. Customer overview had four of these hand-rolled with a tinted icon tile per
+ * tone (`bg-blue-50 text-blue-600`, `bg-green-50 text-green-600`, …), which is the same
+ * furniture the dashboard already draws as `.nebula-dashboard-summary-card`.
+ *
+ * The two are not merged here on purpose: the dashboard's variant carries its own
+ * spacing and a set of per-metric icon tones that its layout depends on, and merging
+ * them is a change to a page this phase is not otherwise touching. This is the generic
+ * one; if a third screen needs a metric card, they should become one component.
+ */
+
+.nebula-metric {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1.25rem;
+    background: var(--nebula-bg-primary);
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-xl);
+}
+
+.nebula-metric__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex-shrink: 0;
+    border-radius: var(--nebula-radius-lg);
+    background: color-mix(in srgb, var(--nebula-primary) 12%, transparent);
+    color: var(--nebula-link);
+}
+
+/* Tones, so a row of metrics is legible at a glance without four hand-picked hues. */
+.nebula-metric__icon--info {
+    background: color-mix(in srgb, var(--nebula-color-info) 14%, transparent);
+    color: var(--nebula-ink-info);
+}
+
+.nebula-metric__icon--success {
+    background: color-mix(in srgb, var(--nebula-color-success) 14%, transparent);
+    color: var(--nebula-ink-success);
+}
+
+.nebula-metric__icon--warning {
+    background: color-mix(in srgb, var(--nebula-color-warning) 16%, transparent);
+    color: var(--nebula-ink-warning);
+}
+
+.nebula-metric__icon--muted {
+    background: var(--nebula-bg-tertiary);
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-metric__value {
+    font-size: var(--nebula-font-size-2xl);
+    font-weight: 700;
+    color: var(--nebula-text-primary);
+    line-height: 1.2;
+}
+
+.nebula-metric__label {
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--nebula-text-tertiary);
+}

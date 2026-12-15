@@ -1,0 +1,158 @@
+/* System config patches — legacy form, not NebulaForm */
+
+/* --- Field row --- */
+.nebula-config-field {
+  @apply grid items-start border-b;
+  border-color: var(--nebula-border-light);
+  column-gap: var(--nebula-spacing-lg);
+  padding: var(--nebula-spacing-md) var(--nebula-spacing-xl);
+  grid-template-columns: 14rem minmax(0, 1fr) auto;
+}
+.nebula-config-field:last-child {
+  @apply border-b-0;
+}
+.nebula-config-label {
+  padding-top: var(--nebula-spacing-xs);
+}
+.nebula-config-label label {
+  @apply block text-sm font-medium text-gray-800;
+}
+.nebula-config-label [data-config-scope] {
+  color: var(--nebula-text-secondary);
+}
+.nebula-config-label [data-config-scope]::after {
+  content: attr(data-config-scope);
+  @apply block text-xs font-normal mt-0.5;
+  color: var(--nebula-text-tertiary);
+}
+
+/*
+ * Narrow rows: label on top.
+ *
+ * The three tracks above are `14rem 1fr auto`, and 14rem is 14rem whatever the
+ * row has to spend. On a phone the form column is ~340px, so the label took two
+ * thirds of it, the control was squeezed into what was left, and the third
+ * track — the "Use system value" checkbox — sat off the right edge entirely.
+ * That last part is why this is a defect rather than a rough edge: the checkbox
+ * is what unlocks an inherited field, so the setting could not be changed at
+ * all without horizontally scrolling to a control you could not see.
+ *
+ * The query is on the card's width, not the viewport's — see the container
+ * declaration in config/fieldset.css for why. The threshold is where the
+ * evidence put it: at a 768px viewport the sidebar layout gives the card ~590px
+ * and the row overflows, while the collapsed-rail layout gives it ~940px and
+ * the row is fine.
+ */
+@container (max-width: 48rem) {
+  .nebula-config-field {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--nebula-spacing-sm);
+    padding-left: var(--nebula-spacing-lg);
+    padding-right: var(--nebula-spacing-lg);
+  }
+  .nebula-config-label {
+    padding-top: 0;
+  }
+  /* Stacked, the scope tag has a whole line to itself for two words. Inline it
+     beside the label instead, so the extra row costs nothing in height. */
+  .nebula-config-label [data-config-scope]::after {
+    display: inline;
+    margin-top: 0;
+    margin-left: var(--nebula-spacing-sm);
+  }
+  .nebula-config-inherit {
+    padding-top: 0;
+  }
+}
+
+/* --- Field value inputs --- */
+/* The card clips its overflow, so a value wider than its track (a report
+   table, a long unbroken string) has to scroll here. The padding and matching
+   negative margin keep the inputs' 2px focus ring inside the scroll box. */
+.nebula-config-value {
+  min-width: 0;
+  overflow-x: auto;
+  padding: 0.125rem;
+  margin: -0.125rem;
+}
+/* The config path under a field is one unbreakable string, often wider than
+   a phone-width value. */
+.nebula-config-value .addafter code {
+  overflow-wrap: anywhere;
+}
+.nebula-config-value select,
+.nebula-config-value input[type="text"],
+.nebula-config-value input[type="password"],
+.nebula-config-value input[type="number"],
+.nebula-config-value input[type="email"],
+.nebula-config-value input[type="url"],
+.nebula-config-value textarea {
+  @apply block w-full border text-sm text-gray-900 bg-white transition;
+  border-color: var(--nebula-input-border);
+  padding: var(--nebula-spacing-sm) var(--nebula-spacing-md);
+  border-radius: var(--nebula-input-radius);
+  box-shadow: var(--nebula-shadow-sm);
+}
+.nebula-config-value select:focus,
+.nebula-config-value input:focus,
+.nebula-config-value textarea:focus {
+  @apply border-nebula-500 ring-2 ring-nebula-500/20 outline-none;
+}
+.nebula-config-value select[multiple] {
+  @apply min-h-32;
+  padding: var(--nebula-spacing-xs);
+}
+.nebula-config-value select[multiple] option {
+  @apply text-sm;
+  border-radius: 0;
+  padding: var(--nebula-spacing-xs) var(--nebula-spacing-md);
+}
+.nebula-config-value select[multiple] option:checked {
+  background: var(--nebula-bg-tertiary);
+  color: var(--nebula-text-primary);
+}
+.nebula-config-value select[multiple]:not([disabled]) option:checked {
+  background: color-mix(
+    in oklab,
+    var(--color-nebula-500) 28%,
+    var(--nebula-bg-primary)
+  );
+  color: var(--nebula-text-primary);
+  font-weight: 600;
+}
+.nebula-config-value select[disabled],
+.nebula-config-value input[disabled],
+.nebula-config-value textarea[disabled] {
+  background: var(--nebula-bg-secondary);
+  color: var(--nebula-text-secondary);
+  border-color: var(--nebula-border-default);
+  cursor: not-allowed;
+}
+
+/* The config search box is a control, so its edge uses the input border token. */
+.nebula-search-input {
+  border-color: var(--nebula-input-border);
+}
+
+/* --- Obscured value reveal (the eye works on unsaved input only) --- */
+.nebula-obscure-value {
+  @apply flex items-center gap-2;
+}
+.nebula-obscure-value input {
+  @apply flex-1 min-w-0;
+}
+.nebula-obscure-eye {
+  @apply shrink-0 border px-2 py-1;
+  border-radius: var(--nebula-input-radius);
+  border-color: var(--nebula-border-default);
+  color: var(--nebula-text-secondary);
+}
+.nebula-obscure-eye:not([disabled]):hover {
+  color: var(--nebula-text-primary);
+  border-color: var(--nebula-border-strong);
+}
+.nebula-obscure-eye[disabled] {
+  @apply cursor-not-allowed;
+  color: var(--nebula-text-tertiary);
+  border-color: var(--nebula-border-light);
+}

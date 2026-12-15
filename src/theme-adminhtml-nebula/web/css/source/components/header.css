@@ -1,0 +1,142 @@
+/* Header accent color utilities — driven by --nebula-button-primary-bg (skinnable) */
+
+.nebula-header .nebula-accent-fg {
+    color: var(--nebula-button-primary-bg);
+}
+
+.nebula-header .nebula-accent-soft {
+    color: color-mix(in srgb, var(--nebula-button-primary-bg) 72%, var(--color-nebula-100));
+}
+
+.dark .nebula-header .nebula-accent-soft {
+    color: color-mix(in srgb, var(--nebula-button-primary-bg) 84%, var(--color-nebula-200));
+}
+
+.nebula-header .nebula-accent-badge {
+    background: color-mix(in srgb, var(--nebula-button-primary-bg) 26%, transparent);
+    color: var(--nebula-button-primary-bg);
+    border: 1px solid color-mix(in srgb, var(--nebula-button-primary-bg) 48%, transparent);
+}
+
+.dark .nebula-header .nebula-accent-badge {
+    background: color-mix(in srgb, var(--nebula-button-primary-bg) 22%, var(--color-nebula-950));
+    color: var(--color-nebula-100);
+    border-color: color-mix(in srgb, var(--nebula-button-primary-bg) 52%, transparent);
+}
+
+.nebula-header-icon-trigger:hover,
+.nebula-header-icon-trigger:focus-visible {
+    background: color-mix(in srgb, var(--nebula-button-primary-bg) 16%, var(--color-nebula-50));
+    color: var(--nebula-button-primary-bg);
+    outline: none;
+}
+
+.dark .nebula-header-icon-trigger:hover,
+.dark .nebula-header-icon-trigger:focus-visible {
+    background: color-mix(in srgb, var(--nebula-button-primary-bg) 24%, var(--color-nebula-950));
+    color: var(--color-white);
+}
+
+/* The signed-in admin's initials, beside their name in the header trigger.
+   Skinnable like the rest of the header accents rather than a fixed hue pair. */
+.nebula-header-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--nebula-radius-full);
+      background: color-mix(in srgb, var(--nebula-button-primary-bg) 18%, var(--color-nebula-50));
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 600;
+    /* The brand colour on an 18% tint of itself measures 4.32:1 — under AA for
+       12px text by a margin too small to see and too small to keep. Mixing the
+       ink 15% toward black leaves the tint alone and reads 5.42. */
+    color: color-mix(in srgb, var(--nebula-button-primary-bg), black 15%);
+}
+
+.dark .nebula-header-avatar {
+    background: color-mix(in srgb, var(--nebula-button-primary-bg) 26%, var(--color-nebula-950));
+    color: var(--color-nebula-100);
+}
+
+/* The header sets no text colour of its own, so the trigger states one rather
+   than inheriting from body — it used to carry `text-gray-700` inline. */
+.nebula-user-trigger {
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-user-trigger:hover,
+.nebula-user-trigger:focus-visible {
+    background: color-mix(in srgb, var(--nebula-button-primary-bg) 14%, var(--color-nebula-50));
+    color: var(--nebula-button-primary-bg);
+    outline: none;
+}
+
+.dark .nebula-user-trigger:hover,
+.dark .nebula-user-trigger:focus-visible {
+    background: color-mix(in srgb, var(--nebula-button-primary-bg) 22%, var(--color-nebula-950));
+    color: var(--color-nebula-100);
+}
+
+.nebula-header-sidebar-toggle:hover {
+    background: var(--color-nebula-800);
+    color: var(--color-white);
+}
+
+/* The top menu bar keeps its own rail colours in light and dark mode, so its
+   controls take a foreground chosen against the rail instead of the light-mode
+   tints above. */
+.nebula-topbar {
+    --rail-fg: var(--color-nebula-100);
+    --rail-date-fg: var(--color-nebula-100);
+}
+
+@supports (color: contrast-color(red)) {
+    .nebula-topbar {
+        --rail-fg: contrast-color(var(--color-nebula-900));
+        /* The date sits mid bar, where the gradient is between its two stops. */
+        --rail-date-fg: contrast-color(color-mix(in srgb, var(--color-nebula-950), var(--color-nebula-900)));
+    }
+}
+
+.nebula-topbar .nebula-header-icon-trigger,
+.nebula-topbar .nebula-notification-trigger,
+.nebula-topbar .nebula-header-sidebar-toggle,
+.nebula-topbar .nebula-user-trigger,
+.nebula-topbar .nebula-user-trigger .nebula-accent-fg {
+    color: var(--rail-fg);
+}
+
+.nebula-topbar .nebula-header-date {
+    color: var(--rail-date-fg);
+}
+
+.nebula-topbar .nebula-header-icon-trigger:hover,
+.nebula-topbar .nebula-notification-trigger:hover,
+.nebula-topbar .nebula-header-sidebar-toggle:hover,
+.nebula-topbar .nebula-user-trigger:hover,
+.nebula-topbar .nebula-header-icon-trigger:focus-visible,
+.nebula-topbar .nebula-notification-trigger:focus-visible,
+.nebula-topbar .nebula-header-sidebar-toggle:focus-visible,
+.nebula-topbar .nebula-user-trigger:focus-visible {
+    background: rgb(255 255 255 / 0.14);
+    color: var(--rail-fg);
+}
+
+.nebula-topbar .nebula-header-icon-trigger:focus-visible,
+.nebula-topbar .nebula-notification-trigger:focus-visible,
+.nebula-topbar .nebula-header-sidebar-toggle:focus-visible,
+.nebula-topbar .nebula-user-trigger:focus-visible {
+    outline: 2px solid var(--rail-fg);
+    outline-offset: 2px;
+}
+
+.nebula-topbar .nebula-header-avatar {
+    background: var(--rail-fg);
+    color: var(--color-nebula-900);
+}
+
+.nebula-topbar .nebula-notification-counter {
+    box-shadow: 0 0 0 2px var(--color-nebula-900);
+}

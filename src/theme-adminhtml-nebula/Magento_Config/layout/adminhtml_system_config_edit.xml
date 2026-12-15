@@ -1,0 +1,51 @@
+<?xml version="1.0"?>
+<!--
+    Nebula: the Configuration page's section-menu placement.
+
+    The block publishes the placement as a body class and renders the button
+    that opens the menu when the placement is the toolbar dropdown. Mounted
+    after the scope switcher so it sits beside it; the Save button arrives
+    inside `page.actions.toolbar`, which `.page-actions-buttons` pushes to the
+    right, so DOM order here is enough and no CSS ordering is needed.
+
+    Placement is `nebula/theme/config_nav_position`. See OPEN-WAVES D24.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="page.main.actions">
+            <block class="Nebula\Core\Block\Adminhtml\System\Config\NavTrigger"
+                   name="nebula.config.nav.trigger"
+                   after="adminhtml.system.config.switcher"
+                   template="Magento_Config::system/config/nav-trigger.phtml"/>
+        </referenceContainer>
+
+        <!--
+            Six core modules push a block into the `js` container on this handle, so their
+            scripts ride along on EVERY System Config section, payments configured or not
+            (#327). Each is a top-level require() — prototype, jquery or an AMD module — and
+            Nebula never loads RequireJS on this page, so none of them has ever executed here:
+            every global they would define is undefined either way, and root.phtml's shim
+            warned about each of them on every config page load. Removing them changes only
+            the request count and the warning noise, the same provably-dead argument as the
+            <remove src> list in Nebula_Theme's default.xml.
+
+            Named blocks rather than removing the `js` container: the container is a
+            legitimate extension point (Pro mounts live editor assets into it on its own
+            handles), and a future module that adds a native script here should render, not
+            vanish. A new dead-require rider shows up in the shim's warning and the
+            admin-legacy-require-sweep inventory instead.
+
+            Magento_Paypal's styles.css and PayPal_Braintree's styles.css stay: CSS errors
+            nothing, and on the Payment Methods section PayPal's merchant-boarding markup
+            they style genuinely renders. Revisit both with #188's shim decision.
+        -->
+        <referenceBlock name="js.rules" remove="true"/>
+        <referenceBlock name="js.system_config_js" remove="true"/>
+        <referenceBlock name="js.page_cache_validation" remove="true"/>
+        <referenceBlock name="js.confirm_remove_old_urls" remove="true"/>
+        <referenceBlock name="search_engine_comment_js" remove="true"/>
+        <referenceBlock name="js.ups_carrier_config" remove="true"/>
+        <referenceBlock name="js.system_shipping_applicable_country" remove="true"/>
+    </body>
+</page>

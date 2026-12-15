@@ -1,0 +1,92 @@
+/*
+ * Rule conditions tree — cart price rules and catalog rules.
+ *
+ * `.nebula-rule-editor` existed as a class on the wrapper and styled nothing: the
+ * whole tree was 45 raw coloured utilities built as strings inside
+ * ts/rule-editor.ts. That is why it survived six phases of axis B. The
+ * scoreboard's inventory greps `.phtml`, so markup generated from TypeScript is
+ * invisible to it — the same shape as the phase-3 finding that three PHP classes
+ * were rendering form and grid markup nobody had counted.
+ *
+ * Worth stating because the tree is not decoration: on a cart price rule it is
+ * the page. It was rendering `bg-white` boxes with `border-gray-200` on a dark
+ * surface, readable only because tailwind-bridge.css remaps exactly those
+ * utilities. Everything here is a token, so it stops depending on the bridge.
+ */
+
+.nebula-rule-editor__loading {
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-tertiary);
+}
+
+/*
+ * A combine node: "If ALL of these conditions are TRUE". The root reads as the
+ * page's own surface; a nested group is tinted with the brand colour so depth is
+ * legible without a second border treatment. Depth beyond one nests the same
+ * tint, which is deliberate — the indent already carries the level, and stacking
+ * tints turns a three-deep rule into mud.
+ */
+.nebula-rule-group {
+    padding: var(--nebula-spacing-lg);
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-lg);
+    background: var(--nebula-bg-secondary);
+}
+
+.nebula-rule-group--nested {
+    background: color-mix(in srgb, var(--nebula-primary) 6%, transparent);
+    border-color: color-mix(in srgb, var(--nebula-primary) 25%, transparent);
+}
+
+.nebula-rule-group__head,
+.nebula-rule-group__foot {
+    display: flex;
+    align-items: center;
+    gap: var(--nebula-spacing-sm);
+    flex-wrap: wrap;
+    font-size: var(--nebula-font-size-sm);
+}
+
+.nebula-rule-group__foot {
+    padding-top: 0.25rem;
+}
+
+/* The sentence the row spells out. Three weights, because "If … ALL … TRUE" is a
+   sentence with an emphasis, not three unrelated labels. */
+.nebula-rule-text {
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-rule-text--label {
+    font-weight: 500;
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-rule-text--strong {
+    font-weight: 600;
+    color: var(--nebula-text-primary);
+}
+
+.nebula-rule-text--punct {
+    color: var(--nebula-text-tertiary);
+}
+
+/* A leaf: one attribute / operator / value condition. Sits on the primary surface
+   so it reads as a card inside the group's tint, at either depth. */
+.nebula-rule-leaf {
+    display: flex;
+    align-items: center;
+    gap: var(--nebula-spacing-sm);
+    flex-wrap: wrap;
+    padding: var(--nebula-spacing-sm) 0.75rem;
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-md);
+    background: var(--nebula-bg-primary);
+    box-shadow: var(--nebula-shadow-sm);
+    font-size: var(--nebula-font-size-sm);
+}
+
+/* The staged SKUs on a product condition are laid out with the shared
+   .nebula-chip-row (order-create.css, beside .nebula-chip itself) — a wrapping
+   row of chips is not rule-editor furniture, and the searchable multiselect
+   needs the same thing. */

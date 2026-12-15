@@ -1,0 +1,27 @@
+.nebula-upsell {
+    max-width: 28rem;
+}
+
+.nebula-upsell-icon {
+    background: color-mix(in srgb, var(--nebula-color-warning) 18%, transparent);
+    color: var(--nebula-ink-warning);
+}
+
+.nebula-upsell-heading {
+    display: flex;
+    align-items: center;
+    gap: var(--nebula-spacing-sm);
+}
+
+.nebula-upsell-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px var(--nebula-spacing-md);
+    border-radius: var(--nebula-radius-full);
+    background: color-mix(in srgb, var(--nebula-color-warning) 18%, transparent);
+    color: var(--nebula-ink-warning);
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+}

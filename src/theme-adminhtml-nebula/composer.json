@@ -1,0 +1,54 @@
+{
+    "name": "nebula/theme-adminhtml-backend",
+    "description": "The Nebula adminhtml theme: design tokens, the component stylesheet and the compiled TypeScript bundle. Developed in the Nebula-Suite/nebula-admin repository.",
+    "type": "magento2-theme",
+    "version": "1.5.0",
+    "license": ["OSL-3.0", "AFL-3.0"],
+    "authors": [
+        {
+            "name": "Qoliber",
+            "homepage": "https://qoliber.com"
+        },
+        {
+            "name": "Siteation",
+            "homepage": "https://siteation.dev"
+        }
+    ],
+    "require": {
+        "magento/framework": "~103.0.9",
+        "php": "~8.3.0 || ~8.4.0 || ~8.5.0"
+    },
+    "autoload": {
+        "files": [
+            "registration.php"
+        ]
+    },
+    "extra": {
+        "nebula-release": "1.5.0"
+    },
+    "conflict": {
+        "qoliber/theme-adminhtml-nebula": "*"
+    },
+    "archive": {
+        "exclude": [
+            "/Test",
+            "/tests",
+            "/docs",
+            "/dev",
+            "/node_modules",
+            "/web/node_modules",
+            "/web/coverage",
+            "/web/test-results",
+            "/web/playwright-report",
+            "/web/.vite",
+            "/.github",
+            "/phpunit.xml*",
+            "/phpstan*.neon*"
+        ]
+    },
+    "homepage": "https://github.com/Nebula-Suite/nebula-admin",
+    "support": {
+        "source": "https://github.com/Nebula-Suite/nebula-admin",
+        "issues": "https://github.com/Nebula-Suite/nebula-admin/issues"
+    }
+}

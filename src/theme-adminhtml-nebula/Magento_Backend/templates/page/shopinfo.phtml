@@ -1,0 +1,102 @@
+<?php
+/**
+ * Nebula admin footer "ShopInfo" popover.
+ *
+ * Consolidates environment/version info behind a single footer button:
+ * Magento, Hyvä and Nebula versions plus the running deploy mode and the session storage (as chips).
+ * Opens upward since the footer sits at the page bottom.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+use Nebula\Theme\ViewModel\ShopInfo;
+
+/** @var ShopInfo $shopInfo */
+$shopInfo = $block->getData('shop_info');
+if (!$shopInfo instanceof ShopInfo) {
+    return;
+}
+
+$hyvaVersion = $shopInfo->getHyvaVersion();
+?>
+<div class="nebula-shopinfo" x-data="{ open: false }" @keydown.escape.window="open = false">
+    <button type="button"
+            class="nebula-menu-trigger nebula-menu-trigger--xs"
+            @click="open = !open"
+            @click.outside="open = false"
+            :aria-expanded="open"
+            aria-haspopup="dialog">
+        <i class="fa-solid fa-circle-info nebula-menu__icon"></i>
+        <span><?= $escaper->escapeHtml(__('ShopInfo')) ?></span>
+    </button>
+
+    <div x-show="open"
+         x-cloak
+         x-transition
+         role="dialog"
+         aria-label="<?= $escaper->escapeHtmlAttr(__('Store information')) ?>"
+         class="nebula-menu nebula-menu--right nebula-menu--up nebula-menu--md">
+        <div class="nebula-menu__section">
+            <p class="nebula-menu__title">
+                <?= $escaper->escapeHtml(__('Store Information')) ?>
+            </p>
+        </div>
+        <dl class="m-0">
+            <div class="nebula-shopinfo__row">
+                <dt class="nebula-shopinfo__term"><?= $escaper->escapeHtml($shopInfo->getPlatformName()) ?></dt>
+                <dd class="nebula-shopinfo__value"><?= $escaper->escapeHtml($shopInfo->getPlatformVersion()) ?><?php if ($shopInfo->getBaseMagentoVersion() !== null): ?><?= $escaper->escapeHtml(__(', based on Magento %1', $shopInfo->getBaseMagentoVersion())) ?><?php endif; ?></dd>
+            </div>
+            <?php if ($hyvaVersion !== null): ?>
+            <div class="nebula-shopinfo__row">
+                <dt class="nebula-shopinfo__term"><?= $escaper->escapeHtml(__('Hyvä Theme Module')) ?></dt>
+                <dd class="nebula-shopinfo__value"><?= $escaper->escapeHtml($hyvaVersion) ?></dd>
+            </div>
+            <?php endif; ?>
+            <div class="nebula-shopinfo__row">
+                <dt class="nebula-shopinfo__term"><?= $escaper->escapeHtml(__('Nebula Admin')) ?></dt>
+                <dd class="nebula-shopinfo__value">
+                    <?= $escaper->escapeHtml($shopInfo->getNebulaVersion()) ?>
+                    <span class="nebula-edition-badge <?= $escaper->escapeHtmlAttr($shopInfo->getEditionChipModifier()) ?>">
+                        <?= $escaper->escapeHtml($shopInfo->getEdition()) ?>
+                    </span>
+                </dd>
+            </div>
+            <?php $proVersion = $shopInfo->getProVersion(); ?>
+            <?php if ($proVersion !== null) : ?>
+                <?php
+                /* Its own .nebula-shopinfo__row, not a second pair inside the row above: the row IS
+                   the flex container, so an extra dt/dd joins it and the four cells share one line
+                   instead of stacking. */
+                ?>
+                <div class="nebula-shopinfo__row">
+                    <dt class="nebula-shopinfo__term"><?= $escaper->escapeHtml(__('Nebula Pro')) ?></dt>
+                    <dd class="nebula-shopinfo__value"><?= $escaper->escapeHtml($proVersion) ?></dd>
+                </div>
+            <?php endif; ?>
+            <div class="nebula-shopinfo__row">
+                <dt class="nebula-shopinfo__term"><?= $escaper->escapeHtml(__('Mode')) ?></dt>
+                <dd class="m-0">
+                    <span class="nebula-chip <?= $escaper->escapeHtmlAttr($shopInfo->getModeChipModifier()) ?>">
+                        <?= $escaper->escapeHtml($shopInfo->getModeLabel()) ?>
+                    </span>
+                </dd>
+            </div>
+            <div class="nebula-shopinfo__row">
+                <dt class="nebula-shopinfo__term"><?= $escaper->escapeHtml(__('Sessions')) ?></dt>
+                <dd class="m-0">
+                    <span class="nebula-chip <?= $escaper->escapeHtmlAttr($shopInfo->getSessionChipModifier()) ?>">
+                        <?= $escaper->escapeHtml($shopInfo->getSessionStorageLabel()) ?>
+                    </span>
+                </dd>
+            </div>
+        </dl>
+        <?php if ($shopInfo->isSessionStorageWarning()) : ?>
+            <div class="nebula-menu__footer">
+                <p class="nebula-shopinfo__note">
+                    <?= $escaper->escapeHtml(__('Sessions in files lock each request and stay on one server. Use Redis in production.')) ?>
+                </p>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>

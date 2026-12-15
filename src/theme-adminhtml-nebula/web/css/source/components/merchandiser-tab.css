@@ -1,0 +1,15 @@
+/**
+ * The "Products in Category" tab on the category form.
+ *
+ * Global, not part of the merchandiser's own page bundle: this renders on the
+ * category edit page, which never loads `nebula-merchandiser.css`. The tab
+ * borrows everything else it needs from the shared vocabulary
+ * (`nebula-action-row`, `nebula-grid__*`, `nebula-chip`, `nebula-alert`), so
+ * all that is left here is the rhythm between those blocks.
+ */
+
+.nebula-merch-tab {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nebula-spacing-md);
+}

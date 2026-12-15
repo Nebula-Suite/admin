@@ -1,0 +1,31 @@
+/*
+ * Legacy admin markup that must exist in the DOM but must never be seen.
+ *
+ * Some core JS modules are hard dependencies of legacy behaviour Nebula still
+ * relies on, and their constructors read DOM that a core block renders. Removing
+ * the block breaks the JS; leaving it renders raw markup into a Nebula page that
+ * no longer loads the core CSS which used to hide it. So the block stays and the
+ * hiding moves here.
+ *
+ * Keep this file for that specific shape of problem only: markup kept purely to
+ * satisfy legacy JS. It is not a dumping ground for "styling I have not got to
+ * yet" — that belongs in the component file for the surface in question.
+ */
+
+/*
+ * Magento UI modal shells (Magento_Ui/js/modal/modal).
+ *
+ * The widget renders its shell inline in .modals-wrapper and toggles visibility
+ * with the `_show` class; core's admin CSS is what actually hides the closed state.
+ * Nebula does not load that CSS, so every closed legacy modal dumped its chrome
+ * into the page as bare text — the "Configure Product / Close / OK" that appeared
+ * at the bottom of the create-order page was this, not the popup markup itself.
+ *
+ * Keyed on core's own `_show` mechanism, so a modal that legitimately opens still
+ * displays. This is deliberately generic: any legacy surface that still builds a UI
+ * modal is covered, not just the product-configure one.
+ */
+.modals-wrapper > .modal-slide:not(._show),
+.modals-wrapper > .modal-popup:not(._show) {
+    display: none;
+}

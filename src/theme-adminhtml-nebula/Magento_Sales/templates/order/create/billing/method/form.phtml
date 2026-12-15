@@ -1,0 +1,48 @@
+<?php
+/**
+ * Nebula — order-create payment method (Phase C).
+ *
+ * Native method cards from the quote's available payment methods. Selecting a
+ * card POSTs to the setPaymentMethod PRG controller (via nebulaOrderMethod). The
+ * selected method's own fields (if any) render below; offline methods have none.
+ * Replaces the legacy radio list + payment.switchMethod()/order.setPaymentMethod
+ * AJAX. A hidden payment[method] carries the selection into the final submit.
+ *
+ * @var \Magento\Sales\Block\Adminhtml\Order\Create\Billing\Method\Form $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$methods = $block->getMethods();
+$selectedCode = (string) $block->getSelectedMethodCode();
+$config = $escaper->escapeHtmlAttr(json_encode(
+    ['url' => $block->getUrl('nebula/orderCreate/setPaymentMethod')],
+    JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR
+));
+?>
+<div class="nebula-method" x-data="nebulaOrderMethod(<?= /* @noEscape */ $config ?>)">
+    <?php if (empty($methods)) : ?>
+        <div class="nebula-method__empty">
+            <p><?= $escaper->escapeHtml(__('No payment methods are available for this order.')) ?></p>
+        </div>
+    <?php else : ?>
+        <div class="nebula-method__list">
+            <?php foreach ($methods as $method) : ?>
+                <?php $code = (string) $method->getCode(); ?>
+                <button type="button" class="nebula-method__opt<?= $code === $selectedCode ? ' is-sel' : '' ?>"
+                        @click="choose('<?= $escaper->escapeJs($code) ?>')">
+                    <span class="nebula-method__radio" aria-hidden="true"></span>
+                    <span class="nebula-method__body">
+                        <span class="nebula-method__name"><?= $escaper->escapeHtml((string) $method->getTitle()) ?></span>
+                    </span>
+                </button>
+            <?php endforeach; ?>
+        </div>
+        <?php if ($selectedCode !== '') : ?>
+            <?php $methodFields = (string) $block->getChildHtml('payment.method.' . $selectedCode); ?>
+            <?php if (trim($methodFields) !== '') : ?>
+                <div class="nebula-method__fields"><?= /* @noEscape */ $methodFields ?></div>
+            <?php endif; ?>
+            <input type="hidden" name="payment[method]" value="<?= $escaper->escapeHtmlAttr($selectedCode) ?>">
+        <?php endif; ?>
+    <?php endif; ?>
+</div>

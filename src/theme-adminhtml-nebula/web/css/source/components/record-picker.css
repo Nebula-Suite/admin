@@ -1,0 +1,306 @@
+/*
+ * Record picker: the dialog of snippet/record_selector.phtml and the table record-selector.ts
+ * renders into it.
+ *
+ * One table, two looks. The panel is a size container, so the switch to stacked cards follows the
+ * dialog's own width rather than the viewport's: the email editor opens it wide and gets a table,
+ * the block builder keeps the 32rem sheet beside its side pane and gets cards, and a phone gets
+ * cards in a dialog that fills the screen.
+ *
+ * Selection and hover follow .nebula-picker-row: a tint of the primary colour over the surface.
+ * The selected row adds an outline in the link colour, which is the primary colour lifted for dark
+ * mode, because the plain primary is too close to a dark surface to read as an edge.
+ */
+
+.nebula-modal.nebula-record-picker {
+    max-width: 32rem;
+}
+
+.nebula-modal.nebula-record-picker-wide {
+    max-width: 55rem;
+}
+
+.nebula-record-picker-panel {
+    max-height: 70vh;
+    container-type: inline-size;
+}
+
+.nebula-record-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--nebula-spacing-sm);
+}
+
+.nebula-record-search {
+    flex: 1 1 14rem;
+    width: auto;
+}
+
+.nebula-record-filters .nebula-control-inline {
+    flex: 1 1 9rem;
+    max-width: 15rem;
+}
+
+.nebula-record-suggestions {
+    padding: var(--nebula-spacing-sm) var(--nebula-spacing-lg);
+    border-bottom: 1px solid var(--nebula-border-default);
+}
+
+.nebula-record-suggestions-title {
+    margin: 0 0 var(--nebula-spacing-xs);
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-record-suggestion-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--nebula-spacing-xs);
+}
+
+.nebula-record-suggestion {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--nebula-spacing-xs);
+    padding: var(--nebula-spacing-xs) var(--nebula-spacing-sm);
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-full);
+    background: var(--nebula-bg-primary);
+    color: var(--nebula-text-primary);
+    font-size: var(--nebula-font-size-sm);
+    cursor: pointer;
+}
+
+.nebula-record-suggestion:hover {
+    background: color-mix(in srgb, var(--nebula-primary) 8%, var(--nebula-bg-primary));
+}
+
+.nebula-record-suggestion-number {
+    color: var(--nebula-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.nebula-record-body {
+    flex: 1;
+    overflow-y: auto;
+}
+
+.nebula-record-foot {
+    padding: var(--nebula-spacing-sm) var(--nebula-spacing-lg);
+    border-top: 1px solid var(--nebula-border-default);
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-tertiary);
+}
+
+@media (max-width: 640px) {
+    .nebula-modal.nebula-record-picker {
+        width: 100%;
+        max-width: none;
+        height: 100dvh;
+        max-height: 100dvh;
+        border-radius: 0;
+    }
+
+    .nebula-record-picker-panel {
+        height: 100%;
+        max-height: 100dvh;
+    }
+}
+
+/* ---------------------------------------------------------------- table */
+
+.nebula-record-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--nebula-font-size-sm);
+}
+
+.nebula-record-table th {
+    padding: var(--nebula-spacing-sm) var(--nebula-spacing-md);
+    border-bottom: 1px solid var(--nebula-border-default);
+    background: var(--nebula-bg-secondary);
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-align: left;
+    text-transform: uppercase;
+    color: var(--nebula-text-tertiary);
+    white-space: nowrap;
+}
+
+.nebula-record-table td {
+    padding: var(--nebula-spacing-sm) var(--nebula-spacing-md);
+    border-bottom: 1px solid var(--nebula-border-light);
+    color: var(--nebula-text-secondary);
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.nebula-record-row {
+    cursor: pointer;
+}
+
+.nebula-record-row:hover td {
+    background: color-mix(in srgb, var(--nebula-primary) 6%, var(--nebula-bg-primary));
+}
+
+.nebula-record-row.is-selected td {
+    background: color-mix(in srgb, var(--nebula-primary) 12%, var(--nebula-bg-primary));
+}
+
+.nebula-record-row.is-selected {
+    outline: 2px solid var(--nebula-link);
+    outline-offset: -2px;
+}
+
+.nebula-record-pick {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--nebula-text-primary);
+    text-align: left;
+    cursor: pointer;
+}
+
+.nebula-record-pick:focus-visible {
+    outline: 2px solid var(--nebula-link);
+    outline-offset: 2px;
+    border-radius: var(--nebula-radius-sm);
+}
+
+.nebula-record-name {
+    display: block;
+    color: var(--nebula-text-primary);
+}
+
+.nebula-record-email {
+    display: block;
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-record-email:empty {
+    display: none;
+}
+
+.nebula-record-total,
+th.nebula-record-total {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.nebula-record-table td.nebula-record-total {
+    font-weight: 600;
+    color: var(--nebula-text-primary);
+}
+
+/* Customers have no number, status or total. */
+.nebula-record-table[data-kind="customer"] .nebula-record-number,
+.nebula-record-table[data-kind="customer"] .nebula-record-status,
+.nebula-record-table[data-kind="customer"] .nebula-record-total {
+    display: none;
+}
+
+/* ---------------------------------------------------------------- cards */
+
+/*
+ * Line one is number, status and total; line two is name, email, date and store view, wrapping
+ * when it has to. The ::before is the line break: a zero-height flex item a full line wide,
+ * ordered between the two groups.
+ */
+@container (max-width: 640px) {
+    .nebula-record-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .nebula-record-table,
+    .nebula-record-table tbody {
+        display: block;
+    }
+
+    .nebula-record-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem 0.625rem;
+        padding: var(--nebula-spacing-sm) var(--nebula-spacing-lg);
+        border-bottom: 1px solid var(--nebula-border-light);
+    }
+
+    .nebula-record-row::before {
+        content: "";
+        flex-basis: 100%;
+        height: 0;
+        order: 4;
+    }
+
+    .nebula-record-row:hover,
+    .nebula-record-row:hover td {
+        background: color-mix(in srgb, var(--nebula-primary) 6%, var(--nebula-bg-primary));
+    }
+
+    .nebula-record-row.is-selected,
+    .nebula-record-row.is-selected td {
+        background: color-mix(in srgb, var(--nebula-primary) 12%, var(--nebula-bg-primary));
+    }
+
+    .nebula-record-table td {
+        padding: 0;
+        border: 0;
+        white-space: normal;
+        min-width: 0;
+    }
+
+    .nebula-record-table td.nebula-record-number {
+        order: 1;
+    }
+
+    .nebula-record-table td.nebula-record-status {
+        order: 2;
+    }
+
+    .nebula-record-table td.nebula-record-total {
+        order: 3;
+        margin-inline-start: auto;
+    }
+
+    .nebula-record-table td.nebula-record-customer,
+    .nebula-record-table td.nebula-record-date,
+    .nebula-record-table td.nebula-record-store {
+        order: 5;
+        font-size: var(--nebula-font-size-xs);
+        color: var(--nebula-text-tertiary);
+    }
+
+    .nebula-record-table td.nebula-record-customer {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 0.625rem;
+        min-width: 0;
+    }
+
+    .nebula-record-name {
+        font-weight: 600;
+        color: var(--nebula-text-secondary);
+    }
+
+    .nebula-record-name,
+    .nebula-record-email {
+        display: inline;
+        overflow-wrap: anywhere;
+    }
+
+    .nebula-record-table[data-kind="customer"] td.nebula-record-customer {
+        order: 1;
+        flex-basis: 100%;
+        font-size: var(--nebula-font-size-sm);
+    }
+}

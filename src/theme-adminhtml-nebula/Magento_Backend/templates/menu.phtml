@@ -1,0 +1,148 @@
+<?php
+/**
+ * Nebula — Sidebar Navigation with pins, icons, and footer
+ *
+ * @var \Nebula\Core\Block\Menu $block
+ */
+
+$data = $block->getNebulaMenuData();
+$items = $data['items'];
+$activeParents = $data['activeParents'];
+$pinnedItems = $data['pinnedItems'] ?? [];
+$pinnedIds = $data['pinnedIds'] ?? [];
+$pinUrl = $data['pinUrl'] ?? '';
+
+/**
+ * Closure (not free function) so the icon registry is captured via the
+ * outer `$block`. Magento includes this template multiple times per
+ * request in some flows; a free function would redeclare and fatal.
+ */
+$renderNebulaItems = function (array $items, array $pinnedIds, string $pinUrl) use ($block, &$renderNebulaItems): string {
+    $html = '';
+
+    foreach ($items as $item) {
+        $id = htmlspecialchars($item['id'], ENT_QUOTES);
+        $title = htmlspecialchars($item['title'], ENT_QUOTES);
+        $iconHtml = $block->renderIcon($item['id'], 'w-5 shrink-0 text-center text-xs opacity-70');
+
+        $isPinned = in_array($item['id'], $pinnedIds);
+        $badge = (int) ($item['badge'] ?? 0);
+        $badgeHtml = $badge > 0
+            ? '<span class="nebula-menu-text nebula-accent-badge inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold" title="'
+                . htmlspecialchars((string) __('%1 pending', $badge), ENT_QUOTES) . '">'
+                . ($badge > 99 ? '99+' : $badge) . '</span>'
+            : '';
+
+        if ($item['hasChildren']) {
+            $activeClass = ($item['isActive'] || $item['isActiveParent'])
+                ? 'nebula-menu-item-active'
+                : 'nebula-menu-item';
+
+            $html .= '<li>'
+                . '<button type="button" @click="toggle(\'' . $id . '\')" '
+                . ':aria-expanded="isOpen(\'' . $id . '\')" aria-controls="nebula-menu-children-' . $id . '" '
+                . 'class="group flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium ' . $activeClass . '">'
+                . $iconHtml
+                . '<span class="flex-1 truncate text-start">' . $title . '</span>'
+                . $badgeHtml
+                . '<svg width="14" height="14" class="shrink-0 opacity-50 transition-transform duration-200" '
+                . ':class="isOpen(\'' . $id . '\') ? \'rotate-90\' : \'\'" '
+                . 'xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">'
+                . '<path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/>'
+                . '</svg></button>'
+                . '<ul id="nebula-menu-children-' . $id . '" x-show="isOpen(\'' . $id . '\')" x-collapse class="nebula-menu-branch space-y-0.5">'
+                . $renderNebulaItems($item['children'], $pinnedIds, $pinUrl)
+                . '</ul></li>';
+        } else {
+            $activeClass = $item['isActive']
+                ? 'nebula-menu-item-active font-medium'
+                : 'nebula-menu-item-muted';
+
+            $childIcon = $block->renderIcon($item['id'], 'w-5 shrink-0 text-center text-xs opacity-60');
+
+            $html .= '<li class="relative flex items-center">'
+                . '<a href="' . htmlspecialchars($item['url'], ENT_QUOTES) . '" title="' . $title . '" '
+                . ($item['isActive'] ? 'aria-current="page" ' : '')
+                . 'class="min-w-0 flex-1 flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm ' . $activeClass . '">'
+                . $childIcon
+                . '<span class="flex-1 truncate">' . $title . '</span>'
+                . $badgeHtml
+                . '</a>'
+                . '<button type="button" '
+                . '@click.stop.prevent="togglePin(\'' . $id . '\')" '
+                . 'class="flex shrink-0 items-center justify-center w-7 h-7 rounded-md transition cursor-pointer '
+                . ($isPinned
+                    ? 'nebula-menu-item-active'
+                    : 'nebula-menu-item opacity-40 hover:opacity-100')
+                . '" title="' . ($isPinned ? 'Unpin' : 'Pin') . '">'
+                . '<i class="fa-solid fa-thumbtack text-[11px]"></i>'
+                . '</button>'
+                . '</li>';
+        }
+    }
+
+    return $html;
+};
+
+$menuConfig = json_encode([
+    'openSections' => $activeParents,
+    'pinUrl'       => $pinUrl,
+    'reorderUrl'   => $block->getUrl('nebula/menupin/reorder', ['_nosecret' => true]),
+], JSON_HEX_QUOT | JSON_HEX_APOS | JSON_THROW_ON_ERROR);
+?>
+<div x-data="nebulaMenuSidebar(JSON.parse($el.dataset.nebulaMenuConfig || '{}'))"
+     data-nebula-menu-config="<?= $block->escapeHtmlAttr($menuConfig) ?>"
+     class="flex flex-col h-full">
+
+    <!-- Pinned Items -->
+    <?php if (!empty($pinnedItems)): ?>
+        <div class="px-3 pt-4 pb-2">
+            <p class="px-3 mb-2 text-[10px] font-semibold uppercase tracking-widest text-nebula-500">
+                <i class="fa-solid fa-thumbtack me-1"></i><?= $block->escapeHtml(__('Pinned')) ?>
+            </p>
+            <ul id="nebula-pinned-list" class="space-y-0.5">
+                <?php foreach ($pinnedItems as $pinned): ?>
+                    <li class="group flex items-center rounded-lg transition hover:bg-nebula-800/30"
+                        data-pin-id="<?= htmlspecialchars($pinned['id'], ENT_QUOTES) ?>">
+                        <span class="nebula-drag-handle flex items-center justify-center w-6 ps-2 cursor-grab text-white/40 hover:text-white">
+                            <i class="fa-solid fa-grip-vertical text-[10px]"></i>
+                        </span>
+                        <a href="<?= htmlspecialchars($pinned['url'], ENT_QUOTES) ?>"
+                           class="flex-1 flex items-center gap-2 px-2 py-1.5 text-sm transition
+                                  <?= $pinned['isActive'] ? 'text-white font-medium' : 'text-nebula-200 hover:text-white' ?>">
+                            <?= /* @noEscape */ $block->renderIcon($pinned['id'], 'w-4 text-center text-xs opacity-70') ?>
+                            <span class="truncate"><?= htmlspecialchars($pinned['title'], ENT_QUOTES) ?></span>
+                        </a>
+                        <button type="button"
+                                @click.stop.prevent="togglePin('<?= htmlspecialchars($pinned['id'], ENT_QUOTES) ?>')"
+                                class="nebula-menu-unpin"
+                                title="<?= $block->escapeHtmlAttr(__('Unpin')) ?>">
+                            <i class="fa-solid fa-times text-xs"></i>
+                        </button>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+        <div class="mx-5 border-t border-nebula-800"></div>
+    <?php endif; ?>
+
+    <!-- Main Menu -->
+    <ul class="nebula-menu-tree flex-1 space-y-0.5 px-3 py-3">
+        <?= /* @noEscape */ $renderNebulaItems($items, $pinnedIds, $pinUrl) ?>
+    </ul>
+
+    <!-- Sidebar Footer -->
+    <div class="nebula-sidebar-footer border-t border-nebula-800 px-3 py-3 space-y-0.5">
+        <a href="https://experienceleague.adobe.com/docs/commerce-admin/start/admin-workspace.html" target="_blank"
+           class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm nebula-sidebar-footer-ink hover:bg-nebula-800/30 transition">
+            <i class="fa-solid fa-circle-question w-5 text-center text-xs opacity-60 shrink-0"></i>
+            <span class="nebula-menu-text"><?= $block->escapeHtml(__('Help & Support')) ?></span>
+        </a>
+        <?php $nebulaVersionLabel = $block->getNebulaVersionLabel(); ?>
+        <?php if ($nebulaVersionLabel !== '') : ?>
+        <div class="px-3 pt-2 pb-1 nebula-menu-text">
+            <p class="nebula-sidebar-footer-ink text-[10px]"><?= $block->escapeHtml($nebulaVersionLabel) ?></p>
+        </div>
+        <?php endif; ?>
+    </div>
+</div>

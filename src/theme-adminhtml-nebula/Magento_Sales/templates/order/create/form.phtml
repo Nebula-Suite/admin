@@ -1,0 +1,46 @@
+<?php
+/**
+ * @var \Magento\Sales\Block\Adminhtml\Order\Create\Form $block
+ */
+$customerSelectorDisplay = $block->getCustomerSelectorDisplay();
+$storeSelectorDisplay = $block->getStoreSelectorDisplay();
+$dataSelectorDisplay = $block->getDataSelectorDisplay();
+$customerHtml = (string) $block->getChildHtml('nebula.customer.grid');
+$storeHtml = (string) $block->getChildHtml('store');
+$dataHtml = (string) $block->getChildHtml('data');
+?>
+<form id="edit_form" data-order-config='<?= $block->escapeHtml($block->getOrderDataJson()) ?>'
+      data-load-base-url="<?= $block->escapeUrl($block->getLoadBlockUrl()) ?>"
+      action="<?= $block->escapeUrl($block->getSaveUrl()) ?>" method="post" enctype="multipart/form-data">
+    <?= $block->getBlockHtml('formkey') ?>
+    <div id="order-message">
+        <?= $block->getChildHtml('message') ?>
+    </div>
+    <div id="order-customer-selector"
+         class="fieldset-wrapper order-customer-selector<?= $customerSelectorDisplay === 'none' ? ' no-display' : '' ?>"
+         <?= $customerSelectorDisplay === 'none' ? 'hidden' : '' ?>>
+        <?= $customerHtml ?>
+    </div>
+    <div id="order-store-selector"
+         class="fieldset-wrapper<?= $storeSelectorDisplay === 'none' ? ' no-display' : '' ?>"
+         <?= $storeSelectorDisplay === 'none' ? 'hidden' : '' ?>>
+        <?= $storeHtml ?>
+    </div>
+    <div id="order-data"
+         class="<?= $dataSelectorDisplay === 'none' ? 'no-display' : '' ?>"
+         <?= $dataSelectorDisplay === 'none' ? 'hidden' : '' ?>>
+        <?= $dataHtml ?>
+    </div>
+</form>
+<?php
+/*
+ * NEBULA: a `require(['jquery'])` block used to run here, calling
+ * `.show().removeClass('no-display')` on whichever of the three step containers was NOT hidden.
+ *
+ * It never did anything. Each container above renders `style="display: {$display}"` and only gets
+ * the `no-display` class when that display is `none`, so the containers the script touched were
+ * already visible and already lacked the class. The ones that were hidden it deliberately skipped.
+ *
+ * The plan for this task was "render the three step containers visible from PHP instead of hiding
+ * them and un-hiding with jQuery". PHP was already doing that. This is a deletion, not a rewrite.
+ */

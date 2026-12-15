@@ -1,0 +1,19 @@
+/* Placeholder Nebula_Component renders for a UI component node it has no JSON for.
+   The developer variant is deliberately loud. */
+.nebula-unsupported-node--dev {
+    border: 2px dashed var(--nebula-ink-error);
+    padding: 8px;
+    margin: 6px 0;
+    background: color-mix(in srgb, var(--nebula-color-error) 8%, var(--nebula-bg-primary));
+}
+
+.nebula-unsupported-node--prod {
+    padding: 4px;
+    margin: 4px 0;
+    color: var(--nebula-text-tertiary);
+    font-size: 12px;
+}
+
+.nebula-unsupported-node__hint {
+    margin-top: 4px;
+}

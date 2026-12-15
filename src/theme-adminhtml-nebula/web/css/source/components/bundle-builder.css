@@ -1,0 +1,301 @@
+/* The bundle builder: option cards with product rows on the left, the price range and problem list in a rail. */
+
+.nebula-bundle-builder {
+    container-type: inline-size;
+}
+
+/* The builder sits in a form column of varying width, so it lays out by its own width, not the window's.
+   Narrow: the summary rail sits above the options so price and problems stay in view. */
+.nebula-bundle-builder__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--nebula-spacing-lg);
+    align-items: start;
+}
+
+.nebula-bundle-builder__layout > .nebula-bundle-builder__rail {
+    order: -1;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    position: static;
+}
+
+@container (min-width: 60rem) {
+    .nebula-bundle-builder__layout {
+        grid-template-columns: minmax(0, 1fr) 17rem;
+    }
+
+    .nebula-bundle-builder__layout > .nebula-bundle-builder__rail {
+        order: 0;
+        grid-template-columns: minmax(0, 1fr);
+        position: sticky;
+    }
+}
+
+.nebula-bundle-builder__main {
+    display: grid;
+    gap: var(--nebula-spacing-md);
+}
+
+.nebula-bundle-builder__rail {
+    display: grid;
+    gap: var(--nebula-spacing-md);
+    position: sticky;
+    top: var(--nebula-spacing-lg);
+}
+
+.nebula-bundle-option__head {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+}
+
+.nebula-bundle-option__title {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+.nebula-bundle-option__content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--nebula-spacing-md);
+    align-items: start;
+}
+
+.nebula-bundle-option__picture {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: var(--nebula-spacing-xs) var(--nebula-spacing-sm);
+    align-items: center;
+    justify-items: start;
+}
+
+.nebula-bundle-option__picture > .nebula-stack-label,
+.nebula-bundle-option__picture > .nebula-thumb {
+    grid-column: 1 / -1;
+}
+
+.nebula-bundle-order {
+    display: inline-flex;
+    flex-direction: column;
+}
+
+.nebula-bundle-order .nebula-icon-btn:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
+.nebula-bundle-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--nebula-spacing-xs);
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-secondary);
+    white-space: nowrap;
+}
+
+/* Segmented control for the option's input type; the pressed state is the selected one. */
+.nebula-seg {
+    display: inline-flex;
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-md);
+    overflow: hidden;
+}
+
+.nebula-seg__item {
+    padding: 0.25rem 0.6rem;
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-secondary);
+    background: var(--nebula-bg-primary);
+}
+
+.nebula-seg__item + .nebula-seg__item {
+    border-left: 1px solid var(--nebula-border-default);
+}
+
+.nebula-seg__item[aria-pressed="true"] {
+    background: var(--nebula-primary);
+    color: var(--nebula-text-inverted);
+}
+
+.nebula-seg__item:focus-visible {
+    outline: 2px solid var(--nebula-primary);
+    outline-offset: -2px;
+}
+
+.nebula-bundle-rows {
+    /* An empty option still needs a target to drop a product on. */
+    min-height: var(--nebula-spacing-lg);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.nebula-bundle-row {
+    display: grid;
+    grid-template-columns: auto 3rem minmax(0, 1fr);
+    align-items: center;
+    gap: var(--nebula-spacing-sm) var(--nebula-spacing-md);
+    padding: 0.6rem var(--nebula-spacing-lg);
+    border-bottom: 1px solid var(--nebula-border-light);
+}
+
+.nebula-bundle-row__controls {
+    grid-column: 2 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--nebula-spacing-sm) var(--nebula-spacing-md);
+}
+
+/* .nebula-control is width: 100% and is imported after the --narrow modifier, so sizes here outrank it. */
+.nebula-bundle-row__controls .nebula-control {
+    width: auto;
+}
+
+.nebula-bundle-row__controls .nebula-bundle-row__qty {
+    width: 4.5rem;
+}
+
+.nebula-bundle-row__controls .nebula-bundle-row__price {
+    width: 6rem;
+}
+
+.nebula-bundle-row--muted .nebula-bundle-row__product {
+    opacity: 0.65;
+}
+
+.nebula-bundle-row__thumb,
+.nebula-bundle-pick__thumb {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 3rem;
+    height: 3rem;
+    overflow: hidden;
+    border-radius: var(--nebula-radius-md);
+    background: var(--nebula-bg-secondary);
+}
+
+.nebula-bundle-row__thumb img,
+.nebula-bundle-pick__thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.nebula-bundle-row__initials {
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--nebula-primary);
+}
+
+.nebula-bundle-row__product {
+    display: grid;
+    min-width: 0;
+}
+
+.nebula-bundle-row__name {
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 600;
+    color: var(--nebula-text-primary);
+    overflow-wrap: anywhere;
+}
+
+.nebula-bundle-row__meta {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--nebula-spacing-sm);
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-bundle-row__controls .nebula-bundle-row__move {
+    max-width: 10rem;
+    margin-inline-start: auto;
+}
+
+.nebula-bundle-price {
+    font-size: 1.5rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--nebula-text-primary);
+}
+
+.nebula-bundle-problems {
+    display: grid;
+    gap: var(--nebula-spacing-sm);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: var(--nebula-font-size-xs);
+}
+
+.nebula-bundle-problems li {
+    display: flex;
+    gap: var(--nebula-spacing-sm);
+    align-items: baseline;
+}
+
+/* Product drawer: a side panel over the page, so the option stays in view behind it. */
+.nebula-bundle-drawer {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 50;
+    display: grid;
+    grid-template-rows: auto auto 1fr auto auto;
+    gap: var(--nebula-spacing-md);
+    width: min(34rem, 100vw);
+    padding: var(--nebula-spacing-lg);
+    background: var(--nebula-bg-primary);
+    border-left: 1px solid var(--nebula-border-default);
+    box-shadow: var(--nebula-shadow-lg);
+}
+
+.nebula-bundle-drawer__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--nebula-spacing-md);
+}
+
+.nebula-bundle-drawer__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: var(--nebula-spacing-sm);
+    align-content: start;
+    overflow-y: auto;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.nebula-bundle-pick {
+    display: grid;
+    gap: 0.2rem;
+    height: 100%;
+    padding: var(--nebula-spacing-sm);
+    border: 1.5px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-lg);
+    cursor: pointer;
+}
+
+.nebula-bundle-pick .nebula-bundle-pick__thumb {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+}
+
+.nebula-bundle-pick--on {
+    border-color: var(--nebula-primary);
+    box-shadow: 0 0 0 2px var(--nebula-primary);
+}
+
+.nebula-bundle-pick:focus-within {
+    outline: 2px solid var(--nebula-primary);
+    outline-offset: 2px;
+}
+
+.nebula-bundle-drawer__foot {
+    display: flex;
+    justify-content: flex-end;
+}

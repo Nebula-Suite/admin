@@ -1,0 +1,16 @@
+/* --- Adobe React Spectrum apps embedded in the admin --- */
+
+/*
+ * Payment Services and the other Adobe surfaces mount a React Spectrum app into a
+ * bare `.react-spectrum-provider` div. It arrives with no padding and no radius, so
+ * it sat flush against the edges of the Nebula page it was dropped into and read as
+ * a document that had escaped its container rather than a panel inside one.
+ *
+ * Only the box is ours. Everything inside the provider is Spectrum's own design
+ * system on its own tokens, and it carries `spectrum--lightest` whatever the admin
+ * theme is; that is not something to patch from here.
+ */
+.react-spectrum-provider {
+    padding: var(--nebula-spacing-xl);
+    border-radius: var(--nebula-radius-2xl);
+}

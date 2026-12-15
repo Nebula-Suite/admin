@@ -1,0 +1,219 @@
+.scopehint-popover {
+  display: inline;
+  margin-inline-start: 0.25rem;
+  vertical-align: middle;
+  pointer-events: auto;
+}
+.scopehint-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.375rem;
+  border: 1px solid var(--nebula-border-default);
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--nebula-text-secondary);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+.scopehint-trigger:hover,
+.scopehint-trigger[aria-expanded="true"] {
+  border-color: light-dark(var(--color-nebula-600), var(--color-nebula-300));
+  color: light-dark(var(--color-nebula-600), var(--color-nebula-300));
+}
+.scopehint-panel {
+  display: block;
+  margin-block-start: 0.5rem;
+  max-width: 24rem;
+  padding: 0.75rem;
+  border: 1px solid var(--nebula-border-default);
+  border-radius: 0.5rem;
+  background: var(--nebula-bg-primary);
+  color: var(--nebula-text-primary);
+  font-size: 0.75rem;
+}
+.scopehint-panel[hidden] {
+  display: none;
+}
+.scopehint-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.scopehint-panel header {
+  display: flex;
+  justify-content: flex-end;
+}
+.scopehint-close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.scopehint-store-meta {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+.scopehint-store-value {
+  margin-block: 0.125rem 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+/* Grouped overrides popover (config fields). The rules above still serve the EAV popover. */
+.nebula-scopehint {
+  position: relative;
+  display: flex;
+  width: fit-content;
+  margin: var(--nebula-spacing-sm) 0;
+}
+.nebula-scopehint .scopehint-trigger {
+  gap: 0.35rem;
+  height: 1.75rem;
+  padding: 0 0.6rem;
+  border-color: var(--nebula-input-border);
+  background: var(--nebula-bg-primary);
+  font-weight: 500;
+  font-size: var(--nebula-font-size-xs);
+}
+.nebula-scopehint .scopehint-trigger:hover,
+.nebula-scopehint .scopehint-trigger[aria-expanded="true"] {
+  border-color: var(--nebula-link);
+  color: var(--nebula-link);
+}
+.nebula-scopehint .scopehint-trigger:focus-visible,
+.scopehint-chip:focus-visible {
+  outline: 2px solid var(--nebula-link);
+  outline-offset: 2px;
+}
+.scopehint-icon {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+.scopehint-menu:not([hidden]) {
+  display: block;
+}
+.scopehint-menu {
+  position: fixed;
+  margin: 0;
+  width: min(26rem, 90vw);
+  max-width: none;
+  padding: 0;
+  font-size: var(--nebula-font-size-sm);
+}
+.scopehint-header {
+  display: grid;
+  gap: var(--nebula-spacing-xs);
+  padding: var(--nebula-spacing-lg);
+  border-bottom: 1px solid var(--nebula-border-light);
+}
+.scopehint-title {
+  margin: 0;
+  font-size: var(--nebula-font-size-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--nebula-text-tertiary);
+}
+.scopehint-note {
+  margin: 0;
+  font-size: var(--nebula-font-size-xs);
+  color: var(--nebula-text-secondary);
+}
+.scopehint-groups {
+  max-height: 19rem;
+  overflow-y: auto;
+}
+.scopehint-group {
+  display: grid;
+  gap: var(--nebula-spacing-xs);
+  padding: var(--nebula-spacing-md) var(--nebula-spacing-lg) var(--nebula-spacing-lg);
+  border-bottom: 1px solid var(--nebula-border-light);
+}
+.scopehint-label {
+  margin: 0;
+  font-size: var(--nebula-font-size-xs);
+  color: var(--nebula-text-secondary);
+}
+.scopehint-group:last-child {
+  border-bottom: 0;
+}
+.scopehint-value {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-weight: 600;
+  color: var(--nebula-text-primary);
+  overflow-wrap: anywhere;
+}
+.scopehint-meta {
+  margin: 0 0 var(--nebula-spacing-xs);
+  font-size: var(--nebula-font-size-xs);
+  color: var(--nebula-text-secondary);
+}
+.scopehint-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nebula-spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.scopehint-menu .scopehint-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nebula-spacing-xs);
+  padding: var(--nebula-spacing-xs) var(--nebula-spacing-sm) var(--nebula-spacing-xs) var(--nebula-spacing-md);
+  border: 1px solid var(--nebula-input-border);
+  border-radius: 9999px;
+  background: var(--nebula-bg-primary);
+  color: var(--nebula-link);
+  font-size: var(--nebula-font-size-sm);
+  font-weight: 500;
+  text-decoration: none;
+}
+.scopehint-menu .scopehint-chip:hover {
+  border-color: var(--nebula-link);
+  background: var(--nebula-bg-hover);
+  text-decoration: underline;
+}
+.scopehint-go {
+  width: 0.85rem;
+  height: 0.85rem;
+  flex: none;
+}
+.scopehint-site {
+  font-size: var(--nebula-font-size-xs);
+  font-weight: 400;
+  color: var(--nebula-text-secondary);
+}
+.is-deep-link-target {
+  background: color-mix(in srgb, var(--nebula-primary) 8%, transparent);
+}
+.scopehint-source {
+  margin: 0.25rem 0 0;
+  font-size: var(--nebula-font-size-xs);
+  line-height: 1.4;
+  color: var(--nebula-text-secondary);
+}
+.scopehint-source-value {
+  font-weight: 600;
+  color: var(--nebula-text-primary);
+  overflow-wrap: anywhere;
+}
+.scopehint-source-scope {
+  color: var(--nebula-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.scopehint-source + .scopehint-popover {
+  display: inline-block;
+  margin-block-start: 0.25rem;
+  margin-inline-start: 0;
+}

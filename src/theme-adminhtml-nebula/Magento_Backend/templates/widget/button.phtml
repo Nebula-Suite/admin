@@ -1,0 +1,234 @@
+<?php
+/**
+ * Nebula — Button widget
+ * No data-mage-init, no RequireJS button widget.
+ * Save buttons auto-convert to type="submit" with form attribute.
+ *
+ * @var \Magento\Backend\Block\Widget\Button $block
+ */
+
+$id = $block->getId();
+$label = $block->escapeHtml($block->getLabel());
+$title = $block->escapeHtmlAttr($block->getTitle() ?: $block->getLabel());
+$disabled = $block->getDisabled() ? ' disabled="disabled"' : '';
+
+$classes = ['action-default', 'scalable'];
+if ($block->getClass()) {
+    $classes[] = $block->getClass();
+}
+if ($block->getDisabled()) {
+    $classes[] = 'disabled';
+}
+$classStr = implode(' ', $classes);
+
+// The `data-mage-init` button events this template can rebuild natively, and the extra field each
+// one has to post for the controller to tell them apart.
+//
+// `save` and `saveAndContinueEdit` are NOT the same action, and mapping both to a plain submit
+// would have produced a button that appears to work while silently doing the wrong thing — which
+// is this exact bug class again in a new costume. Core signals the difference with a `back` field:
+// `mage/backend/form.js` holds `saveAndContinueEdit: {action: {args: {back: 'edit'}}}` and rewrites
+// the form's action to `.../back/edit/` before submitting. Every one of the controllers behind
+// these screens reads it as `$this->getRequest()->getParam('back')` — verified in Variable, Tax,
+// Widget and Theme — and `getParam()` falls through to POST params.
+//
+// So the native equivalent is a named submit button. A `<button type="submit" name="back"
+// value="edit">` posts that pair with the form when it is the button that submitted, and posts
+// nothing when a different button did. No URL rewriting, no JS, and the two buttons stay two
+// different actions.
+//
+// Only the events core hands to a `Widget\Button` are here. `saveAndNew`, `saveAndDuplicate` and
+// `saveAndContinue` exist in core too, but every one of them is on a `Ui\Component\Control\Button`
+// that this template never sees. The `inert-buttons` gate is what will say so if that changes;
+// adding a mapping for a shape nothing renders would be a guess with no way to go stale.
+$saveEvents = [
+    'save' => null,
+    'saveAndContinueEdit' => ['name' => 'back', 'value' => 'edit'],
+];
+
+// Detect save buttons — they need type="submit" + form target
+$dataAttr = $block->getDataAttribute();
+$isSaveButton = false;
+$formTarget = '';
+$submitField = null;
+$mageInitEvent = null;
+
+if (isset($dataAttr['mage-init'])) {
+    $mageInit = $dataAttr['mage-init'];
+    if (is_string($mageInit)) {
+        $mageInit = json_decode($mageInit, true) ?: [];
+    }
+    $mageInitEvent = $mageInit['button']['event'] ?? null;
+    if ($mageInitEvent !== null && array_key_exists($mageInitEvent, $saveEvents)) {
+        $isSaveButton = true;
+        $formTarget = ltrim($mageInit['button']['target'] ?? '', '#');
+        $submitField = $saveEvents[$mageInitEvent];
+    }
+}
+
+// Core's sales document toolbars ask for the same thing with an inline onclick instead of
+// data-mage-init: `disableElements('submit-button');$('edit_form').submit()`. Since this template
+// deliberately drops onclick, those buttons had no handler at all and the page could not be
+// submitted. Found on New Invoice 2026-08-21, and it had nothing to do with RequireJS: the button
+// is inert with or without it.
+//
+// Same intent as the mage-init save button above, so it is converted the same way, into a real
+// type="submit" aimed at the form. Going through the form's own submit event is also what lets
+// components/legacy-form-validate.ts validate it; `$('edit_form').submit()` would have skipped it.
+//
+// What is not carried over: the `disableElements('submit-button')` half, which existed to stop a
+// double submit. A native submit button on a navigating form is no worse than any other, and
+// rendering arbitrary legacy JS to get it back is the thing this template exists to avoid.
+if (!$isSaveButton) {
+    $onclickAttr = (string) $block->getOnclick();
+    if (preg_match('/\$\(\s*([\'"])(.+?)\1\s*\)\s*\.submit\(\s*\)/', $onclickAttr, $m)) {
+        $isSaveButton = true;
+        $formTarget = $m[2];
+    }
+}
+
+$type = $isSaveButton ? 'submit' : ($block->getType() ?: 'button');
+$formAttr = ($isSaveButton && $formTarget) ? ' form="' . $block->escapeHtmlAttr($formTarget) . '"' : '';
+$fieldAttr = $submitField === null ? '' : ' name="' . $block->escapeHtmlAttr($submitField['name'])
+    . '" value="' . $block->escapeHtmlAttr($submitField['value']) . '"';
+
+// Legacy navigation buttons carry onclick="setLocation('url')". RequireJS and
+// the global setLocation() are stripped in Nebula, so those buttons are inert
+// (this is why the order-create "Back" button did nothing). Render them as
+// plain Nebula <a> links instead — navigation the Nebula way. Only a bare
+// setLocation('...') is converted; any other onclick is left off as before.
+//
+// `Widget\Form\Container` line 108 adds Reset as `setLocation(window.location.href)` — the SAME
+// call, with an unquoted argument, and that one character is why the pattern above missed it and
+// why Reset has been dead on every generic form container in the admin that still shows one.
+// Reloading the current URL is what the merchant is asking for, and the server already knows that
+// URL, so it becomes a link to the request's own URI. That drops the fragment, which a reload
+// through `window.location.href` also does.
+// The FIFTH shape, and the only one core hands this template that is neither a
+// submit nor a navigation: `submitAndReloadArea($('some_id'), 'url')`. It posts one
+// region's fields and swaps that region for the response — core's partial reload,
+// implemented in `mage/adminhtml/tools.js` out of `Form.serializeElements`, `$H` and
+// `Ajax.Request`, none of which Nebula ships. Dropping it left New Invoice's
+// `Update Qty's` with no handler at all, so a changed quantity was never re-costed
+// and the totals rail kept showing the original numbers until the invoice existed
+// (#97).
+//
+// Rendered as data attributes rather than restored as a global. `components/reload-area.ts`
+// binds them by delegation, which also covers the buttons that arrive INSIDE a
+// replacement — every one of these sits in the region it replaces.
+$reloadArea = '';
+$reloadUrl = '';
+if (!$isSaveButton) {
+    $onclickAttr = (string) $block->getOnclick();
+    if (preg_match(
+        '/^\s*submitAndReloadArea\(\s*\$\(\s*([\'"])(.+?)\1\s*\)\s*,\s*([\'"])(.+?)\3\s*\)\s*;?\s*$/',
+        $onclickAttr,
+        $m
+    )) {
+        $reloadArea = $m[2];
+        $reloadUrl = $m[4];
+    }
+}
+
+$navUrl = '';
+if (!$isSaveButton && $reloadArea === '') {
+    $onclick = (string) $block->getOnclick();
+    if (preg_match('/^\s*setLocation\(\s*([\'"])(.*?)\1\s*\)\s*;?\s*$/', $onclick, $m)) {
+        $navUrl = $m[2];
+    } elseif (preg_match('/^\s*setLocation\(\s*window\.location\.href\s*\)\s*;?\s*$/', $onclick)) {
+        $navUrl = (string) $block->getRequest()->getRequestUri();
+    }
+}
+
+/*
+ * WHAT THIS TEMPLATE THREW AWAY, said out loud.
+ *
+ * Everything above rebuilds the four shapes this template understands. Anything else — any other
+ * `onclick`, and any `data-*` the block asked for that is not one of the two save events — is
+ * dropped, and until now it was dropped leaving NOTHING in the DOM. That is why
+ * `check_inert_buttons.py` reading files on disk has been the only thing able to see this class:
+ * a browser looking at the rendered page cannot tell a button whose handler was discarded from a
+ * button that never wanted one. 134 sites across 93 files are baselined on the strength of that
+ * static reasoning, and exactly ONE of the baseline's files says it was opened in a browser. Every
+ * other line is inference from what is on disk — the baseline's own header calls that "believed
+ * replaced" and names it the coverage gap.
+ *
+ * AN ATTRIBUTE, NOT A console.warn, and the choice is the whole point.
+ *
+ * A warning per rendered inert button would put a line on the console for every one of those 134
+ * that reaches a page, most of them correctly dead because Nebula owns the screen. It would land
+ * in the same console the route sweep asserts on, and a channel that is noisy gets muted rather
+ * than fixed — within a week it is a filter rule and the class is invisible again.
+ *
+ * An attribute is silent, costs a browser nothing, and is COUNTABLE. That turns this class into
+ * the same kind of ratchet the other detectors already are, and it lets the route sweep replace
+ * "believed replaced" with evidence: a baselined site that never renders will simply not appear.
+ *
+ * The words match `check_inert_buttons.py`'s vocabulary on purpose — it calls the shapes it keeps
+ * `submit` and `link` and everything else dropped — so the static and runtime halves can be
+ * compared without a translation step.
+ *
+ * DEVELOPER MODE ONLY. A merchant cannot act on any of it and it has no business in page source.
+ *
+ * nebula:allow-object-manager widget-button-developer-flag — core builds this block from
+ * `addButton()` in PHP, never from layout XML, so there is no <arguments> node to bind a ViewModel
+ * through and no constructor to inject into short of a preference on a core class. `get()` is a
+ * registry hit after the first call, which is what a page with eight buttons pays.
+ */
+$nebulaIsDeveloper = \Magento\Framework\App\ObjectManager::getInstance()
+    ->get(\Magento\Framework\App\State::class)
+    ->getMode() === \Magento\Framework\App\State::MODE_DEVELOPER;
+
+$droppedAttr = '';
+if ($nebulaIsDeveloper) {
+    $droppedOnclick = trim((string) $block->getOnclick());
+    if ($isSaveButton || $navUrl !== '' || $reloadArea !== '') {
+        $droppedOnclick = '';
+    }
+
+    // Every data attribute the block asked for, minus the one this template acts on. The template
+    // renders NONE of them, so a `mage-init` carrying a save event is the only one with a reader.
+    $droppedData = array_keys((array) $dataAttr);
+    if ($isSaveButton && $mageInitEvent !== null) {
+        $droppedData = array_values(array_diff($droppedData, ['mage-init']));
+    }
+
+    if ($droppedOnclick !== '') {
+        $droppedAttr .= ' data-nebula-dropped-onclick="'
+            . $block->escapeHtmlAttr($droppedOnclick) . '"';
+    }
+    if ($droppedData !== []) {
+        $droppedAttr .= ' data-nebula-dropped-data="'
+            . $block->escapeHtmlAttr(implode(',', $droppedData)) . '"';
+    }
+}
+
+$reloadAttr = $reloadArea === '' ? '' : ' data-nebula-reload-area="'
+    . $block->escapeHtmlAttr($reloadArea) . '" data-nebula-reload-url="'
+    . $block->escapeHtmlAttr($reloadUrl) . '"';
+?>
+<?= $block->getBeforeHtml() ?>
+<?php if ($navUrl !== '' && !$block->getDisabled()): ?>
+<a id="<?= $block->escapeHtmlAttr($id) ?>"
+   href="<?= $block->escapeUrl($navUrl) ?>"
+   title="<?= /* @noEscape */ $title ?>"
+   class="<?= $block->escapeHtmlAttr($classStr) ?>"
+   <?= /* @noEscape */ $droppedAttr ?>
+   <?= /* @noEscape */ $block->getUiId() ?>>
+    <span><?= /* @noEscape */ $label ?></span>
+</a>
+<?php else: ?>
+<button id="<?= $block->escapeHtmlAttr($id) ?>"
+        type="<?= /* @noEscape */ $type ?>"
+        title="<?= /* @noEscape */ $title ?>"
+        class="<?= $block->escapeHtmlAttr($classStr) ?>"
+        <?= /* @noEscape */ $formAttr ?>
+        <?= /* @noEscape */ $fieldAttr ?>
+        <?= /* @noEscape */ $disabled ?>
+        <?= /* @noEscape */ $reloadAttr ?>
+        <?= /* @noEscape */ $droppedAttr ?>
+        <?= /* @noEscape */ $block->getUiId() ?>>
+    <span><?= /* @noEscape */ $label ?></span>
+</button>
+<?php endif; ?>
+<?= $block->getAfterHtml() ?>

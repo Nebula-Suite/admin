@@ -1,0 +1,282 @@
+/*
+ * Tailwind bridge, part 2: the coloured (non-gray, non-brand) utilities.
+ *
+ * base/tailwind-bridge.css remaps the gray/white utilities onto Nebula tokens, and
+ * the indigo scale onto the --color-nebula-* brand ramp. Everything else was
+ * unmapped, and the same failure mode applies: a `-50`/`-100` background is a
+ * light-mode tint with no dark counterpart, so in dark mode it renders as a pale
+ * wash, and the `-600`/`-700`/`-800` foreground it was designed to pair with then
+ * has almost no contrast against it.
+ *
+ * Backgrounds and foregrounds are bridged TOGETHER on purpose. Remapping a light
+ * tint to a token tint without also lifting the text on top of it just moves the
+ * contrast failure instead of fixing it.
+ *
+ * Indigo is deliberately absent — it belongs to the brand ramp in the other file. Purple
+ * and violet are here rather than there because only their low tints are used, and this
+ * is where the low tints live.
+ *
+ * Hue mapping: red/rose -> error, amber/yellow/orange -> warning,
+ * green/emerald -> success, blue/sky -> info, slate -> the gray scale (slate is a
+ * gray ramp, just a different one), purple/violet -> the BRAND ramp, because they carry
+ * no status meaning and every status token is already spoken for.
+ *
+ * Values are `color-mix` percentages of the base status token rather than the
+ * --nebula-color-*-light tokens, because those are plain light hex with no dark
+ * override and would reproduce the bug. A percentage tint composites over whatever
+ * surface is beneath it, so it works in both themes.
+ *
+ * Only the two hover rules keep `!important`, so they win over the base utilities.
+ *
+ * This is a compatibility layer, not the target state. Templates should move to the
+ * component vocabulary (.nebula-chip, .nebula-pick-row, …) as their surfaces get
+ * rebuilt — see the nebula-theme-refactor skill. Until then this keeps every
+ * un-migrated surface legible. The selector lists were derived from what the
+ * templates actually use; check real usage before adding a hue or shade.
+ */
+
+/* Static light tints -> a percentage tint of the matching status token. */
+.bg-red-50,
+.bg-rose-50 {
+  background-color: color-mix(in srgb, var(--nebula-color-error) 12%, transparent);
+}
+
+.bg-red-100,
+.bg-rose-100 {
+  background-color: color-mix(in srgb, var(--nebula-color-error) 18%, transparent);
+}
+
+.bg-amber-50,
+.bg-yellow-50,
+.bg-orange-50 {
+  background-color: color-mix(in srgb, var(--nebula-color-warning) 12%, transparent);
+}
+
+.bg-amber-100,
+.bg-yellow-100,
+.bg-orange-100 {
+  background-color: color-mix(in srgb, var(--nebula-color-warning) 18%, transparent);
+}
+
+.bg-green-50,
+.bg-emerald-50 {
+  background-color: color-mix(in srgb, var(--nebula-color-success) 12%, transparent);
+}
+
+.bg-green-100,
+.bg-emerald-100 {
+  background-color: color-mix(in srgb, var(--nebula-color-success) 18%, transparent);
+}
+
+.bg-blue-50,
+.bg-sky-50 {
+  background-color: color-mix(in srgb, var(--nebula-color-info) 12%, transparent);
+}
+
+.bg-blue-100,
+.bg-sky-100 {
+  background-color: color-mix(in srgb, var(--nebula-color-info) 18%, transparent);
+}
+
+/* Purple carries no status meaning. It is here because the order status chip uses it
+   for `closed`, and unbridged it computes `oklch(0.946 …)` — a near-white pill on the
+   dark admin, measured beside seven correctly tinted ones (#99).
+
+   It maps to the BRAND token rather than to a status one, because every status token
+   is already spoken for and reusing one would make two different order states read as
+   the same thing: `--info` is `processing`, and any neutral is `holded`.
+
+   A PERCENTAGE TINT, not `light-dark()` of two brand shades. That was the first
+   attempt and it was worse: this install's skin flattens the brand ramp to a grey
+   scale, `--color-nebula-900` resolves to the same value as `--nebula-bg-secondary`,
+   and the chip lost its surface entirely — floating text with no pill. A tint
+   composites over whatever is beneath it, so it stays visible on every skin, which is
+   exactly why the status hues above are written this way. Trap 80.
+
+   Only `bg-purple-100` and `text-purple-800` are in use today. The `-50` shade and the
+   `violet` siblings are here for structural symmetry with the five hue blocks above,
+   which all cover a tint pair and a 600/700/800 foreground — NOT because a template
+   uses them. The file's rule is to check real usage before adding a HUE; the shade
+   range within a hue follows its neighbours so the block reads the same way. */
+.bg-purple-50,
+.bg-violet-50 {
+  background-color: color-mix(in srgb, var(--nebula-primary) 12%, transparent);
+}
+
+.bg-purple-100,
+.bg-violet-100 {
+  background-color: color-mix(in srgb, var(--nebula-primary) 18%, transparent);
+}
+
+/* Hover background: red carries meaning (destructive) and keeps a tint of its colour. */
+.hover\:bg-red-100:hover {
+  background-color: color-mix(in srgb, var(--nebula-color-error) 18%, transparent) !important;
+}
+
+/*
+ * Foregrounds. These pair with the tints above and must move with them: Tailwind's
+ * native -700/-800 are dark values chosen for a near-white tint, and on the dark
+ * tints above they lose most of their contrast. The base status token is mid-tone,
+ * so it reads on both.
+ */
+.text-red-600,
+.text-red-700,
+.text-red-800,
+.text-rose-600,
+.text-rose-700,
+.text-rose-800,
+.hover\:text-red-600:hover {
+  color: var(--nebula-ink-error) !important;
+}
+
+.text-amber-600,
+.text-amber-700,
+.text-amber-800,
+.text-yellow-600,
+.text-yellow-700,
+.text-yellow-800,
+.text-orange-600,
+.text-orange-700,
+.text-orange-800 {
+  color: var(--nebula-ink-warning);
+}
+
+.text-green-600,
+.text-green-700,
+.text-green-800,
+.text-emerald-600,
+.text-emerald-700,
+.text-emerald-800 {
+  color: var(--nebula-ink-success);
+}
+
+/* Paired with the tint above: a bridged background needs a bridged foreground or the
+   contrast failure just moves, which is the note at the top of this file. */
+.text-purple-600,
+.text-purple-700,
+.text-purple-800,
+.text-violet-600,
+.text-violet-700,
+.text-violet-800 {
+  color: var(--nebula-link);
+}
+
+.text-blue-600,
+.text-blue-700,
+.text-blue-800,
+.text-sky-600,
+.text-sky-700,
+.text-sky-800 {
+  color: var(--nebula-ink-info);
+}
+
+/* Borders and rings: a stronger tint so the edge reads against fill and surface. */
+.border-red-200,
+.border-rose-200 {
+  border-color: color-mix(in srgb, var(--nebula-color-error) 35%, transparent);
+}
+
+.ring-red-200,
+.ring-rose-200 {
+  --tw-ring-color: color-mix(in srgb, var(--nebula-color-error) 35%, transparent);
+}
+
+.border-red-300,
+.border-rose-300 {
+  border-color: color-mix(in srgb, var(--nebula-color-error) 45%, transparent);
+}
+
+.ring-red-300,
+.ring-rose-300 {
+  --tw-ring-color: color-mix(in srgb, var(--nebula-color-error) 45%, transparent);
+}
+
+.border-amber-200,
+.border-yellow-200,
+.border-orange-200 {
+  border-color: color-mix(in srgb, var(--nebula-color-warning) 35%, transparent);
+}
+
+.ring-amber-200,
+.ring-yellow-200,
+.ring-orange-200 {
+  --tw-ring-color: color-mix(in srgb, var(--nebula-color-warning) 35%, transparent);
+}
+
+.border-amber-300,
+.border-yellow-300,
+.border-orange-300 {
+  border-color: color-mix(in srgb, var(--nebula-color-warning) 45%, transparent);
+}
+
+.ring-amber-300,
+.ring-yellow-300,
+.ring-orange-300 {
+  --tw-ring-color: color-mix(in srgb, var(--nebula-color-warning) 45%, transparent);
+}
+
+.border-green-200,
+.border-emerald-200 {
+  border-color: color-mix(in srgb, var(--nebula-color-success) 35%, transparent);
+}
+
+.ring-green-200,
+.ring-emerald-200 {
+  --tw-ring-color: color-mix(in srgb, var(--nebula-color-success) 35%, transparent);
+}
+
+.border-green-300,
+.border-emerald-300 {
+  border-color: color-mix(in srgb, var(--nebula-color-success) 45%, transparent);
+}
+
+.ring-green-300,
+.ring-emerald-300 {
+  --tw-ring-color: color-mix(in srgb, var(--nebula-color-success) 45%, transparent);
+}
+
+.border-blue-200,
+.border-sky-200 {
+  border-color: color-mix(in srgb, var(--nebula-color-info) 35%, transparent);
+}
+
+.ring-blue-200,
+.ring-sky-200 {
+  --tw-ring-color: color-mix(in srgb, var(--nebula-color-info) 35%, transparent);
+}
+
+.border-blue-300,
+.border-sky-300 {
+  border-color: color-mix(in srgb, var(--nebula-color-info) 45%, transparent);
+}
+
+.ring-blue-300,
+.ring-sky-300 {
+  --tw-ring-color: color-mix(in srgb, var(--nebula-color-info) 45%, transparent);
+}
+
+/* Slate is a gray ramp, so it maps onto the gray tokens rather than a status hue. */
+.bg-slate-50 {
+  background-color: var(--nebula-bg-secondary);
+}
+
+.bg-slate-100 {
+  background-color: var(--nebula-bg-tertiary);
+}
+
+.text-slate-600 {
+  color: var(--nebula-text-tertiary);
+}
+
+.text-slate-700,
+.text-slate-800 {
+  color: var(--nebula-text-secondary);
+}
+
+.border-slate-200 {
+  border-color: var(--nebula-border-default);
+}
+
+.border-slate-300 {
+  border-color: var(--nebula-border-strong);
+}

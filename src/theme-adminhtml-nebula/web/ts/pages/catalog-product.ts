@@ -1,0 +1,27 @@
+import { registerAttributeOptions } from '../components/catalog/attribute-options';
+import { registerAttributeSetEditor } from '../components/catalog/attribute-set-editor';
+import { registerBundleSettings } from '../components/catalog/bundle-settings';
+import { registerCategoryNavTree } from '../components/catalog/category-nav-tree';
+import { registerCategoryProducts } from '../components/catalog/category-products';
+import { registerCategoryTreeModal } from '../components/catalog/category-tree-modal';
+import { registerConfigurableEditor } from '../components/catalog/configurable-editor';
+import { registerDownloadableLinks } from '../components/catalog/downloadable-links';
+import { registerMediaGallery } from '../components/catalog/media-gallery';
+import { registerProductSources } from '../components/catalog/product-sources';
+import { registerSeoPreview } from '../components/catalog/seo-preview';
+import { registerStockFields } from '../components/catalog/stock-fields';
+import { registerTierPrices } from '../components/catalog/tier-prices';
+
+registerAttributeOptions();
+registerAttributeSetEditor();
+registerBundleSettings();
+registerCategoryNavTree();
+registerCategoryProducts();
+registerCategoryTreeModal();
+registerConfigurableEditor();
+registerDownloadableLinks();
+registerMediaGallery();
+registerProductSources();
+registerSeoPreview();
+registerStockFields();
+registerTierPrices();

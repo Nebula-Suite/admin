@@ -1,0 +1,62 @@
+/* --- 2-Column Layout (config pages) --- */
+.nebula-2col-container {
+  @apply grid;
+  gap: var(--nebula-spacing-xl);
+  margin-top: var(--nebula-spacing-lg);
+  grid-template-columns: calc(15rem + 50px) 1fr;
+  min-width: 0;
+  max-width: 100%;
+}
+.nebula-2col-left {
+  @apply border h-fit sticky top-16;
+  border-color: var(--nebula-border-default);
+  background: var(--nebula-bg-primary);
+  padding: var(--nebula-spacing-lg);
+  border-radius: var(--nebula-radius-xl);
+  max-height: calc(100vh - 5rem);
+  overflow-y: auto;
+}
+.nebula-2col-main {
+  @apply min-w-0;
+}
+/*
+ * A 2-column page whose left column ends up empty. Magento does not emit a
+ * container with no output, so `.nebula-2col-left` is simply absent from the
+ * DOM and the lone `.nebula-2col-main` is auto-placed into the *first* track —
+ * the fixed ~290px one — leaving the page a narrow ribbon with a wide empty
+ * gutter. The same auto-placement trap as the mobile squish, arriving from the
+ * other direction.
+ *
+ * It is reachable from any page layout="admin-2columns-left" whose sidebar
+ * Nebula has taken over: design schedule is the first, where the form replaces
+ * both the content block and the tab strip that used to fill the left column.
+ */
+.nebula-2col-container:not(:has(.nebula-2col-left)) {
+  grid-template-columns: 1fr;
+}
+/*
+ * The 2-column grid lives ONLY on the dedicated `.nebula-2col-container` above,
+ * which the 2-column page layouts use. `.nebula-page-container` (the generic
+ * 1-column container) must never become a grid: a 1-column page has a single
+ * child, so a 2-column track would drop all content into the fixed left track
+ * and leave the right empty (the mobile "squish"). An earlier
+ * `.nebula-page-container:has(.nebula-2col-left)` rule tried to opt in
+ * conditionally, but no page ever nests `.nebula-2col-left` inside
+ * `.nebula-page-container`, so it only ever caused harm when its guard was lost.
+ * Do not reintroduce a grid on `.nebula-page-container`.
+ */
+
+/* --- Responsive: below 768px --- */
+/* The sidebar is a full-width drawer here (see sidebar.css) and the content area is full-width, so
+   stack the 2-column content too — left nav above the form — instead of keeping the fixed ~290px
+   left column, which otherwise squeezes the form on phones/small tablets. */
+@media (max-width: 767px) {
+  .nebula-2col-container {
+    grid-template-columns: 1fr;
+  }
+  .nebula-2col-left {
+    position: static;
+    top: auto;
+    max-height: none;
+  }
+}

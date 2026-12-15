@@ -1,0 +1,325 @@
+<?php
+/**
+ * Nebula — order-create data step (mockup-parity P1: layout & shell).
+ *
+ * Two-column shell in the mockup's section order — Account, Billing, Shipping,
+ * Products, Shipping Method, Payment, Comment — each (except the static Products
+ * panel) a collapsible Nebula panel (native <details>). Legacy section content
+ * still renders inside the panels for now (its own inner heading is hidden by
+ * CSS; my <summary> is the panel title); the native field rebuild is P3/P4. All
+ * original element IDs are preserved so the remaining legacy `order` JS binds and
+ * does not error. The hidden #order-totals/#order-search/#order-errors/#order-additional_area
+ * stubs are GONE as of 2026-08-21: they existed as targets for `order.loadArea()`, and nothing
+ * calls loadArea any more. See docs-repo:nebula-admin/modernization/order-create-mockup-parity-plan.md
+ * and docs-repo:nebula-admin/modernization/requirejs/P3-P4-PLAN.md.
+ *
+ * @var \Magento\Sales\Block\Adminhtml\Order\Create\Data $block
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
+ */
+
+$chevron = '<svg class="nebula-osec__chevron" viewBox="0 0 24 24" fill="none" '
+    . 'stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>';
+
+/**
+ * Render one collapsible section panel around legacy child HTML.
+ * @param string $title  panel heading
+ * @param string $bodyHtml  already-escaped child HTML
+ * @param string $chip  optional chip HTML (right of the title)
+ * @param bool $open  initial disclosure state
+ */
+$panel = function (
+    string $title,
+    string $bodyHtml,
+    string $chip = '',
+    bool $open = true,
+    string $attrs = ''
+) use ($block, $chevron): string {
+    if (trim($bodyHtml) === '') {
+        return '';
+    }
+    $openAttr = $open ? ' open' : '';
+    $extra = $attrs !== '' ? ' ' . $attrs : '';
+    return '<details class="nebula-osec"' . $openAttr . $extra . '>'
+        . '<summary class="nebula-osec__head">'
+        . '<span class="nebula-osec__title">' . $block->escapeHtml($title) . $chip . '</span>'
+        . '<span class="nebula-osec__hint">'
+        . '<span class="nebula-osec__label-closed">' . $block->escapeHtml(__('Edit')) . '</span>'
+        . '<span class="nebula-osec__label-open">' . $block->escapeHtml(__('Close')) . '</span>'
+        . $chevron . '</span></summary>'
+        . '<div class="nebula-osec__body">' . $bodyHtml . '</div>'
+        . '</details>';
+};
+?>
+<div class="page-create-order nebula-order-page">
+    <?php
+    /*
+     * NEBULA: this was the last RequireJS call site on the order-create page:
+     *
+     *   require(["Magento_Sales/order/create/form", "Magento_Sales/order/create/giftmessage"],
+     *           function () { order.setCurrencySymbol('...') });
+     *
+     * Both dependencies are gone.
+     *
+     * `giftmessage` was the expensive one. It dragged in jquery, jquery/ui, mage/translate,
+     * mage/validation and prototype for a per-item tooltip popup, and it is the single reason this
+     * page kept booting RequireJS long after every panel on it had been rebuilt. The gift options
+     * panel is native now: see order/create/gift-options.phtml and
+     * ts/components/order-gift-options.ts.
+     *
+     * `order.setCurrencySymbol()` fed the legacy `order` object's own price formatting. Nothing
+     * reads it: the summary rail renders every total, and the currency, server-side from the
+     * Summary view model. Every other mention of the `order` object in this repository is now a
+     * comment about what replaced it.
+     */
+?>
+
+    <?php
+// R2: native Account panel. Render account-fields.phtml from the AccountForm
+// ViewModel (layout argument `account_form`) instead of the legacy
+// form_account Widget form. Falls back to the legacy child if the VM is
+// unavailable, so the page never renders an empty Account panel.
+$accountForm = $block->getAccountForm();
+$accountHtml = $accountForm
+    ? $block->getLayout()
+        ->createBlock(\Magento\Backend\Block\Template::class)
+        ->setTemplate('Nebula_Theme::order/create/partials/account-fields.phtml')
+        ->setData('account_form', $accountForm)
+        ->toHtml()
+    : (string) $block->getChildHtml('form_account');
+
+// R3/R4: native address panels. One AddressForm ViewModel serves both
+// scopes; the shared address-fields.phtml partial renders the grid and the
+// nebulaOrderAddress Alpine component (x-data on the panel <details>) drives
+// the address-book fill, region cascade, Complete chip, and same-as-billing.
+$addressForm = $block->getAddressForm();
+
+/** Render the address-fields partial for a scope. */
+$addressBody = function (string $scope) use ($block, $addressForm): string {
+    return $block->getLayout()
+        ->createBlock(\Magento\Backend\Block\Template::class)
+        ->setTemplate('Nebula_Theme::order/create/partials/address-fields.phtml')
+        ->setData(['address_form' => $addressForm, 'scope' => $scope])
+        ->toHtml();
+};
+
+/** The x-data attribute (escaped) that mounts nebulaOrderAddress for a scope. */
+$addressXData = function (string $scope, bool $sameAsBilling = false) use ($block, $addressForm): string {
+    $expr = 'nebulaOrderAddress(' . $addressForm->getConfigJson($scope, $sameAsBilling) . ')';
+    return 'x-data="' . $block->escapeHtmlAttr($expr) . '"';
+};
+?>
+    <div class="nebula-order-grid<?php if ($block->getCustomerId()): ?> order-details-existing-customer<?php endif; ?>">
+        <div class="nebula-order-main order-details">
+
+            <?= /* @noEscape */ $panel((string) __('Account Information'), $accountHtml) ?>
+
+            <?php if ($addressForm):
+                $billingChip = '<span class="nebula-chip nebula-chip--ok" x-show="complete" x-cloak>'
+                    . $block->escapeHtml(__('Complete')) . '</span>'
+                    . '<span class="nebula-chip nebula-chip--muted" x-show="!complete" x-cloak>'
+                    . $block->escapeHtml(__('Incomplete')) . '</span>';
+                echo /* @noEscape */ $panel(
+                    (string) __('Billing Address'),
+                    $addressBody('billing'),
+                    $billingChip,
+                    true,
+                    $addressXData('billing')
+                );
+            else:
+                echo /* @noEscape */ $panel(
+                    (string) __('Billing Address'),
+                    '<div id="order-billing_address" class="admin__page-section-item order-billing-address">'
+                        . $block->getChildHtml('billing_address') . '</div>'
+                );
+            endif; ?>
+
+            <?php if ($addressForm):
+                // R4: native Shipping panel. A hidden shipping_as_billing flag
+                // (1/0) is what the Save controller reads; when 1 the server
+                // copies billing to shipping and ignores the posted shipping
+                // fields, so the editable grid is wrapped in a <fieldset> that is
+                // disabled (and thus excluded from submission and HTML5
+                // validation) while "same as billing" is on.
+                $shipCheck = '<label class="nebula-checkline">'
+                    . '<input type="checkbox" x-model="sameAsBilling" @change="onToggleSame()"/> '
+                    . $block->escapeHtml(__('Same as billing address')) . '</label>';
+
+                // shipping_as_billing is pinned to 0 and a real shipping address is
+                // always posted, either from the editable grid or from these hidden
+                // mirror inputs while "same as billing" is on. Never ask the server
+                // to do the copy: setShippingAsBilling(1) merges the whole billing
+                // data array over the shipping address, and billing carries
+                // shipping_method null / shipping_amount 0 / shipping_description
+                // null, so it wipes the priced method. Save restores only the method,
+                // nothing recollects, and the order is created with a shipping method
+                // and no shipping charge. Isolated on a single field: #000000057
+                // (flag omitted) charged 10.00 where #000000055 / #000000056 (flag
+                // posted) charged 0.00. See the finding doc.
+                //
+                // The cost is that quote/order same_as_billing stores 0 even when the
+                // box is ticked. Nebula's own UI drives its "Same as billing" chip
+                // from client state, so nothing here changes; only core's own order
+                // view would list the two addresses separately.
+                $shipFlag = '<input type="hidden" name="shipping_as_billing" value="0"/>';
+
+                // Mirrors are disabled (and so not submitted) unless same-as-billing
+                // is on, and the editable grid's fieldset is disabled when it is, so
+                // exactly one of the two ever posts.
+                $mirrorFields = [
+                    'firstname' => 'firstname',
+                    'lastname' => 'lastname',
+                    'street][0' => 'street0',
+                    'country_id' => 'country_id',
+                    'region' => 'region',
+                    'region_id' => 'region_id',
+                    'city' => 'city',
+                    'postcode' => 'postcode',
+                    'telephone' => 'telephone',
+                    'vat_id' => 'vat_id',
+                ];
+                $shipFlag .= '<div x-cloak>';
+                foreach ($mirrorFields as $field => $key) {
+                    $shipFlag .= '<input type="hidden"'
+                        . ' name="' . $block->escapeHtmlAttr('order[shipping_address][' . $field . ']') . '"'
+                        . ' :value="sameBillingValues[\'' . $block->escapeHtmlAttr($key) . '\']"'
+                        . ' :disabled="!sameAsBilling"/>';
+                }
+                $shipFlag .= '</div>';
+                $shipPreview = '<div class="nebula-address-preview" x-show="sameAsBilling" x-cloak '
+                    . 'x-text="sameBillingPreview" '
+                    . 'data-empty="' . $block->escapeHtmlAttr(__('Same as the billing address above.')) . '"></div>';
+                $shipGrid = '<fieldset class="nebula-address-fieldset" :disabled="sameAsBilling" '
+                    . 'x-show="!sameAsBilling" x-cloak>' . $addressBody('shipping') . '</fieldset>';
+                $shipChip = '<span class="nebula-chip nebula-chip--accent" x-show="sameAsBilling" x-cloak>'
+                    . $block->escapeHtml(__('Same as billing')) . '</span>'
+                    . '<span class="nebula-chip nebula-chip--ok" x-show="!sameAsBilling && complete" x-cloak>'
+                    . $block->escapeHtml(__('Complete')) . '</span>'
+                    . '<span class="nebula-chip nebula-chip--muted" x-show="!sameAsBilling && !complete" x-cloak>'
+                    . $block->escapeHtml(__('Incomplete')) . '</span>';
+                echo /* @noEscape */ $panel(
+                    (string) __('Shipping Address'),
+                    $shipCheck . $shipFlag . $shipPreview . $shipGrid,
+                    $shipChip,
+                    true,
+                    $addressXData('shipping', true)
+                );
+            else:
+                echo /* @noEscape */ $panel(
+                    (string) __('Shipping Address'),
+                    '<div id="order-shipping_address" class="admin__page-section-item order-shipping-address">'
+                        . $block->getChildHtml('shipping_address') . '</div>'
+                );
+            endif; ?>
+
+            <!-- Products: static panel (native cart + picker), not collapsible -->
+            <?php
+            // NEBULA: this carried `data-mage-init='{"loader": {}}'`. Core's loader widget shows a
+            // spinner in response to `processStart`/`processStop`, which only the legacy loadArea
+            // AJAX ever fired. Nothing in this tree fires either event now, so the attribute was
+            // inert markup, and in-place mutations already dim the page through the
+            // `nebula-order-busy` class that ts/util/order-create-ajax.ts adds.
+            //
+            // The id stays: it is a swap target for those mutations.
+?>
+            <section id="order-items" class="order-items">
+                <?= $block->getChildHtml('items') ?>
+            </section>
+
+            <?php
+// The ids are the swap targets for the in-place mutation updates
+// (ts/util/order-create-ajax.ts). Without a stable id on the panel there
+// is nothing to replace, so a mutation would still need a page reload.
+?>
+            <?= /* @noEscape */ $panel(
+                (string) __('Shipping Method'),
+                (string) $block->getChildHtml('shipping_method'),
+                '',
+                true,
+                'id="nebula-shipping-method-panel"'
+            ) ?>
+
+            <?= /* @noEscape */ $panel(
+                (string) __('Payment Method'),
+                (string) $block->getChildHtml('billing_method'),
+                '',
+                true,
+                'id="nebula-payment-method-panel"'
+            ) ?>
+
+            <?= /* @noEscape */ $panel((string) __('Order Comment'), (string) $block->getChildHtml('comment'), '', false) ?>
+
+            <?php if ($block->getChildBlock('card_validation')): ?>
+                <section id="order-card_validation" class="admin__page-section order-card-validation">
+                    <?= $block->getChildHtml('card_validation') ?>
+                </section>
+            <?php endif; ?>
+            <?= $block->getChildHtml('gift_options') ?>
+
+            <?php
+            // NEBULA: four hidden stubs used to sit here (order-errors, order-additional_area,
+            // order-search, order-totals) so the legacy `order.loadArea()` AJAX had targets to
+            // write into and did not error looking for them.
+            //
+            // Nothing calls loadArea any more. Every mutation on this page goes through a Nebula
+            // controller and ts/util/order-create-ajax.ts, and every remaining mention of loadArea
+            // in this repository is a comment saying so. Verified 2026-08-21.
+            //
+            // All four were `display:none`, so anything a third party injected into
+            // `additional_area` was already invisible to the user; this removes the container, not
+            // a working feature.
+?>
+        </div>
+
+        <aside id="nebula-order-rail" class="nebula-order-rail">
+            <?= $block->getChildHtml('nebula.summary') ?>
+
+            <?php if ($block->getCustomerId()): ?>
+                <div class="customer-current-activity" id="order-sidebar" hidden>
+                    <?= $block->getChildHtml('sidebar') ?>
+                </div>
+            <?php endif; ?>
+        </aside>
+    </div>
+
+    <?php
+    // R5: add-address dialog. One native <dialog> serves both scopes. A panel's
+    // "+ New" button dispatches nebula-add-address with its scope; this dialog
+    // (nebulaAddAddressDialog) catches it on the window, opens, and on Save
+    // writes the entered address into that scope's panel component. Its fields
+    // are rendered nameless so they never post.
+    if ($addressForm):
+        $dialogBody = $block->getLayout()
+            ->createBlock(\Magento\Backend\Block\Template::class)
+            ->setTemplate('Nebula_Theme::order/create/partials/address-fields.phtml')
+            ->setData(['address_form' => $addressForm, 'scope' => 'billing', 'nameless' => true])
+            ->toHtml();
+        $dialogXData = 'nebulaAddAddressDialog({"regions":' . $addressForm->getRegionsJson() . '})';
+        ?>
+        <dialog class="nebula-modal nebula-address-dialog"
+                x-data="<?= $block->escapeHtmlAttr($dialogXData) ?>"
+                x-ref="nebulaModal"
+                @nebula-add-address.window="openFor($event.detail.scope)"
+                @cancel.prevent="closeModal()"
+                @click.self="closeModal()">
+            <div class="nebula-address-dialog__panel">
+                <header class="nebula-address-dialog__head">
+                    <h2><?= $block->escapeHtml(__('Add New Address')) ?></h2>
+                    <button type="button" class="nebula-address-dialog__close"
+                            @click="closeModal()" aria-label="<?= $block->escapeHtmlAttr(__('Close')) ?>">&times;</button>
+                </header>
+                <div class="nebula-address-dialog__body">
+                    <?= /* @noEscape */ $dialogBody ?>
+                </div>
+                <footer class="nebula-address-dialog__foot">
+                    <button type="button" class="nebula-btn nebula-btn--ghost" @click="closeModal()">
+                        <?= $block->escapeHtml(__('Cancel')) ?>
+                    </button>
+                    <button type="button" class="nebula-btn nebula-btn--primary"
+                            @click="saveToScope()" :disabled="!canSave">
+                        <?= $block->escapeHtml(__('Save Address')) ?>
+                    </button>
+                </footer>
+            </div>
+        </dialog>
+    <?php endif; ?>
+</div>

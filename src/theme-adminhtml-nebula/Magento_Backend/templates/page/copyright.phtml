@@ -1,0 +1,31 @@
+<?php
+
+/**
+ * Admin footer copyright.
+ *
+ * Core names one product; two are running. Nebula is the admin on screen and the
+ * distribution underneath it is whatever Magento-compatible platform installed
+ * itself, which core hardcodes as "Magento Commerce Inc." whether that is true or
+ * not. Both names and both versions come from the view model, which reads Mage-OS's
+ * distribution metadata where it exists (its product metadata still answers as
+ * Magento on purpose), so a Mage-OS install stops claiming to be Magento and a
+ * release stops needing a template edit.
+ *
+ * @var \Magento\Backend\Block\Page\Copyright $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Core\ViewModel\Footer) {
+    return;
+}
+?>
+<span class="nebula-footer-product">
+    <?= $escaper->escapeHtml($viewModel->getNebulaName()) ?>
+    <?php if ($viewModel->getNebulaVersion() !== '') : ?>
+        <span class="nebula-footer-version"><?= $escaper->escapeHtml($viewModel->getNebulaVersion()) ?></span>
+    <?php endif; ?>
+</span>
+<span class="nebula-footer-sep" aria-hidden="true">·</span>
+<span class="nebula-footer-distro"><?= $escaper->escapeHtml($viewModel->getDistroLabel()) ?></span>
+<span class="nebula-footer-sep" aria-hidden="true">·</span>
+<?= $escaper->escapeHtml(__('Copyright © %1. All rights reserved.', date('Y'))) ?>

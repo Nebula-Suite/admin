@@ -1,0 +1,77 @@
+<?php
+/**
+ * Nebula Prompt Dialog — global singleton, included once via root.phtml.
+ *
+ * State lives in Alpine.store('nebulaPrompt'). The JS API
+ * window.Nebula.prompt({...}) is the only entrypoint; this file is purely
+ * presentation, the same split confirm-dialog.phtml uses. See ts/prompt.ts.
+ *
+ * It is a <form method="dialog"> so Enter submits and Escape cancels without a
+ * keydown handler — the two things people expect of a one-field dialog and the two
+ * `window.prompt` gave for free. `@submit.prevent` keeps the store in charge of
+ * closing, because a validation failure has to leave it open.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+?>
+<dialog
+    id="nebula-prompt-dialog"
+    x-data
+    aria-labelledby="nebula-prompt-title"
+    class="nebula-modal nebula-modal--sheet max-w-md"
+    @cancel.prevent="$store.nebulaPrompt.cancel()"
+    @click.self="$store.nebulaPrompt.cancel()"
+>
+    <form method="dialog" @submit.prevent="$store.nebulaPrompt.submit()">
+        <div class="nebula-modal__body">
+            <h2 id="nebula-prompt-title" class="nebula-modal__title" x-text="$store.nebulaPrompt.options?.title"></h2>
+            <p
+                class="nebula-modal__text"
+                x-show="$store.nebulaPrompt.options?.message"
+                x-text="$store.nebulaPrompt.options?.message"
+            ></p>
+
+            <div class="nebula-field nebula-field--full mt-4">
+                <label for="nebula-prompt-input" x-text="$store.nebulaPrompt.options?.label"></label>
+                <?php /* :type so a caller can ask for a secret (#134): 'password' masks the
+                         field, and new-password keeps the manager from filing the value as a
+                         username, which type="text" plus a nearby button invites. */ ?>
+                <input
+                    :type="$store.nebulaPrompt.options?.inputType || 'text'"
+                    id="nebula-prompt-input"
+                    data-nebula-prompt-input
+                    class="nebula-control"
+                    :autocomplete="($store.nebulaPrompt.options?.inputType === 'password') ? 'new-password' : 'off'"
+                    x-model="$store.nebulaPrompt.value"
+                    :placeholder="$store.nebulaPrompt.options?.placeholder"
+                    :aria-invalid="$store.nebulaPrompt.error ? 'true' : 'false'"
+                    :aria-describedby="$store.nebulaPrompt.error ? 'nebula-prompt-error' : null"
+                    @input="$store.nebulaPrompt.error = ''"
+                >
+                <?php /* The refusal lands under the field the admin is looking at, with the
+                         value still in it. That is the whole difference from prompt-then-alert:
+                         one interaction instead of three, and nothing retyped. */ ?>
+                <p
+                    id="nebula-prompt-error"
+                    class="nebula-text-error"
+                    x-show="$store.nebulaPrompt.error"
+                    x-text="$store.nebulaPrompt.error"
+                ></p>
+            </div>
+        </div>
+        <div class="nebula-modal__footer">
+            <button
+                type="button"
+                @click="$store.nebulaPrompt.cancel()"
+                class="nebula-btn nebula-btn--ghost"
+                x-text="$store.nebulaPrompt.options?.cancelText ?? 'Cancel'"
+            ></button>
+            <button
+                type="submit"
+                class="nebula-btn nebula-btn--primary"
+                x-text="$store.nebulaPrompt.options?.confirmText ?? 'Save'"
+            ></button>
+        </div>
+    </form>
+</dialog>

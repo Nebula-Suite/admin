@@ -1,0 +1,181 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Tracking numbers on New Shipment, without RequireJS or Prototype.
+ *
+ * Core's `Magento_Shipping::order/tracking.phtml` is two `require([...])` blocks around a
+ * `trackingControl` global: one needs `prototype` for `Element.insert`, `$$()` and `.observe()`,
+ * the other needs `mage/template` to expand an underscore-style row template. This block is
+ * embedded inside a Nebula page (`shipment/create/form.phtml` renders it under
+ * `nebula-legacy-embed`), so those two `require` calls were part of what kept RequireJS on the
+ * screen, and the gate could not see them because the file was core's rather than ours.
+ *
+ * Two things were also simply broken here, verified 2026-08-22 before this override existed:
+ *
+ *   1. **"Add Tracking Number" did nothing at all.** Core asks for it with
+ *      `['onclick' => 'trackingControl.add()']` on a `Widget\Button`, and `widget/button.phtml`
+ *      drops every onclick that is not a bare `setLocation()`. The button rendered as an inert
+ *      `type="button"`, so no tracking number could ever be added under Nebula. That is the same
+ *      defect phase 3 found on New Invoice and phase 5 found on Submit Shipment, in a third place.
+ *      The button is rendered here instead of taken from `getChildHtml('add_button')`.
+ *   2. `required-entry` is core's validator's class, not Nebula's. The tracking number field
+ *      carried it and nothing read it. It is `data-validate="required"` now, which is what
+ *      `ts/validate.ts` and the shared legacy form binder actually understand.
+ *
+ * The row template is a native `<template>` cloned per row rather than a string expanded by
+ * `mage/template`, so there is nothing to interpolate and nothing to escape at insert time.
+ *
+ * `window.trackingControl` is still exported under its core name: `add`, `deleteRow` and
+ * `bindCarrierOnchange` are part of the surface other modules bind to.
+ *
+ * @var \Magento\Shipping\Block\Adminhtml\Order\Tracking $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
+ */
+$carriers = $block->getCarriers();
+?>
+<template id="track_row_template">
+    <tr>
+        <td>
+            <select class="carrier nebula-control nebula-control--sm"
+                    data-track-field="carrier_code"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Carrier')) ?>">
+                <?php foreach ($carriers as $code => $name) : ?>
+                    <option value="<?= $escaper->escapeHtmlAttr((string) $code) ?>">
+                        <?= $escaper->escapeHtml($name) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </td>
+        <td>
+            <input type="text"
+                   class="number-title nebula-control nebula-control--sm"
+                   data-track-field="title"
+                   value=""
+                   aria-label="<?= $escaper->escapeHtmlAttr(__('Title')) ?>"/>
+        </td>
+        <td>
+            <input type="text"
+                   class="nebula-control nebula-control--sm"
+                   data-track-field="number"
+                   data-validate="required"
+                   data-validate-label="<?= $escaper->escapeHtmlAttr(__('Number')) ?>"
+                   value=""
+                   aria-label="<?= $escaper->escapeHtmlAttr(__('Number')) ?>"/>
+        </td>
+        <td>
+            <button type="button"
+                    class="nebula-btn nebula-btn--ghost nebula-btn--xs"
+                    data-track-delete>
+                <?= $escaper->escapeHtml(__('Delete')) ?>
+            </button>
+        </td>
+    </tr>
+</template>
+
+<div class="nebula-doc-table__scroll">
+    <table class="nebula-doc-table" id="tracking_numbers_table">
+        <thead>
+            <tr>
+                <th><?= $escaper->escapeHtml(__('Carrier')) ?></th>
+                <th><?= $escaper->escapeHtml(__('Title')) ?></th>
+                <th><?= $escaper->escapeHtml(__('Number')) ?></th>
+                <th><?= $escaper->escapeHtml(__('Action')) ?></th>
+            </tr>
+        </thead>
+        <tbody id="track_row_container"></tbody>
+        <tfoot>
+            <tr>
+                <td colspan="4">
+                    <button type="button"
+                            id="add_tracking_number"
+                            class="nebula-btn nebula-btn--dashed nebula-btn--xs">
+                        <?= $escaper->escapeHtml(__('Add Tracking Number')) ?>
+                    </button>
+                </td>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+<?php
+$scriptString = <<<script
+(function () {
+    var template = document.getElementById('track_row_template');
+    var container = document.getElementById('track_row_container');
+    var addButton = document.getElementById('add_tracking_number');
+
+    if (!template || !container) {
+        return;
+    }
+
+    var trackingControl = {
+        index: 0,
+
+        // The name is what core used, and the input names it builds are the shape
+        // `Shipment\Save` reads: tracking[N][carrier_code|title|number].
+        add: function () {
+            this.index++;
+
+            var row = template.content.firstElementChild.cloneNode(true);
+            var index = this.index;
+
+            Array.prototype.forEach.call(row.querySelectorAll('[data-track-field]'), function (el) {
+                var field = el.getAttribute('data-track-field');
+                el.name = 'tracking[' + index + '][' + field + ']';
+                el.id = 'tracking' + field.charAt(0).toUpperCase() + index;
+            });
+
+            container.appendChild(row);
+            this.bindCarrierOnchange();
+
+            return row;
+        },
+
+        deleteRow: function (event) {
+            var row = event.target.closest('tr');
+            if (row && row.parentNode) {
+                row.parentNode.removeChild(row);
+            }
+        },
+
+        // Picking a named carrier fills the title with that carrier's label; "Custom Value"
+        // clears it so the user types their own.
+        bindCarrierOnchange: function () {
+            Array.prototype.forEach.call(container.querySelectorAll('select.carrier'), function (select) {
+                if (select.dataset.bound) {
+                    return;
+                }
+                select.dataset.bound = '1';
+                select.addEventListener('change', function () {
+                    var row = select.closest('tr');
+                    var title = row && row.querySelector('.number-title');
+                    var option = select.options[select.selectedIndex];
+
+                    if (!title || !option) {
+                        return;
+                    }
+                    title.value = (option.value && option.value !== 'custom') ? option.text.trim() : '';
+                });
+            });
+        }
+    };
+
+    container.addEventListener('click', function (event) {
+        if (event.target.closest('[data-track-delete]')) {
+            trackingControl.deleteRow(event);
+        }
+    });
+
+    if (addButton) {
+        addButton.addEventListener('click', function () {
+            trackingControl.add();
+        });
+    }
+
+    window.trackingControl = trackingControl;
+})();
+script;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $scriptString, false) ?>

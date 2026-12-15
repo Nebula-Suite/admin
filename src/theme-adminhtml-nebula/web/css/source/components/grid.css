@@ -1,0 +1,869 @@
+/**
+ * NebulaGrid chrome — the vocabulary every grid in the admin is built from.
+ *
+ * Phase 3. Before this file, the eleven grid templates were raw Tailwind utilities
+ * (`bg-gray-50`, `text-gray-900`, `border-gray-300`, plus hand-written `dark:` variants
+ * on some elements and not others), surviving dark mode only because
+ * base/tailwind-bridge.css remaps the light gray scale to tokens. That works until a
+ * template reaches for a colour outside the gray ramp — which is exactly how the filter
+ * row ended up painted brand indigo (`bg-nebula-700`), a solid band across the top of
+ * every grid.
+ *
+ * These classes are token-driven, so both themes come out of one declaration and there
+ * is one place to change how every admin grid looks.
+ */
+
+/* ---------------------------------------------------------------- shell */
+
+.nebula-grid {
+    background: var(--nebula-bg-primary);
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-lg);
+    box-shadow: var(--nebula-shadow-sm);
+}
+
+/* Wide tables scroll inside the card rather than the page. */
+.nebula-grid__scroll {
+    position: relative;
+    width: 100%;
+    overflow-x: auto;
+}
+
+.nebula-grid__table {
+    width: 100%;
+    table-layout: auto;
+    border-collapse: collapse;
+}
+
+/* ---------------------------------------------------------------- header */
+
+/* Tinted so the column names read as chrome rather than as a first row.
+   Not --nebula-header-bg: that is the app topbar's token and resolves to the same
+   value as --nebula-bg-primary in both themes, which left the header invisible
+   against the card. */
+.nebula-grid__head {
+    background: var(--nebula-bg-secondary);
+}
+
+.nebula-grid__th {
+    padding: 0.625rem var(--nebula-spacing-md);
+    text-align: left;
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--nebula-text-tertiary);
+    white-space: nowrap;
+}
+
+.nebula-grid__th--numeric {
+    text-align: right;
+}
+
+/* The whole header cell is the sort control, so it gets the affordance. */
+.nebula-grid__sort {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--nebula-spacing-xs);
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.nebula-grid__sort:hover {
+    color: var(--nebula-text-primary);
+}
+
+.nebula-grid__sort-icon {
+    width: 0.75rem;
+    height: 0.75rem;
+    flex: none;
+    opacity: 0.5;
+}
+
+.nebula-grid__sort--active .nebula-grid__sort-icon {
+    opacity: 1;
+    color: var(--nebula-link);
+}
+
+/* ---------------------------------------------------------------- filter row */
+
+/* The filter strip sits between the tinted header and the rows, on the card's own
+   surface, bounded by rules. It holds inputs, so it should read as a place to type,
+   not as more chrome. Previously `bg-nebula-700`: full-strength brand indigo behind
+   every filter input, in both themes. */
+.nebula-grid__filters {
+    background: var(--nebula-bg-primary);
+    border-top: 1px solid var(--nebula-border-default);
+    border-bottom: 1px solid var(--nebula-border-default);
+}
+
+.nebula-grid__filter-cell {
+    padding: var(--nebula-spacing-sm) var(--nebula-spacing-md);
+    vertical-align: middle;
+}
+
+/* Filter inputs are smaller than form controls, so they are their own control
+   rather than a modifier on .nebula-control. */
+.nebula-grid-input {
+    display: block;
+    width: 100%;
+    padding: 0.375rem 0.625rem;
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-primary);
+    background: var(--nebula-input-bg);
+    border: 1px solid var(--nebula-input-border);
+    border-radius: var(--nebula-radius-md);
+}
+
+.nebula-grid-input::placeholder {
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-grid-input:focus {
+    outline: none;
+    border-color: var(--nebula-input-focus-border);
+    box-shadow: 0 0 0 2px var(--nebula-input-focus-ring);
+}
+
+.nebula-grid-input--inline {
+    margin-top: 0.25rem;
+}
+
+select.nebula-grid-input:not(.nebula-grid-input--toolbar) {
+    --nebula-select-caret-inset: 0.375rem;
+    --nebula-select-caret-size: 0.875rem;
+}
+
+/* Two-input filters (range, date) live behind a popover so they cost one button of
+   width in the filter row instead of two inputs. */
+.nebula-grid__popover-label {
+    display: block;
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 500;
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-grid__popover-clear {
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-tertiary);
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+.nebula-grid__popover-clear:hover {
+    color: var(--nebula-text-primary);
+}
+
+.nebula-grid__popover-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+    flex: none;
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-grid__popover-value {
+    font-weight: 500;
+}
+
+/* Results of a `filter: "picker"` search. Bounded and scrollable: the endpoint
+   pages, but even one page must not push Clear off the bottom of the panel. */
+.nebula-grid__picker-results {
+    max-height: 14rem;
+    margin: var(--nebula-spacing-sm) 0 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.nebula-grid__picker-option {
+    display: block;
+    width: 100%;
+    padding: 0.25rem 0.375rem;
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-primary);
+    text-align: left;
+    background: none;
+    border: 0;
+    border-radius: var(--nebula-radius-sm);
+    cursor: pointer;
+}
+
+.nebula-grid__picker-option:hover,
+.nebula-grid__picker-option:focus-visible {
+    background: var(--nebula-bg-secondary);
+}
+
+.nebula-grid__picker-option.is-selected {
+    font-weight: 600;
+    color: var(--nebula-link);
+}
+
+
+/* ---------------------------------------------------------------- body */
+
+.nebula-grid__row,
+.nebula-grid__card,
+.nebula-dashboard-table tbody > tr {
+    background: var(--nebula-bg-primary);
+}
+
+.nebula-grid__row,
+.nebula-dashboard-table tbody > tr {
+    border-top: 1px solid var(--nebula-border-light);
+}
+
+.nebula-grid__row:nth-child(odd),
+.nebula-grid__card:nth-child(odd),
+.nebula-dashboard-table tbody > tr:nth-child(odd) {
+    background: var(--nebula-grid-row-alt-bg);
+}
+
+.nebula-grid__row:hover,
+.nebula-dashboard-table tbody > tr:hover {
+    background: var(--nebula-bg-hover);
+}
+
+/* Paint cells as well as the row, including on the first frame. Keep the
+   stripe and hover colours immediate when the skin or colour mode changes. */
+.nebula-grid__row > .nebula-grid__cell,
+.nebula-dashboard-table tbody > tr > td {
+    background-color: inherit;
+}
+
+/* Set by the grid when settings.rowUrl is configured. */
+.nebula-grid__row--link {
+    cursor: pointer;
+}
+
+.nebula-boolean {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--nebula-spacing-xs);
+    min-width: 3.5rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: var(--nebula-radius-full);
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+.nebula-boolean--yes {
+    color: var(--nebula-boolean-yes-color);
+    background: var(--nebula-boolean-yes-bg);
+}
+
+.nebula-boolean--no {
+    color: var(--nebula-boolean-no-color);
+    background: var(--nebula-boolean-no-bg);
+}
+
+
+
+.nebula-grid__cell {
+    padding: 0.625rem var(--nebula-spacing-md);
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-secondary);
+    vertical-align: middle;
+}
+
+.nebula-grid__cell--numeric {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.nebula-grid__cell--actions {
+    white-space: nowrap;
+    text-align: right;
+}
+
+.nebula-grid__cell--checkbox {
+    width: 2.5rem;
+    padding-right: 0;
+}
+
+/* Mass-action checkbox. `accent-color` is the whole implementation: the native
+   control then follows the brand and the viewer's light/dark preference without
+   a custom-styled box to keep in sync. */
+.nebula-grid__checkbox {
+    width: 1rem;
+    height: 1rem;
+    accent-color: var(--nebula-primary);
+    cursor: pointer;
+}
+
+/* A cell rendered as a link (the `link` column type). */
+.nebula-grid__link {
+    font-weight: 500;
+    color: var(--nebula-link);
+}
+
+.nebula-grid__link:hover {
+    text-decoration: underline;
+}
+
+/* Placeholder-ish text: an unset filter, an em-dash cell. */
+.nebula-grid__muted {
+    color: var(--nebula-text-tertiary);
+}
+
+/* ---------------------------------------------------------------- empty state */
+
+.nebula-grid__empty {
+    padding: var(--nebula-spacing-xl);
+    text-align: center;
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-grid__empty-icon {
+    display: block;
+    width: 3rem;
+    height: 3rem;
+    margin: 0 auto var(--nebula-spacing-md);
+    color: var(--nebula-border-strong);
+}
+
+.nebula-grid__empty-title {
+    margin-bottom: 0.25rem;
+    font-weight: 500;
+    color: var(--nebula-text-primary);
+}
+
+.nebula-grid-error-icon {
+    color: var(--nebula-ink-error);
+}
+
+.nebula-grid-error-title {
+    color: color-mix(in srgb, var(--nebula-ink-error), var(--nebula-text-primary) 50%);
+}
+
+.nebula-grid-error-retry {
+    margin-top: var(--nebula-spacing-md);
+}
+
+/* ---------------------------------------------------------------- toolbar */
+
+.nebula-grid__toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--nebula-spacing-md);
+    flex-wrap: wrap;
+    padding: var(--nebula-spacing-md);
+    border-bottom: 1px solid var(--nebula-border-default);
+}
+
+.nebula-grid__toolbar-spacer {
+    margin-left: auto;
+}
+
+/* An inline group of controls inside the toolbar. */
+.nebula-grid__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--nebula-spacing-sm);
+    flex-wrap: wrap;
+}
+
+/*
+ * The mass-action bar, on a row of its own.
+ *
+ * It appears the moment a checkbox is ticked, and in a wrapping flex row that
+ * meant inserting itself mid-line and shoving Flush / Columns / Export onto a
+ * second row — the whole toolbar jumped every time a selection started or
+ * ended. A full basis and a late order keep the controls above it still; only
+ * this strip appears and disappears.
+ *
+ * Scoped to the modifier, not to `.nebula-grid__actions`: that class is also
+ * the plain control group holding Flush / Columns / Export, and styling both
+ * moved the very buttons this was meant to hold still.
+ */
+.nebula-grid__actions--selection {
+    flex-basis: 100%;
+    order: 99;
+    padding-top: var(--nebula-spacing-sm);
+    border-top: 1px dashed var(--nebula-border-default);
+}
+
+.nebula-grid__search {
+    position: relative;
+    flex: 0 1 14rem;
+    min-width: 0;
+}
+
+/* The icon sits at the inline END of the field. On the leading edge it took the
+   place the caret starts from, so a placeholder began behind a glyph and the field
+   read as decorated rather than typeable. Nothing else occupies the trailing edge
+   of a grid search. */
+.nebula-grid__search-icon {
+    position: absolute;
+    inset-inline-end: 0.625rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 0.875rem;
+    height: 0.875rem;
+    color: var(--nebula-text-tertiary);
+    pointer-events: none;
+}
+
+.nebula-grid__search .nebula-grid-input {
+    padding-inline-end: 1.875rem;
+}
+
+/* Toolbar controls sit next to buttons rather than inside a table cell, so they
+   take the body text size instead of the filter row's smaller one. */
+.nebula-grid-input--toolbar {
+    padding: 0.5rem 0.75rem;
+    font-size: var(--nebula-font-size-sm);
+    box-shadow: var(--nebula-shadow-sm);
+}
+
+.nebula-grid__search .nebula-grid-input--toolbar {
+    padding-inline-end: 2.25rem;
+    width: 100%;
+}
+
+@media (min-width: 640px) {
+    .nebula-grid__search {
+        flex-basis: 18rem;
+    }
+}
+
+.nebula-grid-input--auto {
+    width: auto;
+}
+
+.nebula-grid__selected-count {
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 500;
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-grid__select-all-link {
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 500;
+    color: var(--nebula-link);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* Column picker dropdown. */
+.nebula-grid__menu-wrap {
+    position: relative;
+}
+
+/* The panel shell — background, border, radius, elevation — is grouped with
+   .nebula-menu in components/menu.css so a popover cannot look like two
+   different components. Only the anchor, width and padding are local here. */
+.nebula-grid__menu {
+    position: absolute;
+    right: 0;
+    z-index: 30;
+    margin-top: 0.25rem;
+    width: 14rem;
+    padding: var(--nebula-spacing-sm);
+}
+
+/*
+ * A popover anchored with `right: 0` sits fine while its button is near the
+ * right edge and hangs off the left of the screen when it is not — measured at
+ * 425px, where the Columns menu was half outside the viewport and unreadable.
+ *
+ * Below the toolbar's wrap point the anchor stops being useful, so the menu
+ * stops being anchored: it spans the grid's own width instead, which is the
+ * usual mobile answer and needs no measuring.
+ */
+@media (max-width: 640px) {
+    /* The toolbar becomes the anchor; the wrap stops being one. Without the
+       toolbar taking over, `position: static` here would leave the menu
+       resolving against the page. */
+    .nebula-grid__toolbar {
+        position: relative;
+    }
+
+    .nebula-grid__menu-wrap {
+        position: static;
+    }
+
+    .nebula-grid__menu {
+        left: var(--nebula-spacing-md);
+        right: var(--nebula-spacing-md);
+        width: auto;
+    }
+}
+
+.nebula-grid__menu-title {
+    padding: 0.25rem 0.5rem 0.375rem;
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-grid__menu-list {
+    max-height: 18rem;
+    overflow-y: auto;
+}
+
+.nebula-grid__menu-item {
+    display: flex;
+    align-items: center;
+    gap: var(--nebula-spacing-sm);
+    padding: 0.375rem 0.5rem;
+    border-radius: var(--nebula-radius-sm);
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-secondary);
+    cursor: pointer;
+}
+
+.nebula-grid__menu-item:hover {
+    background: var(--nebula-bg-hover);
+}
+
+.nebula-grid__menu-item span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.nebula-grid__menu-footer {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-top: 0.25rem;
+    padding-top: 0.25rem;
+    border-top: 1px solid var(--nebula-border-light);
+}
+
+.nebula-grid__menu-action {
+    flex: 1;
+    padding: 0.375rem 0.5rem;
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 500;
+    color: var(--nebula-text-secondary);
+    background: none;
+    border: 0;
+    border-radius: var(--nebula-radius-sm);
+    cursor: pointer;
+}
+
+.nebula-grid__menu-action:hover {
+    background: var(--nebula-bg-hover);
+    color: var(--nebula-text-primary);
+}
+
+.nebula-grid__btn-icon {
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+    color: var(--nebula-text-tertiary);
+}
+
+/* Menu of links (the split add-button's extra options) rather than checkboxes. */
+.nebula-grid__menu--links {
+    padding: 0.25rem 0;
+}
+
+.nebula-grid__menu-link {
+    display: block;
+    padding: 0.5rem var(--nebula-spacing-md);
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-secondary);
+    text-decoration: none;
+}
+
+.nebula-grid__menu-link:hover {
+    background: var(--nebula-bg-hover);
+    color: var(--nebula-text-primary);
+}
+
+/* Split button: primary action plus a caret opening the alternatives. The two
+   halves must read as one control, so only the outer corners are rounded. */
+.nebula-grid__split {
+    display: flex;
+}
+
+.nebula-grid__split > .nebula-btn:first-child {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.nebula-grid__split > .nebula-btn:last-child {
+    padding: 0 0.5rem;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    border-left: 1px solid color-mix(in srgb, #000 15%, transparent);
+}
+
+/* Popover trigger: a control the width of its filter cell, showing the current
+   value so the filter is legible without opening it. */
+.nebula-grid__popover-trigger {
+    display: inline-flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--nebula-spacing-xs);
+    padding: 0.375rem 0.625rem;
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-text-primary);
+    background: var(--nebula-input-bg);
+    border: 1px solid var(--nebula-input-border);
+    border-radius: var(--nebula-radius-md);
+    cursor: pointer;
+}
+
+.nebula-grid__popover-trigger:hover {
+    background: var(--nebula-bg-hover);
+}
+
+.nebula-grid__popover-trigger:focus-visible {
+    outline: none;
+    border-color: var(--nebula-input-focus-border);
+    box-shadow: 0 0 0 2px var(--nebula-input-focus-ring);
+}
+
+/* Fixed, not absolute: the filter row sits inside the table's overflow-x wrapper,
+   which would clip an absolutely positioned panel. Placement comes from the
+   trigger's rect at open time. */
+.nebula-grid__popover-panel {
+    position: fixed;
+    z-index: 9999;
+    padding: var(--nebula-spacing-md);
+    text-align: left;
+    background: var(--nebula-bg-primary);
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-lg);
+    box-shadow: var(--nebula-shadow-lg);
+}
+
+/* Count of applied filters, and the chips that clear them. */
+.nebula-grid__filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--nebula-spacing-xs);
+    padding: 0.125rem 0.5rem;
+    font-size: var(--nebula-font-size-xs);
+    color: var(--nebula-link);
+    background: color-mix(in srgb, var(--nebula-primary) 12%, transparent);
+    border-radius: var(--nebula-radius-full);
+}
+
+/* ---------------------------------------------------------------- pagination */
+
+.nebula-grid__pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--nebula-spacing-md);
+    flex-wrap: wrap;
+    padding: var(--nebula-spacing-md);
+    border-top: 1px solid var(--nebula-border-default);
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-grid__pager-nav {
+    display: flex;
+    align-items: center;
+    gap: var(--nebula-spacing-xs);
+}
+
+.nebula-grid__pager-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    color: var(--nebula-text-secondary);
+    background: var(--nebula-button-bg);
+    border: 1px solid var(--nebula-border-default);
+    border-radius: var(--nebula-radius-md);
+    cursor: pointer;
+}
+
+.nebula-grid__pager-btn:hover:not(:disabled) {
+    background: var(--nebula-bg-hover);
+    color: var(--nebula-text-primary);
+}
+
+/* First/prev/next/last render as <span> when there is nowhere to go, so the
+   disabled look cannot rely on :disabled alone. */
+.nebula-grid__pager-btn:disabled,
+.nebula-grid__pager-btn--disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.nebula-grid__pager-btn--disabled:hover {
+    background: var(--nebula-button-bg);
+    color: var(--nebula-text-secondary);
+}
+
+.nebula-grid__pager-current {
+    color: var(--nebula-text-primary);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- cards (phone) */
+
+/* Below sm the table becomes a list of cards; same tokens, different layout.
+ *
+ * There is deliberately no rule for the container (`.nebula-grid__cards`). It carries
+ * the grid's visibility class (`hidden sm:block`-style), and this file is imported
+ * after Tailwind's utilities, so any `display` here would outrank `hidden` and the
+ * cards would render on desktop underneath the table. They did, the first time.
+ * Stacked blocks need no container styling: the separators live on the cards. */
+
+.nebula-grid__card {
+    padding: var(--nebula-spacing-md);
+    border-top: 1px solid var(--nebula-border-light);
+}
+
+.nebula-grid__card:first-child {
+    border-top: 0;
+}
+
+.nebula-grid__card-title {
+    font-size: var(--nebula-font-size-sm);
+    font-weight: 600;
+    color: var(--nebula-text-primary);
+}
+
+.nebula-grid__card-row {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--nebula-spacing-md);
+    padding-top: 0.25rem;
+    font-size: var(--nebula-font-size-xs);
+}
+
+.nebula-grid__card-sub {
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-tertiary);
+}
+
+/* "More" reveals the columns that did not fit the card. */
+.nebula-grid__card-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 600;
+    color: var(--nebula-text-tertiary);
+    background: none;
+    border: 0;
+    border-radius: var(--nebula-radius-md);
+    cursor: pointer;
+}
+
+.nebula-grid__card-more:hover {
+    background: var(--nebula-bg-hover);
+    color: var(--nebula-text-primary);
+}
+
+.nebula-grid__card-detail {
+    margin-top: var(--nebula-spacing-md);
+    padding-top: var(--nebula-spacing-md);
+    border-top: 1px solid var(--nebula-border-light);
+}
+
+.nebula-grid__card-label {
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-grid__card-value {
+    color: var(--nebula-text-secondary);
+    text-align: right;
+}
+
+/* ---------------------------------------------------------------- saved views */
+
+.nebula-grid__menu--wide {
+    width: 18rem;
+}
+
+.nebula-grid__menu-empty {
+    padding: 0.375rem 0.5rem;
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-tertiary);
+}
+
+.nebula-grid__view {
+    padding: 0.375rem 0.5rem;
+    border-radius: var(--nebula-radius-sm);
+}
+
+.nebula-grid__view:hover {
+    background: var(--nebula-bg-hover);
+}
+
+/* The default view is marked with a star, so it needs to read as a marker
+   rather than as body text. */
+.nebula-grid__view-default {
+    color: var(--nebula-ink-warning);
+}
+
+.nebula-grid__view-name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
+    font-size: var(--nebula-font-size-sm);
+    color: var(--nebula-text-secondary);
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+.nebula-grid__view-name:hover {
+    color: var(--nebula-link);
+}
+
+.nebula-grid__view-action {
+    font-size: var(--nebula-font-size-xs);
+    font-weight: 500;
+    color: var(--nebula-text-tertiary);
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+.nebula-grid__view-action:hover {
+    color: var(--nebula-text-primary);
+}
+
+.nebula-grid__view-action--danger {
+    color: var(--nebula-ink-error);
+}
+
+.nebula-grid__view-action--danger:hover {
+    color: var(--nebula-ink-error);
+    text-decoration: underline;
+}
+
+/* ---------------------------------------------------------------- loading */
+
+/* Covers the table while a row link is resolving, so a slow page does not look dead. */
+.nebula-grid__loading {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--nebula-bg-primary) 60%, transparent);
+}
+
+/* Colour is grouped with .nebula-spinner in forms.css so the admin has one
+   spinner tint; only the size is the grid's own. */
+.nebula-grid__spinner {
+    width: 2rem;
+    height: 2rem;
+}

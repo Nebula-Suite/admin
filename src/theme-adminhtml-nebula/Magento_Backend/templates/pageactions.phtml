@@ -1,0 +1,14 @@
+<?php
+/**
+ * Nebula — Page Actions toolbar (sticky)
+ * No floatingHeader / RequireJS
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ */
+
+$childHtml = $block->getChildHtml();
+if (!$childHtml) {
+    return;
+}
+?>
+<?= /* @noEscape */ $childHtml ?>
