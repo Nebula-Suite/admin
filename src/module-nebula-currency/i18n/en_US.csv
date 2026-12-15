@@ -1,0 +1,16 @@
+Options,Options
+Import,Import
+"Import Service","Import Service"
+"No import services configured","No import services configured"
+"Import Service Rates","Import Service Rates"
+Reset,Reset
+"Save Currency Rates","Save Currency Rates"
+"You must first configure currency options before being able to see currency rates.","You must first configure currency options before being able to see currency rates."
+Base,Base
+"Rate from %1 to %2","Rate from %1 to %2"
+"Old rate:","Old rate:"
+"Save Currency Symbols","Save Currency Symbols"
+"No allowed currencies are configured. Configure them in Stores → Configuration → General → Currency Setup.","No allowed currencies are configured. Configure them in Stores → Configuration → General → Currency Setup."
+"Allowed Currencies","Allowed Currencies"
+"%1 entries","%1 entries"
+"Custom symbol for %1","Custom symbol for %1"

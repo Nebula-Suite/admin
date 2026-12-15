@@ -1,0 +1,185 @@
+<?php
+
+/**
+ * Nebula-styled Currency Symbols page.
+ *
+ * One row per allowed currency: code + display name, custom symbol input,
+ * "Use Standard" toggle. POST payload shape is identical to the stock form:
+ *
+ *   custom_currency_symbol[<code>]         = <symbol>
+ *   inherit_custom_currency_symbol[<code>] = "1"  (when "Use Standard" is on)
+ *
+ * Submits to POST adminhtml/system_currencysymbol/save (unchanged).
+ *
+ * @var \Magento\CurrencySymbol\Block\Adminhtml\System\Currencysymbol $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
+ */
+
+declare(strict_types=1);
+
+$symbols = $block->getCurrencySymbolsData();
+$formAction = $block->getFormActionUrl();
+$formKey = $block->getFormKey();
+$inheritLabel = (string) $block->getInheritText();
+
+// Pre-serialise parent-symbol fallbacks so Alpine can toggle without round-trip.
+$parentSymbols = [];
+foreach ($symbols as $code => $data) {
+    $parentSymbols[(string) $code] = (string) ($data['parentSymbol'] ?? '');
+}
+$parentSymbolsJson = json_encode(
+    $parentSymbols,
+    JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_THROW_ON_ERROR
+);
+?>
+<div class="w-full"
+     x-data="nebulaCurrencySymbols(<?= $escaper->escapeHtmlAttr($parentSymbolsJson) ?>)"
+     x-cloak>
+
+    <div class="nebula-form-actions-bar nebula-panel-plain sticky top-0 z-30 mb-6">
+        <div class="flex flex-wrap items-center justify-end gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button"
+                        @click="onReset()"
+                        class="nebula-btn nebula-btn--ghost">
+                    <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182"/>
+                    </svg>
+                    <?= $escaper->escapeHtml((string) __('Reset')) ?>
+                </button>
+                <button type="button"
+                        @click="onSave()"
+                        class="nebula-btn nebula-btn--primary">
+                    <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
+                    </svg>
+                    <?= $escaper->escapeHtml((string) __('Save Currency Symbols')) ?>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <?php if (empty($symbols)) : ?>
+        <div class="nebula-alert nebula-alert--warning">
+            <?= $escaper->escapeHtml((string) __('No allowed currencies are configured. Configure them in Stores → Configuration → General → Currency Setup.')) ?>
+        </div>
+    <?php else : ?>
+        <form id="currency-symbols-form"
+              method="post"
+              action="<?= $escaper->escapeUrl($formAction) ?>">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>"/>
+
+            <div class="nebula-panel-plain overflow-hidden">
+                <div class="nebula-tree__group-head gap-3">
+                    <span class="nebula-tree__icon">
+                        <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4"/>
+                        </svg>
+                    </span>
+                    <h2 class="nebula-option-card__title">
+                        <?= $escaper->escapeHtml((string) __('Allowed Currencies')) ?>
+                    </h2>
+                    <span class="nebula-option-card__meta">
+                        <?= $escaper->escapeHtml((string) __('%1 entries', count($symbols))) ?>
+                    </span>
+                </div>
+
+                <div class="nebula-form-fields">
+                    <?php foreach ($symbols as $code => $data) : ?>
+                        <?php
+                        $codeStr = (string) $code;
+                        $codeAttr = $escaper->escapeHtmlAttr($codeStr);
+                        $displayName = (string) ($data['displayName'] ?? '');
+                        $displaySymbol = (string) ($data['displaySymbol'] ?? '');
+                        $inherited = !empty($data['inherited']);
+                        $parentSymbol = (string) ($data['parentSymbol'] ?? '');
+                        ?>
+                        <div class="nebula-tree__node flex-col sm:flex-row sm:items-center gap-4"
+                             x-data="{ inherited: <?= $inherited ? 'true' : 'false' ?>, symbol: '<?= $escaper->escapeJs($displaySymbol) ?>' }"
+                             x-init="$watch('inherited', function (val) { if (val) { symbol = parentSymbols['<?= $escaper->escapeJs($codeStr) ?>'] || symbol; } })">
+                            <div class="sm:w-56 flex items-center gap-3 shrink-0">
+                                <span class="nebula-chip nebula-chip--accent justify-center min-w-[3rem] font-mono">
+                                    <?= $escaper->escapeHtml($codeStr) ?>
+                                </span>
+                                <span class="nebula-tree__link nebula-tree__link--sub">
+                                    <?= $escaper->escapeHtml($displayName) ?>
+                                </span>
+                            </div>
+
+                            <div class="flex-1 flex flex-col sm:flex-row sm:items-center gap-3">
+                                <label class="sr-only" for="custom_currency_symbol<?= $codeAttr ?>">
+                                    <?= $escaper->escapeHtml((string) __('Custom symbol for %1', $codeStr)) ?>
+                                </label>
+                                <input id="custom_currency_symbol<?= $codeAttr ?>"
+                                       class="nebula-control w-full sm:w-48"
+                                       type="text"
+                                       x-model="symbol"
+                                       :disabled="inherited"
+                                       value="<?= $escaper->escapeHtmlAttr($displaySymbol) ?>"
+                                       name="custom_currency_symbol[<?= $codeAttr ?>]"
+                                       placeholder="<?= $escaper->escapeHtmlAttr($parentSymbol) ?>"/>
+
+                                <label class="inline-flex items-center gap-2 cursor-pointer select-none"
+                                       for="custom_currency_symbol_inherit<?= $codeAttr ?>">
+                                    <span class="relative inline-flex items-center">
+                                        <input id="custom_currency_symbol_inherit<?= $codeAttr ?>"
+                                               type="checkbox"
+                                               class="peer sr-only"
+                                               x-model="inherited"
+                                               value="1"
+                                               name="inherit_custom_currency_symbol[<?= $codeAttr ?>]"/>
+                                        <span class="nebula-peer-switch"></span>
+                                    </span>
+                                    <span class="nebula-form-row__label">
+                                        <?= $escaper->escapeHtml($inheritLabel) ?>
+                                    </span>
+                                    <?php if ($parentSymbol !== '') : ?>
+                                        <span class="nebula-mini-table__mono">
+                                            (<?= $escaper->escapeHtml($parentSymbol) ?>)
+                                        </span>
+                                    <?php endif; ?>
+                                </label>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        </form>
+    <?php endif; ?>
+</div>
+
+<?php
+$scriptString = <<<JS
+(function () {
+    if (window._nebulaCurrencySymbolsRegistered) {
+        return;
+    }
+    window._nebulaCurrencySymbolsRegistered = true;
+
+    var register = function () {
+        Alpine.data('nebulaCurrencySymbols', function (parentSymbols) {
+            return {
+                parentSymbols: parentSymbols || {},
+                onSave: function () {
+                    var form = document.getElementById('currency-symbols-form');
+                    if (form) {
+                        form.submit();
+                    }
+                },
+                onReset: function () {
+                    window.location.reload();
+                }
+            };
+        });
+    };
+
+    if (window.Alpine) {
+        register();
+    } else {
+        document.addEventListener('alpine:init', register);
+    }
+})();
+JS;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $scriptString, false) ?>
