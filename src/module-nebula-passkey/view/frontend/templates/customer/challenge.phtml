@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+?>
+<div class="nebula-passkey-challenge">
+    <p class="nebula-passkey-challenge-intro">
+        <?= $escaper->escapeHtml(__('Open your authenticator app and enter the current code. If you cannot reach your app, enter one of your recovery codes instead.')) ?>
+    </p>
+
+    <form action="<?= $escaper->escapeUrl($block->getUrl('nebulapasskey/totp/verify')) ?>"
+          method="post"
+          class="form">
+        <?= $block->getBlockHtml('formkey') ?>
+
+        <div class="field required">
+            <label class="label" for="nebula-totp-code">
+                <span><?= $escaper->escapeHtml(__('Code')) ?></span>
+            </label>
+            <div class="control">
+                <?php /*
+                    inputmode numeric brings up a number pad for the six-digit case without
+                    rejecting a recovery code, which contains letters. autocomplete="one-time-code"
+                    is what lets a phone offer the code straight from the notification.
+                */ ?>
+                <input type="text"
+                       name="code"
+                       id="nebula-totp-code"
+                       class="input-text"
+                       autocomplete="one-time-code"
+                       inputmode="numeric"
+                       autocapitalize="off"
+                       autocorrect="off"
+                       spellcheck="false"
+                       autofocus
+                       required/>
+            </div>
+        </div>
+
+        <div class="actions-toolbar">
+            <div class="primary">
+                <button type="submit" class="action login primary">
+                    <span><?= $escaper->escapeHtml(__('Continue')) ?></span>
+                </button>
+            </div>
+            <div class="secondary">
+                <a class="action back" href="<?= $escaper->escapeUrl($block->getUrl('customer/account/logout')) ?>">
+                    <span><?= $escaper->escapeHtml(__('Sign out')) ?></span>
+                </a>
+            </div>
+        </div>
+    </form>
+</div>

@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Nebula\Passkey\Block\Customer\SecurityPrompt $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+if (!$block->shouldRender()) {
+    return;
+}
+?>
+<section class="nebula-pk-prompt" aria-labelledby="nebula-pk-prompt-title">
+    <div class="nebula-pk-prompt-head">
+        <span class="nebula-pk-prompt-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+                 stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3 4 6.5v5c0 4.6 3.2 8.4 8 9.5 4.8-1.1 8-4.9 8-9.5v-5L12 3Z"/>
+                <path d="m9 12 2 2 4-4"/>
+            </svg>
+        </span>
+        <h2 class="nebula-pk-prompt-title" id="nebula-pk-prompt-title">
+            <?= $escaper->escapeHtml(__('Finish securing your account')) ?>
+        </h2>
+    </div>
+
+    <p class="nebula-pk-prompt-lead">
+        <strong><?= $escaper->escapeHtml(__('Your account is protected by a password alone.')) ?></strong>
+        <?= $escaper->escapeHtml(__('A password is the one thing that can be taken without you noticing: guessed, reused from a site that was breached, or asked for by someone pretending to be us. A second step stops that working.')) ?>
+    </p>
+
+    <ul class="nebula-pk-prompt-options">
+        <li class="nebula-pk-prompt-option nebula-pk-prompt-option-recommended">
+            <p class="nebula-pk-prompt-option-head">
+                <span class="nebula-pk-prompt-option-title"><?= $escaper->escapeHtml(__('A passkey')) ?></span>
+                <span class="nebula-pk-prompt-badge"><?= $escaper->escapeHtml(__('Recommended')) ?></span>
+            </p>
+            <p class="nebula-pk-prompt-option-text">
+                <?= $escaper->escapeHtml(__('Sign in with your fingerprint, face or screen lock. Nothing to remember, nothing to type, and nothing you can be talked into reading out over the telephone.')) ?>
+            </p>
+            <p class="nebula-pk-prompt-option-meta"><?= $escaper->escapeHtml(__('About 30 seconds')) ?></p>
+            <a class="nebula-pk-btn nebula-pk-btn-primary"
+               href="<?= $escaper->escapeUrl($block->getPasskeyUrl()) ?>">
+                <?= $escaper->escapeHtml(__('Set up a passkey')) ?>
+            </a>
+        </li>
+
+        <li class="nebula-pk-prompt-option">
+            <p class="nebula-pk-prompt-option-head">
+                <span class="nebula-pk-prompt-option-title"><?= $escaper->escapeHtml(__('Two-step verification')) ?></span>
+            </p>
+            <p class="nebula-pk-prompt-option-text">
+                <?= $escaper->escapeHtml(__('Use an authenticator app on your phone, like the one you may already use for work or your bank. Scan a code once, then enter six digits when you sign in.')) ?>
+            </p>
+            <p class="nebula-pk-prompt-option-meta"><?= $escaper->escapeHtml(__('About 2 minutes')) ?></p>
+            <a class="nebula-pk-btn nebula-pk-btn-secondary"
+               href="<?= $escaper->escapeUrl($block->getTwoStepUrl()) ?>">
+                <?= $escaper->escapeHtml(__('Set up two-step verification')) ?>
+            </a>
+        </li>
+    </ul>
+
+    <p class="nebula-pk-prompt-note">
+        <?= $escaper->escapeHtml(__('Either one is enough. This message disappears as soon as you have one.')) ?>
+    </p>
+</section>

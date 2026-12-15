@@ -1,0 +1,77 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="nebula_passkey" translate="label" type="text" sortOrder="520" showInDefault="1">
+            <class>separator-top</class>
+            <label>Nebula Passkey</label>
+            <tab>security</tab>
+            <resource>Nebula_Passkey::passkey_manage</resource>
+            <group id="general" translate="label" type="text" sortOrder="10" showInDefault="1">
+                <label>General</label>
+                <field id="rp_id" translate="label comment" type="text" sortOrder="10" showInDefault="1" canRestore="1">
+                    <label>Relying Party ID</label>
+                    <comment><![CDATA[Leave empty to use the host of the admin base URL, which is correct for almost every install. Set it only when the admin is served on a subdomain and the passkey should also work on the parent domain, for example <em>example.com</em> for an admin on <em>admin.example.com</em>. It must be the admin host or a parent of it; anything else is rejected, because no browser would accept it.]]></comment>
+                </field>
+                <field id="rp_name" translate="label comment" type="text" sortOrder="20" showInDefault="1" canRestore="1">
+                    <label>Relying Party Name</label>
+                    <comment>The name the authenticator shows the administrator while registering a passkey. Defaults to "Nebula Admin".</comment>
+                </field>
+                <field id="passkey_satisfies_2fa" translate="label comment" type="select" sortOrder="30" showInDefault="1" canRestore="1">
+                    <label>A passkey satisfies two-factor authentication</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment><![CDATA[Only applies when Magento_TwoFactorAuth is enabled, and only to sign-ins where the authenticator actually performed user verification (a biometric, a PIN or a screen unlock) rather than merely confirming somebody was present. Such a sign-in is possession plus inherence, which is two factors. Set to No if a compliance regime names the specific second factors you must use.]]></comment>
+                </field>
+                <field id="admin_setup_grace_hours" translate="label comment" type="text" sortOrder="40" showInDefault="1" canRestore="1">
+                    <label>Two-factor setup grace period (hours)</label>
+                    <validate>validate-digits validate-zero-or-greater</validate>
+                    <comment>How long a new administrator may sign in with a password alone before setting up a passkey or an authenticator app, counted from when the account was created. Every admin page shows the time left. 0 requires setup at the first sign-in.</comment>
+                </field>
+            </group>
+            <group id="frontend" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Storefront</label>
+                <comment>Customers sign in with passkeys against the storefront's own relying party, which is deliberately separate from the admin's above. A customer's authenticator must not satisfy an admin sign-in, and that has to hold whatever these fields say.</comment>
+                <field id="enabled" translate="label comment" type="select" sortOrder="5" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Show the passkey sign-in button</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Set to No to hide the passkey button on this store view's login page.</comment>
+                </field>
+                <field id="rp_id" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Relying Party ID</label>
+                    <comment><![CDATA[Leave empty to use the host of this store view's base URL. Set it only when several store views share one account and their passkeys should work across all of them, for example <em>example.com</em> for stores on <em>uk.example.com</em> and <em>de.example.com</em>. It must be the store's host or a parent of it.]]></comment>
+                </field>
+                <field id="rp_name" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Relying Party Name</label>
+                    <comment>What the authenticator shows a customer while they register. Defaults to the store name, which is what a customer will recognise.</comment>
+                </field>
+                <field id="passkey_satisfies_2fa" translate="label comment" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>A passkey satisfies two-step verification</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Applies only to sign-ins where the authenticator actually performed user verification (a biometric, a PIN or a screen unlock) rather than merely confirming somebody was present. Such a sign-in is already two factors, and asking for a code on top is what makes customers turn both off. Separate from the admin setting above, so administrators can be held to a stricter rule than shoppers.</comment>
+                </field>
+                <field id="enforce_enrolment" translate="label comment" type="select" sortOrder="40" showInDefault="1" showInWebsite="1" canRestore="1">
+                    <label>Require a second factor</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Signed-in customers without a passkey or two-step verification are sent to set one up, and cannot continue once their grace period ends. Signing out stays possible.</comment>
+                </field>
+                <field id="enforce_grace_days" translate="label comment" type="text" sortOrder="50" showInDefault="1" showInWebsite="1" canRestore="1">
+                    <label>Grace period (days)</label>
+                    <validate>validate-digits validate-zero-or-greater</validate>
+                    <comment>How long a customer may postpone, counted from their first visit after this was switched on. 0 requires it at once.</comment>
+                    <depends>
+                        <field id="enforce_enrolment">1</field>
+                    </depends>
+                </field>
+                <field id="enforce_exempt_groups" translate="label comment" type="multiselect" sortOrder="60" showInDefault="1" showInWebsite="1">
+                    <label>Exempt customer groups</label>
+                    <source_model>Magento\Customer\Model\Config\Source\Group\Multiselect</source_model>
+                    <can_be_empty>1</can_be_empty>
+                    <comment>Customers in these groups are never asked.</comment>
+                    <depends>
+                        <field id="enforce_enrolment">1</field>
+                    </depends>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

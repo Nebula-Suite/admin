@@ -1,0 +1,148 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * The Registered Customers form, owned rather than nudged.
+ *
+ * WHY THIS FILE EXISTS AT ALL, since a module overriding another module's template is a cost.
+ *
+ * Adding a second way to sign in means the actions area has four things in it rather than two, and
+ * they do not all have the same weight: Sign In and the passkey button are the two ways in, Forgot
+ * Your Password is a way out of a problem, and "* Required Fields" is a note about the fields
+ * above. Three attempts at expressing that from the outside, with `order`, `display: contents` and
+ * a flex fieldset, each fixed one relationship and broke another. The worst of them moved the
+ * required-fields note next to the submit button, where it reads as a warning about pressing it.
+ *
+ * The reason those attempts kept failing is structural rather than a matter of getting the CSS
+ * right: core renders the note as `content: attr(data-hasrequired)` on the fieldset, so it is a
+ * pseudo-element with no place in the document, and it wraps Sign In and Forgot in one
+ * `.actions-toolbar` so they cannot be separated without dissolving their container. Neither is
+ * addressable from outside the template. So the template is the right layer.
+ *
+ * WHAT IS KEPT, deliberately and in full: the form key, `data-mage-init` validation, the
+ * block-submit-on-send guard, the Show Password Knockout component and its selector, the
+ * autocomplete flags, and the button lock manager. Every class name core uses on a CONTROL is kept
+ * too (`input-text`, `action primary`, `action remind`), so a merchant's theme still styles the
+ * buttons and inputs; what this file takes over is only the arrangement.
+ *
+ * WHAT IS DROPPED: `data-hasrequired`. The note is a real element here, beside Show Password and
+ * right-aligned, because it belongs with the fields it describes.
+ *
+ * THE COST, stated plainly: this form no longer tracks Magento's. A core change to the login
+ * template will not reach it, and that has to be checked on upgrade. It is opt-out — the override
+ * is one `<referenceBlock>` in `customer_account_login.xml` and removing it restores core's form
+ * along with the layout problems above.
+ *
+ * @var \Magento\Customer\Block\Form\Login $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+/** @var \Magento\Framework\View\Element\ButtonLockManager|null $buttonLockManager */
+$buttonLockManager = $block->getData('button_lock_manager');
+?>
+<div class="block block-customer-login">
+    <div class="block-title">
+        <strong id="block-customer-login-heading" role="heading" aria-level="2">
+            <?= $escaper->escapeHtml(__('Registered Customers')) ?>
+        </strong>
+    </div>
+    <div class="block-content" aria-labelledby="block-customer-login-heading">
+        <form class="form form-login nebula-login"
+              action="<?= $escaper->escapeUrl($block->getPostActionUrl()) ?>"
+              method="post"
+              id="login-form"
+              data-mage-init='{"validation":{}}'>
+            <?= $block->getBlockHtml('formkey') ?>
+            <fieldset class="fieldset login">
+                <div class="field note">
+                    <?= $escaper->escapeHtml(__('If you have an account, sign in with your email address.')) ?>
+                </div>
+
+                <div class="field email required">
+                    <label class="label" for="email"><span><?= $escaper->escapeHtml(__('Email')) ?></span></label>
+                    <div class="control">
+                        <input name="login[username]"
+                               value="<?= $escaper->escapeHtmlAttr($block->getUsername()) ?>"
+                               <?php if ($block->isAutocompleteDisabled()) :
+                                   ?>autocomplete="off"<?php endif; ?>
+                               id="email"
+                               type="email"
+                               class="input-text"
+                               title="<?= $escaper->escapeHtmlAttr(__('Email')) ?>"
+                               data-validate="{required:true, 'validate-email':true}">
+                    </div>
+                </div>
+
+                <div class="field password required">
+                    <label for="pass" class="label"><span><?= $escaper->escapeHtml(__('Password')) ?></span></label>
+                    <div class="control">
+                        <input name="login[password]"
+                               type="password"
+                               <?php if ($block->isAutocompleteDisabled()) :
+                                   ?>autocomplete="off"<?php endif; ?>
+                               class="input-text"
+                               id="password"
+                               title="<?= $escaper->escapeHtmlAttr(__('Password')) ?>"
+                               data-validate="{required:true}">
+                    </div>
+                </div>
+
+                <?php /*
+                    Show Password and the required-fields note share a row: one is about the
+                    password field and the other about both fields, so they belong together and
+                    above the actions rather than among them. The `scope` binding and the wrapper's
+                    class are core's; only the row around them is new.
+                */ ?>
+                <div class="nebula-login-field-footer">
+                    <div class="field choice" data-bind="scope: 'showPassword'">
+                        <!-- ko template: getTemplate() --><!-- /ko -->
+                    </div>
+                    <p class="nebula-login-required"><?= $escaper->escapeHtml(__('* Required Fields')) ?></p>
+                </div>
+
+                <?php /*
+                    One row, one gap. The passkey block renders "OR" and its button as two items of
+                    this same row, so Sign In to OR and OR to the button are the same distance by
+                    construction rather than by two margins that have to be kept in step.
+                */ ?>
+                <div class="nebula-login-actions">
+                    <button type="submit"
+                            class="action login primary"
+                            name="send"
+                            id="send2"
+                            <?php if ($buttonLockManager?->isDisabled('customer_login_form_submit')) : ?>
+                                disabled="disabled"
+                            <?php endif; ?>>
+                        <span><?= $escaper->escapeHtml(__('Sign In')) ?></span>
+                    </button>
+                    <?= $block->getChildHtml('form_additional_info') ?>
+                </div>
+
+                <div class="nebula-login-secondary">
+                    <a class="action remind" href="<?= $escaper->escapeUrl($block->getForgotPasswordUrl()) ?>">
+                        <span><?= $escaper->escapeHtml(__('Forgot Your Password?')) ?></span>
+                    </a>
+                </div>
+            </fieldset>
+        </form>
+    </div>
+    <?php // phpcs:ignore Magento2.Legacy.PhtmlTemplate?>
+    <script type="text/x-magento-init">
+        {
+            "*": {
+                "Magento_Customer/js/block-submit-on-send": {
+                    "formId": "login-form"
+                },
+                "Magento_Ui/js/core/app": {
+                    "components": {
+                        "showPassword": {
+                            "component": "Magento_Customer/js/show-password",
+                            "passwordSelector": "#password"
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</div>

@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Nebula\Passkey\Block\Customer\EnrolmentNotice $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+if (!$block->isRequired()) {
+    return;
+}
+?>
+<div class="nebula-pk-enrolment" role="status">
+    <?php if ($block->canPostpone()) : ?>
+        <p class="nebula-pk-enrolment-text">
+            <?= $escaper->escapeHtml(__(
+                'This shop asks every account to add a passkey or two-step verification. You can do it later, but in %1 day(s) it becomes required to continue.',
+                $block->getDaysLeft()
+            )) ?>
+        </p>
+        <form class="nebula-pk-enrolment-skip" method="post"
+              action="<?= $escaper->escapeUrl($block->getSkipUrl()) ?>">
+            <?= $block->getBlockHtml('formkey') ?>
+            <button type="submit" class="nebula-pk-btn nebula-pk-btn-secondary">
+                <?= $escaper->escapeHtml(__('Remind me later')) ?>
+            </button>
+        </form>
+    <?php else : ?>
+        <p class="nebula-pk-enrolment-text">
+            <?= $escaper->escapeHtml(__('This shop requires a passkey or two-step verification on every account. Add one below to continue.')) ?>
+        </p>
+    <?php endif; ?>
+</div>

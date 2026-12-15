@@ -1,0 +1,38 @@
+{
+    "columns": {
+        "nebula_passkey_count": {
+            "label": "Passkeys",
+            "type": "text",
+            "filter": "select",
+            "filterOptions": {
+                "1": "Has passkeys",
+                "0": "No passkeys"
+            },
+            "sortable": false,
+            "hiddenByDefault": true,
+            "position": 200
+        },
+        "nebula_two_step": {
+            "label": "2-Step",
+            "type": "badge",
+            "options": {
+                "0": {
+                    "label": "Off",
+                    "class": "neutral"
+                },
+                "1": {
+                    "label": "On",
+                    "class": "success"
+                }
+            },
+            "filter": "select",
+            "filterOptions": {
+                "1": "On",
+                "0": "Off"
+            },
+            "sortable": false,
+            "hiddenByDefault": true,
+            "position": 210
+        }
+    }
+}

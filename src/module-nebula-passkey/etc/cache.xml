@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Cache/etc/cache.xsd">
+    <type name="nebula_passkey_throttle"
+          translate="label,description"
+          instance="Nebula\Passkey\Model\Cache\Type\PasskeyThrottle">
+        <label>Nebula Passkey Throttle</label>
+        <description>Passkey rate limiting counters. Clearing this lifts every active passkey lockout.</description>
+    </type>
+</config>

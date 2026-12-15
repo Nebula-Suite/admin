@@ -1,0 +1,100 @@
+<?php
+
+/**
+ * Snippet: nebula_passkey_customer_status
+ *
+ * Sign-in security on the customer form: what the customer has, and how to clear it when they are
+ * locked out.
+ *
+ * The reset exists because two-step verification is otherwise a one-way door. A customer who loses
+ * their phone AND their recovery codes cannot get back in by any route, and a storefront has no
+ * help desk that can verify identity out of band.
+ *
+ * WHERE THIS LANDS, AND WHY THE JSON LOOKS LIKE THAT
+ *
+ * `customer_edit` is an EAV form whose sections live in a `layout` tree rather than in `fieldsets`,
+ * and the two are different shapes: an overlay declaring fieldsets on this form merges cleanly and
+ * renders nothing at all. Appending to the root of the tree put this card below the Addresses and
+ * Orders tabs, off the bottom of the page. Nebula's merger matches sequential arrays by `id`, so
+ * naming `main_row` and `account_col` walks into the existing tree and drops the section in beside
+ * Password & Security, which is where somebody looking for sign-in security goes.
+ *
+ * The section carries no `position`, deliberately. Setting one put it FIRST in that column, above
+ * Account Settings; leaving it out appends it after Password & Security. Measured rather than
+ * reasoned about, because sections and fieldsets do not treat position the same way.
+ *
+ * (None of this is in the JSON itself: `nebula:lint` rejects keys the form schema does not define,
+ * including a `_comment`, which is the gate working.)
+ *
+ * Available block data:
+ *   - `entity_data` — the customer row (entity_id is the key field)
+ *   - `view_model`  — \Nebula\Passkey\ViewModel\SecurityStatus
+ */
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+/** @var \Nebula\Passkey\ViewModel\SecurityStatus $viewModel */
+$viewModel = $block->getData('view_model');
+$entity = (array) $block->getData('entity_data');
+$customerId = (int) ($entity['entity_id'] ?? 0);
+
+if ($viewModel === null) {
+    return;
+}
+
+$passkeys = $viewModel->countCustomerPasskeys($customerId);
+$twoStep = $viewModel->customerHasTwoStep($customerId);
+$recoveryCodes = $viewModel->countCustomerRecoveryCodes($customerId);
+?>
+<div class="nebula-passkey-admin-status">
+    <?php if ($customerId === 0) : ?>
+        <p class="nebula-passkey-admin-status__note">
+            <?= $escaper->escapeHtml(__('Save this customer first. They set up passkeys and two-step verification themselves, from their account.')) ?>
+        </p>
+    <?php else : ?>
+        <p class="nebula-passkey-admin-status__summary">
+            <strong><?= $escaper->escapeHtml(__('Passkeys')) ?>:</strong>
+            <?= $escaper->escapeHtml($passkeys === 0 ? __('none registered') : __('%1 registered', $passkeys)) ?>
+        </p>
+
+        <p class="nebula-passkey-admin-status__summary">
+            <strong><?= $escaper->escapeHtml(__('Two-step verification')) ?>:</strong>
+            <?= $escaper->escapeHtml(
+                $twoStep
+                    ? __('on, %1 recovery code(s) left', $recoveryCodes)
+                    : __('off')
+            ) ?>
+        </p>
+
+        <p class="nebula-passkey-admin-status__note">
+            <?= $escaper->escapeHtml(__('Both are set up by the customer on their own device. Clear them here only when they are locked out.')) ?>
+        </p>
+
+        <?php if ($viewModel->mayRevoke()) : ?>
+            <?php if ($passkeys > 0) : ?>
+                <form method="post"
+                      action="<?= $escaper->escapeUrl($viewModel->getRevokeCustomerPasskeysUrl($customerId)) ?>">
+                    <input name="form_key" type="hidden"
+                           value="<?= $escaper->escapeHtmlAttr($viewModel->getFormKey()) ?>"/>
+                    <button type="submit" class="nebula-btn nebula-btn--danger">
+                        <?= $escaper->escapeHtml(__('Remove all passkeys')) ?>
+                    </button>
+                </form>
+            <?php endif; ?>
+
+            <?php if ($twoStep) : ?>
+                <form method="post"
+                      action="<?= $escaper->escapeUrl($viewModel->getResetCustomerTwoStepUrl($customerId)) ?>">
+                    <input name="form_key" type="hidden"
+                           value="<?= $escaper->escapeHtmlAttr($viewModel->getFormKey()) ?>"/>
+                    <button type="submit" class="nebula-btn nebula-btn--danger">
+                        <?= $escaper->escapeHtml(__('Turn off two-step verification')) ?>
+                    </button>
+                </form>
+            <?php endif; ?>
+        <?php endif; ?>
+    <?php endif; ?>
+</div>

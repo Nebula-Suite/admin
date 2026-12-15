@@ -1,0 +1,323 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+
+    <table name="admin_passkey_credential" resource="default" engine="innodb"
+           comment="Passkey credentials for admin users">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true"
+                comment="Entity ID"/>
+        <column xsi:type="int" name="admin_user_id" unsigned="true" nullable="false"
+                comment="Admin User ID"/>
+        <!--
+            Base64 of the raw credential ID, and unique.
+
+            It was varchar(1024) with no uniqueness at all. `getByCredentialId()` resolves an
+            assertion by loading on this column and takes the first row it finds, so two rows
+            sharing a value make that lookup ambiguous. `excludeCredentials` is only a hint the
+            browser is asked to honour, not something the server can rely on, so nothing stopped a
+            second row being written: a user registering a credential ID that already belonged to
+            another administrator would shadow it, and the assertions of whichever row lost then
+            failed their signature check. Denial of service on somebody else's passkey.
+
+            768 rather than 1024 because that is the widest utf8mb4 column MySQL will accept as a
+            single-column unique index (768 x 4 = 3072 bytes, InnoDB's limit). It holds the base64
+            of 576 raw bytes; the specification caps a credential ID at 1023 bytes but recommends
+            64, and the largest key-wrapping authenticators in the field use 128.
+        -->
+        <column xsi:type="varchar" name="credential_id" nullable="false" length="768"
+                comment="Base64 encoded credential ID, unique across the install"/>
+        <column xsi:type="text" name="public_key" nullable="false"
+                comment="CBOR encoded public key"/>
+        <column xsi:type="varchar" name="user_handle" nullable="false" length="255"
+                comment="WebAuthn user handle"/>
+        <column xsi:type="int" name="sign_count" unsigned="true" nullable="false" default="0"
+                comment="Signature counter for clone detection"/>
+        <column xsi:type="varchar" name="transports" nullable="true" length="255"
+                comment="JSON array of transport hints"/>
+        <column xsi:type="varchar" name="friendly_name" nullable="false" length="255"
+                comment="User-defined label"/>
+        <column xsi:type="varchar" name="aaguid" nullable="true" length="36"
+                comment="Authenticator AAGUID"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP"
+                comment="Created At"/>
+        <column xsi:type="timestamp" name="last_used_at" nullable="true"
+                comment="Last Used At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="entity_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="ADMIN_PASSKEY_CREDENTIAL_ADMIN_USER_ID"
+                    table="admin_passkey_credential" column="admin_user_id"
+                    referenceTable="admin_user" referenceColumn="user_id"
+                    onDelete="CASCADE"/>
+        <constraint xsi:type="unique" referenceId="ADMIN_PASSKEY_CREDENTIAL_CREDENTIAL_ID">
+            <column name="credential_id"/>
+        </constraint>
+        <index referenceId="ADMIN_PASSKEY_CREDENTIAL_ADMIN_USER_ID" indexType="btree">
+            <column name="admin_user_id"/>
+        </index>
+    </table>
+
+    <!--
+        Customers get their own table rather than a `subject_type` column on the admin one.
+
+        Two reasons, and the second is the one that matters. The foreign key is the first: this
+        cascades from `customer_entity` and the admin table cascades from `admin_user`, and a single
+        table can only cascade from one of them, so a merged table would have to delete its own rows
+        by observer and would leak them whenever that observer did not run.
+
+        The second is that a query which forgets to filter by subject type is a query that resolves
+        a customer's credential for an admin sign-in. `getByCredentialId()` is exactly that shape.
+        With two tables the mistake is not expressible: the admin repository cannot see a customer
+        row because it is not in the table it reads.
+    -->
+    <table name="customer_passkey_credential" resource="default" engine="innodb"
+           comment="Passkey credentials for storefront customers">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true"
+                comment="Entity ID"/>
+        <column xsi:type="int" name="customer_id" unsigned="true" nullable="false"
+                comment="Customer ID"/>
+        <!--
+            The website the credential was registered on.
+
+            Customer accounts are website scoped when `customer/account_share/scope` is per-website,
+            and in that mode the same address is two different people on two websites. Recording it
+            lets sign-in refuse a credential registered somewhere else rather than logging the
+            wrong account in. Not a foreign key: a website can be deleted while its customers are
+            reassigned, and losing every passkey at that moment would be worse than a stale id.
+        -->
+        <column xsi:type="smallint" name="website_id" unsigned="true" nullable="false" default="0"
+                comment="Website the credential was registered on"/>
+        <column xsi:type="varchar" name="credential_id" nullable="false" length="768"
+                comment="Base64 encoded credential ID, unique across the install"/>
+        <column xsi:type="text" name="public_key" nullable="false"
+                comment="Serialized CredentialRecord"/>
+        <column xsi:type="varchar" name="user_handle" nullable="false" length="255"
+                comment="WebAuthn user handle"/>
+        <column xsi:type="int" name="sign_count" unsigned="true" nullable="false" default="0"
+                comment="Signature counter for clone detection"/>
+        <column xsi:type="varchar" name="transports" nullable="true" length="255"
+                comment="JSON array of transport hints"/>
+        <column xsi:type="varchar" name="friendly_name" nullable="false" length="255"
+                comment="User-defined label"/>
+        <column xsi:type="varchar" name="aaguid" nullable="true" length="36"
+                comment="Authenticator AAGUID"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP"
+                comment="Created At"/>
+        <column xsi:type="timestamp" name="last_used_at" nullable="true"
+                comment="Last Used At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="entity_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="CUSTOMER_PASSKEY_CREDENTIAL_CUSTOMER_ID"
+                    table="customer_passkey_credential" column="customer_id"
+                    referenceTable="customer_entity" referenceColumn="entity_id"
+                    onDelete="CASCADE"/>
+        <constraint xsi:type="unique" referenceId="CUSTOMER_PASSKEY_CREDENTIAL_CREDENTIAL_ID">
+            <column name="credential_id"/>
+        </constraint>
+        <index referenceId="CUSTOMER_PASSKEY_CREDENTIAL_CUSTOMER_ID" indexType="btree">
+            <column name="customer_id"/>
+        </index>
+    </table>
+
+    <!--
+        Customer two-factor authentication.
+
+        Magento ships none for customers: `Magento_TwoFactorAuth` is admin only. So where the admin
+        side of this module INTEGRATES with a second factor, the storefront side has to provide one.
+
+        The secret is the credential. It is stored encrypted with Magento's own encryptor rather
+        than in clear, because a TOTP secret is a bearer token for that account's second factor:
+        anyone who reads the column can generate valid codes forever, and unlike a password hash
+        there is no one-way function available, since the server has to reproduce the code to check
+        it.
+    -->
+    <table name="customer_totp_secret" resource="default" engine="innodb"
+           comment="TOTP second-factor secrets for storefront customers">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true"
+                comment="Entity ID"/>
+        <column xsi:type="int" name="customer_id" unsigned="true" nullable="false"
+                comment="Customer ID"/>
+        <column xsi:type="text" name="secret" nullable="false"
+                comment="Base32 TOTP secret, encrypted at rest"/>
+        <!--
+            Null until the customer has proved they can produce a code from it. An enrolment that
+            was started and abandoned must not lock anybody out of their own account, which is what
+            an unconfirmed secret treated as active would do.
+        -->
+        <column xsi:type="timestamp" name="confirmed_at" nullable="true"
+                comment="When the customer first proved they could produce a code"/>
+        <!--
+            The last time step already accepted for this secret. TOTP codes stay valid for a whole
+            window, so without this a code observed once can be replayed inside it.
+        -->
+        <column xsi:type="bigint" name="last_used_timestep" unsigned="true" nullable="true"
+                comment="Highest time step already accepted, so a code cannot be replayed"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP"
+                comment="Created At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="entity_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="CUSTOMER_TOTP_SECRET_CUSTOMER_ID"
+                    table="customer_totp_secret" column="customer_id"
+                    referenceTable="customer_entity" referenceColumn="entity_id"
+                    onDelete="CASCADE"/>
+        <!-- One secret per customer. Two would mean two valid second factors, only one of which
+             the customer knows they have. -->
+        <constraint xsi:type="unique" referenceId="CUSTOMER_TOTP_SECRET_CUSTOMER_ID_UNIQUE">
+            <column name="customer_id"/>
+        </constraint>
+    </table>
+
+    <!--
+        Recovery codes: the way back in when the phone is lost.
+
+        Hashed, not encrypted, because unlike the TOTP secret the server never needs to reproduce
+        one; it only needs to recognise it. That makes them password-shaped, so they are stored the
+        way passwords are.
+    -->
+    <table name="customer_totp_recovery_code" resource="default" engine="innodb"
+           comment="Single-use recovery codes for customer two-factor authentication">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true"
+                comment="Entity ID"/>
+        <column xsi:type="int" name="customer_id" unsigned="true" nullable="false"
+                comment="Customer ID"/>
+        <column xsi:type="varchar" name="code_hash" nullable="false" length="255"
+                comment="Hash of the recovery code"/>
+        <column xsi:type="timestamp" name="used_at" nullable="true"
+                comment="When this code was spent. Single use."/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP"
+                comment="Created At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="entity_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="CUSTOMER_TOTP_RECOVERY_CUSTOMER_ID"
+                    table="customer_totp_recovery_code" column="customer_id"
+                    referenceTable="customer_entity" referenceColumn="entity_id"
+                    onDelete="CASCADE"/>
+        <index referenceId="CUSTOMER_TOTP_RECOVERY_CUSTOMER_ID" indexType="btree">
+            <column name="customer_id"/>
+        </index>
+    </table>
+
+    <!--
+        The admin's second factor, and the storefront's is the reference implementation rather than
+        the other way round: TOTP shipped for customers first, and the two tables are deliberately
+        the same shape so one storage class can serve both. What differs is only which table it
+        addresses and which column names the subject, and both are injected.
+
+        SEPARATE TABLES RATHER THAN ONE WITH A SUBJECT TYPE COLUMN. The same reasoning the passkey
+        credentials already follow. An administrator and a customer are different principals with
+        different lifecycles, and the foreign key is what enforces that: a deleted customer's second
+        factor goes with the customer, a deleted admin's with the admin. One shared table would have
+        to drop both foreign keys and re-implement the cascade in PHP, and a second factor that
+        outlives the account it protects is a row that grants access to nobody's account until an id
+        is reused.
+    -->
+    <table name="admin_totp_secret" resource="default" engine="innodb"
+           comment="TOTP second-factor secrets for administrators">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true"
+                comment="Entity ID"/>
+        <column xsi:type="int" name="admin_user_id" unsigned="true" nullable="false"
+                comment="Admin User ID"/>
+        <column xsi:type="text" name="secret" nullable="false"
+                comment="Base32 TOTP secret, encrypted at rest"/>
+        <!--
+            Null until the administrator has proved they can produce a code from it. This is what
+            makes enrolment safe to abandon: an unconfirmed secret is never enforced, so closing the
+            tab half way through cannot lock somebody out of the admin.
+        -->
+        <column xsi:type="timestamp" name="confirmed_at" nullable="true"
+                comment="When the administrator first proved they could produce a code"/>
+        <column xsi:type="bigint" name="last_used_timestep" unsigned="true" nullable="true"
+                comment="Highest time step already accepted, so a code cannot be replayed"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP"
+                comment="Created At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="entity_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="ADMIN_TOTP_SECRET_ADMIN_USER_ID"
+                    table="admin_totp_secret" column="admin_user_id"
+                    referenceTable="admin_user" referenceColumn="user_id"
+                    onDelete="CASCADE"/>
+        <!-- One secret per administrator. Two would mean two valid second factors, only one of
+             which they know they have. -->
+        <constraint xsi:type="unique" referenceId="ADMIN_TOTP_SECRET_ADMIN_USER_ID_UNIQUE">
+            <column name="admin_user_id"/>
+        </constraint>
+    </table>
+
+    <!--
+        Recovery codes for administrators. Hashed rather than encrypted, for the reason the customer
+        table records: the server only ever needs to RECOGNISE one, never to reproduce it, so they
+        are password-shaped and stored the way passwords are.
+
+        These matter more on the admin than on the storefront. A customer who loses their phone can
+        be reset by a merchant from the admin; an administrator who loses theirs has no such
+        backstop, so the codes and the CLI reset are the only two ways back in.
+    -->
+    <table name="admin_totp_recovery_code" resource="default" engine="innodb"
+           comment="Single-use recovery codes for administrator two-factor authentication">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true"
+                comment="Entity ID"/>
+        <column xsi:type="int" name="admin_user_id" unsigned="true" nullable="false"
+                comment="Admin User ID"/>
+        <column xsi:type="varchar" name="code_hash" nullable="false" length="255"
+                comment="Hash of the recovery code"/>
+        <column xsi:type="timestamp" name="used_at" nullable="true"
+                comment="When this code was spent. Single use."/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP"
+                comment="Created At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="entity_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="ADMIN_TOTP_RECOVERY_ADMIN_USER_ID"
+                    table="admin_totp_recovery_code" column="admin_user_id"
+                    referenceTable="admin_user" referenceColumn="user_id"
+                    onDelete="CASCADE"/>
+        <index referenceId="ADMIN_TOTP_RECOVERY_ADMIN_USER_ID" indexType="btree">
+            <column name="admin_user_id"/>
+        </index>
+    </table>
+
+    <!--
+        Shared by both areas. A challenge is a nonce with an expiry and carries no identity of its
+        own beyond what the ceremony wrote into its payload, so there is nothing here to keep apart.
+        The name still says `admin_` for the reason renaming a table is not free: this one exists on
+        every install that ever enabled the module, and a rename buys a tidier name at the cost of a
+        migration on a table whose entire contents expire in five minutes anyway.
+    -->
+    <table name="admin_passkey_challenge" resource="default" engine="innodb"
+           comment="Temporary WebAuthn challenges, both areas (name is historical)">
+        <column xsi:type="varchar" name="challenge_token" nullable="false" length="255"
+                comment="Unique challenge token (PK)"/>
+        <column xsi:type="text" name="challenge_data" nullable="false"
+                comment="JSON serialized PublicKeyCredential options"/>
+        <column xsi:type="timestamp" name="expires_at" nullable="false"
+                comment="Expiry timestamp (TTL 5 minutes)"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="challenge_token"/>
+        </constraint>
+    </table>
+
+    <!--
+        When each customer's enrolment grace period started, written the first time
+        `enforce_enrolment` applies to them. A Unix timestamp rather than a timestamp column so
+        the grace arithmetic never depends on the connection's time zone.
+    -->
+    <table name="customer_passkey_enrolment_grace" resource="default" engine="innodb"
+           comment="Start of each customer's second-factor enrolment grace period">
+        <column xsi:type="int" name="customer_id" unsigned="true" nullable="false"
+                comment="Customer ID"/>
+        <column xsi:type="int" name="started_at" unsigned="true" nullable="false"
+                comment="Unix timestamp the grace period started"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="customer_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="CUSTOMER_PASSKEY_ENROLMENT_GRACE_CUSTOMER_ID"
+                    table="customer_passkey_enrolment_grace" column="customer_id"
+                    referenceTable="customer_entity" referenceColumn="entity_id"
+                    onDelete="CASCADE"/>
+    </table>
+
+</schema>

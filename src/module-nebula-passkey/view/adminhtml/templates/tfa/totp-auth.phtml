@@ -1,0 +1,47 @@
+<?php
+
+/** @var \Nebula\Passkey\Block\Adminhtml\Tfa\TotpAuth $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+declare(strict_types=1);
+
+?>
+<div class="flex min-h-full flex-col justify-center px-8 py-12 lg:px-16">
+
+    <?= $block->getChildHtml('messages') ?>
+
+    <div class="w-full max-w-sm mx-auto">
+        <div class="text-center mb-8">
+            <h2 class="text-2xl font-bold tracking-tight text-gray-900">
+                <?= $escaper->escapeHtml(__('Confirm it is you')) ?>
+            </h2>
+            <p class="mt-2 text-sm text-gray-500">
+                <?= $escaper->escapeHtml(__('Enter the code from your authenticator app.')) ?>
+            </p>
+        </div>
+
+        <form method="post" action="<?= $escaper->escapeUrl($block->getPostUrl()) ?>" class="space-y-4">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"/>
+            <label class="block text-sm font-medium text-gray-900" for="nebula-totp-auth-code">
+                <?= $escaper->escapeHtml(__('Code')) ?>
+            </label>
+            <input id="nebula-totp-auth-code" name="code" type="text" inputmode="text"
+                   autocomplete="one-time-code" autofocus required
+                   class="block w-full rounded-lg border border-gray-300 px-3 py-2 text-base"/>
+            <button type="submit" class="nebula-btn w-full">
+                <?= $escaper->escapeHtml(__('Verify')) ?>
+            </button>
+        </form>
+
+        <p class="mt-4 text-sm text-gray-500">
+            <?= $escaper->escapeHtml(__('Lost your authenticator? Enter one of your recovery codes in the same box.')) ?>
+        </p>
+
+        <div class="mt-6 text-center">
+            <a href="<?= $escaper->escapeUrl($block->getLogoutUrl()) ?>"
+               class="text-sm text-gray-500 hover:text-gray-700 transition">
+                <?= $escaper->escapeHtml(__('Logout')) ?>
+            </a>
+        </div>
+    </div>
+</div>

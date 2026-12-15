@@ -1,0 +1,60 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="Nebula_Passkey::css/module.css"/>
+    </head>
+    <body>
+        <!--
+            The prompt to add a second factor, on every account page rather than only
+            the dashboard. Two reasons. A nudge that is meant to be acted on should
+            follow the customer until they act, and the alternative needs a
+            `customer_account_index.xml` added to the NFT theme's reset exclusions,
+            which is a change in a repository this package must not know about.
+
+            The block hides itself once either factor exists, and on the two pages
+            where it would be telling somebody to do what they are already doing.
+        -->
+        <referenceContainer name="content">
+            <block class="Nebula\Passkey\Block\Customer\SecurityPrompt"
+                   name="nebula.passkey.security.prompt"
+                   before="-"
+                   template="Nebula_Passkey::customer/security-prompt.phtml"/>
+        </referenceContainer>
+        <!--
+            `SortLinkInterface`, not `Html\Link\Current`.
+
+            Both render the same link; only one is sorted. Magento\Customer\Block\Account\Navigation
+            sorts the children implementing SortLinkInterface by sortOrder and appends everything
+            else after them, so declared as Link\Current these two ignored their own 225/226 and
+            landed at the bottom of the menu on every theme, including Luma. The interface resolves
+            by DI preference to Account\SortLink, which IS a Link\Current, so this is the same block
+            with its sortOrder honoured — the way every stock module declares an account link.
+        -->
+        <!--
+            `passkey/...`, the frontName, not `nebulapasskey/...`, the route id. A link path's
+            first segment is the frontName; routes.xml declares
+            `<route id="nebulapasskey" frontName="passkey">`. Built from the id, both entries
+            resolved to a URL no router matches, so the two security pages in the account menu
+            answered 404 while looking entirely correct in the markup.
+        -->
+        <referenceBlock name="customer_account_navigation">
+            <block class="Magento\Customer\Block\Account\SortLinkInterface"
+                   name="customer-account-navigation-nebula-passkey-link">
+                <arguments>
+                    <argument name="path" xsi:type="string">passkey/account_passkey</argument>
+                    <argument name="label" xsi:type="string" translate="true">My Passkeys</argument>
+                    <argument name="sortOrder" xsi:type="number">225</argument>
+                </arguments>
+            </block>
+            <block class="Magento\Customer\Block\Account\SortLinkInterface"
+                   name="customer-account-navigation-nebula-totp-link">
+                <arguments>
+                    <argument name="path" xsi:type="string">passkey/account_totp</argument>
+                    <argument name="label" xsi:type="string" translate="true">Two-step verification</argument>
+                    <argument name="sortOrder" xsi:type="number">226</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

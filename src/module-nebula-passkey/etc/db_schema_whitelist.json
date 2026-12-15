@@ -1,0 +1,132 @@
+{
+    "admin_passkey_credential": {
+        "column": {
+            "entity_id": true,
+            "admin_user_id": true,
+            "credential_id": true,
+            "public_key": true,
+            "user_handle": true,
+            "sign_count": true,
+            "transports": true,
+            "friendly_name": true,
+            "aaguid": true,
+            "created_at": true,
+            "last_used_at": true
+        },
+        "index": {
+            "ADMIN_PASSKEY_CREDENTIAL_ADMIN_USER_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "ADMIN_PASSKEY_CREDENTIAL_ADMIN_USER_ID_ADMIN_USER_USER_ID": true,
+            "ADMIN_PASSKEY_CREDENTIAL_CREDENTIAL_ID": true
+        }
+    },
+    "admin_passkey_challenge": {
+        "column": {
+            "challenge_token": true,
+            "challenge_data": true,
+            "expires_at": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "customer_passkey_credential": {
+        "column": {
+            "entity_id": true,
+            "customer_id": true,
+            "website_id": true,
+            "credential_id": true,
+            "public_key": true,
+            "user_handle": true,
+            "sign_count": true,
+            "transports": true,
+            "friendly_name": true,
+            "aaguid": true,
+            "created_at": true,
+            "last_used_at": true
+        },
+        "index": {
+            "CUSTOMER_PASSKEY_CREDENTIAL_CUSTOMER_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "CSTR_PASSKEY_CREDENTIAL_CSTR_ID_CSTR_ENTT_ENTT_ID": true,
+            "CUSTOMER_PASSKEY_CREDENTIAL_CREDENTIAL_ID": true
+        }
+    },
+    "customer_totp_secret": {
+        "column": {
+            "entity_id": true,
+            "customer_id": true,
+            "secret": true,
+            "confirmed_at": true,
+            "last_used_timestep": true,
+            "created_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "CUSTOMER_TOTP_SECRET_CUSTOMER_ID_CUSTOMER_ENTITY_ENTITY_ID": true,
+            "CUSTOMER_TOTP_SECRET_CUSTOMER_ID": true
+        }
+    },
+    "customer_totp_recovery_code": {
+        "column": {
+            "entity_id": true,
+            "customer_id": true,
+            "code_hash": true,
+            "used_at": true,
+            "created_at": true
+        },
+        "index": {
+            "CUSTOMER_TOTP_RECOVERY_CODE_CUSTOMER_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "CSTR_TOTP_RECOVERY_CODE_CSTR_ID_CSTR_ENTT_ENTT_ID": true
+        }
+    },
+    "admin_totp_secret": {
+        "column": {
+            "entity_id": true,
+            "admin_user_id": true,
+            "secret": true,
+            "confirmed_at": true,
+            "last_used_timestep": true,
+            "created_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "ADMIN_TOTP_SECRET_ADMIN_USER_ID_ADMIN_USER_USER_ID": true,
+            "ADMIN_TOTP_SECRET_ADMIN_USER_ID": true
+        }
+    },
+    "admin_totp_recovery_code": {
+        "column": {
+            "entity_id": true,
+            "admin_user_id": true,
+            "code_hash": true,
+            "used_at": true,
+            "created_at": true
+        },
+        "index": {
+            "ADMIN_TOTP_RECOVERY_CODE_ADMIN_USER_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "ADMIN_TOTP_RECOVERY_CODE_ADMIN_USER_ID_ADMIN_USER_USER_ID": true
+        }
+    },
+    "customer_passkey_enrolment_grace": {
+        "column": {
+            "customer_id": true,
+            "started_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "CUSTOMER_PASSKEY_ENROLMENT_GRACE_CUSTOMER_ID": true,
+            "CSTR_PASSKEY_ENROLMENT_GRACE_CSTR_ID_CSTR_ENTT_ENTT_ID": true
+        }
+    }
+}

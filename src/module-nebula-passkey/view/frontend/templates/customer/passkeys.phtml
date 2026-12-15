@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Nebula\Passkey\Block\Customer\Passkeys $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+?>
+<script src="<?= $escaper->escapeUrl($block->getPasskeyCoreUrl()) ?>"></script>
+<script src="<?= $escaper->escapeUrl($block->getViewFileUrl('Nebula_Passkey::js/passkey-account.js')) ?>"></script>
+
+<div class="nebula-passkey-account"
+     data-nebula-passkey-account
+     data-credentials="<?= $escaper->escapeHtmlAttr($block->getCredentialsJson()) ?>"
+     data-form-key="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"
+     data-registration-options-url="<?= $escaper->escapeHtmlAttr($block->getRegistrationOptionsUrl()) ?>"
+     data-registration-verify-url="<?= $escaper->escapeHtmlAttr($block->getRegistrationVerifyUrl()) ?>"
+     data-delete-url="<?= $escaper->escapeHtmlAttr($block->getDeleteUrl()) ?>"
+     data-rename-url="<?= $escaper->escapeHtmlAttr($block->getRenameUrl()) ?>"
+     data-never-label="<?= $escaper->escapeHtmlAttr(__('Never')) ?>"
+     data-rename-label="<?= $escaper->escapeHtmlAttr(__('Rename')) ?>"
+     data-delete-label="<?= $escaper->escapeHtmlAttr(__('Delete')) ?>"
+     data-save-label="<?= $escaper->escapeHtmlAttr(__('Save')) ?>"
+     data-cancel-label="<?= $escaper->escapeHtmlAttr(__('Cancel')) ?>"
+     data-name-prompt="<?= $escaper->escapeHtmlAttr(__('Give this passkey a name (for example "iPhone" or "Work laptop"):')) ?>"
+     data-confirm-delete="<?= $escaper->escapeHtmlAttr(__('Delete the passkey "%1"? You will not be able to sign in with it.')) ?>"
+     data-generic-error="<?= $escaper->escapeHtmlAttr(__('Something went wrong. Please try again.')) ?>">
+
+    <p class="nebula-passkey-account-intro">
+        <?= $escaper->escapeHtml(__('A passkey lets you sign in with your fingerprint, face or screen lock instead of a password. Your password keeps working either way.')) ?>
+    </p>
+
+    <div class="nebula-passkey-account-toolbar">
+        <button type="button" class="action primary" data-passkey-add>
+            <span><?= $escaper->escapeHtml(__('Add a passkey')) ?></span>
+        </button>
+
+        <?php /* Shown only where the browser cannot create one, so the list above still makes sense. */ ?>
+        <p class="nebula-passkey-hidden" data-passkey-unsupported>
+            <?= $escaper->escapeHtml(__('This browser cannot create passkeys. You can still remove the ones listed below.')) ?>
+        </p>
+    </div>
+
+    <div class="message error nebula-passkey-hidden" role="alert" data-passkey-error></div>
+
+    <div class="nebula-passkey-account-empty nebula-passkey-hidden" data-passkey-empty>
+        <?= $escaper->escapeHtml(__('You have not added any passkeys yet.')) ?>
+    </div>
+
+    <div class="nebula-passkey-hidden" data-passkey-table>
+        <table class="nebula-passkey-account-table">
+            <thead>
+                <tr>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Name')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Added')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Last used')) ?></th>
+                    <th scope="col"><span class="label"><?= $escaper->escapeHtml(__('Actions')) ?></span></th>
+                </tr>
+            </thead>
+            <tbody data-passkey-rows></tbody>
+        </table>
+    </div>
+</div>

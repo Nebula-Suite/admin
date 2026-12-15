@@ -1,0 +1,261 @@
+<?php
+
+/** @var \Nebula\Passkey\Block\Adminhtml\Passkeys $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+declare(strict_types=1);
+
+?>
+<script src="<?= $escaper->escapeUrl($block->getPasskeyCoreUrl()) ?>"></script>
+
+<div x-data="passkeyManage()"
+     x-init="init()"
+     class="nebula-passkey">
+
+    <div class="nebula-passkey__header">
+        <div>
+            <?php /*
+                No heading here. The controller already prepends "My Passkeys" to the page title,
+                which the admin chrome renders above this block, so an <h2> saying the same words
+                put the phrase on screen twice, seventy pixels apart. That is the duplicate-heading
+                defect recorded against the Nebula form pages, in a page this module owns outright.
+                The subtitle stays: it says something the title does not.
+            */ ?>
+            <p class="nebula-passkey__subtitle"><?= $escaper->escapeHtml(__('Manage your registered passkeys for admin login.')) ?></p>
+        </div>
+        <button type="button"
+                @click="addPasskey()"
+                :disabled="adding"
+                class="nebula-btn nebula-btn--primary">
+            <svg xmlns="http://www.w3.org/2000/svg" class="nebula-passkey-login__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            <span x-text="adding ? '<?= $escaper->escapeJs(__('Follow browser prompt…')) ?>' : '<?= $escaper->escapeJs(__('Add Passkey')) ?>'"></span>
+        </button>
+    </div>
+
+    <template x-if="globalError">
+        <div class="nebula-passkey__alert">
+            <p x-text="globalError" role="alert"></p>
+        </div>
+    </template>
+
+    <template x-if="credentials.length === 0 && !adding">
+        <div class="nebula-passkey__empty">
+            <svg xmlns="http://www.w3.org/2000/svg" class="nebula-passkey__empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+            </svg>
+            <p class="nebula-passkey__empty-text"><?= $escaper->escapeHtml(__('No passkeys registered yet.')) ?></p>
+            <p class="nebula-passkey__empty-hint"><?= $escaper->escapeHtml(__('Click "Add Passkey" to register your first passkey.')) ?></p>
+        </div>
+    </template>
+
+    <template x-if="credentials.length > 0">
+        <div class="nebula-passkey__table-wrap">
+            <table class="nebula-passkey__table">
+                <thead>
+                    <tr>
+                        <th><?= $escaper->escapeHtml(__('Name')) ?></th>
+                        <th><?= $escaper->escapeHtml(__('Created')) ?></th>
+                        <th><?= $escaper->escapeHtml(__('Last Used')) ?></th>
+                        <th><?= $escaper->escapeHtml(__('Actions')) ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="credential in credentials" :key="credential.entityId">
+                        <tr>
+                            <td>
+                                <template x-if="!credential.editing">
+                                    <span class="nebula-passkey__name" x-text="credential.friendlyName"></span>
+                                </template>
+                                <template x-if="credential.editing">
+                                    <!--
+                                        aria-label rather than a <label>: this replaces the name
+                                        cell in place while editing, so a visible label would push
+                                        the row's layout around every time an edit starts.
+                                    -->
+                                    <input type="text"
+                                           x-model="credential.editName"
+                                           @keydown.enter="saveRename(credential)"
+                                           @keydown.escape="cancelEdit(credential)"
+                                           aria-label="<?= $escaper->escapeHtmlAttr(__('Passkey name')) ?>"
+                                           class="nebula-passkey__rename-input"/>
+                                </template>
+                            </td>
+                            <td class="nebula-passkey__meta" x-text="formatDate(credential.createdAt)"></td>
+                            <td class="nebula-passkey__meta" x-text="credential.lastUsedAt ? formatDate(credential.lastUsedAt) : '<?= $escaper->escapeJs(__('Never')) ?>'"></td>
+                            <td>
+                                <template x-if="!credential.editing">
+                                    <div class="nebula-passkey__row-actions">
+                                        <button type="button"
+                                                @click="startEdit(credential)"
+                                                class="nebula-passkey__action">
+                                            <?= $escaper->escapeHtml(__('Rename')) ?>
+                                        </button>
+                                        <span class="nebula-passkey__action-sep">|</span>
+                                        <button type="button"
+                                                @click="deletePasskey(credential)"
+                                                class="nebula-passkey__action nebula-passkey__action--danger">
+                                            <?= $escaper->escapeHtml(__('Delete')) ?>
+                                        </button>
+                                    </div>
+                                </template>
+                                <template x-if="credential.editing">
+                                    <div class="nebula-passkey__row-actions">
+                                        <button type="button"
+                                                @click="saveRename(credential)"
+                                                class="nebula-passkey__action">
+                                            <?= $escaper->escapeHtml(__('Save')) ?>
+                                        </button>
+                                        <span class="nebula-passkey__action-sep">|</span>
+                                        <button type="button"
+                                                @click="cancelEdit(credential)"
+                                                class="nebula-passkey__action nebula-passkey__action--muted">
+                                            <?= $escaper->escapeHtml(__('Cancel')) ?>
+                                        </button>
+                                    </div>
+                                </template>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+    </template>
+</div>
+
+<script>
+    function passkeyManage() {
+        return {
+            credentials: <?= /* @noEscape */ $block->getCredentialsJson() ?>,
+            adding: false,
+            globalError: null,
+            registrationOptionsUrl: <?= json_encode($block->getRegistrationOptionsUrl()) ?>,
+            registrationVerifyUrl: <?= json_encode($block->getRegistrationVerifyUrl()) ?>,
+            deleteUrl: <?= json_encode($block->getDeleteUrl()) ?>,
+            renameUrl: <?= json_encode($block->getRenameUrl()) ?>,
+            formKey: <?= json_encode($block->getFormKey()) ?>,
+
+            init() {
+                this.credentials = this.credentials.map(c => ({...c, editing: false, editName: c.friendlyName}));
+            },
+
+            formatDate(dateStr) {
+                if (!dateStr) return '';
+                return new Date(dateStr).toLocaleDateString(undefined, {year: 'numeric', month: 'short', day: 'numeric'});
+            },
+
+            startEdit(credential) {
+                credential.editName = credential.friendlyName;
+                credential.editing = true;
+            },
+
+            cancelEdit(credential) {
+                credential.editing = false;
+            },
+
+            async saveRename(credential) {
+                const name = credential.editName.trim();
+                if (!name) return;
+
+                try {
+                    const response = await fetch(this.renameUrl, {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                        body: new URLSearchParams({entity_id: credential.entityId, friendly_name: name, form_key: this.formKey})
+                    });
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.error || '<?= $escaper->escapeJs(__('Could not rename passkey.')) ?>');
+                    credential.friendlyName = data.friendlyName;
+                    credential.editing = false;
+                } catch (err) {
+                    this.globalError = err.message;
+                }
+            },
+
+            async deletePasskey(credential) {
+                const ok = await window.Nebula?.confirm?.({
+                    title: '<?= $escaper->escapeJs(__('Delete this passkey?')) ?>',
+                    message: '<?= $escaper->escapeJs(__('You will not be able to use “%s” to sign in.')) ?>'
+                        .replace('%s', credential.friendlyName),
+                    danger: true,
+                }) ?? false;
+                if (!ok) {
+                    return;
+                }
+
+                try {
+                    const response = await fetch(this.deleteUrl, {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                        body: new URLSearchParams({entity_id: credential.entityId, form_key: this.formKey})
+                    });
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.error || '<?= $escaper->escapeJs(__('Could not delete passkey.')) ?>');
+                    this.credentials = this.credentials.filter(c => c.entityId !== credential.entityId);
+                } catch (err) {
+                    this.globalError = err.message;
+                }
+            },
+
+            async addPasskey() {
+                this.globalError = null;
+                this.adding = true;
+
+                try {
+                    const optionsResponse = await fetch(this.registrationOptionsUrl, {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                        body: new URLSearchParams({form_key: this.formKey})
+                    });
+                    if (!optionsResponse.ok) {
+                        const d = await optionsResponse.json();
+                        throw new Error(d.error || '<?= $escaper->escapeJs(__('Could not start passkey registration.')) ?>');
+                    }
+
+                    const {challengeToken, options} = await optionsResponse.json();
+                    const creationOptions = window.PasskeyCore.prepareCreationOptions(options);
+
+                    const name = await window.Nebula?.prompt?.({
+                        title: '<?= $escaper->escapeJs(__('Name this passkey')) ?>',
+                        message: '<?= $escaper->escapeJs(__('A name helps you tell your passkeys apart when you have more than one.')) ?>',
+                        label: '<?= $escaper->escapeJs(__('Passkey name')) ?>',
+                        placeholder: '<?= $escaper->escapeJs(__('e.g. MacBook Touch ID')) ?>',
+                    }) ?? null;
+                    if (name === null) { this.adding = false; return; }
+
+                    const attestation = await navigator.credentials.create({publicKey: creationOptions});
+                    const attestationJson = window.PasskeyCore.serializeAttestationResponse(attestation);
+
+                    const verifyResponse = await fetch(this.registrationVerifyUrl, {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                        body: new URLSearchParams({
+                            challengeToken,
+                            attestationResponse: attestationJson,
+                            friendlyName: name.trim() || '',
+                            form_key: this.formKey
+                        })
+                    });
+
+                    const verifyData = await verifyResponse.json();
+                    if (!verifyResponse.ok || !verifyData.success) {
+                        throw new Error(verifyData.error || '<?= $escaper->escapeJs(__('Registration failed.')) ?>');
+                    }
+
+                    this.credentials.push({
+                        ...verifyData.credential,
+                        editing: false,
+                        editName: verifyData.credential.friendlyName
+                    });
+                } catch (err) {
+                    if (err.name !== 'NotAllowedError') {
+                        this.globalError = err.message || '<?= $escaper->escapeJs(__('An error occurred.')) ?>';
+                    }
+                } finally {
+                    this.adding = false;
+                }
+            }
+        };
+    }
+</script>

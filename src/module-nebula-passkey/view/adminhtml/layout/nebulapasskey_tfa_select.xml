@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="admin_login"/>
+    <update handle="formkey"/>
+    <head>
+        <css src="Nebula_Passkey::css/passkey.css"/>
+    </head>
+    <body>
+        <referenceContainer name="login.content">
+            <block class="Nebula\Passkey\Block\Adminhtml\Tfa\Select" name="content">
+                <block class="Magento\Framework\View\Element\Messages" name="messages" as="messages"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

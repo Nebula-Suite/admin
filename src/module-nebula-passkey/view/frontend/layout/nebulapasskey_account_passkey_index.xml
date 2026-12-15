@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      layout="2columns-left"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="customer_account"/>
+    <head>
+        <css src="Nebula_Passkey::css/module.css"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="Nebula\Passkey\Block\Customer\Passkeys"
+                   name="nebula.passkey.customer.manage"
+                   cacheable="false"
+                   template="Nebula_Passkey::customer/passkeys.phtml"/>
+        </referenceContainer>
+    </body>
+</page>

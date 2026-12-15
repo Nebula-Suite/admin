@@ -1,0 +1,142 @@
+<?php
+
+/** @var \Nebula\Passkey\Block\Adminhtml\Tfa\Auth $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer */
+
+declare(strict_types=1);
+
+?>
+<script src="<?= $escaper->escapeUrl($block->getPasskeyCoreUrl()) ?>"></script>
+
+<div class="flex min-h-full flex-col justify-center px-8 py-12 lg:px-16"
+     x-data="passkeyChallenge()"
+     x-init="init()">
+
+    <?= $block->getChildHtml('messages') ?>
+
+    <div class="w-full max-w-sm mx-auto">
+        <div class="text-center mb-8">
+            <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-nebula-100">
+                <svg width="32" height="32" class="text-nebula-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7.864 4.243A7.5 7.5 0 0 1 19.5 10.5c0 2.92-.556 5.709-1.568 8.268M5.742 6.364A7.465 7.465 0 0 0 4.5 10.5a7.464 7.464 0 0 1-1.15 3.993m1.989 3.559A11.209 11.209 0 0 0 8.25 10.5a3.75 3.75 0 1 1 7.5 0c0 .527-.021 1.049-.064 1.565M12 10.5a14.94 14.94 0 0 1-3.6 9.75m6.633-4.596a18.666 18.666 0 0 1-2.485 5.33"/>
+                </svg>
+            </div>
+
+            <h2 class="text-2xl font-bold tracking-tight text-gray-900">
+                <?= $escaper->escapeHtml(__('Confirm it is you')) ?>
+            </h2>
+            <p class="mt-2 text-sm text-gray-500">
+                <?= $escaper->escapeHtml(__('Use the passkey you registered for this account.')) ?>
+            </p>
+        </div>
+
+        <template x-if="!supported">
+            <div class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                <?= $escaper->escapeHtml(__('This browser cannot use passkeys. Sign in from a browser that can, or ask an administrator to reset your second factor.')) ?>
+            </div>
+        </template>
+
+        <template x-if="supported">
+            <div class="space-y-5">
+                <p class="text-red-600 text-sm text-center" x-show="error" x-cloak x-text="error"></p>
+
+                <button type="button"
+                        x-show="!spent"
+                        @click="verify()"
+                        :disabled="busy"
+                        class="flex w-full justify-center items-center rounded-lg bg-nebula-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-nebula-500 focus:outline-none focus:ring-2 focus:ring-nebula-500 focus:ring-offset-2 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    <svg width="16" height="16" x-show="busy" x-cloak class="animate-spin -ms-1 me-2 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                    </svg>
+                    <span x-text="busy ? '<?= $escaper->escapeJs(__('Follow browser prompt…')) ?>' : '<?= $escaper->escapeJs(__('Use passkey')) ?>'"><?= $escaper->escapeHtml(__('Use passkey')) ?></span>
+                </button>
+
+                <button type="button"
+                        x-show="spent"
+                        x-cloak
+                        @click="window.location.reload()"
+                        class="flex w-full justify-center items-center rounded-lg bg-nebula-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-nebula-500 focus:outline-none focus:ring-2 focus:ring-nebula-500 focus:ring-offset-2 transition">
+                    <?= $escaper->escapeHtml(__('Try again')) ?>
+                </button>
+            </div>
+        </template>
+
+        <div class="mt-6 text-center">
+            <a href="<?= $escaper->escapeUrl($block->getLogoutUrl()) ?>"
+               class="text-sm text-gray-400 hover:text-gray-600 transition">
+                <?= $escaper->escapeHtml(__('Logout')) ?>
+            </a>
+        </div>
+    </div>
+</div>
+
+<?php ob_start(); ?>
+    function passkeyChallenge() {
+        return {
+            supported: false,
+            busy: false,
+            spent: false,
+            error: '',
+            payload: <?= /* @noEscape */ $block->getAuthenticationOptionsJson() ?>,
+
+            init() {
+                this.supported = window.PasskeyCore && window.PasskeyCore.isAvailable();
+
+                // The prompt is what this page is for, so it opens itself rather than waiting for a
+                // click on the only control present.
+                if (this.supported) {
+                    this.verify();
+                }
+            },
+
+            async verify() {
+                this.busy = true;
+                this.error = '';
+
+                try {
+                    const options = window.PasskeyCore.prepareRequestOptions(this.payload.options);
+                    const assertion = await navigator.credentials.get({publicKey: options});
+
+                    if (!assertion) {
+                        throw new Error('<?= $escaper->escapeJs(__('No passkey was offered.')) ?>');
+                    }
+
+                    const response = await fetch('<?= $escaper->escapeJs($block->getPostUrl()) ?>', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: new URLSearchParams({
+                            form_key: '<?= $escaper->escapeJs($block->getFormKey()) ?>',
+                            challengeToken: this.payload.challengeToken,
+                            assertionResponse: window.PasskeyCore.serializeAssertionResponse(assertion)
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        window.location.href = '<?= $escaper->escapeJs($block->getUrl('adminhtml')) ?>';
+                        return;
+                    }
+
+                    this.error = data.message || '<?= $escaper->escapeJs(__('That passkey could not be verified.')) ?>';
+                    this.spent = true;
+                } catch (e) {
+                    if (e && e.name === 'NotAllowedError') {
+                        this.error = '<?= $escaper->escapeJs(__('That was cancelled. Try again when you are ready.')) ?>';
+                    } else {
+                        this.error = '<?= $escaper->escapeJs(__('That passkey could not be verified.')) ?>';
+                        this.spent = true;
+                    }
+                }
+
+                this.busy = false;
+            }
+        }
+    }
+<?php $passkeyChallengeScript = ob_get_clean(); ?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $passkeyChallengeScript, false) ?>

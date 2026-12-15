@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <nebula_passkey>
+            <general>
+                <!--
+                    On by default. A user-verified passkey is possession plus a biometric, a PIN or
+                    a screen unlock, which is two factors; asking for a TOTP code on top is the same
+                    knowledge factor a second time, from the same device. The setting exists because
+                    some installs are under a regime that names its second factors, and that is the
+                    merchant's call rather than this module's.
+
+                    Nothing is waived where the assertion only proved presence: that case never
+                    reaches this flag.
+                -->
+                <passkey_satisfies_2fa>1</passkey_satisfies_2fa>
+                <admin_setup_grace_hours>24</admin_setup_grace_hours>
+            </general>
+            <frontend>
+                <enabled>1</enabled>
+                <!--
+                    Separate from the admin's flag on purpose. A merchant who wants administrators
+                    held to a stricter rule than shoppers has to be able to say so, and one shared
+                    setting would make that impossible.
+                -->
+                <passkey_satisfies_2fa>1</passkey_satisfies_2fa>
+                <enforce_enrolment>0</enforce_enrolment>
+                <enforce_grace_days>14</enforce_grace_days>
+            </frontend>
+        </nebula_passkey>
+    </default>
+</config>

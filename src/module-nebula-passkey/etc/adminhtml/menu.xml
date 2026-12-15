@@ -1,0 +1,46 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <!--
+            Under Permissions, beside All Users and User Roles, rather than hanging off System as a
+            top-level entry.
+
+            It was `parent="Magento_Backend::system"`, which put "My Passkeys" below Other Settings
+            at the bottom of the System menu, level with Data Transfer and Tools. That reads as a
+            store-wide setting; it is a page about the signed-in person's own credentials, which is
+            what Permissions is for.
+        -->
+        <add id="Nebula_Passkey::passkey_manage"
+             title="My Passkeys"
+             translate="title"
+             module="Nebula_Passkey"
+             parent="Magento_User::system_acl"
+             action="nebulapasskey/passkey/index"
+             resource="Nebula_Passkey::passkey_manage"
+             sortOrder="90"/>
+        <!--
+            Beside My Passkeys for the same reason it is there: this is a page about the signed-in
+            person's own credentials, which is what Permissions is for, rather than a store-wide
+            setting.
+
+            "2FA", not "Two-step Verification". The full phrase overran the Nebula sidebar and
+            pushed the pin affordance against the edge; it was the longest label in that menu by a
+            wide margin. "Two-step" fits but says less than it looks like it does — it names the
+            shape and not the thing. "2FA" is the term an administrator already has, it is shortest,
+            and it is the only one of the three that cannot be read as something else.
+
+            The customer-facing side keeps "Two-step verification" everywhere: the page titles, the
+            storefront account link and the module's prose. Merchants get the jargon they use daily;
+            shoppers get the phrase that explains itself. That difference is deliberate.
+        -->
+        <add id="Nebula_Passkey::two_step_manage"
+             title="2FA"
+             translate="title"
+             module="Nebula_Passkey"
+             parent="Magento_User::system_acl"
+             action="nebulapasskey/totp/index"
+             resource="Nebula_Passkey::two_step_manage"
+             sortOrder="95"/>
+    </menu>
+</config>

@@ -1,0 +1,138 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Nebula\Passkey\Block\Customer\TwoStep $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+$freshCodes = $block->consumeFreshRecoveryCodes();
+?>
+<div class="nebula-passkey-twostep">
+
+    <?php if ($freshCodes !== []) : ?>
+        <?php /*
+            Shown exactly once. The block clears them as it reads them, so a refresh does not bring
+            them back and the back button cannot resurrect them from the session.
+        */ ?>
+        <div class="nebula-passkey-twostep-codes">
+            <h2><?= $escaper->escapeHtml(__('Save your recovery codes')) ?></h2>
+            <p><?= $escaper->escapeHtml(__('Each code works once. Keep them somewhere you can reach without your phone, because this is the only time they are shown.')) ?></p>
+            <ul class="nebula-passkey-twostep-code-list">
+                <?php foreach ($freshCodes as $code) : ?>
+                    <li><code><?= $escaper->escapeHtml($code) ?></code></li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($block->isEnabled()) : ?>
+        <p class="nebula-passkey-twostep-status">
+            <strong><?= $escaper->escapeHtml(__('Two-step verification is on.')) ?></strong>
+            <?= $escaper->escapeHtml(__('You have %1 recovery codes left.', $block->getRecoveryCodesRemaining())) ?>
+        </p>
+
+        <form action="<?= $escaper->escapeUrl($block->url('nebulapasskey/account_totp/regenerateCodes')) ?>" method="post" class="form">
+            <?= $block->getBlockHtml('formkey') ?>
+            <h2><?= $escaper->escapeHtml(__('New recovery codes')) ?></h2>
+            <p><?= $escaper->escapeHtml(__('Enter a current code to replace your recovery codes. The old ones stop working straight away.')) ?></p>
+            <div class="field required">
+                <div class="control">
+                    <input type="text" name="code" class="input-text" autocomplete="one-time-code"
+                           autocapitalize="off" autocorrect="off" spellcheck="false" required
+                           aria-label="<?= $escaper->escapeHtmlAttr(__('Current code')) ?>"/>
+                </div>
+            </div>
+            <div class="actions-toolbar">
+                <div class="primary">
+                    <button type="submit" class="action secondary">
+                        <span><?= $escaper->escapeHtml(__('Generate new codes')) ?></span>
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <form action="<?= $escaper->escapeUrl($block->url('nebulapasskey/account_totp/disable')) ?>" method="post" class="form">
+            <?= $block->getBlockHtml('formkey') ?>
+            <h2><?= $escaper->escapeHtml(__('Turn off two-step verification')) ?></h2>
+            <?php /*
+                A code is required to turn it off, not just to turn it on. Otherwise anyone reaching
+                an unlocked browser strips the protection in one click and the feature is decorative.
+            */ ?>
+            <p><?= $escaper->escapeHtml(__('Enter a current code to confirm. Your account will be protected by your password alone.')) ?></p>
+            <div class="field required">
+                <div class="control">
+                    <input type="text" name="code" class="input-text" autocomplete="one-time-code"
+                           autocapitalize="off" autocorrect="off" spellcheck="false" required
+                           aria-label="<?= $escaper->escapeHtmlAttr(__('Current code')) ?>"/>
+                </div>
+            </div>
+            <div class="actions-toolbar">
+                <div class="primary">
+                    <button type="submit" class="action secondary">
+                        <span><?= $escaper->escapeHtml(__('Turn off')) ?></span>
+                    </button>
+                </div>
+            </div>
+        </form>
+
+    <?php elseif ($block->hasEnrolmentInProgress()) : ?>
+        <h2><?= $escaper->escapeHtml(__('Scan this with your authenticator app')) ?></h2>
+        <div class="nebula-passkey-twostep-qr">
+            <?php $qr = $block->getQrCodeDataUri(); ?>
+            <?php if ($qr !== null) : ?>
+                <?php /*
+                    escapeHtmlAttr, not escapeUrl. escapeUrl runs the value through Magento's XSS
+                    filter for LINK targets, which does not pass a data: URI: measured on Luma, the
+                    image rendered as a broken-image icon with its alt text. This is an attribute
+                    holding SVG this module generated a line ago, not a URL a user supplied.
+                */ ?>
+                <img src="<?= $escaper->escapeHtmlAttr($qr) ?>"
+                     alt="<?= $escaper->escapeHtmlAttr(__('QR code for your authenticator app')) ?>"/>
+            <?php endif; ?>
+        </div>
+
+        <p><?= $escaper->escapeHtml(__('Cannot scan it? Type this into your app instead:')) ?></p>
+        <p><code class="nebula-passkey-twostep-secret"><?= $escaper->escapeHtml((string) $block->getManualEntrySecret()) ?></code></p>
+
+        <form action="<?= $escaper->escapeUrl($block->url('nebulapasskey/account_totp/confirm')) ?>" method="post" class="form">
+            <?= $block->getBlockHtml('formkey') ?>
+            <p><?= $escaper->escapeHtml(__('Then enter the code your app shows, to prove it is working.')) ?></p>
+            <div class="field required">
+                <div class="control">
+                    <input type="text" name="code" class="input-text" autocomplete="one-time-code"
+                           inputmode="numeric" autocapitalize="off" autocorrect="off"
+                           spellcheck="false" required autofocus
+                           aria-label="<?= $escaper->escapeHtmlAttr(__('Code from your app')) ?>"/>
+                </div>
+            </div>
+            <div class="actions-toolbar">
+                <div class="primary">
+                    <button type="submit" class="action primary">
+                        <span><?= $escaper->escapeHtml(__('Turn on two-step verification')) ?></span>
+                    </button>
+                </div>
+                <div class="secondary">
+                    <button type="submit" class="action secondary"
+                            formaction="<?= $escaper->escapeUrl($block->url('nebulapasskey/account_totp/disable')) ?>">
+                        <span><?= $escaper->escapeHtml(__('Cancel')) ?></span>
+                    </button>
+                </div>
+            </div>
+        </form>
+
+    <?php else : ?>
+        <p class="nebula-passkey-twostep-intro">
+            <?= $escaper->escapeHtml(__('Two-step verification asks for a code from your phone as well as your password, so knowing your password is not enough to sign in as you.')) ?>
+        </p>
+        <form action="<?= $escaper->escapeUrl($block->url('nebulapasskey/account_totp/setup')) ?>" method="post" class="form">
+            <?= $block->getBlockHtml('formkey') ?>
+            <div class="actions-toolbar">
+                <div class="primary">
+                    <button type="submit" class="action primary">
+                        <span><?= $escaper->escapeHtml(__('Set up two-step verification')) ?></span>
+                    </button>
+                </div>
+            </div>
+        </form>
+    <?php endif; ?>
+</div>

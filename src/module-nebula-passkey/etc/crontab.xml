@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
+    <group id="default">
+        <!--
+            Hourly, not on the ceremony path. A challenge lives five minutes, so an hour of
+            expired rows is a small table, and doing the delete inline on every login attempt
+            would put a write nobody is waiting for in front of a person trying to sign in.
+        -->
+        <job name="nebula_passkey_clean_challenges"
+             instance="Nebula\Passkey\Cron\CleanChallenges"
+             method="execute">
+            <schedule>0 * * * *</schedule>
+        </job>
+    </group>
+</config>

@@ -1,0 +1,110 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * The passkey affordance on the storefront login form, in Hyvä's own vocabulary.
+ *
+ * A sibling of `login-button.phtml`, not a replacement for it. That file dresses the control in
+ * Luma's `action secondary` and lets `module.css` place it inside the actions row this
+ * module's own login form draws. Hyvä draws neither: it ships its own login template, its own
+ * button component, and no `.action` rule at all — so the shared file rendered as a run of
+ * unstyled text between the password field and Sign In.
+ *
+ * Bound by `hyva_customer_account_login.xml`. Hyvä duplicates every layout handle with a `hyva_`
+ * prefix when a Hyvä theme is active, so that file loads on Hyvä and nowhere else, after the
+ * handle that declares this block. No runtime theme check, and Luma and NFT are untouched.
+ *
+ * ## The contract this has to keep, because the JavaScript is shared
+ *
+ * `passkey-login.js` is theme-agnostic and stays that way. It finds the root by
+ * `[data-nebula-passkey-login]`, the trigger by `[data-passkey-submit]`, the error region by
+ * `[data-passkey-error]`, and reveals or hides each by toggling `nebula-passkey-hidden`. Those five
+ * names are the whole interface; everything else here is presentation and may differ per theme.
+ *
+ * ## Two classes deliberately NOT carried over
+ *
+ * - `nebula-passkey-login-frontend`, whose rule is `display: contents`. That exists to dissolve the
+ *   block into the actions row on themes where this module draws the form. Hyvä's form is Hyvä's,
+ *   there is no such row, and dissolving the box here would strip the layout below.
+ * - `message error` on the error region. Those are Luma's, they style nothing on Hyvä, and
+ *   `module.css` carries an `!important` written specifically to beat them. Using Hyvä's
+ *   own `text-red-600` keeps that fight out of this file.
+ *
+ * Every utility below was checked against the theme's compiled stylesheet before being used: a
+ * class Tailwind purged is indistinguishable from a typo, and this template is not in Hyvä's
+ * content paths, so nothing here can pull a class back into the build.
+ *
+ * @var \Nebula\Passkey\Block\Customer\LoginButton $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+?>
+<?php /*
+    The two scripts, carried over from the Luma template rather than moved to layout.
+
+    They belong with the markup they drive: `passkey-login.js` reveals this block on DOM ready and
+    returns silently if `window.PasskeyCore` is absent, so a template that renders the markup
+    without them produces a control that is permanently hidden and reports nothing. Loading them
+    here keeps the two facts in one file. Plain `src` tags, no RequireJS, so nothing about this
+    depends on the theme's JavaScript stack.
+*/ ?>
+<script src="<?= $escaper->escapeUrl($block->getPasskeyCoreUrl()) ?>"></script>
+<script src="<?= $escaper->escapeUrl($block->getViewFileUrl('Nebula_Passkey::js/passkey-login.js')) ?>"></script>
+
+<div class="mt-4 nebula-passkey-hidden"
+     data-nebula-passkey-login
+     data-options-url="<?= $escaper->escapeHtmlAttr($block->getOptionsUrl()) ?>"
+     data-verify-url="<?= $escaper->escapeHtmlAttr($block->getVerifyUrl()) ?>"
+     data-busy-label="<?= $escaper->escapeHtmlAttr(__('Verifying...')) ?>"
+     data-cancelled-message="<?= $escaper->escapeHtmlAttr(__('Passkey sign-in was cancelled.')) ?>"
+     data-generic-error="<?= $escaper->escapeHtmlAttr(__('We could not sign you in with that passkey. Please try again or use your password.')) ?>">
+
+    <?php /*
+        A rule either side of the word, rather than the word alone. Passwords and passkeys are
+        alternatives rather than steps, and on a card this wide a bare "or" reads as a label for
+        the field above it. The same distinction the Luma template makes; only the drawing differs.
+    */ ?>
+    <div class="flex items-center gap-2 my-4">
+        <span class="grow border-t border-gray-300"></span>
+        <span class="text-sm text-gray-500 uppercase tracking-wider"><?= $escaper->escapeHtml(__('or')) ?></span>
+        <span class="grow border-t border-gray-300"></span>
+    </div>
+
+    <?php /*
+        Full width and secondary. Sign In is the primary action and keeps that weight; this is the
+        other way in, so it takes the width of the field it follows and the neutral button style.
+    */ ?>
+    <button type="button"
+            class="btn btn-secondary w-full inline-flex items-center justify-center gap-2"
+            data-passkey-submit>
+        <?php /*
+            The same glyph the Luma template and the admin login button carry, sized by this
+            module's own class rather than a utility — it ships in `module.css`, which is
+            already on the page, and it is the one piece of presentation that should not drift
+            between themes. Decorative, so it is hidden from assistive tech; the label says what
+            the button does.
+        */ ?>
+        <svg class="nebula-passkey-login-frontend-icon"
+             xmlns="http://www.w3.org/2000/svg"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true"
+             focusable="false">
+            <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+        </svg>
+        <?php /*
+            `data-passkey-label` so the script writes the busy text here rather than to the button,
+            which would replace its children and delete the glyph above for the rest of the visit.
+        */ ?>
+        <span data-passkey-label><?= $escaper->escapeHtml(__('Sign in with a passkey')) ?></span>
+    </button>
+
+    <p class="mt-2 text-sm text-red-600 nebula-passkey-hidden"
+       role="alert"
+       data-passkey-error></p>
+</div>

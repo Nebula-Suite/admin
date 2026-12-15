@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Acl/etc/acl.xsd">
+    <acl>
+        <resources>
+            <resource id="Magento_Backend::admin">
+                <!--
+                    Managing YOUR OWN authenticators. Everyone who can reach the admin should have
+                    this, because without it they cannot set up a passkey at all.
+                -->
+                <resource id="Nebula_Passkey::passkey_manage"
+                          title="Manage Passkeys"
+                          translate="title">
+                    <!--
+                        Taking somebody ELSE'S authenticators away. A separate privilege on purpose,
+                        because it is a different act with a different risk: revoking every
+                        administrator's passkey forces the whole install back to passwords, which is
+                        a downgrade attack somebody with a stolen session would want. It exists
+                        because the alternative is worse, though. Without it a person who loses
+                        their authenticator, and their recovery codes with it, has no way back into
+                        their account and neither does anyone else.
+                    -->
+                    <resource id="Nebula_Passkey::revoke_others"
+                              title="Revoke Other Users' Passkeys and 2FA"
+                              translate="title"/>
+                </resource>
+                <!--
+                    Managing YOUR OWN second factor. A sibling of passkey_manage rather than a child
+                    of it, because the two are alternatives: a shop may want administrators on
+                    passkeys, or on codes, or on both, and nesting would make the second factor
+                    unreachable for a role that was not given passkeys.
+                -->
+                <resource id="Nebula_Passkey::two_step_manage"
+                          title="Manage Own Two-step Verification"
+                          translate="title"/>
+            </resource>
+        </resources>
+    </acl>
+</config>

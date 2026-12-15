@@ -1,0 +1,10 @@
+{
+    "fieldsets": {
+        "nebula_passkey_security": {
+            "label": "Sign-in security",
+            "position": 25,
+            "open": true,
+            "renderer": "snippet.nebula_passkey_admin_status"
+        }
+    }
+}

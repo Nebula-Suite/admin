@@ -1,0 +1,4 @@
+{
+    "id": "nebula_passkey_customer_status",
+    "template": "Nebula_Passkey::snippet/customer-status.phtml"
+}
