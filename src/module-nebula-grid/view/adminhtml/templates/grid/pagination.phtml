@@ -1,0 +1,77 @@
+<?php /** @var \Nebula\Grid\Block\Grid $block */ ?>
+<?php
+
+$totalCount = $block->getTotalCount();
+if ($totalCount <= 0) {
+    return;
+}
+$page = $block->getPage();
+$pageSize = $block->getPageSize();
+$totalPages = $block->getTotalPages();
+
+// The four controls were four near-identical blocks, each repeating its icon twice
+// (once enabled, once disabled). Described once, rendered in a loop.
+$steps = [
+    [
+        'page' => 1,
+        'label' => (string) __('First page'),
+        'enabled' => $page > 1,
+        'path' => 'm18.75 4.5-7.5 7.5 7.5 7.5m-6-15L5.25 12l7.5 7.5',
+    ],
+    [
+        'page' => $page - 1,
+        'label' => (string) __('Previous page'),
+        'enabled' => $page > 1,
+        'path' => 'M15.75 19.5 8.25 12l7.5-7.5',
+    ],
+    [
+        'page' => $page + 1,
+        'label' => (string) __('Next page'),
+        'enabled' => $page < $totalPages,
+        'path' => 'm8.25 4.5 7.5 7.5-7.5 7.5',
+    ],
+    [
+        'page' => $totalPages,
+        'label' => (string) __('Last page'),
+        'enabled' => $page < $totalPages,
+        'path' => 'm5.25 4.5 7.5 7.5-7.5 7.5m6-15 7.5 7.5-7.5 7.5',
+    ],
+];
+?>
+<div class="nebula-grid__pager">
+    <p>
+        <?= $escaper->escapeHtml((string) __('Showing')) ?>
+        <span class="nebula-grid__pager-current"><?= /* @noEscape */ (($page - 1) * $pageSize) + 1 ?></span>
+        <?= $escaper->escapeHtml((string) __('to')) ?>
+        <span class="nebula-grid__pager-current"><?= /* @noEscape */ min($page * $pageSize, $totalCount) ?></span>
+        <?= $escaper->escapeHtml((string) __('of')) ?>
+        <span class="nebula-grid__pager-current"><?= /* @noEscape */ $totalCount ?></span>
+    </p>
+
+    <nav class="nebula-grid__pager-nav" aria-label="<?= $escaper->escapeHtmlAttr((string) __('Pagination')) ?>">
+        <?php foreach ($steps as $index => $step) : ?>
+            <?php
+            $icon = '<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"'
+                . ' stroke-width="1.5" stroke="currentColor" aria-hidden="true">'
+                . '<path stroke-linecap="round" stroke-linejoin="round" d="'
+                . $escaper->escapeHtmlAttr($step['path']) . '"/></svg>';
+            ?>
+            <?php if ($step['enabled']) : ?>
+                <a href="<?= $escaper->escapeUrl($block->getGridUrl(['page' => $step['page']])) ?>"
+                   class="nebula-grid__pager-btn"
+                   title="<?= $escaper->escapeHtmlAttr($step['label']) ?>"
+                   aria-label="<?= $escaper->escapeHtmlAttr($step['label']) ?>"><?= /* @noEscape */ $icon ?></a>
+            <?php else : ?>
+                <?php // Kept in the flow so the controls do not shift as you page.?>
+                <span class="nebula-grid__pager-btn nebula-grid__pager-btn--disabled"
+                      aria-hidden="true"><?= /* @noEscape */ $icon ?></span>
+            <?php endif; ?>
+
+            <?php if ($index === 1) : ?>
+                <span class="nebula-grid__pager-current">
+                    <?= /* @noEscape */ $page ?> / <?= /* @noEscape */ $totalPages ?>
+                </span>
+            <?php endif; ?>
+        <?php endforeach; ?>
+    </nav>
+</div>

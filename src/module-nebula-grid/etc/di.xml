@@ -1,0 +1,82 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Backend\Block\Widget\Grid\Container">
+        <plugin name="nebula_grid_remove_legacy_grid_containers"
+                type="Nebula\Grid\Plugin\RemoveLegacyGridBlocks"/>
+    </type>
+
+    <!--
+        Collection registry. Maps short, stable aliases used in grid JSON
+        (`"collection": "cms_page.collection"`) to the underlying vendor
+        collection FQCN. Each module that owns grids contributes its bindings
+        via `<arguments name="bindings">` array merge — see NebulaTheme and
+        NebulaStore di.xml for the full list.
+    -->
+    <preference for="Nebula\Grid\Api\V1\CollectionRegistryInterface"
+                type="Nebula\Grid\Model\Registry\CollectionRegistry"/>
+
+    <!-- Saved grid views (per admin user): data layer service contracts. -->
+    <preference for="Nebula\Grid\Api\V1\Data\GridViewInterface" type="Nebula\Grid\Model\GridView"/>
+    <preference for="Nebula\Grid\Api\V1\GridViewRepositoryInterface" type="Nebula\Grid\Model\GridViewRepository"/>
+
+    <!--
+        Generic collection-backed provider alias. Any Nebula grid that wires
+        `"provider": "grid.collection"` + `"config.collection": <alias>` gets
+        pagination/sort/search/filter plumbing for free. That value is an alias
+        registered in CollectionRegistry, not a class name: CollectionProvider
+        resolves it through the registry and logs an unknown alias rather than
+        instantiating whatever it was handed. This comment said FQCN, which sent
+        readers to a value the provider has never accepted.
+    -->
+    <type name="Nebula\Component\Model\Registry\DataProviderRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item name="grid.collection" xsi:type="string">Nebula\Grid\Model\DataProvider\CollectionProvider</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        Column-renderer registry. Each built-in grid column type maps to a
+        dedicated renderer class. Third parties add to this array via their
+        own di.xml without editing this file.
+    -->
+    <type name="Nebula\Component\Model\RendererPool">
+        <arguments>
+            <argument name="columnRenderers" xsi:type="array">
+                <item name="text"      xsi:type="object">Nebula\Grid\Renderer\Column\TextRenderer</item>
+                <item name="select"    xsi:type="object">Nebula\Grid\Renderer\Column\SelectRenderer</item>
+                <item name="badge"     xsi:type="object">Nebula\Grid\Renderer\Column\BadgeRenderer</item>
+                <item name="boolean"   xsi:type="object">Nebula\Grid\Renderer\Column\BooleanRenderer</item>
+                <item name="price"     xsi:type="object">Nebula\Grid\Renderer\Column\PriceRenderer</item>
+                <item name="date"      xsi:type="object">Nebula\Grid\Renderer\Column\DateRenderer</item>
+                <item name="thumbnail" xsi:type="object">Nebula\Grid\Renderer\Column\ThumbnailRenderer</item>
+                <item name="link"      xsi:type="object">Nebula\Grid\Renderer\Column\LinkRenderer</item>
+                <item name="actions"   xsi:type="object">Nebula\Grid\Renderer\Column\ActionsRenderer</item>
+                <item name="html"      xsi:type="object">Nebula\Grid\Renderer\Column\HtmlRenderer</item>
+            </argument>
+            <argument name="defaultColumnRenderer" xsi:type="object">Nebula\Grid\Renderer\Column\TextRenderer</argument>
+        </arguments>
+    </type>
+
+    <!-- Register the category tree repair CLI command (nebula:catalog:fix-category-tree). -->
+    <type name="Magento\Framework\Console\CommandList">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="nebula_fix_category_tree" xsi:type="object">Nebula\Grid\Console\Command\FixCategoryTree</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!-- Selection picker sources (nebula/selection/search?source=<alias>). -->
+    <type name="Nebula\Component\Model\Selection\SelectionSourceRegistry">
+        <arguments>
+            <argument name="sources" xsi:type="array">
+                <item name="catalog_product" xsi:type="object">Nebula\Grid\Model\Selection\ProductSource</item>
+                <item name="catalog_product_grouped_child" xsi:type="object">Nebula\Grid\Model\Selection\GroupedChildProductSource</item>
+                <item name="catalog_product_bundle_child" xsi:type="object">Nebula\Grid\Model\Selection\BundleChildProductSource</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

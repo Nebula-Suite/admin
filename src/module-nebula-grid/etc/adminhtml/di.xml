@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Nebula\Grid\Model\DataProvider\CollectionProvider">
+        <arguments>
+            <argument name="objectManager" xsi:type="object">Magento\Framework\ObjectManagerInterface</argument>
+        </arguments>
+    </type>
+    <type name="Magento\Catalog\Model\Category">
+        <plugin name="nebula_grid_guard_category_move"
+                type="Nebula\Grid\Plugin\Catalog\GuardCategoryMove"/>
+    </type>
+    <virtualType name="Nebula\Grid\DataProviderPool" type="Nebula\Component\Api\V1\DataProviderInterface">
+        <arguments>
+            <argument name="providers" xsi:type="array">
+                <item name="collection" xsi:type="object">Nebula\Grid\Model\DataProvider\CollectionProvider</item>
+            </argument>
+        </arguments>
+    </virtualType>
+
+    <!-- Cmd-K jump: a pasted product edit URL names the product (see NebulaTheme's adminhtml di.xml). -->
+    <type name="Nebula\Component\Model\Selection\JumpResolver">
+        <arguments>
+            <argument name="routes" xsi:type="array">
+                <item name="catalog_product_edit" xsi:type="array">
+                    <item name="path" xsi:type="string">catalog/product/edit</item>
+                    <item name="param" xsi:type="string">id</item>
+                    <item name="source" xsi:type="string">catalog_product</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+</config>

@@ -1,0 +1,59 @@
+<?php /** @var \Nebula\Grid\Block\Grid $block */ ?>
+<?php
+
+$columns = $block->getColumns();
+$items = $block->getItems();
+$hasMassActions = $block->hasMassActions();
+$massActionIdField = $block->getMassActionIdField();
+$rowClickMode = $block->getRowClickMode();
+$colCount = count($columns) + ($hasMassActions ? 1 : 0);
+?>
+<?php if (empty($items)) : ?>
+    <tr>
+        <td colspan="<?= /* @noEscape */ $colCount ?>" class="nebula-grid__empty">
+            <?php include $block->getTemplateFile('Nebula_Grid::grid/empty-state.phtml'); ?>
+        </td>
+    </tr>
+<?php else : ?>
+    <?php foreach ($items as $item) : ?>
+        <?php
+        $rowUrl = $rowClickMode === \Nebula\Grid\Block\Grid::ROW_CLICK_EDIT
+            ? $block->getRowUrl($item)
+            : '';
+        // Built here rather than as an inline `if` inside the tag: a control
+        // structure spanning attributes cannot satisfy the brace/newline sniffs,
+        // and this keeps the row markup readable.
+        $rowClass = 'nebula-grid__row';
+        $rowClass .= $rowClickMode === \Nebula\Grid\Block\Grid::ROW_CLICK_EDIT
+            ? ' nebula-grid__row--link'
+            : '';
+
+        if ($rowClickMode === \Nebula\Grid\Block\Grid::ROW_CLICK_EDIT) {
+            $rowClick = ' @click="navigateRow($event, \'' . $escaper->escapeJs($rowUrl) . '\')"';
+        } else {
+            $rowClick = '';
+        }
+        ?>
+        <tr class="<?= $escaper->escapeHtmlAttr($rowClass) ?>"<?= /* @noEscape */ $rowClick ?>>
+            <?php if ($hasMassActions) : ?>
+                <td class="nebula-grid__cell nebula-grid__cell--checkbox" @click.stop>
+                    <input type="checkbox"
+                           aria-label="<?= $escaper->escapeHtmlAttr((string) __('Select row %1', (string) ($item[$massActionIdField] ?? ''))) ?>"
+                           class="nebula-grid__checkbox"
+                           value="<?= $escaper->escapeHtmlAttr((string) ($item[$massActionIdField] ?? '')) ?>"
+                           x-model="selected"
+                           @change="selectAllMatching = false">
+                </td>
+            <?php endif; ?>
+            <?php foreach ($columns as $key => $col) : ?>
+                <?php
+                $cellClass = 'nebula-grid__cell';
+                $cellClass .= ($col['type'] ?? '') === 'actions' ? ' nebula-grid__cell--actions' : '';
+                $cellClass .= ' ' . $block->getColumnResponsiveClass($col);
+                ?>
+                <td data-col="<?= $escaper->escapeHtmlAttr((string) $key) ?>"
+                    class="<?= $escaper->escapeHtmlAttr(trim($cellClass)) ?>"><?= /* @noEscape */ $block->renderColumnValue($col, $key, $item) ?></td>
+            <?php endforeach; ?>
+        </tr>
+    <?php endforeach; ?>
+<?php endif; ?>

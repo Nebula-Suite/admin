@@ -1,0 +1,60 @@
+Actions,Actions
+"This category cannot be moved here. Re-parenting a category to the root level is not allowed.","This category cannot be moved here. Re-parenting a category to the root level is not allowed."
+confirm,confirm
+label,label
+Yes,Yes
+No,No
+"label' 'Add","label' 'Add"
+"Open add options","Open add options"
+"label' '","label' '"
+Less,Less
+More,More
+"No records found","No records found"
+"Try adjusting your search or filter criteria","Try adjusting your search or filter criteria"
+Filter,Filter
+"Mass action filter column","Mass action filter column"
+"Filters for %1","Filters for %1"
+Filter...,Filter...
+"Filter by %1","Filter by %1"
+All,All
+to,to
+Any,Any
+From,From
+To,To
+Clear,Clear
+Apply,Apply
+"Any date","Any date"
+Search,Search
+"No filter for %1","No filter for %1"
+"Select rows","Select rows"
+"Confirm Action","Confirm Action"
+"Are you sure you want to","Are you sure you want to"
+item(s)?,item(s)?
+Cancel,Cancel
+Confirm,Confirm
+Showing,Showing
+of,of
+"First page","First page"
+"Previous page","Previous page"
+"Next page","Next page"
+"Last page","Last page"
+Search...,Search...
+"Clear search","Clear search"
+"Clear filters","Clear filters"
+"Choose columns","Choose columns"
+Columns,Columns
+"Show columns","Show columns"
+"Hide all","Hide all"
+"Show all","Show all"
+Export,Export
+"Items per page","Items per page"
+page,page
+"%1 (no longer listed)","%1 (no longer listed)"
+"Type to search...","Type to search..."
+"Searching...","Searching..."
+"Nothing matches.","Nothing matches."
+"Load more","Load more"
+"Search is unavailable.","Search is unavailable."
+"The records could not be loaded","The records could not be loaded"
+"Something went wrong while reading this grid. Try again, or check the system log.","Something went wrong while reading this grid. Try again, or check the system log."
+"Retry","Retry"

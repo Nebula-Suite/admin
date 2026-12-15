@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+
+/** @var array<int, array{label: string, url: string, kind?: string, method?: string, confirm?: ?string}> $actions */
+$actions = (array) $block->getData('actions');
+
+if ($actions === []) {
+    return;
+}
+
+$iconStart = '<svg width="14" height="14" class="shrink-0" viewBox="0 0 24 24" fill="none"'
+    . ' stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"'
+    . ' aria-hidden="true" focusable="false">';
+$icons = [
+    'edit' => $iconStart . '<path d="m16 3 5 5-12 12H4v-5L16 3ZM14 5l5 5"/></svg>',
+    'view' => $iconStart . '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>'
+        . '<circle cx="12" cy="12" r="3"/></svg>',
+];
+?>
+<?php foreach ($actions as $i => $action) : ?>
+    <?php
+    $confirm = !empty($action['confirm']) ? (string) __($action['confirm']) : '';
+    $isPost = ($action['method'] ?? 'get') === 'post';
+    $icon = $icons[$action['kind'] ?? ''] ?? '';
+    $buttonClass = 'nebula-btn nebula-btn--xs ' . ($icon !== '' ? 'nebula-btn--primary' : 'nebula-btn--ghost');
+    $content = $icon . $escaper->escapeHtml((string) __($action['label']));
+    ?>
+    <?php if ($i > 0) :
+        ?> <?php
+    endif; ?><?php if ($isPost) :
+?><button type="button" class="<?= /* @noEscape */ $buttonClass ?>" @click="postRowAction('<?= $escaper->escapeJs($action['url']) ?>', '<?= $escaper->escapeJs($confirm) ?>', '<?= $escaper->escapeJs((string) __($action['label'])) ?>')"><?= /* @noEscape */ $content ?></button><?php else :
+?><a href="<?= $escaper->escapeUrl($action['url']) ?>" class="<?= /* @noEscape */ $buttonClass ?>"<?php if ($confirm !== '') :
+        // A promise cannot cancel a navigation the way `return confirm(...)` could, so the
+        // click always cancels and the navigation happens on resolve instead. Behaviour
+        // rewrite rather than a substitution, and the reason this site was called out
+        // separately on #90.
+        ?> @click.prevent="confirmRowAction($event.currentTarget.href, <?= $escaper->escapeHtmlAttr(json_encode($confirm)) ?>, <?= $escaper->escapeHtmlAttr(json_encode((string) __($action['label']))) ?>)"<?php
+    endif; ?>><?= /* @noEscape */ $content ?></a><?php endif; ?>
+<?php endforeach; ?>

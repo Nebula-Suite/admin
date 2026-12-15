@@ -1,0 +1,17 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+
+$href = (string) $block->getData('href');
+$value = (string) ($block->getData('value') ?? '');
+
+// Nothing to link to. An import that produced no error file has an empty
+// `error_file`, and linking it anyway gives a zero-width anchor: invisible,
+// clickable, and pointing at a download route with no filename.
+if ($value === '') {
+    return;
+}
+?>
+<a href="<?= $escaper->escapeUrl($href) ?>" class="nebula-grid__link"><?= $escaper->escapeHtml($value) ?></a>

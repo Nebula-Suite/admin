@@ -1,0 +1,62 @@
+<?php /** @var \Nebula\Grid\Block\Grid $block */ ?>
+<?php
+
+$columns = $block->getColumns();
+$hasMassActions = $block->hasMassActions();
+$sort = $block->getSort();
+$sortDir = $block->getSortDir();
+$page = $block->getPage();
+?>
+<tr>
+    <?php if ($hasMassActions) : ?>
+        <th scope="col"
+            aria-label="<?= $escaper->escapeHtmlAttr((string) __('Select rows')) ?>"
+            class="nebula-grid__th nebula-grid__cell--checkbox">
+            <input type="checkbox" class="nebula-grid__checkbox" @change="toggleSelectAll($event.target.checked)"
+             aria-label="<?= $escaper->escapeHtmlAttr((string) __('Select all rows')) ?>">
+        </th>
+    <?php endif; ?>
+
+    <?php foreach ($columns as $key => $col) : ?>
+        <th scope="col"
+            data-col="<?= $escaper->escapeHtmlAttr((string) $key) ?>"
+            class="nebula-grid__th <?= /* @noEscape */ $block->getColumnResponsiveClass($col) ?>">
+            <?php
+            $columnLabel = $block->getColumnLabel($col, (string) $key);
+        $isSorted = $sort === $key;
+        ?>
+            <?php if (!empty($col['sortable'])) : ?>
+                <?php
+            $sortUrl = $block->getGridUrl([
+                'sort' => $key,
+                'dir' => ($isSorted && $sortDir === 'asc') ? 'desc' : 'asc',
+                'page' => $page,
+            ]);
+                $sortClass = 'nebula-grid__sort' . ($isSorted ? ' nebula-grid__sort--active' : '');
+                ?>
+                <a href="<?= $escaper->escapeUrl($sortUrl) ?>" class="<?= /* @noEscape */ $sortClass ?>">
+                    <?= $escaper->escapeHtml($columnLabel) ?>
+                    <?php // The arrow is decoration; the direction is announced in text below it.?>
+                    <span class="nebula-grid__sort-icon" aria-hidden="true">
+                        <?php if ($isSorted) : ?>
+                            <?= $sortDir === 'asc' ? '&#8593;' : '&#8595;' ?>
+                        <?php else : ?>
+                            &#8597;
+                        <?php endif; ?>
+                    </span>
+                    <?php if ($isSorted) : ?>
+                        <span class="sr-only">
+                            <?= $escaper->escapeHtml(
+                                $sortDir === 'asc'
+                                    ? (string) __('sorted ascending')
+                                    : (string) __('sorted descending')
+                            ) ?>
+                        </span>
+                    <?php endif; ?>
+                </a>
+            <?php else : ?>
+                <?= $escaper->escapeHtml($columnLabel) ?>
+            <?php endif; ?>
+        </th>
+    <?php endforeach; ?>
+</tr>

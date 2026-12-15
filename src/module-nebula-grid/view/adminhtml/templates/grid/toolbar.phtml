@@ -1,0 +1,303 @@
+<?php /** @var \Nebula\Grid\Block\Grid $block */ ?>
+<?php
+
+$definition = $block->getDefinition();
+$gridId = $block->getGridId();
+$searchValue = (string) $block->getRequest()->getParam('search', '');
+$activeFilters = $block->getActiveFilters();
+$hasActiveFilters = !empty($activeFilters);
+$hasMassActions = $block->hasMassActions();
+// "Select all N matching" acts across pages by having the server resolve the
+// selection from the filters (MassAction\Filter + `excluded=false`). Only
+// controllers reached through a `namespace` do that, so offer it only when
+// EVERY mass action on this grid is namespaced; otherwise a page-scoped action
+// would silently act on one page while the banner says all N.
+$massActions = $hasMassActions ? $block->getMassActions() : [];
+$massActionsAllNamespaced = $massActions !== [] && array_reduce(
+    $massActions,
+    static fn (bool $carry, array $a): bool => $carry && !empty($a['namespace']),
+    true
+);
+// Whole-collection select is only offered on an unfiltered, unsearched grid.
+// `getActiveFilters()` already folds in a default saved view's filters, so this
+// is the effective state, not just the URL. The reason for the restriction: the
+// whole-set POST resolves through core's MassAction\Filter, a different filter
+// engine from Nebula's, and forwarding a filter or search it does not translate
+// would silently WIDEN the set past the count the banner shows. With no filter
+// and no search, the set is unambiguously the whole collection. A filtered
+// cross-page select needs a proven per-grid filter mapping and is not offered
+// until it has one.
+$gridIsUnfiltered = $block->getActiveFilters() === [] && $searchValue === '';
+$canOfferSelectAll = $massActionsAllNamespaced && $gridIsUnfiltered;
+$sort = $block->getSort();
+$sortDir = $block->getSortDir();
+$pageSize = $block->getPageSize();
+$addButton = $definition['settings']['addButton'] ?? null;
+$hideableColumns = $block->getHideableColumns();
+
+// The grid to export rides as `grid_id`, not `id`. A record-scoped grid needs
+// `id` for its own scope param — on a report drill-down that is what the parent
+// route calls it — and while the export route spent `id` on itself the scope
+// value had nowhere to go, so reviews-for-one-product exported an empty file.
+$exportParams = [
+    'grid_id' => $gridId,
+    'format' => 'csv',
+    'sort' => $sort,
+    'sortDir' => $sortDir,
+    'search' => $searchValue,
+];
+// The filters have to ride as a real query string, not as route params.
+// `getUrl()` renders every param as a path segment, so an array can only be
+// spelled one key at a time — `/filters%5Bstatus%5D/1/` — which reaches the
+// controller as a flat param literally named `filters[status]`. Its
+// `getParam('filters')` sees nothing, so the export ignored the filter and
+// wrote the whole table. Measured on this grid: a filter matching 15 products
+// exported 2,046. Nothing errored; the file was simply the wrong file, and
+// only its length said so.
+if ($activeFilters !== []) {
+    $exportParams['_query'] = ['filters' => $activeFilters];
+}
+// A record-scoped grid exports that record's rows, so the scope param rides
+// along unconditionally now that nothing it could be called is taken.
+foreach ($block->getScopeParams() as $scopeKey => $scopeValue) {
+    $exportParams[$scopeKey] = $scopeValue;
+}
+
+// Both "clear" links are the same control with different copy and targets.
+$clearLinks = [];
+if ($searchValue !== '') {
+    $clearLinks[] = ['url' => $block->getGridUrl(), 'label' => (string) __('Clear search')];
+}
+if ($hasActiveFilters) {
+    $clearLinks[] = ['url' => $block->getClearFiltersUrl(), 'label' => (string) __('Clear filters')];
+}
+$clearIcon = '<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"'
+    . ' stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round"'
+    . ' stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>';
+?>
+<div class="nebula-grid__toolbar">
+    <div class="nebula-grid__search">
+        <svg class="nebula-grid__search-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>
+        <input type="text"
+               value="<?= $escaper->escapeHtmlAttr($searchValue) ?>"
+               @input.debounce.500ms="let url = new URL('<?= $escaper->escapeJs($block->getGridUrl()) ?>'); if ($event.target.value) { url.searchParams.set('search', $event.target.value); } else { url.searchParams.delete('search'); } window.location.href = url.toString()"
+               placeholder="<?= $escaper->escapeHtmlAttr((string) __('Search...')) ?>"
+               aria-label="<?= $escaper->escapeHtmlAttr((string) __('Search')) ?>"
+               class="nebula-grid-input nebula-grid-input--toolbar">
+    </div>
+
+    <?php foreach ($clearLinks as $clear) : ?>
+        <a href="<?= $escaper->escapeUrl($clear['url']) ?>" class="nebula-btn nebula-btn--danger">
+            <?= /* @noEscape */ $clearIcon ?>
+            <?= $escaper->escapeHtml($clear['label']) ?>
+        </a>
+    <?php endforeach; ?>
+
+    <?php if ($hasMassActions) : ?>
+        <div class="nebula-grid__actions nebula-grid__actions--selection" x-show="selected.length > 0" x-cloak>
+            <span class="nebula-grid__selected-count"
+                  x-text="selectAllMatching
+                      ? '<?= $escaper->escapeJs((string) __('All %1 selected')) ?>'.replace('%1', totalCount)
+                      : (selected.length + ' <?= $escaper->escapeJs((string) __('selected')) ?>')"></span>
+            <?php if ($canOfferSelectAll) : ?>
+                <?php // A page caps at the sync threshold, so the queue path for bulk edits is
+                      // only reachable across pages (#316). This selects the whole collection;
+                      // the server resolves it via excluded=false. Offered only unfiltered, so
+                      // "all" is unambiguous — see the $canOfferSelectAll note above. ?>
+                <button type="button" x-show="!selectAllMatching && canSelectAllMatching()"
+                        @click="selectMatching()"
+                        class="nebula-grid__select-all-link">
+                    <span x-text="'<?= $escaper->escapeJs((string) __('Select all %1')) ?>'.replace('%1', totalCount)"></span>
+                </button>
+                <button type="button" x-show="selectAllMatching"
+                        @click="clearSelection()"
+                        class="nebula-grid__select-all-link">
+                    <?= $escaper->escapeHtml((string) __('Clear selection')) ?>
+                </button>
+            <?php endif; ?>
+            <?php foreach ($massActions as $action) : ?>
+                <?php
+                // Serialize the (option-resolved) additional-field metadata as a
+                // JSON literal for the Alpine handler. escapeHtmlAttr keeps its
+                // double quotes from closing the @click attribute; the browser
+                // decodes them back before Alpine evaluates the expression.
+                $additionalJson = json_encode(array_values(array_map(
+                    static fn (array $f): array => [
+                        'name' => $f['name'] ?? '',
+                        'label' => (string) __($f['label'] ?? ''),
+                        'type' => $f['type'] ?? 'select',
+                        'options' => (object) ($f['options'] ?? []),
+                    ],
+                    $action['additional'] ?? []
+                )), JSON_UNESCAPED_SLASHES);
+                ?>
+                <?php
+                // Resolve the massaction route path to a full admin URL (with
+                // the secret key). Used raw, it would be a relative form action
+                // and the browser would resolve it against the current page,
+                // silently POSTing to the wrong controller.
+                $actionUrl = !empty($action['url']) ? $block->getUrl((string) $action['url']) : '';
+                ?>
+                <button type="button"
+                        @click="confirmMassAction('<?= $escaper->escapeJs($actionUrl) ?>', '<?= $escaper->escapeJs((string) __($action['label'] ?? '')) ?>', '<?= $escaper->escapeJs($action['field'] ?? 'ids') ?>', <?= $escaper->escapeHtmlAttr($additionalJson) ?>, '<?= $escaper->escapeJs($action['namespace'] ?? '') ?>', '<?= $escaper->escapeJs((string) __($action['confirm'] ?? '')) ?>')"
+                        class="nebula-btn nebula-btn--primary">
+                    <?= $escaper->escapeHtml((string) __($action['label'] ?? '')) ?>
+                </button>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+
+    <div class="nebula-grid__actions nebula-grid__toolbar-spacer">
+        <?php if ($block->getButtons()) : ?>
+            <?php include $block->getTemplateFile('Nebula_Grid::grid/buttons.phtml'); ?>
+        <?php endif; ?>
+
+        <?php /*
+            Views sits with Columns because they are the same kind of control: both change what
+            this grid shows for this user, neither acts on data. It used to have a toolbar row of
+            its own — a full-width bar holding one right-aligned button, on every grid in the
+            admin — which cost 40px of vertical space above every table for a single control. The
+            saved views themselves live in the dropdown, so the row was never holding a list.
+        */ ?>
+        <div class="nebula-grid__menu-wrap"
+             x-data="{ viewsOpen: false, newViewName: '' }"
+             @click.outside="viewsOpen = false">
+            <button type="button" @click="viewsOpen = !viewsOpen" :aria-expanded="viewsOpen"
+                    aria-label="<?= $escaper->escapeHtmlAttr((string) __('Saved views')) ?>"
+                    title="<?= $escaper->escapeHtmlAttr((string) __('Saved views')) ?>"
+                    class="nebula-btn nebula-btn--ghost">
+                <svg class="nebula-grid__btn-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6.32 2.577a49.255 49.255 0 0 1 11.36 0c1.497.174 2.57 1.46 2.57 2.93V21a.75.75 0 0 1-1.085.67L12 18.089l-7.165 3.583A.75.75 0 0 1 3.75 21V5.507c0-1.47 1.073-2.756 2.57-2.93Z"/></svg>
+                <span class="hidden sm:inline"><?= $escaper->escapeHtml((string) __('Views')) ?></span>
+            </button>
+            <div x-show="viewsOpen" x-cloak x-transition
+                 @keydown.escape.window="viewsOpen = false"
+                 class="nebula-grid__menu nebula-grid__menu--wide">
+                <p class="nebula-grid__menu-title"><?= $escaper->escapeHtml((string) __('Saved views')) ?></p>
+                <div class="nebula-grid__menu-list">
+                    <template x-for="view in views" :key="view.view_id">
+                        <div class="nebula-grid__view">
+                            <div class="flex items-center gap-1.5">
+                                <span x-show="view.is_default" x-cloak class="nebula-grid__view-default">&#9733;</span>
+                                <button type="button" class="nebula-grid__view-name" @click="applyView(view)" x-text="view.name"></button>
+                            </div>
+                            <div class="mt-1 flex items-center gap-3">
+                                <button type="button" class="nebula-grid__view-action" @click="setDefaultView(view.view_id)"><?= $escaper->escapeHtml((string) __('Set default')) ?></button>
+                                <button type="button" class="nebula-grid__view-action" @click="promptRenameView(view)"><?= $escaper->escapeHtml((string) __('Rename')) ?></button>
+                                <button type="button" class="nebula-grid__view-action nebula-grid__view-action--danger" @click="confirmDeleteView(view)"><?= $escaper->escapeHtml((string) __('Delete')) ?></button>
+                            </div>
+                        </div>
+                    </template>
+                    <p x-show="views.length === 0" x-cloak class="nebula-grid__menu-empty"><?= $escaper->escapeHtml((string) __('No saved views yet.')) ?></p>
+                </div>
+                <div class="nebula-grid__menu-footer">
+                    <input type="text" x-model="newViewName"
+                     aria-label="<?= $escaper->escapeHtmlAttr((string) __('Name for this view')) ?>"
+                           placeholder="<?= $escaper->escapeHtmlAttr((string) __('Save current as...')) ?>"
+                           class="nebula-grid-input">
+                    <button type="button" @click="saveView(newViewName); newViewName = ''"
+                            :disabled="!newViewName"
+                            class="nebula-btn nebula-btn--primary nebula-btn--xs"><?= $escaper->escapeHtml((string) __('Save')) ?></button>
+                </div>
+            </div>
+        </div>
+
+        <?php /* Only offer the picker when there is a real choice (2+ toggleable columns). */ ?>
+        <?php if (count($hideableColumns) >= 2) : ?>
+            <div class="nebula-grid__menu-wrap" @click.outside="columnsMenuOpen = false">
+                <button type="button"
+                        @click="columnsMenuOpen = !columnsMenuOpen"
+                        aria-label="<?= $escaper->escapeHtmlAttr((string) __('Choose columns')) ?>"
+                        title="<?= $escaper->escapeHtmlAttr((string) __('Choose columns')) ?>"
+                        :aria-expanded="columnsMenuOpen"
+                        class="nebula-btn nebula-btn--ghost">
+                    <svg class="nebula-grid__btn-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h12A2.25 2.25 0 0 1 20.25 6v12A2.25 2.25 0 0 1 18 20.25H6A2.25 2.25 0 0 1 3.75 18V6ZM9 3.75v16.5m6-16.5v16.5"/></svg>
+                    <span class="hidden sm:inline"><?= $escaper->escapeHtml((string) __('Columns')) ?></span>
+                </button>
+                <div x-show="columnsMenuOpen"
+                     x-cloak
+                     x-transition
+                     @keydown.escape.window="columnsMenuOpen = false"
+                     class="nebula-grid__menu">
+                    <p class="nebula-grid__menu-title"><?= $escaper->escapeHtml((string) __('Show columns')) ?></p>
+                    <div class="nebula-grid__menu-list">
+                        <?php foreach ($hideableColumns as $ck => $clabel) : ?>
+                            <label class="nebula-grid__menu-item">
+                                <input type="checkbox"
+                                       class="nebula-grid__checkbox"
+                                       :checked="isColumnVisible('<?= $escaper->escapeJs((string) $ck) ?>')"
+                                       @change="toggleColumn('<?= $escaper->escapeJs((string) $ck) ?>')">
+                                <span><?= $escaper->escapeHtml((string) $clabel) ?></span>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                    <div class="nebula-grid__menu-footer">
+                        <button type="button" class="nebula-grid__menu-action" @click="hideAllColumns()">
+                            <?= $escaper->escapeHtml((string) __('Hide all')) ?>
+                        </button>
+                        <button type="button" class="nebula-grid__menu-action" @click="resetColumns()">
+                            <?= $escaper->escapeHtml((string) __('Show all')) ?>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        <?php endif; ?>
+
+        <a href="<?= $escaper->escapeUrl($block->getUrl('nebula/grid/export', $exportParams)) ?>"
+           class="nebula-btn nebula-btn--ghost">
+            <svg class="nebula-grid__btn-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+            <?= $escaper->escapeHtml((string) __('Export')) ?>
+        </a>
+
+        <?php /*
+            Each option carries its own finished URL, and the handler only navigates to it.
+
+            It used to build the URL in the browser, and that was wrong twice over. First, a native
+            inline handler runs with the element, its form and the DOCUMENT on its scope chain, and
+            `document.URL` is a string, so `new URL(...)` resolved to that string and threw "URL is
+            not a constructor" — changing "Items per page" silently did nothing on every Nebula
+            grid. Second, even once that threw no longer, it could not have worked: `getGridUrl()`
+            bakes the CURRENT pageSize into the route path, and a path param beats the `?pageSize=`
+            the handler appended, so the grid came back at the size it already had.
+
+            Building each URL server-side through the same `getGridUrl()` every other link uses
+            settles both, and leaves no URL manipulation in the browser at all.
+
+            `value` stays the size rather than becoming the URL: it is what the option MEANS, it is
+            what `selectOption('20')` addresses, and a select whose values are URLs cannot say which
+            size is current.
+        */ ?>
+        <?php /*
+            A real <label>, and the change handled by the grid component rather than by an
+            onchange attribute carrying JavaScript.
+
+            `aria-label` named the control for assistive tech and left it with no label element,
+            so nothing associates the visible text with the field and a click on that text does
+            not focus it. The label is here and visually hidden; the toolbar has no room for a
+            visible one beside the size, which already reads "20 / page".
+
+            The handler was `onchange="window.location.href = …"`, which is script in an
+            attribute: it needs a CSP exception the rest of this admin does not, and it is the one
+            listener on the page that no module owns. `navigate()` is the grid's own method, the
+            same one whole-row navigation uses.
+        */ ?>
+        <label class="sr-only" for="<?= $escaper->escapeHtmlAttr($gridId) ?>-page-size">
+            <?= $escaper->escapeHtml((string) __('Items per page')) ?>
+        </label>
+        <select id="<?= $escaper->escapeHtmlAttr($gridId) ?>-page-size"
+                @change="navigate($event.target.selectedOptions[0].dataset.url)"
+                title="<?= $escaper->escapeHtmlAttr((string) __('Items per page')) ?>"
+                class="nebula-grid-input nebula-grid-input--toolbar nebula-grid-input--auto">
+            <?php foreach ($block->getPageSizes() as $size) : ?>
+                <option value="<?= (int) $size ?>"
+                        data-url="<?= $escaper->escapeHtmlAttr($block->getGridUrl(['pageSize' => (int) $size, 'page' => 1])) ?>"
+                    <?= $size == $pageSize ? 'selected' : '' ?>>
+                    <?= (int) $size ?> / <?= $escaper->escapeHtml((string) __('page')) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+
+        <?php if ($addButton) : ?>
+            <?php include $block->getTemplateFile('Nebula_Grid::grid/add-button.phtml'); ?>
+        <?php endif; ?>
+    </div>
+</div>
