@@ -1,0 +1,53 @@
+{
+    "id": "refresh_statistics",
+    "acl": "Magento_Reports::statistics",
+    "dataSource": {
+        "provider": "grid.collection",
+        "config": {
+            "collection": "refresh_statistics.collection"
+        }
+    },
+    "settings": {
+        "pageSize": 50,
+        "pageSizes": [50],
+        "massActions": [
+            {
+                "id": "refresh_lifetime",
+                "label": "Refresh Lifetime Statistics",
+                "field": "code",
+                "url": "reports/report_statistics/refreshLifetime",
+                "confirm": "Refresh lifetime statistics now? This can slow the storefront while it runs."
+            },
+            {
+                "id": "refresh_recent",
+                "label": "Refresh Statistics for the Last Day",
+                "field": "code",
+                "url": "reports/report_statistics/refreshRecent",
+                "confirm": "Refresh statistics for the last day?"
+            }
+        ]
+    },
+    "columns": {
+        "report": {
+            "label": "Report",
+            "type": "text",
+            "sortable": false,
+            "filter": false,
+            "position": 10
+        },
+        "comment": {
+            "label": "Description",
+            "type": "text",
+            "sortable": false,
+            "filter": false,
+            "position": 20
+        },
+        "updated_at": {
+            "label": "Updated",
+            "type": "text",
+            "sortable": false,
+            "filter": false,
+            "position": 30
+        }
+    }
+}

@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<!--
+    Refresh Statistics, as a Nebula grid.
+
+    The LAST page in the admin rendering core's `Magento\Backend\Block\Widget\Grid`
+    with a `Massaction`. It is why the theme's
+    `Magento_Backend/templates/widget/grid/massaction.phtml` override and the
+    `.admin__grid-massaction` / `.admin__data-grid-*` band-aids in
+    `dark/admin-bridge.css` still existed — and it was missed for a year because the
+    search that found the other pages enumerated pages Nebula had already touched,
+    which is a different list. See the D31 addendum.
+
+    The two mass actions post `code[]`, which is what core's RefreshLifetime and
+    RefreshRecent controllers read; the grid engine already supports a per-action
+    field name, so no controller changes.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="adminhtml.block.report.refresh.statistics" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Nebula\Grid\Block\Grid" name="nebula.refresh.statistics.grid">
+                <arguments>
+                    <argument name="grid_id" xsi:type="string">refresh_statistics</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

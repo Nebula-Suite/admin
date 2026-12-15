@@ -1,0 +1,121 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <remove id="Magento_Reports::report_marketing"/>
+        <remove id="Magento_Reports::report_salesroot"/>
+        <remove id="Magento_Reports::report_products"/>
+        <remove id="Magento_Reports::report_customers"/>
+        <remove id="Magento_Review::report_review"/>
+        <remove id="Magento_Reports::report_statistics"/>
+
+        <add id="Nebula_Reports::report_marketing"
+             title="Marketing" translate="title" module="Nebula_Reports"
+             sortOrder="10" parent="Magento_Reports::report"
+             resource="Magento_Reports::report_marketing"/>
+        <update id="Magento_Reports::report_shopcart_product"
+                sortOrder="10" parent="Nebula_Reports::report_marketing"/>
+        <update id="Magento_Reports::report_shopcart_abandoned"
+                sortOrder="20" parent="Nebula_Reports::report_marketing"/>
+        <!--
+            Items owned by OTHER modules are removed and re-added under our own ids, never
+            <update>d. Core builds a menu item for every command id; when the owning module is
+            disabled, an <update> is the only command left for that id, the item has no title or
+            resource, and Menu\Item's validator throws on every admin request - the whole admin
+            is down because PayPal is off. A <remove> of an absent id is safe (the validator
+            skips removed items) and `dependsOnModule` hides our copy cleanly when the owner is
+            disabled. `module` keeps the owner's translations. Pinned by
+            Test\Unit\Etc\MenuStaysUpWithOptionalModulesDisabledTest.
+        -->
+        <remove id="Magento_Search::report_search_term"/>
+        <add id="Nebula_Reports::report_search_term"
+             title="Search Terms" translate="title" module="Magento_Search"
+             sortOrder="10" parent="Nebula_Reports::report_marketing"
+             action="search/term/report" resource="Magento_Reports::report_search"
+             dependsOnModule="Magento_Search"/>
+        <remove id="Magento_Newsletter::newsletter_problem"/>
+        <add id="Nebula_Reports::newsletter_problem"
+             title="Newsletter Problem Reports" translate="title" module="Magento_Newsletter"
+             sortOrder="50" parent="Nebula_Reports::report_marketing"
+             action="newsletter/problem/" resource="Magento_Newsletter::problem"
+             dependsOnModule="Magento_Newsletter"/>
+
+        <add id="Nebula_Reports::report_review"
+             title="Reviews" translate="title" module="Nebula_Reports"
+             sortOrder="20" parent="Magento_Reports::report"
+             resource="Magento_Reports::review"
+             dependsOnModule="Magento_Review"/>
+        <remove id="Magento_Review::report_review_customer"/>
+        <add id="Nebula_Reports::report_review_customer"
+             title="By Customers" translate="title" module="Magento_Review"
+             sortOrder="10" parent="Nebula_Reports::report_review"
+             action="reports/report_review/customer" resource="Magento_Reports::review_customer"
+             dependsOnModule="Magento_Review"/>
+        <remove id="Magento_Review::report_review_product"/>
+        <add id="Nebula_Reports::report_review_product"
+             title="By Products" translate="title" module="Magento_Review"
+             sortOrder="20" parent="Nebula_Reports::report_review"
+             action="reports/report_review/product" resource="Magento_Reports::review_product"
+             dependsOnModule="Magento_Review"/>
+
+        <add id="Nebula_Reports::report_salesroot"
+             title="Sales" translate="title" module="Nebula_Reports"
+             sortOrder="40" parent="Magento_Reports::report"
+             resource="Magento_Reports::salesroot"/>
+        <update id="Magento_Reports::report_salesroot_sales"
+                sortOrder="10" parent="Nebula_Reports::report_salesroot"/>
+        <update id="Magento_Reports::report_salesroot_tax"
+                sortOrder="20" parent="Nebula_Reports::report_salesroot"/>
+        <update id="Magento_Reports::report_salesroot_invoiced"
+                sortOrder="30" parent="Nebula_Reports::report_salesroot"/>
+        <update id="Magento_Reports::report_salesroot_shipping"
+                sortOrder="40" parent="Nebula_Reports::report_salesroot"/>
+        <update id="Magento_Reports::report_salesroot_refunded"
+                sortOrder="50" parent="Nebula_Reports::report_salesroot"/>
+        <update id="Magento_Reports::report_salesroot_coupons"
+                sortOrder="60" parent="Nebula_Reports::report_salesroot"/>
+        <remove id="Magento_Paypal::report_salesroot_paypal_settlement_reports"/>
+        <add id="Nebula_Reports::report_salesroot_paypal_settlement_reports"
+             title="PayPal Settlement" translate="title" module="Magento_Paypal"
+             sortOrder="70" parent="Nebula_Reports::report_salesroot"
+             action="paypal/paypal_reports" resource="Magento_Paypal::paypal_settlement_reports"
+             dependsOnModule="Magento_Paypal"/>
+
+        <add id="Nebula_Reports::report_customers"
+             title="Customers" translate="title" module="Nebula_Reports"
+             sortOrder="50" parent="Magento_Reports::report"
+             resource="Magento_Reports::customers"/>
+        <update id="Magento_Reports::report_customers_totals"
+                sortOrder="10" parent="Nebula_Reports::report_customers"/>
+        <update id="Magento_Reports::report_customers_orders"
+                sortOrder="20" parent="Nebula_Reports::report_customers"/>
+        <update id="Magento_Reports::report_customers_accounts"
+                sortOrder="30" parent="Nebula_Reports::report_customers"/>
+
+        <add id="Nebula_Reports::report_products"
+             title="Products" translate="title" module="Nebula_Reports"
+             sortOrder="60" parent="Magento_Reports::report"
+             resource="Magento_Reports::report_products"/>
+        <update id="Magento_Reports::report_products_viewed"
+                sortOrder="10" parent="Nebula_Reports::report_products"/>
+        <update id="Magento_Reports::report_products_bestsellers"
+                sortOrder="20" parent="Nebula_Reports::report_products"/>
+        <update id="Magento_Reports::report_products_lowstock"
+                sortOrder="30" parent="Nebula_Reports::report_products"/>
+        <update id="Magento_Reports::report_products_sold"
+                sortOrder="40" parent="Nebula_Reports::report_products"/>
+        <remove id="Magento_Downloadable::report_products_downloads"/>
+        <add id="Nebula_Reports::report_products_downloads"
+             title="Downloads" translate="title" module="Magento_Reports"
+             sortOrder="50" parent="Nebula_Reports::report_products"
+             action="reports/report_product/downloads" resource="Magento_Reports::downloads"
+             dependsOnModule="Magento_Downloadable"/>
+
+        <add id="Nebula_Reports::report_statistics"
+             title="Statistics" translate="title" module="Nebula_Reports"
+             sortOrder="80" parent="Magento_Reports::report"
+             resource="Magento_Reports::statistics"/>
+        <update id="Magento_Reports::report_statistics_refresh"
+                sortOrder="10" parent="Nebula_Reports::report_statistics"/>
+    </menu>
+</config>

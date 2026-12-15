@@ -1,0 +1,71 @@
+{
+  "id": "report_review_detail",
+  "acl": "Magento_Reports::review_product",
+  "dataSource": {
+    "provider": "grid.collection",
+    "config": {
+      "collection": "report_review_detail.collection",
+      "scope": {
+        "field": "entity_pk_value",
+        "param": "id",
+        "numeric": true
+      }
+    }
+  },
+  "settings": {
+    "pageSize": 20,
+    "pageSizes": [10, 20, 50, 100],
+    "defaultSort": {
+      "field": "created_at",
+      "direction": "desc"
+    },
+    "massActions": false,
+    "buttons": [
+      {
+        "label": "Back",
+        "url": "reports/report_review/product"
+      }
+    ]
+  },
+  "columns": {
+    "nickname": {
+      "label": "Customer",
+      "type": "text",
+      "sortable": true,
+      "filter": false,
+      "position": 10
+    },
+    "title": {
+      "label": "Title",
+      "type": "text",
+      "sortable": true,
+      "filter": false,
+      "position": 20
+    },
+    "detail": {
+      "label": "Detail",
+      "type": "text",
+      "sortable": false,
+      "filter": false,
+      "position": 30
+    },
+    "created_at": {
+      "label": "Created",
+      "type": "date",
+      "sortable": true,
+      "filter": false,
+      "position": 40
+    },
+    "actions": {
+      "label": "",
+      "type": "actions",
+      "actions": [
+        {
+          "label": "Edit",
+          "url": "review/product/edit/id/{{review_id}}"
+        }
+      ],
+      "position": 999
+    }
+  }
+}
