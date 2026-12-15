@@ -1,0 +1,126 @@
+{
+    "nebula_media_asset": {
+        "column": {
+            "entity_id": true,
+            "path_hash": true,
+            "directory_hash": true,
+            "path": true,
+            "directory": true,
+            "basename": true,
+            "extension": true,
+            "mime": true,
+            "size": true,
+            "width": true,
+            "height": true,
+            "mtime": true,
+            "content_hash": true,
+            "phash_band_0": true,
+            "phash_band_1": true,
+            "phash_band_2": true,
+            "phash_band_3": true,
+            "is_browsable": true,
+            "thumb_state": true,
+            "indexed_at": true,
+            "local_title": true,
+            "backup_path": true,
+            "backup_created_at": true,
+            "original_copy_path": true,
+            "original_copy_at": true
+        },
+        "index": {
+            "NEBULA_MEDIA_ASSET_DIRECTORY_HASH_BASENAME": true,
+            "NEBULA_MEDIA_ASSET_DIRECTORY_HASH_MTIME": true,
+            "NEBULA_MEDIA_ASSET_DIRECTORY_HASH_SIZE": true,
+            "NEBULA_MEDIA_ASSET_IS_BROWSABLE_DIRECTORY_HASH": true,
+            "NEBULA_MEDIA_ASSET_CONTENT_HASH": true,
+            "NEBULA_MEDIA_ASSET_PHASH_BAND_0": true,
+            "NEBULA_MEDIA_ASSET_PHASH_BAND_1": true,
+            "NEBULA_MEDIA_ASSET_PHASH_BAND_2": true,
+            "NEBULA_MEDIA_ASSET_PHASH_BAND_3": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "NEBULA_MEDIA_ASSET_PATH_HASH": true
+        }
+    },
+    "nebula_media_directory": {
+        "column": {
+            "entity_id": true,
+            "directory_hash": true,
+            "directory": true,
+            "source_mtime": true,
+            "file_count": true,
+            "indexed_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "NEBULA_MEDIA_DIRECTORY_DIRECTORY_HASH": true
+        }
+    },
+    "nebula_media_derivative": {
+        "column": {
+            "entity_id": true,
+            "path_hash": true,
+            "derivative_path": true,
+            "derivative_hash": true,
+            "bytes": true,
+            "created_at": true
+        },
+        "index": {
+            "NEBULA_MEDIA_DERIVATIVE_PATH_HASH": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "NEBULA_MEDIA_DERIVATIVE_DERIVATIVE_HASH": true
+        }
+    },
+    "nebula_media_alias": {
+        "column": {
+            "entity_id": true,
+            "old_path_hash": true,
+            "old_path": true,
+            "new_path": true,
+            "created_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "NEBULA_MEDIA_ALIAS_OLD_PATH_HASH": true
+        }
+    },
+    "nebula_media_path_journal": {
+        "column": {
+            "entity_id": true,
+            "subscriber_code": true,
+            "operation": true,
+            "payload": true,
+            "error": true,
+            "created_at": true
+        },
+        "index": {
+            "NEBULA_MEDIA_PATH_JOURNAL_SUBSCRIBER_CODE": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "nebula_media_trash": {
+        "column": {
+            "entity_id": true,
+            "batch_id": true,
+            "original_path_hash": true,
+            "original_path": true,
+            "trash_path": true,
+            "size": true,
+            "deleted_at": true,
+            "retention_days": true
+        },
+        "index": {
+            "NEBULA_MEDIA_TRASH_BATCH_ID": true,
+            "NEBULA_MEDIA_TRASH_DELETED_AT": true,
+            "NEBULA_MEDIA_TRASH_ORIGINAL_PATH_HASH": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    }
+}

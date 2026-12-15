@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<!--
+    The Media page.
+
+    `nebula.media.browser` is the block contributions target. Its template declares four aliases
+    a contributing package fills with `<referenceBlock name="nebula.media.browser">`:
+
+        toolbar_extra     extra toolbar controls
+        tile_overlay      per-tile badges and quick actions
+        detail_panels     detail sidebar sections
+        preview_overlay   a positioned slot over the detail preview image
+
+    The producer knows nothing about the consumer and the empty case is free, because
+    `getChildHtml()` on an absent alias returns ''. Precedent: module-nebula-cms's editor
+    `toolbar_extra`, filled by module-nebula-translate from its own layout file.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="content">
+            <block class="Nebula\Media\Block\Adminhtml\Gallery"
+                   name="nebula.media.gallery"
+                   template="Nebula_Media::media/gallery.phtml">
+                <block class="Nebula\Media\Block\Adminhtml\Browser"
+                       name="nebula.media.browser"
+                       as="browser"
+                       template="Nebula_Media::media/browser.phtml"/>
+                <block class="Magento\Backend\Block\Template"
+                       name="nebula.media.delete_dialog"
+                       as="delete_dialog"
+                       template="Nebula_Media::media/delete-dialog.phtml"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

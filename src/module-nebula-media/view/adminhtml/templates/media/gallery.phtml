@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * The Media page: the same browser component the picker modal uses,
+ * hosted in a panel instead of a `<dialog>`.
+ *
+ * `standalone: true` is the only difference the component sees. It makes the
+ * browser load its own content on init rather than waiting for `open()`, and
+ * stops it claiming `window.NebulaMedia` — that global belongs to the modal
+ * instance every admin page already carries, and two claimants would mean the
+ * editor's Insert Image button opened whichever one initialised last.
+ *
+ * @var \Nebula\Media\Block\Adminhtml\Gallery $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+?>
+<div class="nebula-page-container">
+    <div
+        x-data="nebulaMediaPicker(<?= $escaper->escapeHtmlAttr($block->getConfigJson()) ?>)"
+        x-init="init()"
+        class="nebula-media-picker nebula-media-gallery"
+    >
+        <div class="nebula-panel relative flex min-h-[70vh] flex-col overflow-hidden">
+            <div class="nebula-panel__head flex items-center justify-between">
+                <div>
+                    <?php /*
+                        NO panel title. The admin chrome already renders the page title from
+                        `getTitle()->prepend()`, so an `<h2>` here said "Media" a second time,
+                        directly under the first one. A panel title earns its place when a page
+                        has several panels and each needs naming; this page is one panel, and the
+                        panel is the page.
+                    */ ?>
+                    <p class="nebula-panel__subtitle">
+                        <?= $escaper->escapeHtml((string) __('Browse, upload and organise the files in your media library.')) ?>
+                    </p>
+                </div>
+                <p class="nebula-alert nebula-alert--error mb-0" x-show="errorMessage" x-cloak x-text="errorMessage"></p>
+            </div>
+
+            <?= /* @noEscape */ $block->getBrowserHtml() ?>
+
+            <?= /* @noEscape */ $block->getDeleteDialogHtml() ?>
+        </div>
+    </div>
+</div>
