@@ -1,0 +1,4 @@
+{
+  "id": "searchable_select",
+  "template": "Nebula_Component::snippet/searchable_select.phtml"
+}

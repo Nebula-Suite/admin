@@ -1,0 +1,182 @@
+<?php
+
+/**
+ * Snippet: rule_conditions
+ *
+ * Available block data:
+ *   - `entity_data`  — the rule entity data array
+ *   - `form_block`   — the parent form block
+ *   - `section`      — section config from JSON definition (carries rule_type)
+ *
+ * The ViewModel is injected as `view_model` by the snippet renderer from the
+ * SnippetViewModelRegistry binding (snippet id `rule_conditions`).
+ */
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+
+$entityData = (array) ($block->getData('entity_data') ?? []);
+$section = (array) ($block->getData('section') ?? []);
+$ruleType = (string) ($section['rule_type'] ?? 'catalog');
+
+/** @var \Nebula\Component\ViewModel\RuleEditor $viewModel */
+$viewModel = $block->getData('view_model');
+
+if (!$viewModel instanceof \Nebula\Component\ViewModel\RuleEditor) {
+    throw new \RuntimeException(
+        'Nebula snippet "rule_conditions": view_model was not injected '
+        . '(expected \Nebula\Component\ViewModel\RuleEditor). Check the SnippetViewModelRegistry binding.'
+    );
+}
+
+$config = $viewModel->buildConfig($entityData, $ruleType);
+
+$configJson = json_encode(
+    $config,
+    JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR
+);
+?>
+
+<div x-data="nebulaRuleEditor(<?= $escaper->escapeHtmlAttr($configJson) ?>)"
+     class="nebula-rule-editor"
+     x-effect="$el.querySelector('.rule-tree-container').innerHTML = renderTree()">
+
+    <div class="rule-tree-container"></div>
+
+    <?php
+    // SKU product picker (opened from a "Products" button on a sku condition).
+    //
+    // This is the same furniture as snippet/selection/search-modal.phtml — head,
+    // search, result rows, load-more, footer — and it carried the dark-mode bug
+    // that file's comments describe as already fixed: an indigo-50 row hover and
+    // an indigo-50/indigo-700 "Add" chip. tailwind-bridge.css remaps gray and
+    // white only, so both stayed pale lavender on a dark surface behind light
+    // text. It is on the same picker vocabulary now, so the fix cannot be true in
+    // one copy and not the other.
+    //
+    // The markup is still a copy rather than an include: this picker binds to
+    // nebulaRuleEditor's own pickerOpen/pickerQuery/pickerResults state, while
+    // search-modal.phtml binds to nebulaSelection's. Sharing the template means
+    // parameterising every one of those names, which is a component change, not
+    // a styling one. Left for the FieldTypeRegistry/consolidation work.
+?>
+    <div x-show="pickerOpen" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center"
+         @keydown.escape.window="pickerOpen = false">
+        <div class="nebula-scrim absolute inset-0" @click="pickerOpen = false"></div>
+        <div class="nebula-modal--frame relative w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden" @click.stop>
+            <div class="nebula-modal__head flex items-center justify-between">
+                <h2 class="nebula-modal__title"><?= $escaper->escapeHtml((string) __('Add Products')) ?></h2>
+                <button type="button" @click="pickerOpen = false" class="nebula-modal__close">
+                    <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="nebula-modal__head">
+                <input type="text" x-model="pickerQuery" @input.debounce.350ms="pickerSearch()"
+                 aria-label="<?= $escaper->escapeHtmlAttr((string) __('Search')) ?>"
+                       placeholder="<?= $escaper->escapeHtmlAttr((string) __('Search by name or SKU...')) ?>"
+                       class="nebula-control">
+            </div>
+            <div class="flex-1 overflow-y-auto px-6 py-2">
+                <div x-show="!pickerSearching && pickerResults.length === 0" class="nebula-picker-empty">
+                    <?= $escaper->escapeHtml((string) __('No products found.')) ?>
+                </div>
+                <template x-for="p in pickerResults" :key="'rp_' + (p.id ?? p.sku)">
+                    <div @click="pickerAddSku(p)"
+                         @keydown.enter.prevent="pickerAddSku(p)"
+                         @keydown.space.prevent="pickerAddSku(p)"
+                         role="button" tabindex="0" class="nebula-picker-row">
+                        <div class="nebula-thumb">
+                            <img x-show="p.thumbnail" :src="p.thumbnail" :alt="p.name" class="h-full w-full object-cover">
+                        </div>
+                        <div class="nebula-picker-row__body">
+                            <div class="nebula-picker-row__title" x-text="p.name"></div>
+                            <div class="nebula-picker-row__meta"><span class="font-mono" x-text="p.sku"></span></div>
+                        </div>
+                        <span class="nebula-chip nebula-chip--accent"><?= $escaper->escapeHtml((string) __('Add')) ?></span>
+                    </div>
+                </template>
+                <div x-show="pickerHasMore" class="py-3 text-center">
+                    <button type="button" @click="pickerLoadMore()" :disabled="pickerSearching"
+                            class="nebula-btn nebula-btn--ghost disabled:opacity-50">
+                        <span x-show="!pickerSearching"><?= $escaper->escapeHtml((string) __('Load more')) ?></span>
+                        <span x-show="pickerSearching"><?= $escaper->escapeHtml((string) __('Loading...')) ?></span>
+                    </button>
+                </div>
+            </div>
+            <div class="nebula-modal__footer">
+                <button type="button" @click="pickerOpen = false"
+                        class="nebula-btn nebula-btn--primary"><?= $escaper->escapeHtml((string) __('Done')) ?></button>
+            </div>
+        </div>
+    </div>
+
+    <?php
+// Option picker, for attributes whose values are a fixed option list (a multiselect EAV
+// attribute, a category). Same furniture as the product picker above and the same reason for
+// being a copy rather than an include: it binds to nebulaRuleEditor's own optionPicker* state.
+//
+// It replaces a native <select multiple>, which on any real attribute was a ~50px scrolling
+// box: the selection was not visible without scrolling, ctrl-click was the only way to add a
+// second value, and one stray plain click silently replaced every choice with the row clicked.
+// The options are already in the page (they come down with the attribute list), so this needs
+// no endpoint and filters in memory.
+?>
+    <div x-show="optionPickerOpen" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center"
+         @keydown.escape.window="optionPickerOpen = false">
+        <div class="nebula-scrim absolute inset-0" @click="optionPickerOpen = false"></div>
+        <div class="nebula-modal--frame relative w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden" @click.stop>
+            <div class="nebula-modal__head flex items-center justify-between">
+                <h2 class="nebula-modal__title">
+                    <span x-show="!optionPickerSingle"><?= $escaper->escapeHtml((string) __('Choose values')) ?></span>
+                    <span x-show="optionPickerSingle" x-cloak><?= $escaper->escapeHtml((string) __('Choose a value')) ?></span>
+                    <span class="nebula-modal__subtitle" x-show="optionPickerLabel" x-text="optionPickerLabel"></span>
+                </h2>
+                <button type="button" @click="optionPickerOpen = false" class="nebula-modal__close">
+                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="nebula-modal__head">
+                <input type="text" x-model="optionPickerQuery"
+                       aria-label="<?= $escaper->escapeHtmlAttr((string) __('Search')) ?>"
+                       placeholder="<?= $escaper->escapeHtmlAttr((string) __('Filter values...')) ?>"
+                       class="nebula-control">
+            </div>
+            <div class="flex-1 overflow-y-auto px-6 py-2">
+                <div x-show="optionPickerFiltered.length === 0" class="nebula-picker-empty">
+                    <?= $escaper->escapeHtml((string) __('No values match.')) ?>
+                </div>
+                <template x-for="o in optionPickerFiltered" :key="'ro_' + o.value">
+                    <div @click="optionPickerToggle(o.value)"
+                         @keydown.enter.prevent="optionPickerToggle(o.value)"
+                         @keydown.space.prevent="optionPickerToggle(o.value)"
+                         role="button" tabindex="0" class="nebula-picker-row">
+                        <div class="nebula-picker-row__body">
+                            <div class="nebula-picker-row__title" x-text="o.label"></div>
+                        </div>
+                        <span class="nebula-chip nebula-chip--accent" x-show="optionPickerIsSelected(o.value)">
+                            <?= $escaper->escapeHtml((string) __('Selected')) ?>
+                        </span>
+                        <span class="nebula-chip" x-show="!optionPickerIsSelected(o.value) && !optionPickerSingle">
+                            <?= $escaper->escapeHtml((string) __('Add')) ?>
+                        </span>
+                        <span class="nebula-chip" x-show="!optionPickerIsSelected(o.value) && optionPickerSingle" x-cloak>
+                            <?= $escaper->escapeHtml((string) __('Choose')) ?>
+                        </span>
+                    </div>
+                </template>
+            </div>
+            <div class="nebula-modal__footer">
+                <button type="button" @click="optionPickerOpen = false"
+                        class="nebula-btn nebula-btn--primary">
+                    <span x-show="!optionPickerSingle"><?= $escaper->escapeHtml((string) __('Done')) ?></span>
+                    <span x-show="optionPickerSingle" x-cloak><?= $escaper->escapeHtml((string) __('Cancel')) ?></span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

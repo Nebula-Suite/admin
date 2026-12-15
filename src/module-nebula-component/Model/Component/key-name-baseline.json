@@ -1,0 +1,15 @@
+{
+    "_comment": [
+        "Debt ledger for KeyNameValidator, in the phpstan-baseline tradition: entries come out",
+        "by fixing the key or by the schema pattern being deliberately loosened, never by adding",
+        "to this file to make a red go green. A stale entry (its violation no longer occurs)",
+        "FAILS the lint, so debt cannot be silently re-added under an old entry.",
+        "Emptied 2026-09-18 by the second route: the owner decided (#208) that the form field-key",
+        "pattern was aspirational rather than descriptive, so form.schema.json now admits the",
+        "bracket suffixes that encode POST structure and the camelCase names that mirror core's",
+        "design-config fields. All 22 entries became stale in one change and came out together.",
+        "The guard is unchanged: KeyNameValidator still enforces every schema pattern, and",
+        "anything the relaxed pattern rejects is still a violation."
+    ],
+    "entries": []
+}

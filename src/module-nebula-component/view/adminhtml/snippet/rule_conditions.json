@@ -1,0 +1,4 @@
+{
+    "id": "rule_conditions",
+    "template": "Nebula_Component::snippet/rule_editor.phtml"
+}

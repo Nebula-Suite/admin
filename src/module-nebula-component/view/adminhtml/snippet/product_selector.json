@@ -1,0 +1,4 @@
+{
+  "id": "product_selector",
+  "template": "Nebula_Component::snippet/product_selector.phtml"
+}

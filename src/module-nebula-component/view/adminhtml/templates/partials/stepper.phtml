@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Nebula — the numeric stepper primitive.
+ *
+ * One reusable control for every field where an admin is nudging a quantity up
+ * or down rather than typing an arbitrary number. Render it from a host
+ * template with:
+ *
+ *   $block->getLayout()
+ *       ->createBlock(\Magento\Backend\Block\Template::class)
+ *       ->setTemplate('Nebula_Component::partials/stepper.phtml')
+ *       ->setData([...])->toHtml();
+ *
+ * It is deliberately not `type="number"`. The native control gives the stepper
+ * away for free and takes the wheel with it: a scroll over a focused field
+ * changes the value with nothing on screen to say so, which is a worse failure
+ * on a quantity that becomes an invoice than the typing it saves. The buttons
+ * and ArrowUp/ArrowDown in `components/stepper.ts` replace it.
+ *
+ * Data keys:
+ *   name        string       input name attribute (required to post)
+ *   value       string|float current value
+ *   min         float|null   lower bound, inclusive. Default 0; null unbounds it
+ *   max         float|null   upper bound, inclusive. Default null (unbounded)
+ *   step        float        one press of a button or an arrow key. Default 1
+ *   decimals    int          decimal places kept. Default 0 (whole numbers)
+ *   label       string       accessible name for the field. Default "Quantity"
+ *   decreaseLabel string     accessible name for the minus button
+ *   increaseLabel string     accessible name for the plus button
+ *   inputClass  string       extra classes on the input, for JS selectors the
+ *                            host page already binds (`qty-input`, `qty-item`)
+ *   id          string       optional input id
+ *   bind        string       an Alpine expression this stepper is two-way bound to, for a
+ *                            host whose rows come from `x-for` over a model rather than
+ *                            from the server (the product picker). The input gets
+ *                            `x-model.number`, the group gets `x-effect="syncFrom(...)"`,
+ *                            and `value` is ignored because the model owns it.
+ *   attrs       string       raw extra attributes; caller-trusted
+ *
+ * @var \Magento\Backend\Block\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$name = (string) $block->getData('name');
+$value = (string) $block->getData('value');
+$step = (float) ($block->getData('step') ?: 1);
+$decimals = (int) $block->getData('decimals');
+$label = (string) ($block->getData('label') ?: __('Quantity'));
+// Whole strings rather than `__('Decrease %1', $label)`: a translator asked for
+// "Decrease %1" has to guess what fills the slot and in which case.
+$decreaseLabel = (string) ($block->getData('decreaseLabel') ?: __('Decrease quantity'));
+$increaseLabel = (string) ($block->getData('increaseLabel') ?: __('Increase quantity'));
+$inputClass = trim('nebula-stepper__input ' . (string) $block->getData('inputClass'));
+$id = (string) $block->getData('id');
+$attrs = (string) $block->getData('attrs'); // caller-trusted raw attributes
+$bind = (string) $block->getData('bind');   // caller-trusted Alpine expression
+
+// A missing key means "the default", an explicit null means "no bound". Only
+// hasData() can tell those apart, and the difference is real: attribute option
+// position has no ceiling, qty to invoice has one and it is the whole point.
+$min = $block->hasData('min') ? $block->getData('min') : 0;
+$max = $block->hasData('max') ? $block->getData('max') : null;
+
+$config = [
+    'min' => $min === null ? null : (float) $min,
+    'max' => $max === null ? null : (float) $max,
+    'step' => $step > 0 ? $step : 1,
+    'decimals' => $decimals,
+];
+
+$idAttr = $id !== '' ? ' id="' . $escaper->escapeHtmlAttr($id) . '"' : '';
+$nameAttr = $name !== '' ? ' name="' . $escaper->escapeHtmlAttr($name) . '"' : '';
+$groupClass = 'nebula-stepper' . ($decimals > 0 ? ' nebula-stepper--decimal' : '');
+
+// A bound stepper reads the model rather than the rendered value, so the server has
+// nothing useful to put in `value=""` — the row does not exist until Alpine builds it.
+$valueAttr = $bind === '' ? ' value="' . $escaper->escapeHtmlAttr($value) . '"' : '';
+$bindAttr = $bind === '' ? '' : ' x-model.number="' . $bind . '"';
+$effectAttr = $bind === '' ? '' : ' x-effect="syncFrom(' . $bind . ')"';
+?>
+<div class="<?= $escaper->escapeHtmlAttr($groupClass) ?>"
+     x-data="nebulaStepper(<?= $escaper->escapeHtmlAttr(json_encode($config, JSON_THROW_ON_ERROR)) ?>)"<?= /* @noEscape */ $effectAttr ?>>
+    <?php
+    // tabindex="-1" on both buttons. They are a pointer affordance for what
+    // ArrowUp/ArrowDown already do on the field, and leaving them in the tab
+    // order would put three stops on every row of a twenty-line order — on the
+    // screen this component exists to make faster. They keep their accessible
+    // names and stay in the accessibility tree.
+?>
+    <button type="button"
+            class="nebula-stepper__btn"
+            tabindex="-1"
+            :disabled="!canDecrease"
+            @click="stepBy(-1)"
+            aria-label="<?= $escaper->escapeHtmlAttr($decreaseLabel) ?>">&minus;</button>
+    <input type="text"
+           inputmode="decimal"
+           autocomplete="off"
+           class="<?= $escaper->escapeHtmlAttr($inputClass) ?>"<?= /* @noEscape */ $idAttr . $nameAttr . $valueAttr . $bindAttr ?>
+           aria-label="<?= $escaper->escapeHtmlAttr($label) ?>"
+           @input="onInput($event.target.value)"
+           @blur="normalise()"
+           @keydown.arrow-up.prevent="stepBy(1)"
+           @keydown.arrow-down.prevent="stepBy(-1)"
+           <?= /* @noEscape */ $attrs ?>/>
+    <button type="button"
+            class="nebula-stepper__btn"
+            tabindex="-1"
+            :disabled="!canIncrease"
+            @click="stepBy(1)"
+            aria-label="<?= $escaper->escapeHtmlAttr($increaseLabel) ?>">+</button>
+</div>

@@ -1,0 +1,22 @@
+{
+  "id": "visibility_badge",
+  "template": "Nebula_Component::snippet/status_badge.phtml",
+  "options": {
+    "1": {
+      "label": "Not Visible",
+      "class": "neutral"
+    },
+    "2": {
+      "label": "Catalog",
+      "class": "info"
+    },
+    "3": {
+      "label": "Search",
+      "class": "info"
+    },
+    "4": {
+      "label": "Catalog, Search",
+      "class": "success"
+    }
+  }
+}
