@@ -61,7 +61,12 @@ class MenuDataShapeTest extends TestCase
         $this->assertTrue($section['hasChildren']);
         $this->assertCount(1, $section['children']);
 
-        $leaf = $section['children'][0];
+        $subsection = $section['children'][0];
+        $this->assertNodeShape($subsection);
+        $this->assertTrue($subsection['hasChildren']);
+        $this->assertCount(1, $subsection['children']);
+
+        $leaf = $subsection['children'][0];
         $this->assertNodeShape($leaf);
         $this->assertFalse($leaf['hasChildren']);
         $this->assertSame([], $leaf['children']);
@@ -69,7 +74,7 @@ class MenuDataShapeTest extends TestCase
 
     public function testNodeValueTypes(): void
     {
-        $leaf = $this->data()['items'][0]['children'][0];
+        $leaf = $this->data()['items'][0]['children'][0]['children'][0];
 
         $this->assertSame('leaf', $leaf['id']);
         $this->assertSame('Leaf title', $leaf['title']);
@@ -120,7 +125,7 @@ class MenuDataShapeTest extends TestCase
     }
 
     /**
-     * A leaf under a section, reached by the same iterator seam core uses, so the real tree builder
+     * A leaf under a subsection under a section, reached by the same iterator seam core uses, so the real tree builder
      * runs. Core's block constructors reach for the global object manager, hence the stub.
      */
     protected function setUp(): void
@@ -166,7 +171,8 @@ class MenuDataShapeTest extends TestCase
         $helper = new UnitObjectManagerHelper($this);
 
         $leaf = $this->item('leaf', 'Leaf title', 'https://admin.test/leaf');
-        $section = $this->item('section', 'Section', 'https://admin.test/section', [$leaf]);
+        $subsection = $this->item('subsection', 'Subsection', 'https://admin.test/subsection', [$leaf]);
+        $section = $this->item('section', 'Section', 'https://admin.test/section', [$subsection]);
         $menu = $this->menuOf([$section]);
         $menu->method('getParentItems')->willReturn([]);
         $menu->method('get')->willReturn(null);
