@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!--
+    Action details (bulk/bulk/details). Core mounts the `bulk_details_form` ui
+    component, which renders nothing under this theme, so the page was a title
+    and a Back button over an empty body. Removed and replaced with a block, the
+    way the sales detail views are built.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="page.title" remove="true"/>
+        <referenceContainer name="page.main.actions" remove="true"/>
+        <referenceBlock name="bulk_details_form" remove="true"/>
+        <referenceContainer name="content" htmlTag="div">
+            <block class="Nebula\System\Block\Adminhtml\Bulk\Details"
+                   name="nebula.bulk_details"
+                   after="-"/>
+        </referenceContainer>
+    </body>
+</page>

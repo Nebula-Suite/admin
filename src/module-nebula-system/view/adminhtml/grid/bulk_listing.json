@@ -1,0 +1,92 @@
+{
+  "id": "bulk_listing",
+  "acl": "Magento_Logging::system_magento_logging_bulk_operations",
+  "dataSource": {
+    "provider": "grid.collection",
+    "config": {
+      "collection": "bulk.collection"
+    }
+  },
+  "settings": {
+    "pageSize": 20,
+    "pageSizes": [10, 20, 50, 100],
+    "defaultSort": {
+      "field": "start_time",
+      "direction": "desc"
+    },
+    "massActions": false
+  },
+  "columns": {
+    "uuid": {
+      "label": "ID",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "position": 10
+    },
+    "start_time": {
+      "label": "Start Time",
+      "type": "date",
+      "sortable": true,
+      "filter": "date",
+      "position": 20
+    },
+    "description": {
+      "label": "Description of Operation",
+      "type": "text",
+      "sortable": true,
+      "filter": "select",
+      "filterOptionsSource": "magento.bulk.description",
+      "searchable": true,
+      "position": 30
+    },
+    "user_type": {
+      "label": "User Type",
+      "type": "select",
+      "sortable": true,
+      "filter": "select",
+      "filterOptionsSource": "magento.bulk.user_type",
+      "position": 40
+    },
+    "status": {
+      "label": "Status",
+      "type": "badge",
+      "sortable": false,
+      "filter": "select",
+      "filterOptionsSource": "magento.bulk.status",
+      "options": {
+        "0": {
+          "label": "Not Started",
+          "class": "neutral"
+        },
+        "1": {
+          "label": "In Progress",
+          "class": "warning"
+        },
+        "2": {
+          "label": "Finished Successfully",
+          "class": "success"
+        },
+        "3": {
+          "label": "Finished with Failure",
+          "class": "error"
+        }
+      },
+      "position": 50
+    },
+    "actions": {
+      "label": "Action",
+      "type": "actions",
+      "sortable": false,
+      "filter": false,
+      "position": 60,
+      "actions": [
+        {
+          "label": "Details",
+          "url": "bulk/bulk/details/uuid/{{uuid}}"
+        }
+      ]
+    }
+  }
+}

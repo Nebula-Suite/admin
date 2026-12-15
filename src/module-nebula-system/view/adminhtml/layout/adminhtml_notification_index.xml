@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<!--
+    Core's own Notifications route, rendering the Nebula grid.
+
+    `nebulasystem/notification/index` replaced this screen, but the vendor route
+    stayed registered and kept rendering `Magento\Backend\Block\Widget\Grid` with
+    a `Massaction` block whose Submit carries
+    `onclick="notificationGrid_massactionJsObject.apply()"`. Nebula strips both
+    the onclick and Prototype, so the button did nothing and the mass actions had
+    no way to run at all. See #106.
+
+    Adding the Nebula grid here is the whole fix: `RemoveLegacyGridBlocks` blanks
+    a `Widget\Grid\Container` once a Nebula grid is on the page, and
+    `Magento\AdminNotification\Block\Inbox` is one.
+
+    Both routes now show the same grid. A mass action from either posts to the
+    `nebulasystem` controllers and comes back on the canonical URL, which is what
+    the sidebar and the notification bell both link to.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="content">
+            <block class="Nebula\Grid\Block\Grid" name="nebula.notification.grid.legacy_route">
+                <arguments>
+                    <argument name="grid_id" xsi:type="string">notification_listing</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

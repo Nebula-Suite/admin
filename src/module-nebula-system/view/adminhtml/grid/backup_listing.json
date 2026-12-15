@@ -1,0 +1,73 @@
+{
+  "id": "backup_listing",
+  "acl": "Magento_Backup::backup",
+  "dataSource": {
+    "provider": "backup.grid",
+    "config": {
+      "collection": "backup.collection"
+    }
+  },
+  "settings": {
+    "pageSize": 20,
+    "pageSizes": [10, 20, 50, 100],
+    "defaultSort": {
+      "field": "time",
+      "direction": "desc"
+    },
+    "massActionIdField": "id",
+    "massActions": [
+      {
+        "id": "delete",
+        "label": "Delete",
+        "url": "backup/index/massDelete",
+        "field": "ids",
+        "confirm": "Delete the selected backups? The files are removed from disk and cannot be recovered."
+      }
+    ]
+  },
+  "columns": {
+    "time": {
+      "label": "Time",
+      "type": "date",
+      "format": "M j, Y H:i:s",
+      "sortable": true,
+      "filter": "date",
+      "position": 10
+    },
+    "display_name": {
+      "label": "Name",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "position": 20
+    },
+    "type": {
+      "label": "Type",
+      "type": "select",
+      "sortable": true,
+      "filter": "select",
+      "filterOptionsSource": "magento.backup.type",
+      "position": 30
+    },
+    "size": {
+      "label": "Size (bytes)",
+      "type": "text",
+      "sortable": true,
+      "filter": false,
+      "position": 40
+    },
+    "actions": {
+      "label": "Action",
+      "type": "actions",
+      "sortable": false,
+      "filter": false,
+      "position": 50,
+      "actions": [
+        {
+          "label": "Download",
+          "url": "backup/index/download/time/{{time}}/type/{{type}}"
+        }
+      ]
+    }
+  }
+}

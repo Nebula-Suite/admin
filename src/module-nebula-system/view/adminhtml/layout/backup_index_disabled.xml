@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<!--
+    The state every stock install is in: `system/backup/functionality_enabled`
+    defaults to 0, and core's controllers redirect here. Core's template is a
+    bare <h2>, which under this theme looks like a page that failed to render
+    rather than one that is deliberately off.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="page.title" remove="true"/>
+        <referenceBlock name="adminhtml.system.backup.disabled" template="Nebula_System::backup/disabled.phtml"/>
+    </body>
+</page>

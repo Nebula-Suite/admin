@@ -1,0 +1,57 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <!--
+            Import keeps core's own menu item: adminhtml/import renders the
+            Nebula import wizard now.
+        -->
+
+        <!--
+            Export keeps core's own menu item: adminhtml/export renders the
+            Nebula export page now.
+        -->
+
+        <!--
+            Import/Export Tax Rates keeps core's own menu item: tax/rate/importExport
+            renders the tax_rate_import_export NebulaForm now.
+        -->
+
+        <!--
+            Import History keeps core's own menu item: adminhtml/history renders
+            the import_history_listing NebulaGrid now, so there is nothing to
+            redirect to a coming-soon page.
+        -->
+
+        <!--
+            Backups keeps core's own menu item, `dependsOnConfig` and all:
+            backup/index renders the backup_listing NebulaGrid now, and the
+            entry should stay hidden on the installs that leave backups off.
+        -->
+
+        <!--
+            Locked Users keeps core's own menu item, because the page behind it
+            is real now: `adminhtml/locks` renders the `locked_admins_listing`
+            NebulaGrid. It was the last of the placeholder redirects to point at
+            a coming-soon page instead of the thing it names.
+        -->
+
+        <remove id="Magento_AdminNotification::system_adminnotification"/>
+        <add id="Nebula_System::system_adminnotification"
+             title="Notifications" translate="title" module="Magento_AdminNotification"
+             sortOrder="10" parent="Magento_Backend::system_other_settings"
+             action="nebulasystem/notification/index" resource="Magento_AdminNotification::adminnotification"/>
+
+        <remove id="Magento_Variable::system_variable"/>
+        <add id="Nebula_System::system_variable"
+             title="Custom Variables" translate="title" module="Magento_Variable"
+             sortOrder="20" parent="Magento_Backend::system_other_settings"
+             action="nebulasystem/variable/index" resource="Magento_Variable::variable"/>
+
+        <!--
+            Bulk Actions keeps core's own menu item: `bulk/index/index` renders
+            the bulk_listing NebulaGrid now, and its Details row action leads to
+            a Nebula detail view.
+        -->
+    </menu>
+</config>

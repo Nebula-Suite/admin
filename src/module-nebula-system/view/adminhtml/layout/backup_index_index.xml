@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<!--
+    Backups (backup/index/index).
+
+    `Magento\Backup\Block\Adminhtml\Backup` is a plain `Backend\Block\Template`,
+    not a `Widget\Grid\Container`, so `RemoveLegacyGridBlocks` never fires on it.
+    It is removed by name instead, which also avoids the fatal it would
+    otherwise cause: its `_prepareLayout()` calls `getToolbar()->addChild()`
+    three times, and removing the block means that never runs. The legacy grid
+    and the dialogs are its children, so they go with it.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="adminhtml.system.backup.container" remove="true"/>
+        <referenceContainer name="content" htmlTag="div">
+            <block class="Nebula\System\Block\Adminhtml\Backup\Actions"
+                   name="nebula.backup.actions"
+                   after="-"/>
+            <block class="Nebula\Grid\Block\Grid"
+                   name="nebula.backup_listing"
+                   after="nebula.backup.actions">
+                <arguments>
+                    <argument name="grid_id" xsi:type="string">backup_listing</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

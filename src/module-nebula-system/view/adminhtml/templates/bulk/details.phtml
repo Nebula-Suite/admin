@@ -1,0 +1,195 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Action (bulk) details. Same page vocabulary as the sales detail views: a
+ * sticky action bar, then panels.
+ *
+ * The retriable table is inside the form that posts to `bulk/bulk/retry`,
+ * because core reads the selection as `operations_to_retry[i][error_code]` —
+ * a checkbox per error code, not per operation, since retrying is done by
+ * error code and one code can stand for many operations.
+ *
+ * @var \Nebula\System\Block\Adminhtml\Bulk\Details $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$bulk = $block->getBulk();
+
+if ($bulk === []) {
+    return;
+}
+
+$counts = $block->getCounts();
+$retriable = $block->getRetriableRows();
+$failed = $block->getFailedRows();
+$uuid = $block->getBulkUuid();
+?>
+
+<div class="nebula-bulk-details">
+    <div class="nebula-form-actions-bar nebula-divider-b sticky top-0 z-30 mb-6 -mx-3 sm:-mx-6 py-3">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div class="flex min-w-0 flex-1 items-center gap-3">
+                <h1 class="nebula-page-title truncate">
+                    <?= $escaper->escapeHtml(__('Action Details')) ?>
+                </h1>
+                <p class="nebula-page-subtitle hidden sm:block truncate">
+                    <?= $escaper->escapeHtml($uuid) ?>
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="<?= $escaper->escapeUrl($block->getBackUrl()) ?>" class="nebula-btn nebula-btn--ghost">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                    <?= $escaper->escapeHtml(__('Back')) ?>
+                </a>
+                <?php if ($retriable !== []) : ?>
+                    <button type="submit" form="nebula-bulk-retry" class="nebula-btn nebula-btn--primary">
+                        <?= $escaper->escapeHtml(__('Retry')) ?>
+                    </button>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+
+    <div class="nebula-panel nebula-panel--spaced">
+        <div class="nebula-panel__head">
+            <span class="nebula-panel__title"><?= $escaper->escapeHtml(__('Summary')) ?></span>
+        </div>
+        <div class="nebula-panel__body">
+            <dl class="nebula-info">
+                <div>
+                    <dt class="nebula-info__label"><?= $escaper->escapeHtml(__('Description of Operation')) ?></dt>
+                    <dd class="nebula-info__value">
+                        <?= $escaper->escapeHtml((string) ($bulk['description'] ?? '')) ?>
+                    </dd>
+                </div>
+                <div>
+                    <dt class="nebula-info__label"><?= $escaper->escapeHtml(__('Summary')) ?></dt>
+                    <dd class="nebula-info__value"><?= $escaper->escapeHtml($block->getSummary()) ?></dd>
+                </div>
+                <div>
+                    <dt class="nebula-info__label"><?= $escaper->escapeHtml(__('Start Time')) ?></dt>
+                    <dd class="nebula-info__value">
+                        <?php if (!empty($bulk['start_time'])) : ?>
+                            <?= $escaper->escapeHtml($block->formatDate(
+                                (string) $bulk['start_time'],
+                                \IntlDateFormatter::MEDIUM,
+                                true
+                            )) ?>
+                        <?php endif; ?>
+                    </dd>
+                </div>
+                <div>
+                    <dt class="nebula-info__label"><?= $escaper->escapeHtml(__('Items Successful')) ?></dt>
+                    <dd class="nebula-info__value"><?= (int) $counts['operations_successful'] ?></dd>
+                </div>
+                <div>
+                    <dt class="nebula-info__label"><?= $escaper->escapeHtml(__('Items Failed')) ?></dt>
+                    <dd class="nebula-info__value"><?= (int) $counts['operations_failed'] ?></dd>
+                </div>
+            </dl>
+        </div>
+    </div>
+
+    <?php if ($retriable !== []) : ?>
+        <form id="nebula-bulk-retry"
+              action="<?= $escaper->escapeUrl($block->getRetryUrl()) ?>"
+              method="post"
+              class="nebula-panel nebula-panel--spaced">
+            <?= $block->getBlockHtml('formkey') ?>
+            <div class="nebula-panel__head">
+                <span class="nebula-panel__title"><?= $escaper->escapeHtml(__('Items to Retry')) ?></span>
+            </div>
+            <div class="nebula-panel__body nebula-panel__body--flush">
+                <p class="nebula-form-row__note nebula-form-row__note--inset">
+                    <?= $escaper->escapeHtml(__('To retry, select the items and click “Retry”.')) ?>
+                </p>
+                <table class="nebula-grid__table">
+                    <thead class="nebula-grid__head">
+                        <tr>
+                            <th class="nebula-grid__th nebula-grid__cell--checkbox">
+                                <span class="sr-only"><?= $escaper->escapeHtml(__('Select')) ?></span>
+                            </th>
+                            <th class="nebula-grid__th"><?= $escaper->escapeHtml(__('Error')) ?></th>
+                            <th class="nebula-grid__th">
+                                <?= $escaper->escapeHtml(__('Number of Records Affected')) ?>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($retriable as $i => $row) : ?>
+                            <tr class="nebula-grid__row">
+                                <td class="nebula-grid__cell nebula-grid__cell--checkbox">
+                                    <input type="checkbox"
+                                           class="nebula-grid__checkbox"
+                                           name="operations_to_retry[<?= (int) $i ?>][error_code]"
+                                           value="<?= $escaper->escapeHtmlAttr((string) ($row['error_code'] ?? '')) ?>"
+                                           aria-label="<?= $escaper->escapeHtmlAttr(
+                                               (string) ($row['result_message'] ?? '')
+                                           ) ?>">
+                                </td>
+                                <td class="nebula-grid__cell">
+                                    <?= $escaper->escapeHtml((string) ($row['result_message'] ?? '')) ?>
+                                </td>
+                                <td class="nebula-grid__cell"><?= (int) ($row['records_qty'] ?? 0) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </form>
+    <?php endif; ?>
+
+    <?php if ($failed !== []) : ?>
+        <div class="nebula-panel">
+            <div class="nebula-panel__head">
+                <span class="nebula-panel__title">
+                    <?= $escaper->escapeHtml(__('Items That Can’t Be Updated.')) ?>
+                </span>
+            </div>
+            <div class="nebula-panel__body nebula-panel__body--flush">
+                <table class="nebula-grid__table">
+                    <thead class="nebula-grid__head">
+                        <tr>
+                            <th class="nebula-grid__th"><?= $escaper->escapeHtml(__('Error')) ?></th>
+                            <th class="nebula-grid__th"><?= $escaper->escapeHtml(__('Item')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($failed as $row) : ?>
+                            <tr class="nebula-grid__row">
+                                <td class="nebula-grid__cell">
+                                    <?= $escaper->escapeHtml((string) ($row['result_message'] ?? '')) ?>
+                                </td>
+                                <td class="nebula-grid__cell">
+                                    <?php $link = (string) ($row['link'] ?? ''); ?>
+                                    <?php $meta = (string) ($row['meta_information'] ?? ''); ?>
+                                    <?php if ($link !== '') : ?>
+                                        <a href="<?= $escaper->escapeUrl($link) ?>" class="nebula-grid__link">
+                                            <?= $escaper->escapeHtml($meta !== '' ? $meta : $link) ?>
+                                        </a>
+                                    <?php else : ?>
+                                        <?= $escaper->escapeHtml($meta) ?>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($retriable === [] && $failed === []) : ?>
+        <div class="nebula-panel">
+            <div class="nebula-panel__body">
+                <p class="nebula-form-row__note">
+                    <?= $escaper->escapeHtml(__('This action has nothing that failed.')) ?>
+                </p>
+            </div>
+        </div>
+    <?php endif; ?>
+</div>

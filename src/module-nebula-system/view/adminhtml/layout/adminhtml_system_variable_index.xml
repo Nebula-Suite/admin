@@ -1,0 +1,49 @@
+<?xml version="1.0"?>
+<!--
+    Core's own Custom Variables route, rendering the Nebula screen.
+
+    `nebulasystem/variable/index` replaced this screen, but the vendor route stayed
+    registered and kept rendering `Magento\Variable\Block\System\Variable`, a
+    `Widget\Grid\Container` around a legacy `Widget\Grid`. See #116, and #106 for the
+    same shape with a massaction Submit attached — this grid declares none, so nothing
+    was inert here, it was simply a second, older screen on a URL that still resolved.
+
+    The manager rather than the bare grid, so the two routes are the same screen: it
+    carries Add New Variable and the edit modal as well as the grid, and every URL it
+    builds is an absolute `nebulasystem/variable/*`, so editing from here lands on the
+    canonical route. `getCurrentVariable()` falls back to a new model when the registry
+    is empty, which is what the vendor controller leaves it as.
+
+    The vendor container is removed outright rather than left to `RemoveLegacyGridBlocks`.
+    That plugin blanks a container's own HTML, but `Widget\Container` hands its buttons to
+    the page action toolbar, which is a different block and survives the blanking: the
+    route kept offering an `Add New Variable` pointing at `admin/system_variable/new`, core's
+    legacy form. Notifications did not show this because `Block\Inbox` removes its own add
+    button in `_construct()`.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="adminhtml.system.variable.grid.container" remove="true"/>
+        <referenceContainer name="content" htmlTag="div">
+            <block class="Nebula\System\Block\Adminhtml\Variable\Manager"
+                   name="nebula.variable.manager.legacy_route"
+                   after="-">
+                <block class="Nebula\Grid\Block\Grid"
+                       name="nebula.variable_listing.legacy_route"
+                       as="grid">
+                    <arguments>
+                        <argument name="grid_id" xsi:type="string">variable_listing</argument>
+                    </arguments>
+                </block>
+                <block class="Nebula\Form\Block\Form"
+                       name="nebula.variable.form.legacy_route"
+                       as="form">
+                    <arguments>
+                        <argument name="form_id" xsi:type="string">variable_edit</argument>
+                    </arguments>
+                </block>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

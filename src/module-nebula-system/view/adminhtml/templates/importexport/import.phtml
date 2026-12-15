@@ -1,0 +1,247 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Import.
+ *
+ * A wizard rather than a form: Check Data, read what core says about the file,
+ * then Import. Both steps post the same form to core's own controllers, so the
+ * field names here are `Import`'s constants and nothing is renamed.
+ *
+ * @var \Nebula\System\Block\Adminhtml\ImportExport\Import $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$names = $block->getFieldNames();
+$config = json_encode($block->getWizardConfig(), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+?>
+
+<div class="nebula-import"
+     x-data="nebulaImportWizard(JSON.parse($el.dataset.wizardConfig || '{}'))"
+     data-wizard-config="<?= $escaper->escapeHtmlAttr($config) ?>">
+
+    <div class="nebula-form-actions-bar nebula-divider-b sticky top-0 z-30 mb-6 -mx-3 sm:-mx-6 py-3">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div class="flex min-w-0 flex-1 items-center gap-3">
+                <h1 class="nebula-page-title truncate"><?= $escaper->escapeHtml(__('Import')) ?></h1>
+                <p class="nebula-page-subtitle hidden sm:block truncate" x-show="busy" x-text="busyLabel"></p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button"
+                        class="nebula-btn nebula-btn--primary"
+                        :disabled="busy || !entity"
+                        @click="checkData()">
+                    <?= $escaper->escapeHtml(__('Check Data')) ?>
+                </button>
+                <button type="button"
+                        class="nebula-btn nebula-btn--primary"
+                        x-show="canImport"
+                        x-cloak
+                        :disabled="busy"
+                        @click="startImport()">
+                    <?= $escaper->escapeHtml(__('Import')) ?>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <form x-ref="form" method="post" enctype="multipart/form-data" action="">
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKeyValue()) ?>">
+        <input type="hidden"
+               name="<?= $escaper->escapeHtmlAttr($names['importIds']) ?>"
+               value="">
+        <input type="hidden"
+               name="<?= $escaper->escapeHtmlAttr($names['historyId']) ?>"
+               value="">
+
+        <div class="nebula-panel nebula-panel--spaced">
+            <div class="nebula-panel__head">
+                <span class="nebula-panel__title"><?= $escaper->escapeHtml(__('Import Settings')) ?></span>
+            </div>
+            <div class="nebula-panel__body nebula-form-fields">
+                <div class="nebula-form-row">
+                    <label for="nebula-import-entity" class="nebula-form-row__label">
+                        <?= $escaper->escapeHtml(__('Entity Type')) ?>
+                        <span class="nebula-req" aria-hidden="true">*</span>
+                    </label>
+                    <div class="nebula-form-row__body">
+                        <select id="nebula-import-entity"
+                                name="<?= $escaper->escapeHtmlAttr($names['entity']) ?>"
+                                class="nebula-control"
+                                x-model="entity"
+                                @change="onEntityChange()">
+                            <option value=""><?= $escaper->escapeHtml(__('-- Please Select --')) ?></option>
+                            <?php foreach ($block->getEntityOptions() as $option) : ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($option['value']) ?>">
+                                    <?= $escaper->escapeHtml($option['label']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <p class="nebula-form-row__note" x-show="sampleUrl" x-cloak>
+                            <a class="nebula-grid__link" :href="sampleUrl">
+                                <?= $escaper->escapeHtml(__('Download Sample File')) ?>
+                            </a>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="nebula-form-row" x-show="behaviorOptions.length" x-cloak>
+                    <label for="nebula-import-behavior" class="nebula-form-row__label">
+                        <?= $escaper->escapeHtml(__('Import Behavior')) ?>
+                        <span class="nebula-req" aria-hidden="true">*</span>
+                    </label>
+                    <div class="nebula-form-row__body">
+                        <select id="nebula-import-behavior"
+                                name="<?= $escaper->escapeHtmlAttr($names['behavior']) ?>"
+                                class="nebula-control"
+                                x-model="behavior"
+                                @change="onBehaviorChange()">
+                            <template x-for="option in behaviorOptions" :key="option.value">
+                                <option :value="option.value" x-text="option.label"></option>
+                            </template>
+                        </select>
+                        <p class="nebula-form-row__note" x-show="behaviorNote" x-cloak x-text="behaviorNote"></p>
+                    </div>
+                </div>
+
+                <div class="nebula-form-row" x-show="entity" x-cloak>
+                    <label for="nebula-import-validation" class="nebula-form-row__label">
+                        <?= $escaper->escapeHtml(__('Validation Strategy')) ?>
+                        <span class="nebula-req" aria-hidden="true">*</span>
+                    </label>
+                    <div class="nebula-form-row__body">
+                        <select id="nebula-import-validation"
+                                name="<?= $escaper->escapeHtmlAttr($names['validationStrategy']) ?>"
+                                class="nebula-control">
+                            <?php foreach ($block->getValidationStrategyOptions() as $option) : ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($option['value']) ?>">
+                                    <?= $escaper->escapeHtml($option['label']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="nebula-form-row" x-show="entity" x-cloak>
+                    <label for="nebula-import-errors" class="nebula-form-row__label">
+                        <?= $escaper->escapeHtml(__('Allowed Errors Count')) ?>
+                    </label>
+                    <div class="nebula-form-row__body">
+                        <input id="nebula-import-errors"
+                               type="number"
+                               min="0"
+                               step="1"
+                               name="<?= $escaper->escapeHtmlAttr($names['allowedErrorCount']) ?>"
+                               value="10"
+                               class="nebula-control">
+                        <p class="nebula-form-row__note">
+                            <?= $escaper->escapeHtml(__('How many errors to allow before the import halts.')) ?>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="nebula-form-row" x-show="entity" x-cloak>
+                    <label for="nebula-import-separator" class="nebula-form-row__label">
+                        <?= $escaper->escapeHtml(__('Field separator')) ?>
+                    </label>
+                    <div class="nebula-form-row__body">
+                        <input id="nebula-import-separator"
+                               type="text"
+                               name="<?= $escaper->escapeHtmlAttr($names['fieldSeparator']) ?>"
+                               value=","
+                               class="nebula-control">
+                    </div>
+                </div>
+
+                <div class="nebula-form-row" x-show="entity" x-cloak>
+                    <label for="nebula-import-multi" class="nebula-form-row__label">
+                        <?= $escaper->escapeHtml(__('Multiple value separator')) ?>
+                    </label>
+                    <div class="nebula-form-row__body">
+                        <input id="nebula-import-multi"
+                               type="text"
+                               name="<?= $escaper->escapeHtmlAttr($names['multipleValueSeparator']) ?>"
+                               value="<?= $escaper->escapeHtmlAttr($block->getMultipleValueSeparatorDefault()) ?>"
+                               class="nebula-control">
+                    </div>
+                </div>
+
+                <div class="nebula-form-row" x-show="entity" x-cloak>
+                    <label for="nebula-import-empty" class="nebula-form-row__label">
+                        <?= $escaper->escapeHtml(__('Empty attribute value constant')) ?>
+                    </label>
+                    <div class="nebula-form-row__body">
+                        <input id="nebula-import-empty"
+                               type="text"
+                               name="<?= $escaper->escapeHtmlAttr($names['emptyAttributeValue']) ?>"
+                               value="<?= $escaper->escapeHtmlAttr($block->getEmptyAttributeValueDefault()) ?>"
+                               class="nebula-control">
+                    </div>
+                </div>
+
+                <div class="nebula-form-row" x-show="entity" x-cloak>
+                    <label for="nebula-import-enclosure" class="nebula-form-row__label">
+                        <?= $escaper->escapeHtml(__('Fields enclosure')) ?>
+                    </label>
+                    <div class="nebula-form-row__body">
+                        <input id="nebula-import-enclosure"
+                               type="checkbox"
+                               value="1"
+                               name="<?= $escaper->escapeHtmlAttr($names['fieldsEnclosure']) ?>"
+                               class="nebula-checkbox">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="nebula-panel nebula-panel--spaced" x-show="entity" x-cloak>
+            <div class="nebula-panel__head">
+                <span class="nebula-panel__title"><?= $escaper->escapeHtml(__('File to Import')) ?></span>
+            </div>
+            <div class="nebula-panel__body nebula-form-fields">
+                <div class="nebula-form-row">
+                    <label for="nebula-import-file" class="nebula-form-row__label">
+                        <?= $escaper->escapeHtml(__('Select File to Import')) ?>
+                        <span class="nebula-req" aria-hidden="true">*</span>
+                    </label>
+                    <div class="nebula-form-row__body">
+                        <input id="nebula-import-file"
+                               type="file"
+                               name="<?= $escaper->escapeHtmlAttr($names['file']) ?>"
+                               class="nebula-file-input">
+                        <p class="nebula-form-row__note">
+                            <?= $escaper->escapeHtml(__('The file must be saved in UTF-8 encoding.')) ?>
+                        </p>
+                    </div>
+                </div>
+                <div class="nebula-form-row">
+                    <label for="nebula-import-images" class="nebula-form-row__label">
+                        <?= $escaper->escapeHtml(__('Images File Directory')) ?>
+                    </label>
+                    <div class="nebula-form-row__body">
+                        <input id="nebula-import-images"
+                               type="text"
+                               name="<?= $escaper->escapeHtmlAttr($names['imagesDir']) ?>"
+                               class="nebula-control">
+                        <p class="nebula-form-row__note">
+                            <?= $escaper->escapeHtml(
+                                __('Relative to the import directory, e.g. product_images.')
+                            ) ?>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <div class="nebula-panel" x-show="resultHtml" x-cloak>
+        <div class="nebula-panel__head">
+            <span class="nebula-panel__title"><?= $escaper->escapeHtml(__('Validation Results')) ?></span>
+        </div>
+        <div class="nebula-panel__body">
+            <?php // Core's own rendered messages block, minus its inline-handler button.?>
+            <div class="nebula-import__result" x-html="resultHtml"></div>
+        </div>
+    </div>
+</div>

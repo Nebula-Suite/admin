@@ -1,0 +1,89 @@
+{
+  "id": "cache_management",
+  "acl": "Magento_Backend::cache",
+  "dataSource": {
+    "provider": "grid.collection",
+    "config": {
+      "collection": "cache_types.collection"
+    }
+  },
+  "settings": {
+    "pageSize": 50,
+    "pageSizes": [20, 50, 100],
+    "massActions": [
+      {
+        "id": "enable",
+        "label": "Enable",
+        "field": "types",
+        "url": "adminhtml/cache/massEnable",
+        "developerOnly": true
+      },
+      {
+        "id": "disable",
+        "label": "Disable",
+        "field": "types",
+        "url": "adminhtml/cache/massDisable",
+        "developerOnly": true
+      },
+      {
+        "id": "refresh",
+        "label": "Refresh",
+        "field": "types",
+        "url": "adminhtml/cache/massRefresh"
+      }
+    ],
+    "buttons": [
+      {
+        "label": "Flush Magento Cache",
+        "url": "adminhtml/cache/flushSystem",
+        "acl": "Magento_Backend::flush_magento_cache",
+        "variant": "secondary"
+      },
+      {
+        "label": "Flush Cache Storage",
+        "url": "adminhtml/cache/flushAll",
+        "acl": "Magento_Backend::flush_cache_storage",
+        "variant": "danger",
+        "confirm": "The cache storage may contain additional data. Are you sure that you want to flush it?"
+      }
+    ]
+  },
+  "columns": {
+    "cache_type": {
+      "label": "Cache Type",
+      "type": "text",
+      "sortable": false,
+      "filter": false,
+      "index": "cache_type",
+      "position": 10
+    },
+    "description": {
+      "label": "Description",
+      "type": "text",
+      "sortable": false,
+      "filter": false,
+      "index": "description",
+      "position": 20
+    },
+    "tags": {
+      "label": "Associated Tags",
+      "type": "text",
+      "sortable": false,
+      "filter": false,
+      "index": "tags",
+      "position": 30
+    },
+    "status": {
+      "label": "Status",
+      "type": "badge",
+      "sortable": false,
+      "filter": false,
+      "index": "status",
+      "options": {
+        "1": {"label": "Enabled", "class": "success"},
+        "0": {"label": "Disabled", "class": "error"}
+      },
+      "position": 40
+    }
+  }
+}

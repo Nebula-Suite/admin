@@ -1,0 +1,42 @@
+{
+  "id": "tax_rate_import_export",
+  "route": "tax_rate_importexport",
+  "acl": "Magento_TaxImportExport::import_export",
+  "replacesClass": [
+    "Magento\\TaxImportExport\\Block\\Adminhtml\\Rate\\ImportExport",
+    "Magento\\TaxImportExport\\Block\\Adminhtml\\Rate\\ImportExportHeader"
+  ],
+  "settings": {
+    "title": "Import and Export Tax Rates",
+    "singleton": true,
+    "saveUrl": "tax/rate/importPost",
+    "saveLabel": "Import Tax Rates",
+    "saveAndContinue": false,
+    "backUrl": "tax/rate/index",
+    "buttons": [
+      {
+        "label": "Export Tax Rates",
+        "url": "tax/rate/exportPost",
+        "method": "post",
+        "class": "ghost",
+        "showWhen": "always"
+      }
+    ]
+  },
+  "fieldsets": {
+    "import": {
+      "label": "Import Tax Rates",
+      "position": 10,
+      "open": true,
+      "fields": {
+        "import_rates_file": {
+          "label": "CSV File",
+          "type": "file",
+          "required": true,
+          "note": "Columns: Code, Country, State, Zip/Post Code, Rate, Zip/Post is Range, Range From, Range To, then one column per store view. Export first to see the exact shape.",
+          "position": 10
+        }
+      }
+    }
+  }
+}

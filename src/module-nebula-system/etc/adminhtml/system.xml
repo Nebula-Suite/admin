@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<!--
+    Make the client agree with the server on one field.
+
+    `system/smtp/return_path_email` appears only when Set Return-Path is
+    "Specified", and in that state Magento's own backend model
+    (Config\Model\Config\Backend\Email\Address) refuses to save an empty value —
+    it validates without an empty guard, so `""` throws. But core declares only
+    `validate-email`, which passes on empty, and the field is not marked
+    required. So the browser lets an empty value through and the section save
+    fails with `The "" email address is incorrect.` — a message that names
+    neither the field nor its group, for a field in a collapsed group the admin
+    never opened.
+
+    Adding `required-entry` does not make Magento stricter; it makes the form
+    say what the save already enforces. The field is disabled whenever it is
+    hidden, so this can only fire when the admin has actually asked for a
+    specified return path.
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="system">
+            <group id="smtp">
+                <field id="return_path_email">
+                    <validate>validate-email required-entry</validate>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

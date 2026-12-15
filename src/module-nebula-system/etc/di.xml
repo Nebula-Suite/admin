@@ -1,0 +1,115 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Nebula\Grid\Model\Registry\CollectionRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item
+                    name="import_history.collection"
+                    xsi:type="string"
+                >Magento\ImportExport\Model\ResourceModel\History\Collection</item>
+                <!--
+                    Bulk Actions. A thin subclass of core's SearchResult, which
+                    is what carries the calculated `status` subquery and the
+                    status filter that has to become a HAVING. The subclass only
+                    parenthesises the visibility clause — see the class docblock.
+                -->
+                <item
+                    name="bulk.collection"
+                    xsi:type="string"
+                >Nebula\System\Model\ResourceModel\Bulk\Grid\Collection</item>
+                <item name="variable.collection" xsi:type="string">Magento\Variable\Model\ResourceModel\Variable\Collection</item>
+                <!--
+                    Admin notifications. Core's own Grid\Collection, so the rows and their
+                    severity codes are exactly what the legacy Widget\Grid showed — this is a
+                    rendering change, not a data one.
+                -->
+                <item name="notification.collection" xsi:type="string">Magento\AdminNotification\Model\ResourceModel\Grid\Collection</item>
+                <item name="cache_types.collection" xsi:type="string">Magento\Backend\Model\Cache\ResourceModel\Grid\Collection</item>
+                <item name="indexer_list.collection" xsi:type="string">Magento\Indexer\Ui\DataProvider\Indexer\DataCollection</item>
+                <!--
+                    Backups. A `Data\Collection\Filesystem`, so it goes through
+                    the generic provider the way the two list collections above
+                    do — its rows are files in var/backups rather than table rows.
+                -->
+                <item
+                    name="backup.collection"
+                    xsi:type="string"
+                >Magento\Backup\Model\Fs\Collection</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <type name="Nebula\Component\Model\Registry\DataProviderRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item
+                    name="variable.form"
+                    xsi:type="string"
+                >Nebula\System\Model\DataProvider\VariableProvider</item>
+                <item
+                    name="backup.grid"
+                    xsi:type="string"
+                >Nebula\System\Model\DataProvider\BackupGridProvider</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!-- Moved here from etc/adminhtml/di.xml on 2026-09-13: an engine registry declared in an AREA
+         file replaces the global declaration of the same argument for that area, which silently
+         discarded every third-party registration made in etc/di.xml. Registries are global. -->
+    <!--
+        Adminhtml rather than global, because every other module registers its
+        filter option sources here and an area file wins over etc/di.xml for the
+        same argument: declaring these globally left them out of the merged
+        bindings entirely.
+    -->
+    <type name="Nebula\Component\Model\Registry\FilterOptionSourceRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <!--
+                    Bulk Actions column filters. All three are core's own option
+                    sources, so the dropdowns say what core's said. Description
+                    is the interesting one: it is a DISTINCT over the admin's own
+                    bulk rows, so the list is whatever this admin has run.
+                -->
+                <item
+                    name="magento.bulk.description"
+                    xsi:type="string"
+                >Magento\AsynchronousOperations\Model\BulkDescription\Options</item>
+                <item
+                    name="magento.bulk.user_type"
+                    xsi:type="string"
+                >Magento\AsynchronousOperations\Model\BulkUserType\Options</item>
+                <item
+                    name="magento.bulk.status"
+                    xsi:type="string"
+                >Magento\AsynchronousOperations\Model\BulkStatus\Options</item>
+                <!-- Backups Type column: core's own db / media / snapshot / nomedia labels. -->
+                <item
+                    name="magento.backup.type"
+                    xsi:type="string"
+                >Magento\Backup\Model\Grid\Options</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <preference for="Nebula\System\Model\Bfcache\HeaderFetcherInterface" type="Nebula\System\Model\Bfcache\CurlHeaderFetcher"/>
+    <preference for="Nebula\System\Model\Bfcache\PageUrlProviderInterface" type="Nebula\System\Model\Bfcache\PageUrlProvider"/>
+
+    <type name="Magento\Framework\Console\CommandList">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="nebula_bfcache_check" xsi:type="object">Nebula\System\Console\Command\BfcacheCheckCommand</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <type name="Magento\Framework\Notification\MessageList">
+        <arguments>
+            <argument name="messages" xsi:type="array">
+                <item name="nebula_bfcache_blocked" xsi:type="string">Nebula\System\Model\System\Message\BfcacheBlocked</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

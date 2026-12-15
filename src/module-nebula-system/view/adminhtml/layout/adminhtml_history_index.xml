@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<!--
+    Import History (adminhtml/history). Core renders a legacy Widget\Grid inside
+    Magento\ImportExport\Block\Adminhtml\History, which extends
+    Widget\Grid\Container, so RemoveLegacyGridBlocks blanks it once a Nebula grid
+    is on the page.
+
+    The collection joins admin_user for `username` and drops validation-only
+    runs, so the columns that filter or sort need qualified indexes.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="content" htmlTag="div">
+            <block class="Nebula\Grid\Block\Grid"
+                   name="nebula.import_history_listing"
+                   after="-">
+                <arguments>
+                    <argument name="grid_id" xsi:type="string">import_history_listing</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

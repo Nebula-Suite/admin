@@ -1,0 +1,84 @@
+{
+    "id": "notification_listing",
+    "acl": "Magento_AdminNotification::adminnotification",
+    "dataSource": {
+        "provider": "grid.collection",
+        "config": {
+            "collection": "notification.collection"
+        }
+    },
+    "settings": {
+        "pageSize": 20,
+        "pageSizes": [10, 20, 50, 100],
+        "defaultSort": {
+            "field": "date_added",
+            "direction": "desc"
+        },
+        "massActions": [
+            {
+                "id": "mark_as_read",
+                "label": "Mark as Read",
+                "url": "nebulasystem/notification/massMarkAsRead"
+            },
+            {
+                "id": "remove",
+                "label": "Remove",
+                "url": "nebulasystem/notification/massRemove",
+                "confirm": "Remove the selected notifications?"
+            }
+        ]
+    },
+    "columns": {
+        "severity": {
+            "label": "Severity",
+            "type": "badge",
+            "sortable": true,
+            "filter": "select",
+            "filterOptions": {
+                "1": "Critical",
+                "2": "Major",
+                "3": "Minor",
+                "4": "Notice"
+            },
+            "options": {
+                "1": { "label": "Critical", "class": "error" },
+                "2": { "label": "Major", "class": "warning" },
+                "3": { "label": "Minor", "class": "info" },
+                "4": { "label": "Notice", "class": "neutral" }
+            },
+            "position": 10
+        },
+        "date_added": {
+            "label": "Date Added",
+            "type": "date",
+            "sortable": true,
+            "filter": "date",
+            "position": 20
+        },
+        "title": {
+            "label": "Message",
+            "type": "text",
+            "sortable": true,
+            "filter": "text",
+            "searchable": true,
+            "position": 30
+        },
+        "actions": {
+            "label": "",
+            "type": "actions",
+            "actions": [
+                {
+                    "label": "Mark as Read",
+                    "url": "nebulasystem/notification/markAsRead/id/{{notification_id}}"
+                },
+                {
+                    "label": "Remove",
+                    "url": "nebulasystem/notification/remove/id/{{notification_id}}",
+                    "method": "post",
+                    "confirm": "Remove this notification?"
+                }
+            ],
+            "position": 999
+        }
+    }
+}
