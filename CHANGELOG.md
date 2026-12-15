@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- `Nebula\Core\Api\V1\MenuPositionResolverInterface` lets a module decide the menu position per request. The body class, layout handle, top menu layout swap and menu template read it; the default implementation returns the `nebula/theme/menu_position` setting. `Nebula\Core\Block\Menu` takes a `positionTemplates` argument for positions beyond the core three, and its constructor receives the resolver instead of `ScopeConfigInterface`.
+
 ### Repository
 
 - Development moved from `Nebula-Suite/nebula-admin` to the `Nebula-Suite/admin` monorepo. Every package now lives in `src/<mirror>`: `code/Nebula/<Module>` became `src/module-nebula-*` (and `src/nebula-module-upgrade`, `src/magento2-nebula-theme-switcher`), and `design/adminhtml/Nebula/backend` became `src/theme-adminhtml-nebula`. Each package is still split to the same read-only mirror, with its history; Composer package names, module names, versions and the `nebula/admin` metapackage are unchanged.
