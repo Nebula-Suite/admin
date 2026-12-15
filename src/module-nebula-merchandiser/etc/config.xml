@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <nebula>
+            <merchandiser>
+                <enabled>1</enabled>
+                <search_include_assigned>1</search_include_assigned>
+                <search_include_disabled>0</search_include_disabled>
+                <search_include_invisible>0</search_include_invisible>
+                <search_min_query_length>3</search_min_query_length>
+                <add_to_top>1</add_to_top>
+                <grid_columns>4</grid_columns>
+                <page_size>24</page_size>
+                <warn_on_sort_order>1</warn_on_sort_order>
+            </merchandiser>
+        </nebula>
+    </default>
+</config>

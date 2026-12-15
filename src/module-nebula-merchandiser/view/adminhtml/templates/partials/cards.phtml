@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Nebula — the Merchandiser product card list.
+ *
+ * One card for every admin surface that shows products as Merchandiser cards: the category
+ * merchandiser grid and the Pro landing page preview. Render it from a host template with:
+ *
+ *   $block->getLayout()
+ *       ->createBlock(\Magento\Backend\Block\Template::class)
+ *       ->setTemplate('Nebula_Merchandiser::partials/cards.phtml')
+ *       ->setData([...])->toHtml();
+ *
+ * It renders the list and its `x-for`, so it runs inside the host's Alpine component, which
+ * must expose `items` (objects with `id`, `name`, `sku`, `thumbnail`). Each card sees `item`
+ * and `index`. The stylesheet link sits outside the `x-for` so it is emitted once.
+ *
+ * Data keys (the HTML slots are trusted host markup, rendered unescaped):
+ *   label            string  accessible name for the list (required)
+ *   list_attributes  string  extra attributes on the list, such as `x-ref` or `:style`
+ *   card_attributes  string  extra attributes on each card, such as `:class`, `tabindex`, key handlers
+ *   lead             string  HTML before the name in the card head (select box, drag handle)
+ *   trail            string  HTML after the name in the card head (remove button)
+ *   meta             string  HTML after the SKU line (price)
+ *   tags             string  HTML inside the tag row
+ *   controls         string  HTML inside the controls row
+ *
+ * @var \Magento\Backend\Block\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$slot = static fn (string $key): string => (string) $block->getData($key);
+?>
+<link rel="stylesheet" href="<?= $escaper->escapeUrl($block->getViewFileUrl('js/dist/nebula-merchandiser.css')) ?>">
+<div class="nebula-merch__cards" role="list"
+     aria-label="<?= $escaper->escapeHtmlAttr($slot('label')) ?>"
+     <?= /* @noEscape */ $slot('list_attributes') ?>>
+    <template x-for="(item, index) in items" :key="item.id">
+        <div class="nebula-merch__card" role="listitem" <?= /* @noEscape */ $slot('card_attributes') ?>>
+            <img class="nebula-merch__thumb" :src="item.thumbnail" alt="" x-show="item.thumbnail" loading="lazy">
+            <div class="nebula-merch__pane">
+                <div class="nebula-merch__head">
+                    <?= /* @noEscape */ $slot('lead') ?>
+                    <span class="nebula-merch__name" x-text="item.name"></span>
+                    <?= /* @noEscape */ $slot('trail') ?>
+                </div>
+                <span class="nebula-merch__meta" x-text="item.sku"></span>
+                <?= /* @noEscape */ $slot('meta') ?>
+                <div class="nebula-merch__tags">
+                    <?= /* @noEscape */ $slot('tags') ?>
+                </div>
+                <div class="nebula-merch__controls">
+                    <?= /* @noEscape */ $slot('controls') ?>
+                </div>
+            </div>
+        </div>
+    </template>
+</div>

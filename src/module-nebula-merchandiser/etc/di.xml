@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <!--
+        The strategy pool. Nebula Pro (nebula/module-merchandiser-pro)
+        adds its own entries to this same argument from its own di.xml; nothing
+        here changes when it is installed, and nothing here breaks when it is not.
+    -->
+    <!--
+        Takes the `category_products` snippet away from NebulaTheme's
+        CategoryProducts. Same key, later module, so this wins; removing this
+        module gives the old ViewModel and the old template back together,
+        because the JSON override goes with it.
+    -->
+    <type name="Nebula\Component\Model\SnippetViewModelRegistry">
+        <arguments>
+            <argument name="viewModels" xsi:type="array">
+                <item name="category_products" xsi:type="string">Nebula\Merchandiser\ViewModel\CategoryTab</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        One order for every store view. Nebula Pro replaces this preference with
+        one that stores a store view's own order; the merchandiser shows its store
+        view switcher only when the preference says it can.
+    -->
+    <preference for="Nebula\Merchandiser\Api\V1\StoreOrderInterface"
+                type="Nebula\Merchandiser\Model\Assignment\GlobalOrderOnly"/>
+
+    <type name="Nebula\Merchandiser\Model\Strategy\StrategyPool">
+        <arguments>
+            <argument name="strategies" xsi:type="array">
+                <item name="manual" xsi:type="object">Nebula\Merchandiser\Model\Strategy\ManualStrategy</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

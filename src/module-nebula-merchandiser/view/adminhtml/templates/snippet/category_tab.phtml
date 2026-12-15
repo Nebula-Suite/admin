@@ -1,0 +1,269 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * The category form's "Products in Category" tab.
+ *
+ * Read-only, and read-only only in the sense that matters: it renders **no
+ * named input**, so Magento's category save cannot see it. The tab used to post
+ * a membership list built from a truncated page and Magento deleted every
+ * product missing from it.
+ *
+ * Browsing carries no such risk, so the tab pages, filters and shows what a
+ * merchant needs to recognise a product: the picture. Paging happens over
+ * `fetch` rather than by rendering a NebulaGrid, because the grid navigates the
+ * whole page on every pager click and would take an admin away from a category
+ * form holding unsaved edits. The reasoning is in
+ * `ts/components/catalog/merchandiser-tab.ts`.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\Merchandiser\ViewModel\CategoryTab) {
+    throw new \RuntimeException(
+        'Nebula snippet "category_products": view_model was not injected '
+        . '(expected \Nebula\Merchandiser\ViewModel\CategoryTab). '
+        . 'Check the SnippetViewModelRegistry binding in Nebula_Merchandiser::etc/di.xml.'
+    );
+}
+
+$category = $block->getData('entity');
+$firstPage = $viewModel->getFirstPage($category);
+$url = $viewModel->getMerchandiserUrl($category);
+$enabled = $viewModel->isEnabled();
+
+$config = [
+    'categoryId' => $category !== null ? (int) $category->getId() : 0,
+    'storeId' => $category !== null ? (int) $category->getStoreId() : 0,
+    'pageUrl' => $block->getUrl('nebula/merchandiser/page'),
+    'saveUrl' => $block->getUrl('nebula/merchandiser/save'),
+    'formKey' => $viewModel->getFormKey(),
+    // Switching the merchandiser off leaves the tab a reader, as it was before
+    // it could write at all.
+    'editable' => $enabled,
+    'items' => $firstPage['items'],
+    'total' => $firstPage['total'],
+    'page' => $firstPage['page'],
+    'pageSize' => $firstPage['pageSize'],
+];
+?>
+<?php if ($category === null || !$category->getId()) : ?>
+    <p class="nebula-empty-hint">
+        <?= $escaper->escapeHtml(__('Save the category first, then add products to it.')) ?>
+    </p>
+<?php else : ?>
+<script src="<?= /* @noEscape */ $block->getViewFileUrl('js/dist/nebula-merchandiser.js') ?>"></script>
+
+<div class="nebula-merch-tab"
+     x-data="nebulaMerchandiserTab(<?= $escaper->escapeHtmlAttr(json_encode($config)) ?>)">
+
+    <div class="nebula-action-row">
+        <div>
+            <div class="nebula-action-row__label">
+                <span x-text="total"></span> <?= $escaper->escapeHtml(__('products assigned.')) ?>
+            </div>
+            <?php if ($enabled) : ?>
+                <div class="nebula-action-row__note">
+                    <?= $escaper->escapeHtml(__(
+                        'Adding and removing here save immediately, on their own, and are not '
+                        . 'part of the category\'s Save. Reorder products in the merchandiser.'
+                    )) ?>
+                </div>
+            <?php endif; ?>
+        </div>
+        <?php if ($enabled) : ?>
+            <div class="nebula-action-row__controls">
+                <?php
+                // The same shared picker the merchandiser page uses, in the same
+                // search-only mode and against the same seeded endpoint, so both
+                // places offer the category's own neighbourhood before anything
+                // is typed. Picking dispatches `nebula-selection:pick` and this
+                // tab decides what "added" means, which here is one POST of a
+                // one-product diff.
+                /** @var \Magento\Framework\View\Element\Template $picker */
+                $picker = $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class);
+            $picker->setTemplate('Nebula_Component::snippet/selection.phtml');
+            $picker->setData('emit_only', true);
+            $picker->setData('value_key', 'id');
+            $picker->setData('items', []);
+            $picker->setData('search_url', $block->getUrl('nebula/merchandiser/search'));
+            $picker->setData('search_params', [
+                'category_id' => (string) $config['categoryId'],
+                'store' => (string) $config['storeId'],
+            ]);
+            $picker->setData('form_key', $config['formKey']);
+            $picker->setData('max_results', (int) $firstPage['pageSize']);
+            $picker->setData('label', '');
+            $picker->setData('add_label', (string) __('Add products'));
+            $picker->setData('result_display', [
+                'thumbnail_key' => 'thumbnail',
+                'primary_key' => 'name',
+                'secondary' => [
+                    ['key' => 'sku', 'mono' => true],
+                    ['key' => 'type_id', 'badge' => true],
+                ],
+            ]);
+            ?>
+                <div @nebula-selection:pick="addProduct($event.detail.row)">
+                    <?= /* @noEscape */ $picker->toHtml() ?>
+                </div>
+                <?php if ($url !== '') : ?>
+                    <a href="<?= $escaper->escapeUrl($url) ?>" class="nebula-btn nebula-btn--ghost">
+                        <?= $escaper->escapeHtml(__('Open merchandiser')) ?>
+                    </a>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
+    </div>
+
+    <?php if (!$enabled) : ?>
+        <div class="nebula-alert nebula-alert--warning">
+            <?= $escaper->escapeHtml(__(
+                'The category merchandiser is switched off, so this list is read-only. '
+                . 'Turn it on under Stores > Configuration > Nebula > Category Merchandiser.'
+            )) ?>
+        </div>
+    <?php endif; ?>
+
+    <div class="nebula-grid__toolbar">
+        <label class="nebula-inline-control">
+            <span class="nebula-inline-control__label"><?= $escaper->escapeHtml(__('Filter')) ?></span>
+            <input type="search" class="nebula-control nebula-control--sm"
+                   x-model="query" @input="onFilterInput()"
+                   placeholder="<?= $escaper->escapeHtmlAttr(__('Name or SKU')) ?>">
+        </label>
+        <label class="nebula-inline-control">
+            <span class="nebula-inline-control__label"><?= $escaper->escapeHtml(__('Per page')) ?></span>
+            <select class="nebula-control nebula-control--sm"
+                    @change="setPageSize(parseInt($event.target.value, 10))">
+                <?php foreach ([12, 24, 48, 100] as $size) : ?>
+                    <option value="<?= (int) $size ?>"
+                        <?= (int) $firstPage['pageSize'] === $size ? 'selected' : '' ?>>
+                        <?= (int) $size ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <span class="nebula-grid__loading" x-show="loading" x-cloak>
+            <?= $escaper->escapeHtml(__('Loading...')) ?>
+        </span>
+    </div>
+
+    <?php
+    // `sr-only`, not `nebula-merch__sr-only`. That one lives in the merchandiser
+    // page's own bundle, which this tab does not load — it takes the JS and
+    // nothing else — so the live region had no rule at all and announced itself
+    // in the middle of the page as ordinary text. `sr-only` ships in app.css and
+    // is what the rest of the admin's hidden labels use.
+?>
+    <div class="sr-only" aria-live="polite" aria-atomic="true" x-text="announcement"></div>
+
+    <template x-if="message">
+        <div class="nebula-alert nebula-alert--error" role="alert" x-text="message"></div>
+    </template>
+
+    <?php
+// Same answer the merchandiser page gives after a save: whether a shopper
+// can see the change yet. Silent when the index is already current.
+?>
+    <template x-if="storefront.message">
+        <div class="nebula-alert"
+             :class="storefront.state === 'stalled' ? 'nebula-alert--warning' : ''"
+             x-text="storefront.message"></div>
+    </template>
+
+    <template x-if="items.length === 0 && !loading">
+        <div class="nebula-grid__empty">
+            <div class="nebula-grid__empty-title">
+                <?= $escaper->escapeHtml(__('No products match.')) ?>
+            </div>
+        </div>
+    </template>
+
+    <div class="nebula-grid" x-show="items.length > 0">
+        <div class="nebula-grid__scroll">
+            <table class="nebula-grid__table">
+                <thead class="nebula-grid__head">
+                    <tr>
+                        <th scope="col" class="nebula-grid__th nebula-grid__th--numeric">
+                            <?= $escaper->escapeHtml(__('#')) ?>
+                        </th>
+                        <th scope="col" class="nebula-grid__th"><?= $escaper->escapeHtml(__('Image')) ?></th>
+                        <th scope="col" class="nebula-grid__th"><?= $escaper->escapeHtml(__('Product')) ?></th>
+                        <th scope="col" class="nebula-grid__th"><?= $escaper->escapeHtml(__('SKU')) ?></th>
+                        <th scope="col" class="nebula-grid__th"><?= $escaper->escapeHtml(__('Status')) ?></th>
+                        <?php if ($enabled) : ?>
+                            <th scope="col" class="nebula-grid__th nebula-grid__cell--actions">
+                                <span class="sr-only"><?= $escaper->escapeHtml(__('Actions')) ?></span>
+                            </th>
+                        <?php endif; ?>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="(item, index) in items" :key="item.id">
+                        <tr class="nebula-grid__row">
+                            <td class="nebula-grid__cell nebula-grid__cell--numeric" x-text="rank(index)"></td>
+                            <td class="nebula-grid__cell">
+                                <img class="nebula-thumb nebula-thumb--sm" :src="item.thumbnail" alt=""
+                                     x-show="item.thumbnail" loading="lazy">
+                            </td>
+                            <td class="nebula-grid__cell" x-text="item.name"></td>
+                            <td class="nebula-grid__cell nebula-grid__muted" x-text="item.sku"></td>
+                            <td class="nebula-grid__cell">
+                                <template x-if="badge(item)">
+                                    <span class="nebula-chip" :class="badge(item).tone"
+                                          x-text="badge(item).label"></span>
+                                </template>
+                            </td>
+                            <?php if ($enabled) : ?>
+                                <td class="nebula-grid__cell nebula-grid__cell--actions">
+                                    <button type="button" class="nebula-icon-btn"
+                                            @click="removeProduct(item)" :disabled="saving"
+                                            :aria-label="removeTitle(item)"
+                                            :title="removeTitle(item)">&#10005;</button>
+                                </td>
+                            <?php endif; ?>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+
+        <?php
+    // Chevrons, not the words. `.nebula-grid__pager-btn` is a fixed 2rem
+    // square built for an icon — every other grid in the admin uses it that
+    // way — so "Previous" and "Next" overflowed it with no padding. The
+    // accessible name moves to aria-label rather than being lost with the
+    // text.
+?>
+        <div class="nebula-grid__pager" x-show="totalPages > 1" x-cloak>
+            <button type="button" class="nebula-grid__pager-btn"
+                    :class="page <= 1 ? 'nebula-grid__pager-btn--disabled' : ''"
+                    @click="goToPage(page - 1)" :disabled="page <= 1"
+                    title="<?= $escaper->escapeHtmlAttr(__('Previous page')) ?>"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Previous page')) ?>">
+                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                     stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/>
+                </svg>
+            </button>
+            <span class="nebula-grid__pager-current">
+                <span x-text="page"></span> / <span x-text="totalPages"></span>
+            </span>
+            <button type="button" class="nebula-grid__pager-btn"
+                    :class="page >= totalPages ? 'nebula-grid__pager-btn--disabled' : ''"
+                    @click="goToPage(page + 1)" :disabled="page >= totalPages"
+                    title="<?= $escaper->escapeHtmlAttr(__('Next page')) ?>"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Next page')) ?>">
+                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                     stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+</div>
+<?php endif; ?>

@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <!--
+        Per-admin merchandiser preferences: grid columns, page size, minimum
+        query length, where new products land, which search filters are on.
+        Deliberately shaped like `nebula_grid_view` (admin_user_id, JSON config,
+        FK cascade), because it is the same problem and a second shape would be
+        a second thing to learn.
+
+        One row per admin, not one per admin and category: these are working
+        preferences, not per-category settings. Per-category rules belong to
+        Nebula Pro and get their own table there.
+    -->
+    <table name="nebula_merchandiser_preference" resource="default" engine="innodb"
+           comment="Nebula merchandiser preferences (per admin user)">
+        <column xsi:type="int" name="preference_id" unsigned="true" nullable="false" identity="true"
+                comment="Preference ID"/>
+        <column xsi:type="int" name="admin_user_id" unsigned="true" nullable="false" comment="Admin User ID"/>
+        <column xsi:type="text" name="config" nullable="false" comment="Preference JSON"/>
+        <column xsi:type="timestamp" name="updated_at" nullable="false" default="CURRENT_TIMESTAMP"
+                on_update="true" comment="Updated At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="preference_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="NEBULA_MERCHANDISER_PREF_ADMIN_USER_ID_ADMIN_USER_USER_ID"
+                    table="nebula_merchandiser_preference" column="admin_user_id"
+                    referenceTable="admin_user" referenceColumn="user_id" onDelete="CASCADE"/>
+        <constraint xsi:type="unique" referenceId="NEBULA_MERCHANDISER_PREFERENCE_ADMIN_USER_ID">
+            <column name="admin_user_id"/>
+        </constraint>
+    </table>
+</schema>

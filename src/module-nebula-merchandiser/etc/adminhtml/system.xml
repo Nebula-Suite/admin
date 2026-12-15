@@ -1,0 +1,73 @@
+<?xml version="1.0" ?>
+<config
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd"
+>
+    <system>
+        <!--
+            Adds a group to the existing `nebula` section owned by Nebula_Core
+            rather than declaring a section of its own: one Nebula tab, one
+            place to look. The section, tab and resource are declared there.
+
+            Scope is default only, matching Hyvä's. Position lives in
+            `catalog_category_product`, which has no store_id, so a per-store
+            setting here would imply a per-store order the data cannot hold.
+            Per-store ordering is a Pro feature with its own override table.
+        -->
+        <section id="nebula">
+            <group
+                id="merchandiser"
+                translate="label comment"
+                type="text"
+                sortOrder="35"
+                showInDefault="1"
+            >
+                <label>Category Merchandiser</label>
+                <comment>Ordering the products inside a category.</comment>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1">
+                    <label>Enable Category Merchandiser</label>
+                    <comment>Replaces the read-only products list on the category page with a link to the merchandiser.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="search_include_assigned" translate="label comment" type="select" sortOrder="20" showInDefault="1">
+                    <label>Include Assigned Products in Search</label>
+                    <comment>Show products already in this category among the search results.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="search_include_disabled" translate="label comment" type="select" sortOrder="30" showInDefault="1">
+                    <label>Include Disabled Products in Search</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="search_include_invisible" translate="label comment" type="select" sortOrder="40" showInDefault="1">
+                    <label>Include Non-Visible Products in Search</label>
+                    <comment>Products set to "Not Visible Individually" or "Search" only.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="search_min_query_length" translate="label comment" type="text" sortOrder="50" showInDefault="1">
+                    <label>Minimum Search Query Length</label>
+                    <comment>Between 1 and 10 characters. Values outside that range are clamped.</comment>
+                    <validate>validate-digits</validate>
+                </field>
+                <field id="add_to_top" translate="label comment" type="select" sortOrder="60" showInDefault="1">
+                    <label>Add New Products to Top of Grid</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="grid_columns" translate="label comment" type="text" sortOrder="70" showInDefault="1">
+                    <label>Product Grid Columns</label>
+                    <comment>Between 1 and 8. Each administrator can override this for themselves.</comment>
+                    <validate>validate-digits</validate>
+                </field>
+                <field id="page_size" translate="label comment" type="text" sortOrder="80" showInDefault="1">
+                    <label>Products per Page</label>
+                    <comment>Between 12 and 100. Each administrator can override this for themselves.</comment>
+                    <validate>validate-digits</validate>
+                </field>
+                <field id="warn_on_sort_order" translate="label comment" type="select" sortOrder="90" showInDefault="1">
+                    <label>Warn When the Category Does Not Sort by Position</label>
+                    <comment>Manual order is invisible to a shopper unless the listing sorts by Position.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>
