@@ -1,0 +1,15 @@
+{
+    "nebula_email_document": {
+        "column": {
+            "entity_id": true,
+            "template_id": true,
+            "document": true,
+            "compiled_hash": true,
+            "updated_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "NEBULA_EMAIL_DOCUMENT_TEMPLATE_ID": true
+        }
+    }
+}

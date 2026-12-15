@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Nebula\EmailTemplateEditor\Model\Vars\VarBuilderRegistry">
+        <arguments>
+            <argument name="builders" xsi:type="array">
+                <item name="order" xsi:type="object">Nebula\EmailTemplateEditor\Model\Vars\Builder\OrderVarBuilder</item>
+                <item name="invoice" xsi:type="object">Nebula\EmailTemplateEditor\Model\Vars\Builder\InvoiceVarBuilder</item>
+                <item name="shipment" xsi:type="object">Nebula\EmailTemplateEditor\Model\Vars\Builder\ShipmentVarBuilder</item>
+                <item name="creditmemo" xsi:type="object">Nebula\EmailTemplateEditor\Model\Vars\Builder\CreditmemoVarBuilder</item>
+                <item name="customer_account_new" xsi:type="object">Nebula\EmailTemplateEditor\Model\Vars\Builder\CustomerWelcomeVarBuilder</item>
+                <item name="customer_password_reset" xsi:type="object">Nebula\EmailTemplateEditor\Model\Vars\Builder\PasswordResetVarBuilder</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

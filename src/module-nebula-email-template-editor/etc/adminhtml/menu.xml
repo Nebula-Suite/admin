@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <!--
+            Free has no `nebulaemail/builder` and no `nebulaemail/design` — both moved to
+            nebula/module-email-block-builder on 2026-08-24. What free DOES have is
+            the source editor's header and footer modes: Editor/Index serves mode=template,
+            header and footer off one route, and Template/Save writes the partials through
+            PartialManager. So the entry points there rather than at nothing.
+
+            Pro removes this entry and adds its own two-pane screen in its place.
+        -->
+        <add id="Nebula_EmailTemplateEditor::email_partials"
+             title="Email Header &amp; Footer"
+             translate="title"
+             module="Nebula_EmailTemplateEditor"
+             parent="Magento_Backend::marketing"
+             sortOrder="32"
+             action="nebulaemail/editor/index/mode/header"
+             resource="Magento_Email::template"/>
+    </menu>
+</config>
