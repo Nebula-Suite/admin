@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
+    <module name="Nebula_Directive">
+        <sequence>
+            <module name="Magento_Backend"/>
+            <module name="Magento_Variable"/>
+            <module name="Magento_Widget"/>
+            <module name="Nebula_Theme"/>
+            <module name="Nebula_Quill"/>
+        </sequence>
+    </module>
+</config>
