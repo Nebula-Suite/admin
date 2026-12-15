@@ -1,0 +1,28 @@
+Default,Default
+"Applies to all websites and store views (global scope)","Applies to all websites and store views (global scope)"
+"Design Configuration","Design Configuration"
+"Per-scope theme, transactional emails, watermarks, search engine robots","Per-scope theme, transactional emails, watermarks, search engine robots"
+"Search websites, stores, views…","Search websites, stores, views…"
+"Expand all","Expand all"
+"Collapse all","Collapse all"
+"Global scope","Global scope"
+"No websites configured yet.","No websites configured yet."
+"Active theme","Active theme"
+Edit,Edit
+Active,Active
+Inactive,Inactive
+"No store views","No store views"
+"No stores","No stores"
+"No matches.","No matches."
+Stores,Stores
+"Websites, stores and store views","Websites, stores and store views"
+"Create Website","Create Website"
+"Create Store","Create Store"
+"Create Store View","Create Store View"
+Collapse,Collapse
+Expand,Expand
+"Add store to","Add store to"
+Store,Store
+"Add view to","Add view to"
+View,View
+"No preview","No preview"

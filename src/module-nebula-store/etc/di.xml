@@ -1,0 +1,58 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+
+    <type name="Nebula\Component\Model\Registry\DataProviderRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item name="design_config.grid" xsi:type="string">Nebula\Store\Model\DataProvider\DesignConfigProvider</item>
+                <item name="design_config.form" xsi:type="string">Nebula\Store\Model\DataProvider\DesignConfigFormProvider</item>
+                <item name="store_group.form" xsi:type="string">Nebula\Store\Model\DataProvider\StoreGroupProvider</item>
+                <item name="store_view.form" xsi:type="string">Nebula\Store\Model\DataProvider\StoreViewProvider</item>
+                <item name="store_website.form" xsi:type="string">Nebula\Store\Model\DataProvider\WebsiteProvider</item>
+                <item name="design_schedule.form" xsi:type="string">Nebula\Store\Model\DataProvider\DesignScheduleProvider</item>
+                <item name="design_theme.form" xsi:type="string">Nebula\Store\Model\DataProvider\ThemeFormProvider</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        Snippet ViewModel registry — the snippet renderer passes the bound
+        instance to the template as `view_model`. `theme_preview` serves both
+        the themes grid cell and the theme view page's preview section.
+    -->
+    <type name="Nebula\Component\Model\SnippetViewModelRegistry">
+        <arguments>
+            <argument name="viewModels" xsi:type="array">
+                <item name="theme_preview" xsi:type="string">Nebula\Store\ViewModel\ThemePreview</item>
+                <item name="theme_files" xsi:type="string">Nebula\Store\ViewModel\ThemeFiles</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <type name="Nebula\Grid\Model\Registry\CollectionRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item name="design_schedule.collection" xsi:type="string">Magento\Theme\Model\ResourceModel\Design\Collection</item>
+                <item name="design_theme.collection" xsi:type="string">Magento\Theme\Model\ResourceModel\Theme\Grid\Collection</item>
+                <item name="store.collection" xsi:type="string">Magento\Store\Model\ResourceModel\Website\Grid\Collection</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!-- Moved here from etc/adminhtml/di.xml on 2026-09-13: an engine registry declared in an AREA
+         file replaces the global declaration of the same argument for that area, which silently
+         discarded every third-party registration made in etc/di.xml. Registries are global. -->
+    <!--
+        The website / store-group ladder. `nebula.store.view` (NebulaTheme) is
+        the same tree one rung deeper, with store views as the leaves; this one
+        stops at groups, which is what a store view's parent picker needs.
+    -->
+    <type name="Nebula\Component\Model\Registry\OptionSourceRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item name="nebula.store.group" xsi:type="string">Nebula\Store\Model\Source\StoreGroupTree</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

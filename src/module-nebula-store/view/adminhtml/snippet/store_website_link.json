@@ -1,0 +1,4 @@
+{
+  "id": "store_website_link",
+  "template": "Nebula_Store::snippet/store_website_link.phtml"
+}
