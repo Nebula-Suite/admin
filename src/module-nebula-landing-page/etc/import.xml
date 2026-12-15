@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_ImportExport:etc/import.xsd">
+    <entity name="nebula_landing_page" label="Nebula Landing Pages"
+            model="Nebula\LandingPage\Model\Import\LandingPage"
+            behaviorModel="Nebula\LandingPage\Model\Source\ImportBehavior"/>
+</config>

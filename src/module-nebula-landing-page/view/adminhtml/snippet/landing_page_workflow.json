@@ -1,0 +1,4 @@
+{
+  "id": "landing_page_workflow",
+  "template": "Nebula_LandingPage::snippet/workflow.phtml"
+}

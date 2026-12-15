@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * A URL key input per store view, posted as store_url_keys[store id].
+ *
+ * Native named inputs rather than form engine fields, because the set of views is only known at
+ * render time. An empty input follows the default URL key, which is also its placeholder.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\LandingPage\ViewModel\PageStoreUrlKeys) {
+    throw new \RuntimeException(
+        'Nebula snippet "landing_page_store_url_keys": view_model was not injected '
+        . '(expected \Nebula\LandingPage\ViewModel\PageStoreUrlKeys). Check the '
+        . 'SnippetViewModelRegistry binding.'
+    );
+}
+
+if ($viewModel->isSingleStoreView()) {
+    return;
+}
+
+$entityData = $block->getData('entity_data') ?? [];
+$defaultKey = (string) ($entityData['url_key'] ?? '');
+$rows = $viewModel->getRows($entityData['store_url_keys'] ?? null);
+?>
+<fieldset class="mt-4 mb-4">
+    <legend class="nebula-form-row__label"><?= $escaper->escapeHtml(__('URL Key per Store View')) ?></legend>
+    <p class="nebula-form-row__note mb-2">
+        <?= $escaper->escapeHtml(__('Leave a store view empty to use the URL key above. A key here only applies to the store views the page is assigned to.')) ?>
+    </p>
+    <div class="grid gap-2">
+        <?php foreach ($rows as $row) : ?>
+            <?php $inputId = 'landing-page-store-url-key-' . $row['store_id']; ?>
+            <div class="grid gap-2 md:grid-cols-3 items-center">
+                <label for="<?= $escaper->escapeHtmlAttr($inputId) ?>"><?= $escaper->escapeHtml($row['label']) ?></label>
+                <input type="text"
+                       id="<?= $escaper->escapeHtmlAttr($inputId) ?>"
+                       name="store_url_keys[<?= (int) $row['store_id'] ?>]"
+                       value="<?= $escaper->escapeHtmlAttr($row['url_key']) ?>"
+                       placeholder="<?= $escaper->escapeHtmlAttr($defaultKey) ?>"
+                       class="nebula-control md:col-span-2">
+            </div>
+        <?php endforeach; ?>
+    </div>
+</fieldset>

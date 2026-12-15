@@ -1,0 +1,270 @@
+/*
+ * Landing page setup workflow, admin stylesheet.
+ *
+ * The panel is a drawer: `.nebula-lp-workflow` is the drawer BODY, and the drawer chrome around it
+ * (right-edge geometry, backdrop, head, scrolling body) is the theme's `.nebula-drawer--dialog`
+ * and `.nebula-drawer__*`. Nothing here re-states that geometry.
+ *
+ * Plain CSS over the free theme's `--nebula-*` design tokens, no Tailwind at-rules and no build
+ * step, for the reason Nebula_Passkey's admin stylesheet sets out at length: a utility
+ * class exists only once the theme package's bundle has been rebuilt, so a panel styled with raw
+ * utilities renders as unstyled markup until somebody in another repository runs a build. This
+ * module's templates ARE on app.css's `@source` list, unlike anything on the storefront side, so
+ * utilities here would eventually compile. "Eventually" is the problem.
+ *
+ * Component classes the theme already ships are a different matter and are used freely; it is the
+ * utility layer this file exists to avoid.
+ *
+ * ORIENTATION IS A CONTAINER QUERY, NOT A PARAMETER.
+ * The same markup renders in a 1/4 sidebar and would render in a full-width row. Passing an
+ * orientation would mean a new key on the layout node schema, which is additionalProperties: false,
+ * and a caller who has to know which one to pass. The container knows already.
+ *
+ * DARK MODE IS NOT RESTATED. The theme declares its semantic tokens with light-dark(), so
+ * var(--nebula-text-primary) already resolves per scheme. A second opinion about the palette here
+ * would drift from the first one.
+ */
+
+/* Same layer as the theme's component partials, below Tailwind's utilities. The order
+   statement pins that order even when this sheet loads before app.css. */
+@layer theme, base, components, utilities;
+
+@layer components {
+    .nebula-lp-workflow {
+        container-type: inline-size;
+        font-family: var(--nebula-font-family, inherit);
+    }
+
+    .nebula-lp-workflow__intro {
+        margin: 0 0 var(--nebula-spacing-md, 0.75rem);
+        font-size: var(--nebula-font-size-sm, 0.8125rem);
+        color: var(--nebula-text-secondary);
+    }
+
+    .nebula-lp-workflow__steps {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .nebula-lp-workflow__step {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    /* --- the card ---------------------------------------------------------- */
+
+    .nebula-lp-workflow__card {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--nebula-spacing-sm, 0.5rem);
+        padding: var(--nebula-spacing-sm, 0.5rem) var(--nebula-spacing-md, 0.75rem);
+        background: var(--nebula-bg-secondary);
+        border: 1px solid var(--nebula-border-light);
+        border-radius: var(--nebula-radius-lg, 0.5rem);
+
+        /* The card is a <button>, so the UA's own font, width and centring have to go before the
+           layout above means anything. */
+        inline-size: 100%;
+        font: inherit;
+        color: inherit;
+        text-align: start;
+        cursor: pointer;
+        transition: background-color 120ms ease, border-color 120ms ease;
+    }
+
+    .nebula-lp-workflow__card:hover {
+        background: var(--nebula-bg-hover);
+        border-color: var(--nebula-border-default);
+    }
+
+    .nebula-lp-workflow__card:focus-visible {
+        outline: 2px solid var(--nebula-primary);
+        outline-offset: 2px;
+    }
+
+    .nebula-lp-workflow__marker {
+        flex: 0 0 auto;
+        display: grid;
+        place-items: center;
+        inline-size: 1.35rem;
+        block-size: 1.35rem;
+        margin-block-start: 0.1rem;
+        border-radius: 50%;
+        font-size: var(--nebula-font-size-xs, 0.6875rem);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--nebula-text-secondary);
+        background: var(--nebula-bg-primary);
+        border: 1px solid var(--nebula-border-default);
+    }
+
+    .nebula-lp-workflow__body {
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem;
+        min-width: 0;
+    }
+
+    .nebula-lp-workflow__title {
+        font-size: var(--nebula-font-size-sm, 0.8125rem);
+        font-weight: 600;
+        line-height: 1.3;
+        color: var(--nebula-text-primary);
+    }
+
+    /*
+     * The tab name is the instruction: the card says what to do, this says where. Monospace-ish
+     * treatment would over-weight it, so it is small and quiet and the label does the work.
+     */
+    .nebula-lp-workflow__tab {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.3rem;
+        font-size: var(--nebula-font-size-xs, 0.6875rem);
+        font-weight: 500;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--nebula-text-tertiary);
+    }
+
+    .nebula-lp-workflow__optional {
+        text-transform: none;
+        letter-spacing: 0;
+        font-weight: 400;
+        font-style: italic;
+    }
+
+    .nebula-lp-workflow__hint {
+        font-size: var(--nebula-font-size-xs, 0.6875rem);
+        line-height: 1.45;
+        color: var(--nebula-text-secondary);
+    }
+
+    /* --- state ------------------------------------------------------------- */
+
+    /* --nebula-bg-primary is the surface colour and drew the tick dark on dark in dark mode. */
+    .nebula-lp-workflow__step--done .nebula-lp-workflow__marker {
+        color: var(--nebula-on-primary);
+        background: var(--nebula-primary);
+        border-color: var(--nebula-primary);
+    }
+
+    .nebula-lp-workflow__step--done .nebula-lp-workflow__card {
+        border-color: var(--nebula-border-default);
+    }
+
+    /*
+     * An optional step is drawn as an aside rather than as work outstanding. A dashed border says
+     * "you may" where a solid one says "you must", and a page with no hub and no end date is finished.
+     */
+    .nebula-lp-workflow__step--optional .nebula-lp-workflow__card {
+        background: transparent;
+        border-style: dashed;
+    }
+
+    /* --- the arrows -------------------------------------------------------- */
+
+    /*
+     * Drawn rather than typed: an arrow glyph inherits the font's baseline and optical centre and
+     * never lines up with the card edge above it. A bordered pseudo-element does, at any size.
+     */
+    .nebula-lp-workflow__arrow {
+        display: block;
+        position: relative;
+        block-size: 1.15rem;
+        inline-size: 100%;
+    }
+
+    .nebula-lp-workflow__arrow::before {
+        content: "";
+        position: absolute;
+        inset-block: 0.1rem 0.45rem;
+        inset-inline-start: 0.65rem;
+        border-inline-start: 1px solid var(--nebula-border-default);
+    }
+
+    .nebula-lp-workflow__arrow::after {
+        content: "";
+        position: absolute;
+        inset-block-end: 0.2rem;
+        inset-inline-start: 0.4rem;
+        inline-size: 0.5rem;
+        block-size: 0.5rem;
+        border-inline-end: 1px solid var(--nebula-border-default);
+        border-block-end: 1px solid var(--nebula-border-default);
+        transform: rotate(45deg);
+    }
+
+    /* The last step leads nowhere, so it gets no arrow. */
+    .nebula-lp-workflow__step:last-child .nebula-lp-workflow__arrow {
+        display: none;
+    }
+
+    /*
+     * Wide enough for a row: the stepper turns horizontal and the arrows turn with it. 34rem is where
+     * six cards stop being legible stacked and start wasting a full-width row.
+     */
+    @container (min-width: 34rem) {
+        .nebula-lp-workflow__steps {
+            flex-direction: row;
+            align-items: stretch;
+        }
+
+        .nebula-lp-workflow__step {
+            flex: 1 1 0;
+            flex-direction: row;
+            align-items: center;
+        }
+
+        .nebula-lp-workflow__card {
+            flex: 1 1 auto;
+            block-size: 100%;
+        }
+
+        .nebula-lp-workflow__arrow {
+            flex: 0 0 auto;
+            inline-size: 1.15rem;
+            block-size: 100%;
+            min-block-size: 2rem;
+        }
+
+        .nebula-lp-workflow__arrow::before {
+            inset-block: auto;
+            inset-inline: 0.1rem 0.45rem;
+            inset-block-start: 50%;
+            border-inline-start: 0;
+            border-block-start: 1px solid var(--nebula-border-default);
+        }
+
+        .nebula-lp-workflow__arrow::after {
+            inset-block-end: auto;
+            inset-block-start: calc(50% - 0.25rem);
+            inset-inline-start: auto;
+            inset-inline-end: 0.2rem;
+            transform: rotate(-45deg);
+        }
+    }
+
+    /*
+     * The progress count on the toolbar trigger, written in by workflow.js.
+     *
+     * Lives here rather than with the button because the count is this module's idea: the form engine
+     * renders a button with a label and knows nothing about landing page essentials.
+     */
+    .nebula-lp-workflow__badge {
+        margin-inline-start: var(--nebula-spacing-xs, 0.25rem);
+        padding: 0.05rem 0.35rem;
+        border-radius: var(--nebula-radius-full, 999px);
+        background: var(--nebula-bg-tertiary);
+        color: var(--nebula-text-secondary);
+        font-size: var(--nebula-font-size-xs, 0.6875rem);
+        font-variant-numeric: tabular-nums;
+        line-height: 1.4;
+    }
+}

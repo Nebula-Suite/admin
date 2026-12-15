@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="Nebula_LandingPage::manage" title="Landing Pages"
+             module="Nebula_LandingPage" parent="Magento_Backend::content"
+             sortOrder="35" action="nebula_landing/page/index"
+             resource="Nebula_LandingPage::manage"/>
+    </menu>
+</config>

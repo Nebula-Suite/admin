@@ -1,0 +1,35 @@
+type Query {
+    nebulaLandingPage(
+        id: Int @doc(description: "The landing page ID.")
+        url_key: String @doc(description: "The landing page URL key in the current store view.")
+    ): NebulaLandingPage
+        @resolver(class: "Nebula\\LandingPage\\Model\\Resolver\\LandingPage")
+        @doc(description: "A landing page the current store view serves: enabled, assigned to it and inside its campaign window. Pass id or url_key.")
+        @cache(cacheIdentity: "Nebula\\LandingPage\\Model\\Resolver\\LandingPage\\Identity")
+}
+
+type NebulaLandingPage implements RoutableInterface @doc(description: "A Nebula landing page as the current store view shows it.") {
+    page_id: Int @doc(description: "The landing page ID.")
+    heading: String @doc(description: "The heading shoppers see, falling back to the page name.")
+    url_key: String @doc(description: "The URL key in the current store view.")
+    content: String @doc(description: "The stored page content, unrendered.")
+    display_mode: String @doc(description: "What the page shows: content, products or both.")
+    layout: String @doc(description: "The page layout code.")
+    skus: [String] @doc(description: "The SKUs the page lists, in the merchant's order.")
+    hub_page_ids: [Int] @doc(description: "IDs of the landing pages this page lists, in the merchant's order.")
+    meta_title: String @doc(description: "The meta title, falling back to the heading.")
+    meta_description: String @doc(description: "The meta description.")
+    meta_keywords: String @doc(description: "The meta keywords.")
+    robots: String @doc(description: "The robots directive, such as INDEX,FOLLOW.")
+    canonical_url: String @doc(description: "The canonical URL, or null when the page sets none.")
+    og_image: String @doc(description: "The share image URL, or null when the page has none.")
+    active_from: String @doc(description: "Start of the campaign window in UTC, or null.")
+    active_to: String @doc(description: "End of the campaign window in UTC, or null.")
+    relative_url: String @doc(description: "The internal relative URL, set when the page is read through the `route` query.")
+    redirect_code: Int! @doc(description: "Always 0: a landing page URL does not redirect.")
+    type: UrlRewriteEntityTypeEnum @doc(description: "NEBULA_LANDING_PAGE when the page is read through the `route` query.")
+}
+
+enum UrlRewriteEntityTypeEnum {
+    NEBULA_LANDING_PAGE
+}

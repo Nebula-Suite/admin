@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<!--
+    Landing pages as a pickable source, so the hub field on the landing page form is the generic
+    selection component with a different source rather than a second picker.
+
+    THIS MUST STAY IN THE adminhtml AREA, beside NebulaGrid's catalog_product registration, and the
+    reason is the opposite of the one the snippet view model registry taught. DI merges two di.xml
+    files in the SAME scope item by item, so both sources survive. Across scopes it does not:
+    ObjectManager\Config\Config::_mergeConfiguration array_replace()s one argument over the other by
+    NAME, so an area file declaring `sources` discards a global file's `sources` entirely. Registered
+    globally, this source was silently absent in the admin, and the picker answered 403 through the
+    endpoint's ACL check, which denies an unknown source.
+
+    The snippet view model binding, in etc/di.xml, has the opposite constraint: nothing else declares
+    that argument, and it is resolved outside a request.
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+</config>

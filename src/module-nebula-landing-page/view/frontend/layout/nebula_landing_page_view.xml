@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<!--
+    One handle for every landing page. The controller adds a per page handle
+    (nebula_landing_page_view_id_<id>) on top, so a single page can be customised by a theme
+    without a layout file per page.
+
+    The stylesheet is a plain static asset rather than part of a theme's Tailwind build, so it
+    reaches every skin and every theme from one edit. See view/frontend/web/css/module.css.
+
+    On a storefront theme running Nebula\LayoutStrip, this file's block declarations are stripped,
+    which silently empties the page body. The block below is kept by this module's own declaration
+    in etc/di.xml.
+
+    The <css> is NOT kept by that declaration: the strip drops head assets. Under such a theme the
+    stylesheet arrives instead through NFT's module.css contract, which is why it is named
+    module.css. On a theme with no strip there is nothing to remove and the <css> below is the
+    route. Both point at the same file.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="Nebula_LandingPage::css/module.css"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="Nebula\LandingPage\Block\Page"
+                   name="nebula.landing.page"
+                   template="Nebula_LandingPage::page.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Nebula\LandingPage\ViewModel\LandingPage</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

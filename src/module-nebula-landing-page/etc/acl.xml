@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<!--
+    Anchored on the canonical Content tree, next to Nebula Content, so permission sets that
+    already grant content management pick landing pages up without an edit.
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Acl/etc/acl.xsd">
+    <acl>
+        <resources>
+            <resource id="Magento_Backend::admin">
+                <resource id="Magento_Backend::content">
+                    <resource id="Nebula_LandingPage::manage" title="Landing Pages" sortOrder="55"/>
+                </resource>
+            </resource>
+        </resources>
+    </acl>
+</config>

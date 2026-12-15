@@ -1,0 +1,94 @@
+{
+    "nebula_landing_page": {
+        "column": {
+            "page_id": true,
+            "title": true,
+            "heading": true,
+            "url_key": true,
+            "is_active": true,
+            "content": true,
+            "layout": true,
+            "display_mode": true,
+            "sku_list": true,
+            "robots": true,
+            "canonical_mode": true,
+            "canonical_url": true,
+            "meta_title": true,
+            "meta_description": true,
+            "meta_keywords": true,
+            "og_image": true,
+            "source": true,
+            "active_from": true,
+            "active_to": true,
+            "window_redirect_type": true,
+            "window_redirect_target": true,
+            "created_at": true,
+            "updated_at": true,
+            "hub_title": true
+        },
+        "index": {
+            "NEBULA_LANDING_PAGE_URL_KEY": true,
+            "NEBULA_LANDING_PAGE_IS_ACTIVE_ACTIVE_FROM_ACTIVE_TO": true,
+            "QOLIBER_NEBULA_LANDING_PAGE_URL_KEY": true,
+            "QOLIBER_NEBULA_LANDING_PAGE_IS_ACTIVE_ACTIVE_FROM_ACTIVE_TO": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "nebula_landing_page_store": {
+        "column": {
+            "page_id": true,
+            "store_id": true
+        },
+        "index": {
+            "NEBULA_LANDING_PAGE_STORE_STORE_ID": true,
+            "QOLIBER_NEBULA_LANDING_PAGE_STORE_STORE_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_D80F6E629C5C8F1AA0F6E45D9CCDD71A": true,
+            "NEBULA_LANDING_PAGE_STORE_STORE_ID_STORE_STORE_ID": true,
+            "QOLIBER_NEBULA_LANDING_PAGE_STORE_STORE_ID_STORE_STORE_ID": true,
+            "QOLIBER_NEBULA_LP_STORE_PAGE_ID_QOLIBER_NEBULA_LP_PAGE_ID": true,
+            "QOLIBER_NEBULA_LP_STORE_STORE_ID_STORE_STORE_ID": true
+        }
+    },
+    "nebula_landing_page_url_key": {
+        "column": {
+            "page_id": true,
+            "store_id": true,
+            "url_key": true
+        },
+        "index": {
+            "NEBULA_LANDING_PAGE_URL_KEY_STORE_ID_URL_KEY": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "NEBULA_LP_URL_KEY_PAGE_ID_NEBULA_LP_PAGE_ID": true,
+            "NEBULA_LP_URL_KEY_STORE_ID_STORE_STORE_ID": true,
+            "NEBULA_LANDING_PAGE_URL_KEY_PAGE_ID_NEBULA_LANDING_PAGE_PAGE_ID": true,
+            "NEBULA_LANDING_PAGE_URL_KEY_STORE_ID_STORE_STORE_ID": true
+        }
+    },
+    "nebula_landing_page_hub": {
+        "column": {
+            "hub_page_id": true,
+            "child_page_id": true,
+            "position": true
+        },
+        "index": {
+            "NEBULA_LANDING_PAGE_HUB_CHILD_PAGE_ID": true,
+            "QOLIBER_NEBULA_LANDING_PAGE_HUB_CHILD_PAGE_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "NEBULA_LP_HUB_HUB_PAGE_ID_NEBULA_LP_PAGE_ID": true,
+            "NEBULA_LP_HUB_CHILD_ID_NEBULA_LP_PAGE_ID": true,
+            "FK_4548A4A955716C76BBEC820C2BBC00E2": true,
+            "FK_DB04834F2CB8B3EAEC9D201D39AE547E": true,
+            "QOLIBER_NEBULA_LP_HUB_HUB_PAGE_ID_QOLIBER_NEBULA_LP_PAGE_ID": true,
+            "QOLIBER_NEBULA_LP_HUB_CHILD_ID_QOLIBER_NEBULA_LP_PAGE_ID": true
+        }
+    }
+}

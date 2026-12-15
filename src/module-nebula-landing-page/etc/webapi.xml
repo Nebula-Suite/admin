@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<!--
+    REST for the landing page repository. Admin integrations only, behind the same ACL as the grid;
+    the storefront reads pages through GraphQL (etc/schema.graphqls), which serves only what the
+    storefront would route.
+-->
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Webapi:etc/webapi.xsd">
+    <route url="/V1/nebula/landing-pages/:pageId" method="GET">
+        <service class="Nebula\LandingPage\Api\V1\LandingPageRepositoryInterface" method="getById"/>
+        <resources>
+            <resource ref="Nebula_LandingPage::manage"/>
+        </resources>
+    </route>
+    <route url="/V1/nebula/landing-pages/search" method="GET">
+        <service class="Nebula\LandingPage\Api\V1\LandingPageRepositoryInterface" method="getList"/>
+        <resources>
+            <resource ref="Nebula_LandingPage::manage"/>
+        </resources>
+    </route>
+    <route url="/V1/nebula/landing-pages" method="POST">
+        <service class="Nebula\LandingPage\Api\V1\LandingPageRepositoryInterface" method="save"/>
+        <resources>
+            <resource ref="Nebula_LandingPage::manage"/>
+        </resources>
+    </route>
+    <route url="/V1/nebula/landing-pages/:pageId" method="PUT">
+        <service class="Nebula\LandingPage\Api\V1\LandingPageRepositoryInterface" method="save"/>
+        <resources>
+            <resource ref="Nebula_LandingPage::manage"/>
+        </resources>
+    </route>
+    <route url="/V1/nebula/landing-pages/:pageId" method="DELETE">
+        <service class="Nebula\LandingPage\Api\V1\LandingPageRepositoryInterface" method="deleteById"/>
+        <resources>
+            <resource ref="Nebula_LandingPage::manage"/>
+        </resources>
+    </route>
+</routes>

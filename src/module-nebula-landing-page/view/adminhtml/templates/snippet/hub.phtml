@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * The hub page picker: which landing pages this page lists.
+ *
+ * The generic selection component again, configured for the nebula_landing_page source. Unlike the
+ * product field beside it, the stored value is the page id: a hub is a relation between two rows,
+ * so it leans on the foreign key rather than on a value a merchant can rename.
+ *
+ * exclude_page_id rides along as a search param so the page cannot offer itself. The entity drops
+ * a self-reference anyway; keeping it out of the picker is what stops a chip appearing and then
+ * vanishing on save.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\LandingPage\ViewModel\PageHub) {
+    throw new \RuntimeException(
+        'Nebula snippet "landing_page_hub": view_model was not injected '
+        . '(expected \Nebula\LandingPage\ViewModel\PageHub). Check the '
+        . 'SnippetViewModelRegistry binding.'
+    );
+}
+
+$entityData = $block->getData('entity_data') ?? [];
+$formBlock = $block->getData('form_block');
+$currentPageId = (int) ($entityData['page_id'] ?? 0);
+
+$block->setData('items', $viewModel->getSelectedPages($entityData['hub_page_ids'] ?? null));
+$block->setData('field_name', 'hub_page_ids[]');
+$block->setData('field_format', 'flat');
+$block->setData('value_key', 'page_id');
+
+$block->setData('columns', [
+    ['key' => 'title', 'type' => 'text', 'label' => (string) __('Title')],
+    ['key' => 'url_key', 'type' => 'mono', 'label' => (string) __('URL Key')],
+    ['key' => 'status', 'type' => 'text', 'label' => (string) __('Status')],
+]);
+$block->setData('result_display', [
+    'primary_key' => 'title',
+    'secondary' => [
+        ['key' => 'url_key', 'mono' => true],
+        ['key' => 'status', 'badge' => true],
+    ],
+]);
+
+$block->setData('max_results', 15);
+$block->setData('sortable', true);
+$block->setData('search_url', $block->getUrl('nebula/selection/search'));
+$block->setData('search_params', [
+    'source' => 'nebula_landing_page',
+    'exclude_page_id' => (string) $currentPageId,
+]);
+$block->setData('form_key', $formBlock !== null ? $formBlock->getFormKey() : '');
+$block->setData('label', (string) __('Landing pages listed here'));
+$block->setData('add_label', (string) __('Add Landing Pages'));
+$block->setData('empty_label', (string) __('No landing pages listed. This page is not a hub.'));
+$block->setData('search_title', (string) __('Search Landing Pages'));
+$block->setData('search_placeholder', (string) __('Search by title or URL key...'));
+$block->setData('no_results_label', (string) __('No landing pages found.'));
+
+include $block->getTemplateFile('Nebula_Component::snippet/selection.phtml');
