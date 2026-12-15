@@ -1,0 +1,66 @@
+{
+  "id": "locked_admins_listing",
+  "acl": "Magento_User::locks",
+  "dataSource": {
+    "provider": "grid.collection",
+    "config": {
+      "collection": "admin_user_locked.collection"
+    }
+  },
+  "settings": {
+    "pageSize": 20,
+    "pageSizes": [10, 20, 50, 100],
+    "defaultSort": {
+      "field": "user_id",
+      "direction": "asc"
+    },
+    "massActionIdField": "user_id",
+    "massActions": [
+      {
+        "id": "unlock",
+        "label": "Unlock",
+        "field": "unlock",
+        "url": "adminhtml/locks/massUnlock",
+        "confirm": "Unlock the selected accounts? They will be able to sign in again immediately."
+      }
+    ]
+  },
+  "columns": {
+    "user_id": {
+      "label": "ID",
+      "type": "text",
+      "sortable": true,
+      "filter": false,
+      "position": 10
+    },
+    "username": {
+      "label": "Username",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "position": 20
+    },
+    "logdate": {
+      "label": "Last Login",
+      "type": "date",
+      "sortable": true,
+      "filter": false,
+      "position": 30
+    },
+    "failures_num": {
+      "label": "Failures",
+      "type": "text",
+      "sortable": true,
+      "filter": false,
+      "position": 40
+    },
+    "lock_expires": {
+      "label": "Locked Until",
+      "type": "date",
+      "sortable": true,
+      "filter": false,
+      "position": 50
+    }
+  }
+}

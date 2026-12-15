@@ -1,0 +1,99 @@
+{
+  "id": "admin_account_edit",
+  "acl": "Magento_Backend::myaccount",
+  "route": "adminhtml_system_account_index",
+  "dataSource": {
+    "provider": "admin_account.form"
+  },
+  "settings": {
+    "title": "Account Setting",
+    "singleton": true,
+    "backUrl": "adminhtml/dashboard/index",
+    "saveUrl": "adminhtml/system_account/save"
+  },
+  "fieldsets": {
+    "account": {
+      "label": "Account Information",
+      "position": 10,
+      "open": true,
+      "fields": {
+        "username": {
+          "label": "User Name",
+          "type": "text",
+          "required": true,
+          "position": 10
+        },
+        "firstname": {
+          "label": "First Name",
+          "type": "text",
+          "required": true,
+          "position": 20
+        },
+        "lastname": {
+          "label": "Last Name",
+          "type": "text",
+          "required": true,
+          "position": 30
+        },
+        "email": {
+          "label": "Email",
+          "type": "email",
+          "required": true,
+          "position": 40
+        },
+        "interface_locale": {
+          "label": "Interface Locale",
+          "type": "select",
+          "optionsSource": "magento.locale",
+          "position": 50
+        }
+      }
+    },
+    "password": {
+      "label": "Change Password",
+      "position": 20,
+      "open": true,
+      "fields": {
+        "password": {
+          "label": "New Password",
+          "type": "password",
+          "position": 10,
+          "note": "Leave empty to keep your current password."
+        },
+        "password_confirmation": {
+          "label": "Password Confirmation",
+          "type": "password",
+          "position": 20
+        }
+      }
+    },
+    "verification": {
+      "label": "Current User Identity Verification",
+      "position": 30,
+      "open": true,
+      "fields": {
+        "current_password": {
+          "label": "Your Password",
+          "type": "password",
+          "required": true,
+          "position": 10,
+          "note": "Enter your current password to confirm these changes. Nothing is saved without it."
+        }
+      }
+    },
+    "diagnostics": {
+      "label": "Developer Diagnostics",
+      "position": 25,
+      "open": false,
+      "fields": {
+        "nebula_inert_notice": {
+          "label": "Show swallowed legacy call notice",
+          "type": "select",
+          "optionsSource": "nebula.inert.notice",
+          "position": 10,
+          "note": "Nebula's admin does not load RequireJS, so legacy calls from other modules are swallowed to keep the page working. This shows a small on-page pill counting them. The console warnings are always written either way."
+        }
+      }
+    }
+  }
+}

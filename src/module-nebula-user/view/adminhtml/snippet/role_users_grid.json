@@ -1,0 +1,4 @@
+{
+    "id": "role_users_grid",
+    "template": "Nebula_User::snippet/role_users_grid.phtml"
+}

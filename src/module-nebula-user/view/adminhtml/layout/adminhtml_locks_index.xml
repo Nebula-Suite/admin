@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<!--
+    Locked Users (adminhtml/locks). Core renders a legacy Widget\Grid inside
+    Magento\User\Block\Adminhtml\Locks, which extends Widget\Grid\Container — so
+    RemoveLegacyGridBlocks blanks it as soon as a Nebula grid is on the page and
+    there is nothing to remove by hand here.
+
+    The Unlock mass action posts `unlock[]` and is read with a plain
+    getPost('unlock'), not through the UI component MassAction filter, so the
+    definition needs no `namespace`.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="content" htmlTag="div">
+            <block class="Nebula\Grid\Block\Grid"
+                   name="nebula.locked_admins_listing"
+                   after="-">
+                <arguments>
+                    <argument name="grid_id" xsi:type="string">locked_admins_listing</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>
