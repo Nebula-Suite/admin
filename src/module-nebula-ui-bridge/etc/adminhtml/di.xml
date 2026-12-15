@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Framework\View\Layout\Reader\UiComponent">
+        <plugin name="nebula_ui_bridge_dispatcher"
+                type="Nebula\UiBridge\Plugin\UiComponentDispatcher"
+                sortOrder="20"/>
+    </type>
+    <type name="Nebula\Component\Api\V1\DefinitionResolverInterface">
+        <plugin name="nebula_bridge_definition_lookup" type="Nebula\UiBridge\Plugin\ResolveDefinition" sortOrder="20"/>
+    </type>
+    <type name="MageOS\RMA\Model\ResourceModel\RMA\Grid\Collection">
+        <plugin name="nebula_rma_grouped_search" type="Nebula\UiBridge\Plugin\RmaCollectionFilters"/>
+    </type>
+</config>

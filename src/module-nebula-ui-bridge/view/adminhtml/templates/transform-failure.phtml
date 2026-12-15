@@ -1,0 +1,33 @@
+<?php
+/** @var \Nebula\UiBridge\Block\TransformFailure $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+$componentName = $block->getComponentName();
+$reason = $block->getReason();
+?>
+<div class="nebula-alert nebula-alert--error my-3" role="alert">
+    <div class="flex items-start gap-4">
+        <div class="shrink-0 text-2xl leading-none" aria-hidden="true">⚠</div>
+        <div class="min-w-0 flex-1">
+            <div class="text-base font-bold mb-1">
+                NebulaUiBridge — transform failed
+            </div>
+            <div class="text-sm mb-3">
+                Could not produce a Nebula definition for
+                <code class="text-xs px-1.5 py-0.5 rounded border"><?= $escaper->escapeHtml($componentName) ?></code>.
+            </div>
+
+            <?php if ($reason !== ''): ?>
+                <div class="text-xs font-semibold mt-3 mb-1">Reason</div>
+                <pre class="text-xs p-3 rounded border overflow-auto whitespace-pre-wrap"><?= $escaper->escapeHtml($reason) ?></pre>
+            <?php endif; ?>
+
+            <div class="text-xs mt-3">
+                Most common causes: V2 only handles SimpleForm and listing roots; EAV / dynamic_rows / insertListing /
+                modal-only components are out of scope. Check
+                <code class="text-xs px-1.5 py-0.5 rounded border">var/log/debug.log</code>
+                for matching <code class="text-xs">NebulaUiBridge</code> entries.
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,4 @@
+{
+  "id": "bridge_color_picker",
+  "template": "Nebula_UiBridge::snippet/bridge_color_picker.phtml"
+}

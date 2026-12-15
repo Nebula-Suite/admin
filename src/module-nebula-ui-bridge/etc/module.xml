@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
+    <!-- Canonical RUNTIME conversion engine for Nebula: the authoritative source
+         of conversion logic for pages as they render.
+         Nebula_UiTransformer is the separate OFFLINE CLI that writes draft
+         Nebula JSON from ui_component XML. It ships with nebula/admin-theme
+         and does not depend on this module — it must keep working without the paid
+         bridge installed, so nothing here may become a requirement of it. -->
+    <module name="Nebula_UiBridge">
+        <sequence>
+            <module name="Nebula_Component"/>
+            <module name="Nebula_Grid"/>
+            <module name="Nebula_Form"/>
+            <module name="Magento_Ui"/>
+            <module name="Magento_Backend"/>
+        </sequence>
+    </module>
+</config>
