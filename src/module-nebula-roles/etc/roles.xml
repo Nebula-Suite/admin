@@ -1,0 +1,208 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * The ten shipped role templates.
+ *
+ * Every resource id below was checked against this installation's own ACL
+ * provider before being written, not copied from documentation. They will still
+ * differ elsewhere — a different Magento version, a different extension set —
+ * which is why the registry skips ids it cannot find and reports them instead of
+ * failing. See TemplateRegistry::getDrift().
+ *
+ * WHAT THESE CANNOT DO, and why every description says so out loud.
+ * Magento Open Source ACL has no field-level permission, no approval workflow,
+ * no store or website scoping, and no monetary limit. So "may refund up to €200",
+ * "manager of the German store" and "may edit product content but not price"
+ * cannot be enforced here however they are named. A template that implied
+ * otherwise would be worse than no template, because it would be believed.
+ *
+ * The Sales Agent / Sales Supervisor split is the honest answer to the approval
+ * question: it is a division of duty, not an approval. A refund needs a person
+ * holding the second role. Nobody requests and nobody releases.
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Nebula_Roles:etc/roles.xsd">
+
+    <!-- ===================================================== tier 1: whole store -->
+
+    <!--
+        The only template that should ever be the root resource. The Developer /
+        Store Owner split is the one people skip and the one that matters most:
+        it is what stops a merchant clearing cache storage or rotating the
+        encryption key on a Friday afternoon.
+    -->
+    <template id="developer"
+              label="Developer"
+              description="Full access, including the tools that can take a live site down. Intended for whoever is on call, not for staff. This is the only template that grants everything."
+              sortOrder="10" version="1">
+        <grant resource="Magento_Backend::all"/>
+    </template>
+
+    <template id="store_owner"
+              label="Store Owner"
+              description="Everything except the infrastructure that breaks a live site: cache and index tools, backups, integrations, the encryption key and extension management. Can run the business; cannot take it down."
+              sortOrder="20" version="1">
+        <grant resource="Magento_Backend::admin" subtree="true">
+            <except resource="Magento_Backend::tools"/>
+            <except resource="Magento_Integration::integrations"/>
+            <except resource="Magento_EncryptionKey::crypt_key"/>
+            <except resource="Magento_Backend::extensions"/>
+        </grant>
+    </template>
+
+    <template id="store_manager"
+              label="Store Manager"
+              description="Runs the shop day to day: everything in Sales, Catalog, Customers, Carts, Marketing, Content and Reports, plus attributes and tax. Cannot change how the shop is configured, only what is in it."
+              sortOrder="30" version="1">
+        <grant resource="Magento_Sales::sales" subtree="true"/>
+        <grant resource="Magento_Catalog::catalog" subtree="true"/>
+        <grant resource="Magento_Customer::customer" subtree="true"/>
+        <grant resource="Magento_Cart::cart" subtree="true"/>
+        <grant resource="Magento_Backend::marketing" subtree="true"/>
+        <grant resource="Magento_Backend::content" subtree="true"/>
+        <grant resource="Magento_Reports::report" subtree="true"/>
+        <grant resource="Magento_Backend::stores_attributes" subtree="true"/>
+        <grant resource="Magento_Tax::manage_tax" subtree="true"/>
+        <grant resource="Magento_Backend::dashboard"/>
+    </template>
+
+    <!-- ===================================================== tier 2: departmental -->
+
+    <!--
+        Sees no personal data at all, which is the point of the role rather than a
+        side effect: a buyer does not need customer records to range product.
+    -->
+    <template id="merchandiser"
+              label="Merchandiser"
+              description="Buys and ranges product: catalog, inventory, catalog price rules, attributes, ratings and search terms. No access to orders, customers or any personal data."
+              sortOrder="40" version="1">
+        <grant resource="Magento_Catalog::catalog" subtree="true"/>
+        <grant resource="Magento_InventoryApi::inventory" subtree="true"/>
+        <grant resource="Magento_CatalogRule::promo_catalog" subtree="true"/>
+        <grant resource="Magento_Backend::stores_attributes" subtree="true"/>
+        <grant resource="Magento_Review::ratings" subtree="true"/>
+        <grant resource="Magento_Search::search" subtree="true"/>
+        <grant resource="Magento_Search::synonyms" subtree="true"/>
+        <grant resource="Magento_Backend::dashboard"/>
+    </template>
+
+    <!--
+        Ships with product access, decided 2026-08-04, and is now narrowed — this
+        is the template field-level ACL was built for.
+        SEO *is* product editing (meta title, meta description, url key) and
+        content work is the description field, so withholding products makes the
+        role unable to do its job. Until 2026-08-04 granting products meant
+        granting price too, and the description said so rather than pretending
+        otherwise. It no longer has to: the two excepts below withhold price and
+        inventory while leaving the rest of the catalog editable, and the save
+        guard enforces it on the API and import paths as well as the form.
+
+        Version bumped to 2 because the set genuinely changed. Applying copies
+        rather than links, so no live role was repermissioned by this edit; a
+        role created from v1 keeps what it had until someone reapplies.
+    -->
+    <template id="content_marketing"
+              label="Content and Marketing"
+              description="Campaigns, CMS, email, newsletters, SEO and reviews, plus product content and SEO editing. Cannot change price or inventory: those are withheld by field-level permissions, enforced on save as well as in the form. No orders, customers or configuration."
+              sortOrder="50" version="2">
+        <grant resource="Magento_Backend::content" subtree="true"/>
+        <grant resource="Magento_Backend::marketing" subtree="true"/>
+        <grant resource="Magento_Catalog::catalog" subtree="true">
+            <except resource="Nebula_Roles::product_price"/>
+            <except resource="Nebula_Roles::product_inventory"/>
+        </grant>
+        <grant resource="Magento_Backend::dashboard"/>
+    </template>
+
+    <!--
+        Withholds every money-moving action. Not an approval workflow — Magento
+        has none — but a division of duty: a refund requires someone holding
+        Sales Supervisor.
+    -->
+    <template id="sales_agent"
+              label="Sales Agent"
+              description="Processes orders: view, create, edit, comment, email, reorder, hold, invoice and ship, plus customers and carts. Cannot issue credit memos, cancel orders, capture payment or review payment — those need a Sales Supervisor. This is a division of duty, not an approval workflow, which Magento does not have."
+              sortOrder="60" version="1">
+        <grant resource="Magento_Sales::sales"/>
+        <grant resource="Magento_Sales::sales_operation"/>
+        <grant resource="Magento_Sales::sales_order"/>
+        <grant resource="Magento_Sales::actions"/>
+        <grant resource="Magento_Sales::actions_view"/>
+        <grant resource="Magento_Sales::create"/>
+        <grant resource="Magento_Sales::actions_edit"/>
+        <grant resource="Magento_Sales::comment"/>
+        <grant resource="Magento_Sales::email"/>
+        <grant resource="Magento_Sales::reorder"/>
+        <grant resource="Magento_Sales::hold"/>
+        <grant resource="Magento_Sales::unhold"/>
+        <grant resource="Magento_Sales::invoice"/>
+        <grant resource="Magento_Sales::ship"/>
+        <grant resource="Magento_Sales::sales_invoice"/>
+        <grant resource="Magento_Sales::shipment"/>
+        <grant resource="Magento_Customer::customer" subtree="true"/>
+        <grant resource="Magento_Cart::cart" subtree="true"/>
+        <grant resource="Magento_Backend::dashboard"/>
+    </template>
+
+    <template id="sales_supervisor"
+              label="Sales Supervisor"
+              description="Everything a Sales Agent can do, plus the money-moving actions: credit memos, cancellations, payment capture, accepting or denying payment, transactions and billing agreements. No catalog, content or configuration access."
+              sortOrder="70" version="1">
+        <grant resource="Magento_Sales::sales" subtree="true"/>
+        <grant resource="Magento_Paypal::billing_agreement" subtree="true"/>
+        <grant resource="Magento_Customer::customer" subtree="true"/>
+        <grant resource="Magento_Cart::cart" subtree="true"/>
+        <grant resource="Magento_Backend::dashboard"/>
+    </template>
+
+    <template id="customer_service"
+              label="Customer Service"
+              description="Answers customers: customer records, login as customer, reviews, and order view, comment, email and reorder. Cannot take any action that moves money or stock, and has no catalog or configuration access."
+              sortOrder="80" version="1">
+        <grant resource="Magento_Customer::customer" subtree="true"/>
+        <grant resource="Magento_LoginAsCustomer::login" subtree="true"/>
+        <grant resource="Magento_Sales::sales"/>
+        <grant resource="Magento_Sales::sales_operation"/>
+        <grant resource="Magento_Sales::sales_order"/>
+        <grant resource="Magento_Sales::actions"/>
+        <grant resource="Magento_Sales::actions_view"/>
+        <grant resource="Magento_Sales::comment"/>
+        <grant resource="Magento_Sales::email"/>
+        <grant resource="Magento_Sales::reorder"/>
+        <grant resource="Magento_Review::reviews_all"/>
+        <grant resource="Magento_Review::pending"/>
+        <grant resource="Magento_Backend::dashboard"/>
+    </template>
+
+    <!-- ===================================================== tier 3: read mostly -->
+
+    <template id="finance"
+              label="Finance"
+              description="Reconciles: invoices, credit memos, transactions, billing agreements, every report, tax settings and currency rates. Cannot edit orders, catalog or content. Magento has no monetary limits, so this role has no refund ceiling."
+              sortOrder="90" version="1">
+        <grant resource="Magento_Sales::sales"/>
+        <grant resource="Magento_Sales::sales_operation"/>
+        <grant resource="Magento_Sales::sales_invoice"/>
+        <grant resource="Magento_Sales::sales_creditmemo"/>
+        <grant resource="Magento_Sales::transactions" subtree="true"/>
+        <grant resource="Magento_Paypal::billing_agreement" subtree="true"/>
+        <grant resource="Magento_Reports::report" subtree="true"/>
+        <grant resource="Magento_Tax::manage_tax" subtree="true"/>
+        <grant resource="Magento_CurrencySymbol::system_currency" subtree="true"/>
+        <grant resource="Magento_Backend::dashboard"/>
+    </template>
+
+    <!--
+        The safest role to hand out and the one most likely to be over-granted
+        today, which is the argument for it existing at all.
+    -->
+    <template id="analyst"
+              label="Analyst"
+              description="Looks, does not touch: the dashboard and every report, and nothing else."
+              sortOrder="100" version="1">
+        <grant resource="Magento_Backend::dashboard"/>
+        <grant resource="Magento_Reports::report" subtree="true"/>
+    </template>
+
+</config>
