@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="Nebula\Form\Model\Field\WysiwygRendererInterface"
+                type="Nebula\Form\Model\Field\DefaultWysiwygRenderer"/>
+    <!-- Sources whose options are CMS blocks, so a category only offers the blocks its store views can show. -->
+    <type name="Nebula\Form\Model\Field\CmsBlockOptionScope">
+        <arguments>
+            <argument name="sources" xsi:type="array">
+                <item name="Magento\Catalog\Model\Category\Attribute\Source\Page" xsi:type="const">Nebula\Form\Model\Field\CmsBlockOptionScope::MATCH_ID</item>
+                <item name="Nebula\StorefrontCore\Model\Category\Attribute\Source\GridPromoBlock" xsi:type="const">Nebula\Form\Model\Field\CmsBlockOptionScope::MATCH_IDENTIFIER</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

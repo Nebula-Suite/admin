@@ -1,0 +1,478 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * SimpleForm template — unified runtime (Phase 1).
+ *
+ * Every field is an Alpine `nebulaField_<type>` component. No hidden
+ * business-data inputs. Only form_key, nebula_form_id, and opt-in route
+ * markers (settings.hiddenFields) ship as hidden inputs.
+ *
+ * @var \Nebula\Form\Block\Form $block
+ */
+
+$definition = $block->getDefinition();
+$fieldsets = $block->getRenderableNodes();
+$layoutTree = $block->getLayoutTree();
+$allFields = [];
+foreach ($block->getFieldsets() as $fieldsetDefinition) {
+    foreach ($fieldsetDefinition['fields'] ?? [] as $fieldKey => $fieldConfig) {
+        $allFields[(string) $fieldKey] = $fieldConfig;
+    }
+}
+$isNew = $block->isNewEntity();
+
+// Shell vars
+$formKey = $block->getFormKey();
+$saveUrl = $block->getSaveUrl();
+$backUrl = $block->getBackUrl();
+$deleteUrl = $block->getDeleteUrl();
+// Header title: prefer the entity's own name (e.g. CMS page title, rule name)
+// over the static type label so users can see what they're editing. The
+// static label drops to the subtitle for context. Falls back to "New <Type>"
+// when creating, or to just the static label if no name field is found.
+$staticLabel = (string) $block->translate((string) ($definition['settings']['title'] ?? 'Edit'));
+$entityName = '';
+if (!$isNew) {
+    $titleField = (string) ($definition['settings']['titleField'] ?? '');
+    $candidates = $titleField !== ''
+        ? [$titleField]
+        : ['title', 'name', 'identifier', 'code', 'subject', 'rule_name', 'page_title'];
+    foreach ($candidates as $candidate) {
+        $value = $block->getFieldValue($candidate);
+        if ($value !== null && $value !== '' && (is_string($value) || is_numeric($value))) {
+            $entityName = trim((string) $value);
+            if ($entityName !== '') {
+                break;
+            }
+        }
+    }
+}
+if ($isNew) {
+    $title = (string) __('New %1', $staticLabel);
+    $subtitle = null;
+} elseif ($entityName !== '') {
+    // Humanize a machine-name heading (a code/identifier like "back_in_stock")
+    // into "Back In Stock" for display. Human-entered titles/names already have
+    // spaces and are left untouched; only the heading is affected, never the
+    // underlying field value.
+    $title = (!str_contains($entityName, ' ') && str_contains($entityName, '_'))
+        ? ucwords(str_replace('_', ' ', $entityName))
+        : $entityName;
+    $subtitle = $staticLabel;
+} else {
+    $title = $staticLabel;
+    $subtitle = null;
+}
+$statusLabel = null;
+$statusClass = '';
+$formRef = 'nebulaForm';
+$routeFields = $block->getHiddenRouteFields();
+
+$hasFiles = false;
+foreach ($allFields as $fieldConfig) {
+    if (is_array($fieldConfig)) {
+        $ft = $fieldConfig['type'] ?? 'text';
+        if ($ft === 'file' || $ft === 'image') {
+            $hasFiles = true;
+            break;
+        }
+    }
+}
+
+$widthToClass = static function (?string $width): string {
+    return match ($width ?? 'full') {
+        '3/4' => 'w-3/4',
+        '1/4' => 'w-1/4',
+        '2/3' => 'w-2/3',
+        '1/3' => 'w-1/3',
+        '1/2' => 'w-1/2',
+        default => 'w-full',
+    };
+};
+
+$resolveSection = static function (array $sectionNode) use ($allFields): array {
+    $fieldKeys = [];
+    $renderers = [];
+
+    if (!empty($sectionNode['renderer'])) {
+        $renderers[] = (string) $sectionNode['renderer'];
+    }
+
+    if (!empty($sectionNode['fields']) && is_array($sectionNode['fields'])) {
+        foreach ($sectionNode['fields'] as $fieldKey) {
+            if (is_string($fieldKey)) {
+                $fieldKeys[] = $fieldKey;
+            }
+        }
+    }
+
+    if (!empty($sectionNode['children']) && is_array($sectionNode['children'])) {
+        foreach ($sectionNode['children'] as $childNode) {
+            if (!is_array($childNode)) {
+                continue;
+            }
+
+            $childType = (string) ($childNode['type'] ?? '');
+            if ($childType === 'fields' && !empty($childNode['fields']) && is_array($childNode['fields'])) {
+                foreach ($childNode['fields'] as $fieldKey) {
+                    if (is_string($fieldKey)) {
+                        $fieldKeys[] = $fieldKey;
+                    }
+                }
+            } elseif ($childType === 'snippet' && !empty($childNode['renderer'])) {
+                $renderers[] = (string) $childNode['renderer'];
+            }
+        }
+    }
+
+    $fields = [];
+    foreach ($fieldKeys as $fieldKey) {
+        if (isset($allFields[$fieldKey])) {
+            $fields[$fieldKey] = $allFields[$fieldKey];
+        }
+    }
+
+    uasort($fields, static function (array $a, array $b): int {
+        return ($a['position'] ?? 0) <=> ($b['position'] ?? 0);
+    });
+
+    $sectionNode['fields'] = $fields;
+    $sectionNode['renderers'] = $renderers;
+
+    return $sectionNode;
+};
+
+$renderField = static function (string $fieldKey, array $field) use ($block, $isNew, $escaper): string {
+    ob_start();
+
+    $fKey = $fieldKey;
+    $fieldType = (string) ($field['type'] ?? 'text');
+    // A module may contribute a field template for a type NebulaForm doesn't
+    // ship, through NebulaComponent's fieldRenderers map. Try that first, then
+    // the built-in partial, then text as the universal fallback.
+    $override = $block->getFieldTemplateOverride($fieldType);
+    $partial = $override !== '' ? (string) $block->getTemplateFile($override) : '';
+    if ($partial === '' || !file_exists($partial)) {
+        $partial = __DIR__ . '/field/' . $fieldType . '.phtml';
+        if (!file_exists($partial)) {
+            $block->witnessUnknownFieldType($fieldType, $fKey);
+            $partial = __DIR__ . '/field/text.phtml';
+        }
+    }
+
+    $fieldName = $field['submitName'] ?? $block->getFieldNamer()->name($fieldKey, $block->getFieldPrefix());
+    $fieldId = $block->getFieldNamer()->domId($fieldKey);
+    $fieldValue = $block->getFieldValue($fieldKey);
+    $isRequired = !empty($field['required']);
+    $isDisabled = !empty($field['disabled']) || (!empty($field['disableOnEdit']) && !$isNew);
+    // `readonlyOnEdit` is the twin of `disableOnEdit` for a field the save
+    // controller still needs in the POST. An inventory source is looked up by
+    // the `general[source_code]` it posts, so disabling the code field on edit
+    // would not lock it — a disabled control is not submitted, and the
+    // controller would fail on a missing key. Read-only locks it and still
+    // posts.
+    $isReadonly = !empty($field['readonly']) || (!empty($field['readonlyOnEdit']) && !$isNew);
+
+    include $partial;
+
+    return (string) ob_get_clean();
+};
+
+$renderLayoutNodes = null;
+$renderLayoutNode = null;
+
+$renderLayoutNode = static function (
+    array $node,
+    string $nodeKey = ''
+) use (
+    &$renderLayoutNode,
+    &$renderLayoutNodes,
+    $block,
+    $escaper,
+    $widthToClass,
+    $resolveSection,
+    $renderField
+): string {
+    $type = (string) ($node['type'] ?? '');
+
+    if ($type === 'row') {
+        $html = '<div class="flex w-full gap-6 mb-6">';
+        $children = is_array($node['children'] ?? null) ? $node['children'] : [];
+
+        if ($children === []) {
+            $html .= '</div>';
+            return $html;
+        }
+
+        foreach ($children as $columnIndex => $columnNode) {
+            if (!is_array($columnNode)) {
+                continue;
+            }
+
+            $html .= '<div class="' . $widthToClass((string) ($columnNode['width'] ?? '1/2')) . '">';
+            $html .= $renderLayoutNode($columnNode, $nodeKey . '-col-' . (string) $columnIndex);
+            $html .= '</div>';
+        }
+
+        $html .= '</div>';
+
+        return $html;
+    }
+
+    if ($type === 'column') {
+        return $renderLayoutNodes(
+            is_array($node['children'] ?? null) ? $node['children'] : [],
+            $nodeKey . '-child'
+        );
+    }
+
+    if ($type === 'tabs') {
+        $children = array_values(array_filter(
+            is_array($node['children'] ?? null) ? $node['children'] : [],
+            'is_array'
+        ));
+
+        if ($children === []) {
+            return '';
+        }
+
+        $nav = '';
+        $panels = '';
+        $tabsId = (string) ($node['id'] ?? ($nodeKey !== '' ? $nodeKey : 'tabs'));
+
+        foreach ($children as $tabIndex => $tabNode) {
+            $tabId = $tabsId . '-tab-' . (string) $tabIndex;
+            $tabLabel = (string) ($tabNode['label'] ?? ('Tab ' . ($tabIndex + 1)));
+            // The node's own id travels with the button so anything off-form can address a
+            // tab by name. The index alone is a position, and a panel that jumps to
+            // "the fourth tab" breaks the moment a tab is inserted; matching the visible
+            // label instead breaks under translation. Neither is a property of the tab.
+            $nav .= '<button type="button"'
+                . ' id="' . $escaper->escapeHtmlAttr($tabId . '-button') . '"'
+                . ' data-nebula-tab-button="' . $escaper->escapeHtmlAttr((string) $tabIndex) . '"'
+                . ' data-nebula-tab-id="' . $escaper->escapeHtmlAttr((string) ($tabNode['id'] ?? '')) . '"'
+                . ' @click="activeTab = ' . (int) $tabIndex . '"'
+                . ' :aria-selected="activeTab === ' . (int) $tabIndex . ' ? \'true\' : \'false\'"'
+                . ' aria-controls="' . $escaper->escapeHtmlAttr($tabId . '-panel') . '"'
+                . ' :class="activeTab === ' . (int) $tabIndex
+                . ' ? \'is-active\' : \'\'"'
+                . ' class="nebula-tab">'
+                . $escaper->escapeHtml($block->translate($tabLabel))
+                . '</button>';
+
+            $panels .= '<div'
+                . ' id="' . $escaper->escapeHtmlAttr($tabId . '-panel') . '"'
+                . ' data-nebula-tab-panel="' . $escaper->escapeHtmlAttr((string) $tabIndex) . '"'
+                . ' x-show="activeTab === ' . (int) $tabIndex . '"'
+                . ' x-cloak>'
+                . $renderLayoutNodes(
+                    is_array($tabNode['children'] ?? null) ? $tabNode['children'] : [],
+                    $tabId
+                )
+                . '</div>';
+        }
+
+        return '<div x-data="{ activeTab: 0 }" class="mb-6">'
+            . '<nav class="nebula-tabs" aria-label="Section Tabs">'
+            . $nav
+            . '</nav>'
+            . '<div class="mt-4">'
+            . $panels
+            . '</div></div>';
+    }
+
+    if ($type !== 'section') {
+        return '';
+    }
+
+    $section = $resolveSection($node);
+    $fields = $section['fields'] ?? [];
+    $hasLabel = !empty($section['label']);
+    $isSnippetOnly = (!empty($section['renderers']) || !empty($section['renderer'])) && empty($fields);
+    $html = '';
+
+    if ($isSnippetOnly && !$hasLabel) {
+        return $block->renderSection($section);
+    }
+
+    $isOpen = array_key_exists('open', $section) ? (bool) $section['open'] : true;
+
+    // Build the section body (snippet renderers + fields) once, then wrap it.
+    $bodyInner = '';
+    if (!empty($section['renderers']) || !empty($section['renderer'])) {
+        $bodyInner .= $block->renderSection($section);
+    }
+
+    foreach ($fields as $fieldKey => $field) {
+        if (!is_array($field)) {
+            continue;
+        }
+
+        if (!empty($field['renderer']) || !empty($field['renderers'])) {
+            $bodyInner .= $block->renderSection($field + ['__field_key' => $fieldKey]);
+            continue;
+        }
+
+        $bodyInner .= $renderField((string) $fieldKey, $field);
+    }
+
+    $bodyHtml = '<div class="nebula-panel__body nebula-form-fields">' . $bodyInner . '</div>';
+
+    // No title → plain card (nothing to collapse). Titled → native <details> panel.
+    if (!$hasLabel) {
+        $html .= '<div class="nebula-panel mb-6">'
+            . $bodyHtml . '</div>';
+
+        return $html;
+    }
+
+    $html .= '<details class="nebula-panel mb-6"'
+        . ($isOpen ? ' open' : '') . '>'
+        . '<summary class="nebula-panel__summary">'
+        . '<span class="nebula-panel__title">'
+        . $escaper->escapeHtml($block->translate((string) $section['label']))
+        . '</span>'
+        . '<span class="nebula-panel__meta">'
+        . '<span class="nebula-panel__label-closed">' . $escaper->escapeHtml((string) __('Edit')) . '</span>'
+        . '<span class="nebula-panel__label-open">' . $escaper->escapeHtml((string) __('Close')) . '</span>'
+        . '<svg class="nebula-panel__chevron" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>'
+        . '</span>'
+        . '</summary>'
+        . $bodyHtml
+        . '</details>';
+
+    return $html;
+};
+
+$renderLayoutNodes = static function (array $nodes, string $prefix = 'node') use (&$renderLayoutNode): string {
+    $html = '';
+
+    foreach ($nodes as $index => $node) {
+        if (!is_array($node)) {
+            continue;
+        }
+
+        $html .= $renderLayoutNode($node, $prefix . '-' . (string) $index);
+    }
+
+    return $html;
+};
+
+include $block->getTemplateFile('Nebula_Form::form-shell.phtml');
+?>
+
+<?php if ($layoutTree !== []) : ?>
+    <?= /* @noEscape */ $renderLayoutNodes($layoutTree, 'layout') ?>
+<?php else : ?>
+<?php foreach ($fieldsets as $fsKey => $fieldset) : ?>
+    <?php if (isset($fieldset['__marker'])) : ?>
+        <?php
+        // __width is a tailwind fraction supplied by FieldsetLayoutBuilder
+        // (markers carry per-column width so a row can mix asymmetric splits
+        // like 3/4 + 1/4). Class strings must be literal here so Tailwind's
+        // source scanner picks them up — dynamic concatenation gets pruned.
+        $width = (string) ($fieldset['__width'] ?? '1/2');
+        $colClass = match ($width) {
+            '3/4'    => 'w-3/4',
+            '1/4'    => 'w-1/4',
+            '2/3'    => 'w-2/3',
+            '1/3'    => 'w-1/3',
+            '1/2'    => 'w-1/2',
+            default  => 'w-full',
+        };
+        if ($fieldset['__marker'] === 'row_start') {
+            ?><div class="flex w-full gap-6 mb-6"><div class="<?= /* @noEscape */ $colClass ?>"><?php
+        } elseif ($fieldset['__marker'] === 'col_break') {
+            ?></div><div class="<?= /* @noEscape */ $colClass ?>"><?php
+        } elseif ($fieldset['__marker'] === 'row_end') {
+            ?></div></div><?php
+        }
+        continue;
+        ?>
+    <?php endif; ?>
+
+    <?php
+        $fields = $block->getSortedFields($fieldset);
+        $isOpen = $fieldset['open'] ?? true;
+        $hasLabel = !empty($fieldset['label']);
+        $isSnippetOnly = (!empty($fieldset['renderers']) || !empty($fieldset['renderer'])) && empty($fields);
+        ?>
+
+    <?php if ($isSnippetOnly && !$hasLabel) : ?>
+        <?= /* @noEscape */ $block->renderSection($fieldset) ?>
+    <?php else : ?>
+    <?php
+        // Render the fieldset body once, then wrap it in a native <details> panel
+        // (titled) or a plain card (untitled). Mirrors the .nebula-panel markup in
+        // form.phtml's programmatic path and LayoutTreeRenderer::panel().
+        ob_start();
+        ?>
+        <?php if (!empty($fieldset['renderers']) || !empty($fieldset['renderer'])) : ?>
+            <?= /* @noEscape */ $block->renderSection($fieldset) ?>
+        <?php endif; ?>
+        <?php foreach ($fields as $fKey => $field) : ?>
+            <?php if (!empty($field['renderer']) || !empty($field['renderers'])) : ?>
+                <?php
+                    // Field-level snippet — delegate to the section renderer
+                    // so a field can pull in something complex (store picker,
+                    // SEO preview, rule editor, …) without giving up the row
+                    // context. The snippet decides how to render its label.
+                    echo $block->renderSection($field + ['__field_key' => $fKey]);
+                ?>
+            <?php else : ?>
+                <?php
+                $fieldType = (string) ($field['type'] ?? 'text');
+                // Module-contributed field template first, then the built-in
+                // partial, then text as the fallback.
+                $override = $block->getFieldTemplateOverride($fieldType);
+                $partial = $override !== '' ? (string) $block->getTemplateFile($override) : '';
+                if ($partial === '' || !file_exists($partial)) {
+                    $partial = __DIR__ . '/field/' . $fieldType . '.phtml';
+                    if (!file_exists($partial)) {
+                        $block->witnessUnknownFieldType($fieldType, $fKey);
+                        $partial = __DIR__ . '/field/text.phtml';
+                    }
+                }
+                $fieldName = $field['submitName'] ?? $block->getFieldNamer()->name($fKey, $block->getFieldPrefix());
+                $fieldId = $block->getFieldNamer()->domId($fKey);
+                $fieldValue = $block->getFieldValue($fKey);
+                $isRequired = !empty($field['required']);
+                $isDisabled = !empty($field['disabled']) || (!empty($field['disableOnEdit']) && !$isNew);
+                // See the note on the same line in renderField() above.
+                $isReadonly = !empty($field['readonly'])
+                    || (!empty($field['readonlyOnEdit']) && !$isNew);
+                include $partial;
+                ?>
+            <?php endif; ?>
+        <?php endforeach; ?>
+    <?php
+    $fieldsetBody = (string) ob_get_clean();
+        $fieldsetName = $escaper->escapeHtmlAttr((string) ($fieldset['name'] ?? $fsKey));
+        ?>
+    <?php if ($hasLabel) : ?>
+    <details class="nebula-panel mb-6"
+             data-nebula-fieldset="<?= /* @noEscape */ $fieldsetName ?>"<?= $isOpen ? ' open' : '' ?>>
+        <summary class="nebula-panel__summary">
+            <span class="nebula-panel__title"><?= $escaper->escapeHtml($block->translate($fieldset['label'])) ?></span>
+            <span class="nebula-panel__meta">
+                <span class="nebula-panel__label-closed"><?= $escaper->escapeHtml((string) __('Edit')) ?></span>
+                <span class="nebula-panel__label-open"><?= $escaper->escapeHtml((string) __('Close')) ?></span>
+                <svg class="nebula-panel__chevron" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+            </span>
+        </summary>
+        <div class="nebula-panel__body nebula-form-fields"><?= /* @noEscape */ $fieldsetBody ?></div>
+    </details>
+    <?php else : ?>
+    <div class="nebula-panel mb-6"
+         data-nebula-fieldset="<?= /* @noEscape */ $fieldsetName ?>">
+        <div class="nebula-panel__body nebula-form-fields"><?= /* @noEscape */ $fieldsetBody ?></div>
+    </div>
+    <?php endif; ?>
+    <?php endif; ?>
+
+<?php endforeach; ?>
+<?php endif; ?>
+
+<?php include $block->getTemplateFile('Nebula_Form::form-shell-close.phtml'); ?>

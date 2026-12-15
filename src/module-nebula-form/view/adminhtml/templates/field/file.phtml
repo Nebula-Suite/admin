@@ -1,0 +1,10 @@
+<?php
+
+/** @var \Nebula\Form\Block\Form $block */
+$fieldControl = ($fieldValue ? '<div class="mb-2"><span class="nebula-inline-control__label">' . $escaper->escapeHtml((string) $fieldValue) . '</span></div>' : '')
+    . '<input type="file"'
+    . ' id="' . $escaper->escapeHtmlAttr($fieldId) . '"'
+    . ' name="' . $escaper->escapeHtmlAttr($fieldName) . '"'
+    . ($isDisabled ? ' disabled' : '')
+    . ' class="nebula-file-input">';
+include __DIR__ . '/_row.phtml';

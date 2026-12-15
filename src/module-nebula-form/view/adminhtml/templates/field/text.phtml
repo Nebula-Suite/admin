@@ -1,0 +1,49 @@
+<?php
+
+/**
+ * Text / password / email field — Alpine model-backed.
+ *
+ * @var \Nebula\Form\Block\Form $block
+ * @var string $fKey
+ * @var array<string, mixed> $field
+ * @var string $fieldType
+ * @var string $fieldName
+ * @var string $fieldId
+ * @var mixed $fieldValue
+ * @var bool $isRequired
+ * @var bool $isDisabled
+ * @var bool $isReadonly
+ */
+$type = in_array($fieldType, ['password', 'email'], true) ? $fieldType : 'text';
+$config = json_encode([
+    'fieldName' => $fieldName,
+    'value' => (string) ($fieldValue ?? ''),
+    'disabled' => $isDisabled,
+    'required' => $isRequired,
+    'validation' => $field['validation'] ?? [],
+], JSON_UNESCAPED_SLASHES);
+$validateRules = $field['validation'] ?? [];
+if ($isRequired) {
+    $validateRules['required'] = true;
+}
+if ($type === 'email') {
+    $validateRules['email'] = true;
+}
+// Every admin password field is either a new password or an identity check, and
+// never the saved credential for this site. Without this the browser offers to
+// fill them, which on Account Setting silently pre-fills "New Password" and makes
+// it look as though a password change is pending when none is.
+$autocomplete = $type === 'password' ? ' autocomplete="new-password"' : '';
+
+$fieldControl = '<div x-data="nebulaField_text(' . htmlspecialchars((string) $config, ENT_QUOTES, 'UTF-8') . ')">'
+    . '<input type="' . $escaper->escapeHtmlAttr($type) . '"'
+    . ' id="' . $escaper->escapeHtmlAttr($fieldId) . '"'
+    . /* @noEscape */ $autocomplete
+    . ' x-model="value"'
+    . ($validateRules !== [] ? ' data-validate="' . $escaper->escapeHtmlAttr((string) json_encode($validateRules)) . '" data-validate-label="' . $escaper->escapeHtmlAttr($block->translate((string) ($field['label'] ?? $fKey))) . '"' : '')
+    . ($isDisabled ? ' disabled' : '') . ' :disabled="disabled"'
+    . ($isReadonly ? ' readonly' : '')
+    . ' placeholder="' . $escaper->escapeHtmlAttr($block->translate((string) ($field['placeholder'] ?? ''))) . '"'
+    . ' class="nebula-control">'
+    . '</div>';
+include __DIR__ . '/_row.phtml';

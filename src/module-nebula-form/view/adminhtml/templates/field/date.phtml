@@ -1,0 +1,46 @@
+<?php
+
+/**
+ * Date field: a native date picker holding an ISO value, whose *submitted*
+ * value is the admin locale's numeric date with a four-digit year. That is what
+ * the stock admin calendar posts, and what every core consumer parses:
+ * `Stdlib\DateTime\Filter\Date` runs the string through an IntlDateFormatter in
+ * the locale's SHORT pattern. It parses leniently, so an ISO "2026-08-01" is
+ * read as month 2026 / day 8 / year 01 and silently stored as 2169-10-08
+ * instead of failing. See ts/fields/date.ts.
+ *
+ * @var \Nebula\Form\Block\Form $block
+ */
+$dateValue = '';
+if ($fieldValue) {
+    try {
+        $dateValue = (new \DateTimeImmutable((string) $fieldValue))->format('Y-m-d');
+    } catch (\Exception) {
+        $dateValue = '';
+    }
+}
+$config = json_encode([
+    'fieldName' => $fieldName,
+    'value' => $dateValue,
+    'disabled' => $isDisabled,
+    'required' => $isRequired,
+    'validation' => $field['validation'] ?? [],
+    'locale' => $block->getAdminLocale(),
+], JSON_UNESCAPED_SLASHES);
+$validateRules = [];
+if ($isRequired) {
+    $validateRules[] = 'required';
+}
+$validateAttr = $validateRules !== []
+    ? ' data-validate="' . $escaper->escapeHtmlAttr(implode('|', $validateRules)) . '" data-validate-label="' . $escaper->escapeHtmlAttr($block->translate((string) ($field['label'] ?? $fKey))) . '"'
+    : '';
+$fieldControl = '<div x-data="nebulaField_date(' . htmlspecialchars((string) $config, ENT_QUOTES, 'UTF-8') . ')">'
+    . '<input type="date"'
+    . ' id="' . $escaper->escapeHtmlAttr($fieldId) . '"'
+    . ' x-model="value"'
+    . $validateAttr
+    . ($isDisabled ? ' disabled' : '') . ' :disabled="disabled"'
+    . ($isReadonly ? ' readonly' : '')
+    . ' class="nebula-control">'
+    . '</div>';
+include __DIR__ . '/_row.phtml';
