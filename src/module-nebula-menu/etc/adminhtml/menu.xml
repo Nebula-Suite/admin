@@ -1,0 +1,258 @@
+<?xml version="1.0"?>
+<!--
+    Nebula_Menu: Simplified admin menu structure.
+    Removes unnecessary nesting containers and re-creates items
+    directly under top-level parents with unique Nebula IDs.
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <!--
+        =============================================================
+            CATALOG: Remove "Inventory" container,
+            re-add items directly under Catalog.
+            Move Attributes from Stores to Catalog.
+        =============================================================
+        -->
+        <remove id="Magento_Catalog::inventory"/>
+        <remove id="Magento_Backend::stores_attributes"/>
+        <add id="Nebula_Menu::catalog_products"
+             title="Products" translate="title" module="Magento_Catalog"
+             sortOrder="10" parent="Magento_Catalog::catalog"
+             action="catalog/product/" resource="Magento_Catalog::products"/>
+        <add id="Nebula_Menu::catalog_categories"
+             title="Categories" translate="title" module="Magento_Catalog"
+             sortOrder="20" parent="Magento_Catalog::catalog"
+             action="catalog/category/" resource="Magento_Catalog::categories"/>
+        <add id="Nebula_Menu::catalog_attributes"
+             title="Attributes" translate="title" module="Magento_Catalog"
+             sortOrder="30" parent="Magento_Catalog::catalog"
+             action="catalog/product_attribute/" resource="Magento_Catalog::attributes_attributes"/>
+        <add id="Nebula_Menu::catalog_attribute_sets"
+             title="Attribute Sets" translate="title" module="Magento_Catalog"
+             sortOrder="40" parent="Magento_Catalog::catalog"
+             action="catalog/product_set/" resource="Magento_Catalog::sets"/>
+
+        <!--
+        =============================================================
+            SALES: Remove "Operations" container,
+            re-add items directly under Sales.
+        =============================================================
+        -->
+        <remove id="Magento_Sales::sales_operation"/>
+        <add id="Nebula_Menu::sales_orders"
+             title="Orders" translate="title" module="Magento_Sales"
+             sortOrder="10" parent="Magento_Sales::sales"
+             action="sales/order" resource="Magento_Sales::sales_order"/>
+        <add id="Nebula_Menu::sales_invoices"
+             title="Invoices" translate="title" module="Magento_Sales"
+             sortOrder="20" parent="Magento_Sales::sales"
+             action="sales/invoice" resource="Magento_Sales::sales_invoice"/>
+        <add id="Nebula_Menu::sales_shipments"
+             title="Shipments" translate="title" module="Magento_Sales"
+             sortOrder="30" parent="Magento_Sales::sales"
+             action="sales/shipment" resource="Magento_Sales::shipment"/>
+        <add id="Nebula_Menu::sales_creditmemos"
+             title="Credit Memos" translate="title" module="Magento_Sales"
+             sortOrder="40" parent="Magento_Sales::sales"
+             action="sales/creditmemo" resource="Magento_Sales::sales_creditmemo"/>
+        <add id="Nebula_Menu::sales_transactions"
+             title="Transactions" translate="title" module="Magento_Sales"
+             sortOrder="50" parent="Magento_Sales::sales"
+             action="sales/transactions" resource="Magento_Sales::transactions"/>
+        <add id="Nebula_Menu::sales_billing_agreements"
+             title="Billing Agreements" translate="title" module="Magento_Paypal"
+             sortOrder="60" parent="Magento_Sales::sales"
+             action="paypal/billing_agreement" resource="Magento_Paypal::billing_agreement"/>
+        <add id="Nebula_Menu::sales_payment_services"
+             title="Payment Services" translate="title" module="Magento_PaymentServicesDashboard"
+             sortOrder="70" parent="Magento_Sales::sales"
+             action="paymentservicesdashboard/dashboard/index" resource="Magento_PaymentServicesDashboard::paymentservicesdashboard"/>
+
+        <!--
+        =============================================================
+            MARKETING: Remove sub-containers,
+            flatten items directly under Marketing.
+        =============================================================
+        -->
+        <remove id="Magento_CatalogRule::promo"/>
+        <remove id="Magento_Backend::marketing_communications"/>
+        <remove id="Magento_Backend::marketing_seo"/>
+        <remove id="Magento_Backend::marketing_user_content"/>
+        <add id="Nebula_Menu::marketing_catalog_rules"
+             title="Catalog Price Rules" translate="title" module="Magento_CatalogRule"
+             sortOrder="10" parent="Magento_Backend::marketing"
+             action="catalog_rule/promo_catalog/" resource="Magento_CatalogRule::promo_catalog"/>
+        <add id="Nebula_Menu::marketing_cart_rules"
+             title="Cart Price Rules" translate="title" module="Magento_SalesRule"
+             sortOrder="20" parent="Magento_Backend::marketing"
+             action="sales_rule/promo_quote/" resource="Magento_SalesRule::quote"/>
+        <add id="Nebula_Menu::marketing_email_templates"
+             title="Email Templates" translate="title" module="Magento_Email"
+             sortOrder="30" parent="Magento_Backend::marketing"
+             action="adminhtml/email_template" resource="Magento_Email::template"/>
+        <add id="Nebula_Menu::marketing_url_rewrites"
+             title="URL Rewrites" translate="title" module="Magento_UrlRewrite"
+             sortOrder="40" parent="Magento_Backend::marketing"
+             action="adminhtml/url_rewrite/index" resource="Magento_UrlRewrite::urlrewrite"/>
+        <add id="Nebula_Menu::marketing_newsletter_subscribers"
+             title="Newsletter Subscribers" translate="title" module="Magento_Newsletter"
+             sortOrder="50" parent="Magento_Backend::marketing"
+             action="newsletter/subscriber/" resource="Magento_Newsletter::subscriber"/>
+        <add id="Nebula_Menu::marketing_newsletter_templates"
+             title="Newsletter Templates" translate="title" module="Magento_Newsletter"
+             sortOrder="60" parent="Magento_Backend::marketing"
+             action="newsletter/template/" resource="Magento_Newsletter::template"/>
+        <add id="Nebula_Menu::marketing_newsletter_queue"
+             title="Newsletter Queue" translate="title" module="Magento_Newsletter"
+             sortOrder="70" parent="Magento_Backend::marketing"
+             action="newsletter/queue/" resource="Magento_Newsletter::queue"/>
+        <add id="Nebula_Menu::marketing_search_terms"
+             title="Search Terms" translate="title" module="Magento_Search"
+             sortOrder="80" parent="Magento_Backend::marketing"
+             action="search/term/index" resource="Magento_Search::search"/>
+        <add id="Nebula_Menu::marketing_search_synonyms"
+             title="Search Synonyms" translate="title" module="Magento_Search"
+             sortOrder="90" parent="Magento_Backend::marketing"
+             action="search/synonyms/index" resource="Magento_Search::synonyms"/>
+        <add id="Nebula_Menu::marketing_sitemap"
+             title="Site Map" translate="title" module="Magento_Sitemap"
+             sortOrder="100" parent="Magento_Backend::marketing"
+             action="adminhtml/sitemap/" resource="Magento_Sitemap::sitemap"/>
+        <add id="Nebula_Menu::marketing_reviews_all"
+             title="Reviews" translate="title" module="Magento_Review"
+             sortOrder="110" parent="Magento_Backend::marketing"
+             action="review/product/index" resource="Magento_Review::reviews_all"/>
+        <add id="Nebula_Menu::marketing_reviews_pending"
+             title="Pending Reviews" translate="title" module="Magento_Review"
+             sortOrder="120" parent="Magento_Backend::marketing"
+             action="review/product/pending" resource="Magento_Review::pending"/>
+
+        <!--
+        =============================================================
+            CONTENT: Remove "Elements" and "Media" containers.
+            Rebuild Design under Nebula ownership.
+            Keep Pages, Blocks, and Widgets flat under Content.
+        =============================================================
+        -->
+        <remove id="Magento_Backend::content_elements"/>
+        <remove id="Magento_Backend::system_design"/>
+        <!--
+            Core's Media Gallery is a Knockout UI component and renders an empty
+            page under this theme, so its menu container goes and Nebula's own
+            gallery takes the slot below. Same ACL resource, so no role changes.
+        -->
+        <remove id="Magento_MediaGalleryUi::media"/>
+        <add id="Nebula_Menu::content_pages"
+             title="Pages" translate="title" module="Magento_Cms"
+             sortOrder="10" parent="Magento_Backend::content"
+             action="cms/page" resource="Magento_Cms::page"/>
+        <add id="Nebula_Menu::content_blocks"
+             title="Blocks" translate="title" module="Magento_Cms"
+             sortOrder="20" parent="Magento_Backend::content"
+             action="cms/block" resource="Magento_Cms::block"/>
+        <add id="Nebula_Menu::content_widgets"
+             title="Widgets" translate="title" module="Magento_Widget"
+             sortOrder="30" parent="Magento_Backend::content"
+             action="adminhtml/widget_instance" resource="Magento_Widget::widget_instance"/>
+        <!--
+            "Media", one word, matching Pages / Blocks / Widgets / Design either side of it.
+            "Media Manager" would read as a tool the way "Widget Instances" used to, and it
+            would leave the Pro tier nothing to be named.
+
+            THE ITEM ID KEEPS ITS OLD NAME. Renaming it would break any role or bookmark keyed
+            on it for no gain, since the label is what anybody sees.
+
+            Until 2026-08-12 Nebula Pro added a second item here, also at sortOrder 35, pointing
+            at a Media Manager page that ran on these same free endpoints. There is one media
+            surface now and this is it; Pro contributes capabilities into the page rather than
+            shipping another one.
+        -->
+        <add id="Nebula_Menu::content_media_gallery"
+             title="Media" translate="title" module="Nebula_Media"
+             sortOrder="35" parent="Magento_Backend::content"
+             action="nebulamedia/gallery" resource="Magento_Cms::media_gallery"/>
+        <add id="Nebula_Menu::content_design"
+             title="Design" translate="title" module="Magento_Backend"
+             sortOrder="40" parent="Magento_Backend::content"
+             resource="Magento_Backend::design"/>
+        <update id="Magento_Theme::design_config"
+                sortOrder="10" parent="Nebula_Menu::content_design"/>
+        <update id="Magento_Theme::system_design_theme"
+                sortOrder="20" parent="Nebula_Menu::content_design"/>
+        <update id="Magento_Backend::system_design_schedule"
+                sortOrder="30" parent="Nebula_Menu::content_design"/>
+
+        <!--
+        =============================================================
+            STORES: Remove "Settings" and "Taxes" containers,
+            flatten under Stores.
+        =============================================================
+        -->
+        <remove id="Magento_Backend::stores_settings"/>
+        <remove id="Magento_Tax::sales_tax"/>
+        <remove id="Magento_Backend::other_settings"/>
+        <add id="Nebula_Menu::stores_settings"
+             title="Settings" translate="title" module="Magento_Backend"
+             sortOrder="10" parent="Magento_Backend::stores"
+             resource="Magento_Backend::stores_settings"/>
+        <add id="Nebula_Menu::stores_all"
+             title="All Stores" translate="title" module="Magento_Backend"
+             sortOrder="10" parent="Nebula_Menu::stores_settings"
+             action="adminhtml/system_store/" resource="Magento_Backend::store"/>
+        <add id="Nebula_Menu::stores_config"
+             title="Configuration" translate="title" module="Magento_Config"
+             sortOrder="20" parent="Nebula_Menu::stores_settings"
+             action="adminhtml/system_config" resource="Magento_Config::config"/>
+        <add id="Nebula_Menu::stores_terms_conditions"
+             title="Terms and Conditions" translate="title" module="Magento_CheckoutAgreements"
+             sortOrder="30" parent="Nebula_Menu::stores_settings"
+             action="nebula/agreement/index" resource="Magento_CheckoutAgreements::checkoutagreement"/>
+        <add id="Nebula_Menu::stores_order_status"
+             title="Order Status" translate="title" module="Magento_Sales"
+             sortOrder="40" parent="Nebula_Menu::stores_settings"
+             action="sales/order_status" resource="Magento_Sales::order_statuses"/>
+        <add id="Nebula_Menu::stores_taxes"
+             title="Taxes" translate="title" module="Magento_Tax"
+             sortOrder="20" parent="Magento_Backend::stores"
+             resource="Magento_Tax::manage_tax"/>
+        <add id="Nebula_Menu::stores_tax_rules"
+             title="Tax Rules" translate="title" module="Magento_Tax"
+             sortOrder="10" parent="Nebula_Menu::stores_taxes"
+             action="tax/rule" resource="Magento_Tax::manage_tax"/>
+        <add id="Nebula_Menu::stores_tax_rates"
+             title="Tax Zones and Rates" translate="title" module="Magento_Tax"
+             sortOrder="20" parent="Nebula_Menu::stores_taxes"
+             action="tax/rate" resource="Magento_Tax::manage_tax"/>
+        <add id="Nebula_Menu::stores_attributes"
+             title="Attributes" translate="title" module="Magento_Backend"
+             sortOrder="40" parent="Magento_Backend::stores"
+             resource="Magento_Backend::stores_attributes"/>
+        <add id="Nebula_Menu::stores_product_attributes"
+             title="Product" translate="title" module="Magento_Catalog"
+             sortOrder="10" parent="Nebula_Menu::stores_attributes"
+             action="catalog/product_attribute/" resource="Magento_Catalog::attributes_attributes"/>
+        <add id="Nebula_Menu::stores_attribute_sets"
+             title="Attribute Set" translate="title" module="Magento_Catalog"
+             sortOrder="20" parent="Nebula_Menu::stores_attributes"
+             action="catalog/product_set/" resource="Magento_Catalog::sets"/>
+        <add id="Nebula_Menu::stores_rating"
+             title="Rating" translate="title" module="Magento_Review"
+             sortOrder="30" parent="Nebula_Menu::stores_attributes"
+             action="review/rating/" resource="Magento_Review::ratings"/>
+
+        <!--
+        =============================================================
+            Adobe upsell destinations. Every one of these is a
+            marketing page for a hosted product rather than a working
+            admin screen, so Nebula does not convert them and does not
+            list them. The routes still resolve for anyone who has a
+            bookmark or an existing subscription; only the menu
+            entries go.
+        =============================================================
+        -->
+        <remove id="Magento_Analytics::advanced_reporting"/>
+        <remove id="Magento_Analytics::business_intelligence"/>
+        <remove id="Magento_Marketplace::partners"/>
+    </menu>
+</config>
