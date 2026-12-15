@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<config
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd"
+>
+    <default>
+        <nebula_theme_switcher>
+            <general>
+                <enabled>1</enabled>
+                <active_theme>Nebula/backend</active_theme>
+            </general>
+        </nebula_theme_switcher>
+    </default>
+</config>

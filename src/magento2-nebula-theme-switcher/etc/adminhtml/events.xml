@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<config
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd"
+>
+    <event name="layout_generate_blocks_after">
+        <observer
+            name="nebula_remove_scripts_legacy_mode"
+            instance="Nebula\ThemeSwitcher\Observer\RemoveNebulaScriptsInLegacyMode"
+        />
+    </event>
+
+    <event name="admin_system_config_changed_section_admin">
+        <observer
+            name="nebula_mirror_shared_active_theme"
+            instance="Nebula\ThemeSwitcher\Observer\MirrorSharedActiveThemeSetting"
+        />
+    </event>
+</config>

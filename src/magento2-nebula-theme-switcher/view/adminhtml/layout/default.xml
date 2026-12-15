@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!--
+    Default layout for all admin themes.
+    Attaches the theme switcher as a real child of the admin menu block.
+    The module-side menu plugin places that child into the correct rendered menu
+    structure for both Nebula and legacy admin themes.
+-->
+<page
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd"
+>
+    <body>
+        <referenceBlock name="menu">
+            <block
+                class="Nebula\ThemeSwitcher\Block\Adminhtml\Header\ThemeSwitcher"
+                name="admin.nebula.theme.switcher.menu"
+                as="siteation_admin_theme_switcher"
+                after="-"
+                template="Nebula_ThemeSwitcher::sidebar/theme-switcher.phtml"
+            />
+         </referenceBlock>
+    </body>
+</page>

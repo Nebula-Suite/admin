@@ -1,0 +1,68 @@
+{
+    "name": "nebula/module-theme-switcher",
+    "description": "Nebula_ThemeSwitcher — Part of the Nebula admin theme for Magento Open Source and MageOS.",
+    "type": "magento2-module",
+    "version": "1.5.0",
+    "license": ["OSL-3.0", "AFL-3.0"],
+    "authors": [
+        {
+            "name": "Qoliber",
+            "homepage": "https://qoliber.com"
+        },
+        {
+            "name": "Siteation",
+            "homepage": "https://siteation.dev"
+        }
+    ],
+    "require": {
+        "magento/framework": "~103.0.9",
+        "magento/module-backend": "^102.0",
+        "magento/module-catalog": "^104.0",
+        "magento/module-config": "^101.2",
+        "magento/module-newsletter": "^100.4",
+        "magento/module-theme": "^101.1",
+        "nebula/module-component": "^1.0",
+        "nebula/module-core": "^1.0",
+        "nebula/module-form": "^1.0",
+        "nebula/module-grid": "^1.0",
+        "nebula/module-theme": "^1.0",
+        "nebula/module-ui-removal": "^1.0",
+        "php": "~8.3.0 || ~8.4.0 || ~8.5.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Nebula\\ThemeSwitcher\\": ""
+        },
+        "files": [
+            "registration.php"
+        ]
+    },
+    "extra": {
+        "nebula-release": "1.5.0"
+    },
+    "conflict": {
+        "qoliber/magento2-nebula-theme-switcher": "*"
+    },
+    "archive": {
+        "exclude": [
+            "/Test",
+            "/tests",
+            "/docs",
+            "/dev",
+            "/node_modules",
+            "/web/node_modules",
+            "/web/coverage",
+            "/web/test-results",
+            "/web/playwright-report",
+            "/web/.vite",
+            "/.github",
+            "/phpunit.xml*",
+            "/phpstan*.neon*"
+        ]
+    },
+    "homepage": "https://github.com/Nebula-Suite/nebula-admin",
+    "support": {
+        "source": "https://github.com/Nebula-Suite/nebula-admin",
+        "issues": "https://github.com/Nebula-Suite/nebula-admin/issues"
+    }
+}
