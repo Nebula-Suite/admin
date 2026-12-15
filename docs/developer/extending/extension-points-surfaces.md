@@ -25,6 +25,11 @@ The seams that change the admin chrome and the surfaces around grids and forms.
 <p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
 </article>
 <article class="card">
+<h3 class="card-title"><a class="stretched-link" href="#menu-data">Menu data</a></h3>
+<p class="card-body">The array shape behind the sidebar.</p>
+<p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
+</article>
+<article class="card">
 <h3 class="card-title"><a class="stretched-link" href="#dashboard-action-cards">Dashboard action cards</a></h3>
 <p class="card-body">Add cards to the dashboard.</p>
 <p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
@@ -125,6 +130,44 @@ keyed by menu resource id. Bound on the `badgeProviders` argument of `Nebula\Cor
 ```
 
 **Status.** Wired and used in-tree, `NebulaTheme` registers `pending_reviews`.
+
+</section>
+
+<section class="panel">
+
+## Menu data
+
+**What it is.** The array `Nebula\Core\Block\Menu::getNebulaMenuData()` hands to the menu templates. It is public so an after plugin can remap the tree, for example regroup entries or move nodes it does not know under a "More" entry.
+
+**Contract.** The shape below is stable under the `Api\V1` policy above. A change to a key, a type, the nesting or whether a key is optional is a breaking change. A repository test pins it.
+
+Top level, every key always present:
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `items` | `list<node>` | The menu tree the current admin may see. |
+| `activeParents` | `list<string>` | Ids of the active item's ancestors, plus the active item itself when it has children. |
+| `activeId` | `string` | Id of the active item, empty when none matched. |
+| `pinnedItems` | `list<node>` | Leaf nodes copied from `items`, in pin order. |
+| `pinnedIds` | `list<string>` | Ids of the current user's pinned items. |
+| `pinUrl` | `string` | Endpoint that toggles a pin. |
+
+A `node`, every key always present:
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `id` | `string` | Menu item id, such as `Magento_Sales::sales`. |
+| `title` | `string` | Translated title. |
+| `url` | `string` | Link target. |
+| `hasChildren` | `bool` | True for a section. |
+| `isActive` | `bool` | True for the active item. |
+| `isActiveParent` | `bool` | True when the node is in `activeParents`. |
+| `badge` | `int\|null` | Count from a badge provider, `null` when there is none. |
+| `children` | `list<node>` | Child nodes, an empty list for a leaf. Nests to any depth. |
+
+There are no optional keys. A plugin that adds a key of its own to a node must not rely on any other module keeping it. A plugin may reorder, regroup or drop nodes, but each node it returns must keep every key above with its type, because the templates read them without checks.
+
+*Source: `src/module-nebula/Block/Menu.php`, `src/module-nebula/Test/Unit/Block/MenuDataShapeTest.php`.*
 
 </section>
 
