@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <ruleset name="Nebula Admin">
     <description>
-        This repository's phpcs entry point. The RULES live in qoliber/nebula-dev-tools; the only
+        This repository's phpcs entry point. The RULES live in dev-tools/shared; the only
         thing here is what to point them at.
 
         Extracted 2026-08-13. Every Nebula repository used to carry its own copy of the same

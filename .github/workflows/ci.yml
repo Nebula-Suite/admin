@@ -95,7 +95,7 @@ jobs:
           app-id: ${{ secrets.SUITE_APP_ID }}
           private-key: ${{ secrets.SUITE_APP_KEY }}
           owner: Nebula-Suite
-          repositories: nebula-dev-tools,nebula-pro,nebula-storefront,docs-nebula-development
+          repositories: nebula-pro,nebula-storefront,docs-nebula-development
 
       # From the public Mage-OS mirror, which serves Magento's own packages under their own names
       # without credentials. It runs BEFORE the token step, with its own empty Composer home and
@@ -112,7 +112,6 @@ jobs:
       - name: Magento 2.4.9 code tree for the gates (no credentials)
         working-directory: ${{ github.workspace }}
         env:
-          DEV_TOOLS_TOKEN: ""
           GITHUB_TOKEN: ""
           COMPOSER_AUTH: ""
           COMPOSER_HOME: ${{ runner.temp }}/composer-anonymous
@@ -138,7 +137,7 @@ jobs:
             magento/project-community-edition=2.4.9 ci-magento \
             --no-install --no-interaction --no-progress --ignore-platform-reqs
           # Magento 2.4.9 requires predis ^2.0 (every release blocked) and laminas-filter ^2.33 (fixed only in 3.x).
-          # Ignored by ID so block-insecure stays on for everything else. Owner call, see nebula-dev-tools#69.
+          # Ignored by ID so block-insecure stays on for everything else. Owner call.
           composer config -d ci-magento --json policy.advisories.ignore-id '["PKSA-f9j7-4qg7-xnh7","PKSA-b567-hr8h-6y87","PKSA-xn7j-m1zk-v6f1"]'
           composer install -d ci-magento --no-dev --no-interaction --no-progress --ignore-platform-reqs --prefer-dist
 
@@ -146,24 +145,9 @@ jobs:
         with:
           path: ci-magento/package-source/siteation/Nebula-Admin
 
-      - name: Harness from the private nebula-dev-tools
-        env:
-          GIT_CONFIG_COUNT: "2"
-          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ steps.siblings.outputs.token }}@github.com/.insteadOf
-          GIT_CONFIG_VALUE_0: https://github.com/
-          GIT_CONFIG_KEY_1: credential.helper
-          GIT_CONFIG_VALUE_1: ""
-        run: |
-          PIN="$(grep -vE '^\s*#|^\s*$' dev-tools/nebula-dev-tools.pin | head -1)"
-          rm -rf "$RUNNER_TEMP/nebula-dev-tools"
-          git clone --quiet https://github.com/Nebula-Suite/nebula-dev-tools "$RUNNER_TEMP/nebula-dev-tools"
-          git -C "$RUNNER_TEMP/nebula-dev-tools" checkout --quiet "$PIN"
-          test -d "$RUNNER_TEMP/nebula-dev-tools/admin"
-          cp -R "$RUNNER_TEMP/nebula-dev-tools/admin/." dev-tools/
-
       # TODO(consolidation): nebula-pro and nebula-storefront are being replaced by Nebula-Suite/pro
       # and Nebula-Suite/frontend. Repoint these checkouts (and the App token's repository list)
-      # once nebula-dev-tools' estate gates know the new names and src/ layout.
+      # once dev-tools' estate gates know the new names and src/ layout.
       # The estate gates sweep every repository beside this one, and with nothing beside it nine
       # of them answered PART, which exits 0 (#414). The siblings come from their latest main, not
       # a pin (owner decision 2026-09-26), so a red can come from a sibling's change: the step
@@ -239,7 +223,6 @@ jobs:
       # keeps every token out, so a require that reintroduces the bridge fails here.
       - name: Admin Free resolves without UI Bridge (no credentials)
         env:
-          DEV_TOOLS_TOKEN: ""
           GITHUB_TOKEN: ""
           COMPOSER_AUTH: ""
           COMPOSER_HOME: ${{ runner.temp }}/composer-anonymous
@@ -279,28 +262,12 @@ jobs:
           fi
           grep -qF "nebula/admin ($VERSION)" "$RUNNER_TEMP/ui-bridge-free.log"
 
-      # The tool harness. It installs qoliber/nebula-dev-tools, which is where the
+      # The tool harness. It installs nebula/dev-tools, which is where the
       # structural checks live as of 2026-08-13 — see dev-tools/composer.json for
       # why the tools are a separate composer project rather than require-dev, and
       # for why the path repository's url carries a trailing `*`.
       - name: Install dev-tools
-        env:
-          GIT_CONFIG_COUNT: "2"
-          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ steps.siblings.outputs.token }}@github.com/.insteadOf
-          GIT_CONFIG_VALUE_0: https://github.com/
-          GIT_CONFIG_KEY_1: credential.helper
-          GIT_CONFIG_VALUE_1: ""
-        # Pinned to the commit named in dev-tools/nebula-dev-tools.pin, so a merge to
-        # the tooling repo cannot change this run's gates until a consumer PR takes it
-        # deliberately — together with whatever regenerations it requires.
-        run: |
-          PIN="$(grep -vE '^\s*#|^\s*$' dev-tools/nebula-dev-tools.pin | head -1)"
-          composer require --working-dir=dev-tools --no-update "nebula/dev-tools:dev-main#${PIN}"
-          # Source only for the private repo (dist needs an OAuth token the App token is not).
-          # --prefer-source for everything cloned full git history of phpunit and sebastian: 7.8 GB against 82 MB.
-          composer config --working-dir=dev-tools preferred-install.nebula/dev-tools source
-          composer config --working-dir=dev-tools 'preferred-install.*' dist
-          composer install --working-dir=dev-tools --no-interaction --no-progress
+        run: composer install --working-dir=dev-tools --no-interaction --no-progress --prefer-dist
 
       # ALL the structural checks, through one entry point, instead of the three
       # this job used to name individually.
@@ -380,22 +347,7 @@ jobs:
           app-id: ${{ secrets.SUITE_APP_ID }}
           private-key: ${{ secrets.SUITE_APP_KEY }}
           owner: Nebula-Suite
-          repositories: nebula-dev-tools,nebula-pro,nebula-storefront,docs-nebula-development
-
-      - name: Harness from the private nebula-dev-tools
-        env:
-          GIT_CONFIG_COUNT: "2"
-          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ steps.siblings.outputs.token }}@github.com/.insteadOf
-          GIT_CONFIG_VALUE_0: https://github.com/
-          GIT_CONFIG_KEY_1: credential.helper
-          GIT_CONFIG_VALUE_1: ""
-        run: |
-          PIN="$(grep -vE '^\s*#|^\s*$' dev-tools/nebula-dev-tools.pin | head -1)"
-          rm -rf "$RUNNER_TEMP/nebula-dev-tools"
-          git clone --quiet https://github.com/Nebula-Suite/nebula-dev-tools "$RUNNER_TEMP/nebula-dev-tools"
-          git -C "$RUNNER_TEMP/nebula-dev-tools" checkout --quiet "$PIN"
-          test -d "$RUNNER_TEMP/nebula-dev-tools/admin"
-          cp -R "$RUNNER_TEMP/nebula-dev-tools/admin/." dev-tools/
+          repositories: nebula-pro,nebula-storefront,docs-nebula-development
 
       - name: Set up PHP ${{ matrix.php }}
         # NOT shivammathur/setup-php. On this self-hosted macOS runner that action shells out
@@ -428,11 +380,10 @@ jobs:
 
       # Pull requests only restore. Each PR saving its own cold copy filled the cache
       # with multi-GB entries and stalled the post step for tens of minutes, so only
-      # main saves. The key is computed once because `composer require` below rewrites
-      # dev-tools/composer.json and would change a second hashFiles().
+      # main saves. The key is computed once so the later steps see one value.
       - name: Dev-tools cache key
         id: devtools-cache
-        run: echo "key=${{ runner.os }}-php${{ matrix.php }}-devtools-${{ hashFiles('dev-tools/nebula-dev-tools.pin', 'dev-tools/composer.json') }}" >> "$GITHUB_OUTPUT"
+        run: echo "key=${{ runner.os }}-php${{ matrix.php }}-devtools-${{ hashFiles('dev-tools/composer.json', 'dev-tools/shared/composer.json') }}" >> "$GITHUB_OUTPUT"
 
       - name: Restore dev-tools composer deps
         id: devtools-restore
@@ -448,21 +399,7 @@ jobs:
       # been red on every push since the matrix was written. Both halves declare
       # ~8.3.0 || ~8.4.0 || ~8.5.0 now and the legs that could not work are gone.
       - name: Install dev-tools (phpcs / phpstan / phpunit)
-        env:
-          GIT_CONFIG_COUNT: "2"
-          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ steps.siblings.outputs.token }}@github.com/.insteadOf
-          GIT_CONFIG_VALUE_0: https://github.com/
-          GIT_CONFIG_KEY_1: credential.helper
-          GIT_CONFIG_VALUE_1: ""
-        # Same pin as the gates job; one file governs both.
-        run: |
-          PIN="$(grep -vE '^\s*#|^\s*$' dev-tools/nebula-dev-tools.pin | head -1)"
-          composer require --working-dir=dev-tools --no-update "nebula/dev-tools:dev-main#${PIN}"
-          # Source only for the private repo (dist needs an OAuth token the App token is not).
-          # --prefer-source for everything cloned full git history of phpunit and sebastian: 7.8 GB against 82 MB.
-          composer config --working-dir=dev-tools preferred-install.nebula/dev-tools source
-          composer config --working-dir=dev-tools 'preferred-install.*' dist
-          composer install --working-dir=dev-tools --no-interaction --no-progress
+        run: composer install --working-dir=dev-tools --no-interaction --no-progress --prefer-dist
 
       - name: Save dev-tools composer deps
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.devtools-restore.outputs.cache-hit != 'true'
