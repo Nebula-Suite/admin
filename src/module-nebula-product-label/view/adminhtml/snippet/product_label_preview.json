@@ -1,0 +1,4 @@
+{
+  "id": "product_label_preview",
+  "template": "Nebula_ProductLabel::snippet/preview.phtml"
+}

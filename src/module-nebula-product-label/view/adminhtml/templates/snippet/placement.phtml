@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Snippet: product_label_placement. The grid's Placement cell: the corner, then where it shows.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\ProductLabel\ViewModel\LabelBadge) {
+    throw new \RuntimeException(
+        'Nebula snippet "product_label_placement": view_model was not injected '
+        . '(expected \Nebula\ProductLabel\ViewModel\LabelBadge). Check the SnippetViewModelRegistry binding.'
+    );
+}
+
+$placement = $viewModel->placement((array) ($block->getData('record') ?? []));
+?>
+<span class="nebula-product-label-placement">
+    <span><?= $escaper->escapeHtml($placement['corner']) ?></span>
+    <span class="nebula-product-label-placement__surfaces"><?= $escaper->escapeHtml(implode(', ', $placement['surfaces'])) ?></span>
+</span>

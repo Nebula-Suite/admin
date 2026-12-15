@@ -1,0 +1,149 @@
+{
+  "id": "nebula_product_label_listing",
+  "acl": "Nebula_ProductLabel::manage",
+  "dataSource": {
+    "provider": "grid.collection",
+    "config": {
+      "collection": "nebula_product_label.collection"
+    }
+  },
+  "settings": {
+    "pageSize": 20,
+    "pageSizes": [10, 20, 50, 100],
+    "defaultSort": {
+      "field": "priority",
+      "direction": "desc"
+    },
+    "rowUrl": true,
+    "addButton": {
+      "label": "New Product Label",
+      "url": "nebula_product/label/new"
+    },
+    "massActionIdField": "label_id",
+    "massActions": [
+      {
+        "id": "enable",
+        "label": "Enable",
+        "url": "nebula_product/label/massEnable"
+      },
+      {
+        "id": "disable",
+        "label": "Disable",
+        "url": "nebula_product/label/massDisable"
+      },
+      {
+        "id": "delete",
+        "label": "Delete",
+        "url": "nebula_product/label/massDelete",
+        "confirm": "Delete the selected product labels? They disappear from the storefront immediately."
+      }
+    ]
+  },
+  "columns": {
+    "label_id": {
+      "label": "ID",
+      "type": "text",
+      "sortable": true,
+      "filter": false,
+      "position": 10
+    },
+    "name": {
+      "label": "Name",
+      "type": "text",
+      "sortable": true,
+      "filter": "text",
+      "searchable": true,
+      "position": 20
+    },
+    "text": {
+      "label": "Label",
+      "renderer": "snippet.product_label_badge",
+      "sortable": false,
+      "filter": false,
+      "searchable": true,
+      "position": 30
+    },
+    "source": {
+      "label": "Shown On",
+      "type": "select",
+      "sortable": true,
+      "filter": "select",
+      "filterOptionsSource": "nebula_product_label.source",
+      "position": 40
+    },
+    "position": {
+      "label": "Placement",
+      "renderer": "snippet.product_label_placement",
+      "sortable": true,
+      "filter": "select",
+      "filterOptionsSource": "nebula_product_label.position",
+      "position": 50
+    },
+    "store_ids": {
+      "label": "Store Views",
+      "renderer": "snippet.product_label_stores",
+      "sortable": false,
+      "filter": false,
+      "hideBelow": "lg",
+      "position": 60
+    },
+    "active_from": {
+      "label": "Show From",
+      "type": "date",
+      "format": "M j, Y H:i",
+      "sortable": true,
+      "filter": "date",
+      "hideBelow": "xl",
+      "position": 70
+    },
+    "active_to": {
+      "label": "Show Until",
+      "type": "date",
+      "format": "M j, Y H:i",
+      "sortable": true,
+      "filter": "date",
+      "hideBelow": "xl",
+      "position": 80
+    },
+    "is_active": {
+      "label": "Status",
+      "type": "badge",
+      "sortable": true,
+      "filter": "select",
+      "filterOptions": {
+        "1": "Enabled",
+        "0": "Disabled"
+      },
+      "options": {
+        "1": {
+          "label": "Enabled",
+          "class": "success"
+        },
+        "0": {
+          "label": "Disabled",
+          "class": "neutral"
+        }
+      },
+      "position": 90
+    },
+    "priority": {
+      "label": "Priority",
+      "type": "text",
+      "sortable": true,
+      "filter": false,
+      "position": 100
+    },
+    "actions": {
+      "label": "Action",
+      "type": "actions",
+      "position": 110,
+      "actions": [
+        {
+          "id": "edit",
+          "label": "Edit",
+          "url": "nebula_product/label/edit/label_id/{{label_id}}"
+        }
+      ]
+    }
+  }
+}

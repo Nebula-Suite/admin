@@ -1,0 +1,126 @@
+<?xml version="1.0"?>
+<!--
+    Product labels and their three assignments.
+
+    Store views, customer groups and manually assigned products are side tables rather than columns
+    of ids, so a deleted store view, group or product drops out of every label through its foreign
+    key instead of lingering as an id that matches nothing. Store 0 means every store view; no
+    customer group row means every group.
+
+    active_from and active_to hold UTC. The form shows and takes them in store time.
+-->
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="nebula_product_label" resource="default" engine="innodb"
+           comment="Nebula product labels">
+        <column xsi:type="int" name="label_id" unsigned="true" nullable="false" identity="true"
+                comment="Label ID"/>
+        <column xsi:type="varchar" name="name" length="255" nullable="false"
+                comment="Internal name, shown in the admin only"/>
+        <column xsi:type="smallint" name="is_active" unsigned="false" nullable="false" default="1"
+                comment="Enabled"/>
+        <column xsi:type="varchar" name="type" length="16" nullable="false" default="text"
+                comment="text | image"/>
+        <column xsi:type="varchar" name="text" length="255" nullable="true"
+                comment="Label text, may carry variables. The alt text of an image label"/>
+        <column xsi:type="varchar" name="image" length="255" nullable="true"
+                comment="Image path under media"/>
+        <column xsi:type="varchar" name="bg_color" length="7" nullable="false" default="#111827"
+                comment="Unused, read once by MapColoursToTones"/>
+        <column xsi:type="varchar" name="text_color" length="7" nullable="false" default="#ffffff"
+                comment="Unused, read once by MapColoursToTones"/>
+        <column xsi:type="varchar" name="tone" length="16" nullable="false" default="dark"
+                comment="Palette tone, see the Tone model"/>
+        <column xsi:type="varchar" name="shape" length="16" nullable="false" default="pill"
+                comment="pill | square | circle"/>
+        <column xsi:type="varchar" name="position" length="16" nullable="false" default="top-start"
+                comment="top-start | top-end | bottom-start | bottom-end"/>
+        <column xsi:type="varchar" name="surfaces" length="64" nullable="false" default="listing,pdp"
+                comment="Comma separated: listing, pdp, cart, minicart, checkout"/>
+        <column xsi:type="int" name="priority" unsigned="false" nullable="false" default="0"
+                comment="Higher stacks first"/>
+        <column xsi:type="timestamp" name="active_from" on_update="false" nullable="true"
+                comment="Shown from (UTC)"/>
+        <column xsi:type="timestamp" name="active_to" on_update="false" nullable="true"
+                comment="Shown until (UTC)"/>
+        <column xsi:type="varchar" name="source" length="16" nullable="false" default="manual"
+                comment="manual | new | sale | out_of_stock"/>
+        <column xsi:type="smallint" name="sale_min_percent" unsigned="true" nullable="false" default="0"
+                comment="Smallest discount, in percent, a sale label needs"/>
+        <column xsi:type="timestamp" name="created_at" on_update="false" nullable="false"
+                default="CURRENT_TIMESTAMP" comment="Created at"/>
+        <column xsi:type="timestamp" name="updated_at" on_update="true" nullable="false"
+                default="CURRENT_TIMESTAMP" comment="Updated at"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="label_id"/>
+        </constraint>
+        <index referenceId="NEBULA_PRODUCT_LABEL_IS_ACTIVE_ACTIVE_FROM_ACTIVE_TO" indexType="btree">
+            <column name="is_active"/>
+            <column name="active_from"/>
+            <column name="active_to"/>
+        </index>
+    </table>
+
+    <table name="nebula_product_label_store" resource="default" engine="innodb"
+           comment="Nebula product label to store view assignment">
+        <column xsi:type="int" name="label_id" unsigned="true" nullable="false"
+                comment="Label ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false"
+                comment="Store view ID (0 = all store views)"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="label_id"/>
+            <column name="store_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="NEBULA_PL_STORE_LABEL_ID_NEBULA_PL_LABEL_ID"
+                    table="nebula_product_label_store" column="label_id"
+                    referenceTable="nebula_product_label" referenceColumn="label_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="NEBULA_PL_STORE_STORE_ID_STORE_STORE_ID"
+                    table="nebula_product_label_store" column="store_id"
+                    referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+        <index referenceId="NEBULA_PRODUCT_LABEL_STORE_STORE_ID" indexType="btree">
+            <column name="store_id"/>
+        </index>
+    </table>
+
+    <table name="nebula_product_label_customer_group" resource="default" engine="innodb"
+           comment="Nebula product label to customer group assignment. No row means every group">
+        <column xsi:type="int" name="label_id" unsigned="true" nullable="false"
+                comment="Label ID"/>
+        <column xsi:type="int" name="customer_group_id" unsigned="true" nullable="false"
+                comment="Customer group ID"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="label_id"/>
+            <column name="customer_group_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="NEBULA_PL_CSTR_GROUP_LABEL_ID_NEBULA_PL_LABEL_ID"
+                    table="nebula_product_label_customer_group" column="label_id"
+                    referenceTable="nebula_product_label" referenceColumn="label_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="NEBULA_PL_CSTR_GROUP_GROUP_ID_CSTR_GROUP_GROUP_ID"
+                    table="nebula_product_label_customer_group" column="customer_group_id"
+                    referenceTable="customer_group" referenceColumn="customer_group_id" onDelete="CASCADE"/>
+        <index referenceId="NEBULA_PRODUCT_LABEL_CUSTOMER_GROUP_CUSTOMER_GROUP_ID" indexType="btree">
+            <column name="customer_group_id"/>
+        </index>
+    </table>
+
+    <table name="nebula_product_label_product" resource="default" engine="innodb"
+           comment="Products a manual Nebula product label is assigned to">
+        <column xsi:type="int" name="label_id" unsigned="true" nullable="false"
+                comment="Label ID"/>
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false"
+                comment="Product ID"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="label_id"/>
+            <column name="product_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="NEBULA_PL_PRODUCT_LABEL_ID_NEBULA_PL_LABEL_ID"
+                    table="nebula_product_label_product" column="label_id"
+                    referenceTable="nebula_product_label" referenceColumn="label_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="NEBULA_PL_PRODUCT_PRODUCT_ID_CAT_PRD_ENTT_ENTT_ID"
+                    table="nebula_product_label_product" column="product_id"
+                    referenceTable="catalog_product_entity" referenceColumn="entity_id" onDelete="CASCADE"/>
+        <index referenceId="NEBULA_PRODUCT_LABEL_PRODUCT_PRODUCT_ID" indexType="btree">
+            <column name="product_id"/>
+        </index>
+    </table>
+</schema>

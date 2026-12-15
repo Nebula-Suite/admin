@@ -1,0 +1,73 @@
+{
+    "nebula_product_label": {
+        "column": {
+            "label_id": true,
+            "name": true,
+            "is_active": true,
+            "type": true,
+            "text": true,
+            "image": true,
+            "bg_color": true,
+            "text_color": true,
+            "tone": true,
+            "shape": true,
+            "position": true,
+            "surfaces": true,
+            "priority": true,
+            "active_from": true,
+            "active_to": true,
+            "source": true,
+            "sale_min_percent": true,
+            "created_at": true,
+            "updated_at": true
+        },
+        "index": {
+            "NEBULA_PRODUCT_LABEL_IS_ACTIVE_ACTIVE_FROM_ACTIVE_TO": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "nebula_product_label_store": {
+        "column": {
+            "label_id": true,
+            "store_id": true
+        },
+        "index": {
+            "NEBULA_PRODUCT_LABEL_STORE_STORE_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "NEBULA_PL_STORE_LABEL_ID_NEBULA_PL_LABEL_ID": true,
+            "NEBULA_PL_STORE_STORE_ID_STORE_STORE_ID": true
+        }
+    },
+    "nebula_product_label_customer_group": {
+        "column": {
+            "label_id": true,
+            "customer_group_id": true
+        },
+        "index": {
+            "NEBULA_PRODUCT_LABEL_CUSTOMER_GROUP_CUSTOMER_GROUP_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "NEBULA_PL_CSTR_GROUP_LABEL_ID_NEBULA_PL_LABEL_ID": true,
+            "NEBULA_PL_CSTR_GROUP_GROUP_ID_CSTR_GROUP_GROUP_ID": true
+        }
+    },
+    "nebula_product_label_product": {
+        "column": {
+            "label_id": true,
+            "product_id": true
+        },
+        "index": {
+            "NEBULA_PRODUCT_LABEL_PRODUCT_PRODUCT_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "NEBULA_PL_PRODUCT_LABEL_ID_NEBULA_PL_LABEL_ID": true,
+            "NEBULA_PL_PRODUCT_PRODUCT_ID_CAT_PRD_ENTT_ENTT_ID": true
+        }
+    }
+}

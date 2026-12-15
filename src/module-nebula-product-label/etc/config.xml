@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <nebula_product_label>
+            <general>
+                <enabled>1</enabled>
+                <max_per_position>2</max_per_position>
+            </general>
+        </nebula_product_label>
+    </default>
+</config>

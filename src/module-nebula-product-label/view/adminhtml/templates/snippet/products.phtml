@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * The manual label product picker: the generic selection component over the catalog_product
+ * source, searched and browsed page by page through nebula/selection/search, so no product list
+ * is ever rendered into the form and the catalogue size sets no cap.
+ *
+ * The value is the product id, and the format is csv: one input carrying every id. The flat format
+ * posts one input per product, and past PHP's max_input_vars (1000 by default) the rest of the
+ * selection would be cut off without a word.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\ProductLabel\ViewModel\LabelProducts) {
+    throw new \RuntimeException(
+        'Nebula snippet "product_label_products": view_model was not injected '
+        . '(expected \Nebula\ProductLabel\ViewModel\LabelProducts). Check the SnippetViewModelRegistry binding.'
+    );
+}
+
+$entityData = $block->getData('entity_data') ?? [];
+$formBlock = $block->getData('form_block');
+
+$block->setData('items', $viewModel->rows($entityData['product_ids'] ?? []));
+$block->setData('field_name', 'product_ids');
+$block->setData('field_format', 'csv');
+$block->setData('value_key', 'id');
+
+$block->setData('columns', [
+    ['key' => 'thumbnail', 'type' => 'thumbnail', 'label' => (string) __('Image')],
+    ['key' => 'name', 'type' => 'text', 'label' => (string) __('Name')],
+    ['key' => 'sku', 'type' => 'mono', 'label' => (string) __('SKU')],
+]);
+$block->setData('result_display', [
+    'thumbnail_key' => 'thumbnail',
+    'primary_key' => 'name',
+    'secondary' => [
+        ['key' => 'sku', 'mono' => true],
+        ['key' => 'type_id', 'badge' => true],
+    ],
+]);
+
+$block->setData('max_results', 15);
+$block->setData('search_url', $block->getUrl('nebula/selection/search'));
+$block->setData('search_params', ['source' => 'catalog_product']);
+$block->setData('form_key', $formBlock !== null ? $formBlock->getFormKey() : '');
+$block->setData('label', (string) __('Products with this label'));
+$block->setData('add_label', (string) __('Add Products'));
+$block->setData('empty_label', (string) __('No products picked.'));
+$block->setData('search_title', (string) __('Search Products'));
+$block->setData('search_placeholder', (string) __('Search by name or SKU...'));
+$block->setData('no_results_label', (string) __('No products found.'));
+
+include $block->getTemplateFile('Nebula_Component::snippet/selection.phtml');

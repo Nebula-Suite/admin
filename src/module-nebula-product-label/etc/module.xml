@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!--
+    Nebula_ProductLabel.
+
+    Product labels drawn over the product image on listings and on the product page: labels a
+    merchant designs and assigns by hand, and New, Sale and Out of stock labels computed from data
+    the product card already carries, so no index is needed.
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
+    <module name="Nebula_ProductLabel">
+        <sequence>
+            <module name="Magento_Backend"/>
+            <module name="Magento_Catalog"/>
+            <module name="Magento_Customer"/>
+            <module name="Magento_Store"/>
+            <module name="Nebula_Component"/>
+            <module name="Nebula_Form"/>
+            <module name="Nebula_Grid"/>
+            <module name="Nebula_Theme"/>
+        </sequence>
+    </module>
+</config>

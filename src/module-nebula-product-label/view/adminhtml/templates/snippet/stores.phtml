@@ -1,0 +1,20 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Snippet: product_label_stores. The grid's Store Views cell.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof \Nebula\ProductLabel\ViewModel\StoreNames) {
+    throw new \RuntimeException(
+        'Nebula snippet "product_label_stores": view_model was not injected '
+        . '(expected \Nebula\ProductLabel\ViewModel\StoreNames). Check the SnippetViewModelRegistry binding.'
+    );
+}
+?>
+<span><?= $escaper->escapeHtml(implode(', ', $viewModel->names($block->getData('value')))) ?></span>

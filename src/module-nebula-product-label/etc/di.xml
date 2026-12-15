@@ -1,0 +1,130 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="Nebula\ProductLabel\Api\V1\Data\LabelInterface"
+                type="Nebula\ProductLabel\Model\Label"/>
+    <preference for="Nebula\ProductLabel\Api\V1\LabelRepositoryInterface"
+                type="Nebula\ProductLabel\Model\LabelRepository"/>
+    <preference for="Nebula\ProductLabel\Api\V1\Data\LabelSearchResultsInterface"
+                type="Nebula\ProductLabel\Model\LabelSearchResults"/>
+
+    <!-- The sources a label may be saved with, by the code its source column stores; nebula-pro adds conditions. -->
+    <type name="Nebula\ProductLabel\Model\SourcePool">
+        <arguments>
+            <argument name="sources" xsi:type="array">
+                <item name="manual" xsi:type="object">Nebula\ProductLabel\Model\Source\ManualSource</item>
+                <item name="new" xsi:type="object">Nebula\ProductLabel\Model\Source\NewSource</item>
+                <item name="sale" xsi:type="object">Nebula\ProductLabel\Model\Source\SaleSource</item>
+                <item name="out_of_stock" xsi:type="object">Nebula\ProductLabel\Model\Source\OutOfStockSource</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!-- The positions a label may be saved with, by the code its position column stores; nebula-pro adds the rest of the grid. -->
+    <type name="Nebula\ProductLabel\Model\PositionPool">
+        <arguments>
+            <argument name="positions" xsi:type="array">
+                <item name="top-start" xsi:type="string">Top left</item>
+                <item name="top-end" xsi:type="string">Top right</item>
+                <item name="bottom-start" xsi:type="string">Bottom left</item>
+                <item name="bottom-end" xsi:type="string">Bottom right</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <type name="Nebula\Component\Model\Registry\OptionSourceRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item name="nebula_product_label.source" xsi:type="string">Nebula\ProductLabel\Model\SourcePool</item>
+                <item name="nebula_product_label.position" xsi:type="string">Nebula\ProductLabel\Model\PositionPool</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Nebula\Component\Model\Registry\FilterOptionSourceRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item name="nebula_product_label.source" xsi:type="string">Nebula\ProductLabel\Model\SourcePool</item>
+                <item name="nebula_product_label.position" xsi:type="string">Nebula\ProductLabel\Model\PositionPool</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!-- Bound by alias so the form and grid definitions never name a class. -->
+    <type name="Nebula\Component\Model\Registry\DataProviderRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item name="nebula_product_label.form" xsi:type="string">Nebula\ProductLabel\Model\DataProvider\LabelFormDataProvider</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Nebula\Grid\Model\Registry\CollectionRegistry">
+        <arguments>
+            <argument name="bindings" xsi:type="array">
+                <item name="nebula_product_label.collection" xsi:type="string">Nebula\ProductLabel\Model\ResourceModel\Label\Collection</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!-- Global, not adminhtml: a snippet view model resolved outside a request sees an area-only binding as none. -->
+    <type name="Nebula\Component\Model\SnippetViewModelRegistry">
+        <arguments>
+            <argument name="viewModels" xsi:type="array">
+                <item name="product_label_badge" xsi:type="string">Nebula\ProductLabel\ViewModel\LabelBadge</item>
+                <item name="product_label_placement" xsi:type="string">Nebula\ProductLabel\ViewModel\LabelBadge</item>
+                <item name="product_label_stores" xsi:type="string">Nebula\ProductLabel\ViewModel\StoreNames</item>
+                <item name="product_label_products" xsi:type="string">Nebula\ProductLabel\ViewModel\LabelProducts</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!-- Label images live in their own media folder, so a cleanup of catalog images never takes them. -->
+    <virtualType name="Nebula\ProductLabel\Model\LabelImageUploader" type="Magento\Catalog\Model\ImageUploader">
+        <arguments>
+            <argument name="baseTmpPath" xsi:type="string">nebula/product_label/tmp</argument>
+            <argument name="basePath" xsi:type="string">nebula/product_label</argument>
+            <argument name="allowedExtensions" xsi:type="array">
+                <item name="jpg" xsi:type="string">jpg</item>
+                <item name="jpeg" xsi:type="string">jpeg</item>
+                <item name="gif" xsi:type="string">gif</item>
+                <item name="png" xsi:type="string">png</item>
+                <item name="webp" xsi:type="string">webp</item>
+            </argument>
+            <argument name="allowedMimeTypes" xsi:type="array">
+                <item name="jpg" xsi:type="string">image/jpg</item>
+                <item name="jpeg" xsi:type="string">image/jpeg</item>
+                <item name="gif" xsi:type="string">image/gif</item>
+                <item name="png" xsi:type="string">image/png</item>
+                <item name="webp" xsi:type="string">image/webp</item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <type name="Nebula\ProductLabel\Model\LabelImage">
+        <arguments>
+            <argument name="uploader" xsi:type="object">Nebula\ProductLabel\Model\LabelImageUploader</argument>
+        </arguments>
+    </type>
+    <type name="Nebula\ProductLabel\Controller\Adminhtml\Label\Image\Upload">
+        <arguments>
+            <argument name="uploader" xsi:type="object">Nebula\ProductLabel\Model\LabelImageUploader</argument>
+        </arguments>
+    </type>
+
+    <!--
+        The blocks this module keeps when a storefront theme runs Nebula\LayoutStrip, which drops every
+        block from module layout files. Strings and booleans only, so this is inert without the strip.
+        Global rather than etc/frontend/di.xml, so the CLI build, which sets no area, merges it too.
+    -->
+    <type name="Nebula\LayoutStrip\Model\StripRules">
+        <arguments>
+            <argument name="keptBlocks" xsi:type="array">
+                <item name="Nebula_ProductLabel" xsi:type="array">
+                    <item name="catalog_product_view.xml" xsi:type="array">
+                        <item name="nebula.product_label.pdp" xsi:type="boolean">true</item>
+                        <item name="nebula.product_label.pdp.near_name" xsi:type="boolean">true</item>
+                        <item name="nebula.product_label.pdp.near_price" xsi:type="boolean">true</item>
+                    </item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+</config>

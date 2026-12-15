@@ -1,0 +1,4 @@
+{
+  "id": "product_label_placement",
+  "template": "Nebula_ProductLabel::snippet/placement.phtml"
+}

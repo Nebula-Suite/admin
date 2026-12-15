@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Snippet: product_label_preview. A product image placeholder with the label drawn in its corner,
+ * following the Design fields as they are edited.
+ *
+ * It reads the fields' own models from the nebulaModels store rather than listening to their
+ * inputs, so it follows a value however it changed, including a form reset. Variables show sample
+ * values; the storefront fills them per product.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$sample = [
+    '{discount_percent}' => '25',
+    '{discount_amount}' => '10.00',
+    '{days_left}' => '3',
+    '{qty}' => '2',
+];
+?>
+<div class="nebula-product-label-preview"
+     x-data="{
+        sample: <?= $escaper->escapeHtmlAttr((string) json_encode($sample, JSON_THROW_ON_ERROR)) ?>,
+        model(name) { const store = $store.nebulaModels; return store ? store.get('field:' + name) : null; },
+        value(name, fallback) { const field = this.model(name); return field && field.value !== '' && field.value != null ? field.value : fallback; },
+        imageUrl() { const field = this.model('image'); return field ? (field.previewUrl || '') : ''; },
+        isImage() { return this.value('type', 'text') === 'image' && this.imageUrl() !== ''; },
+        text() { let text = String(this.value('text', '<?= $escaper->escapeJs((string) __('Sale')) ?>')); for (const key in this.sample) { text = text.split(key).join(this.sample[key]); } return text; }
+     }">
+    <div class="nebula-product-label-preview__frame" aria-hidden="true">
+        <span class="nebula-product-label-preview__slot"
+              :data-corner="value('position', 'top-start')">
+            <span class="nebula-product-label-badge"
+                  :data-shape="value('shape', 'pill')"
+                  :class="'nebula-product-label-badge--tone-' + value('tone', 'dark')">
+                <template x-if="isImage()"><img :src="imageUrl()" alt=""></template>
+                <span x-show="!isImage()" x-text="text()"></span>
+            </span>
+        </span>
+    </div>
+    <p class="nebula-product-label-preview__note">
+        <?= $escaper->escapeHtml(__('Variables show sample values. Each product fills in its own.')) ?>
+    </p>
+</div>

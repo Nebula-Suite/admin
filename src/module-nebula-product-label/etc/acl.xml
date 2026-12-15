@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<!--
+    Under Catalog > Inventory beside Products and Categories, so a role that manages the catalogue
+    finds labels where it already looks. The product picker on the label form searches through the
+    product source, which asks for Magento_Catalog::products as well.
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Acl/etc/acl.xsd">
+    <acl>
+        <resources>
+            <resource id="Magento_Backend::admin">
+                <resource id="Magento_Catalog::catalog">
+                    <resource id="Magento_Catalog::catalog_inventory">
+                        <resource id="Nebula_ProductLabel::manage" title="Product Labels" translate="title" sortOrder="30"/>
+                    </resource>
+                </resource>
+                <resource id="Magento_Backend::stores">
+                    <resource id="Magento_Backend::stores_settings">
+                        <resource id="Magento_Config::config">
+                            <resource id="Nebula_ProductLabel::config" title="Nebula Product Labels" translate="title"/>
+                        </resource>
+                    </resource>
+                </resource>
+            </resource>
+        </resources>
+    </acl>
+</config>
