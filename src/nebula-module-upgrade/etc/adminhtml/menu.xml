@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <!--
+            Under System rather than beside the feature it advertises, because it advertises twelve
+            of them and belongs to none. `dependsOnConfig` is the same switch the controller checks:
+            a reseller who turned the prompts off gets no menu entry either, which is the half a
+            merchant would otherwise still see.
+        -->
+        <add id="Nebula_Upgrade::features"
+             title="Free vs Pro"
+             translate="title"
+             module="Nebula_Upgrade"
+             parent="Magento_Backend::system"
+             sortOrder="95"
+             dependsOnConfig="nebula_upgrade/upsell/enabled"
+             action="nebula_upgrade/features/index"
+             resource="Nebula_Upgrade::features"/>
+    </menu>
+</config>
