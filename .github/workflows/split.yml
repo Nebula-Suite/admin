@@ -1,0 +1,44 @@
+name: Split
+
+# Publishes each prefix in dev-tools/splits.json to its read-only mirror in Nebula-Suite,
+# through the shared split workflow in nebula-dev-tools (its README, "Package splits", lists
+# the guards). That file is the publication list: a package added under src/ is not
+# published until it has an entry there and its README links its source folder
+# (github.com/Nebula-Suite/admin/tree/main/src/<dir>). Each src/<dir> is named after its mirror.
+# src/module-nebula-crud-fixture is never split.
+#
+# A tag is pushed to EVERY mirror listed in splits.json, including nebula-admin-skins and
+# module-nebula-ui-bridge, which had version lines of their own before they moved here.
+
+on:
+  push:
+    branches: [main]
+    # Both tag forms exist in the estate's history (v0.8, and bare semver like 1.0.0 since
+    # 2026-09-12). A tag that matches neither publishes nothing, so both forms fire.
+    tags: ['v*', '[0-9]*']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Split and verify, read the mirrors, push nothing'
+        type: boolean
+        default: true
+      target_owner:
+        description: 'Push to this owner instead of Nebula-Suite (scratch-repo rehearsals)'
+        type: string
+        default: ''
+      target_suffix:
+        description: 'Append to each mirror name, e.g. "-splittest" (scratch-repo rehearsals)'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  split:
+    uses: Nebula-Suite/nebula-dev-tools/.github/workflows/split.yml@main
+    with:
+      dry_run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+      target_owner: ${{ inputs.target_owner || '' }}
+      target_suffix: ${{ inputs.target_suffix || '' }}
+    secrets: inherit

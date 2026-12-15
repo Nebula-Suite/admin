@@ -126,7 +126,7 @@ class TranslationsDriftTest extends TestCase
      */
     private function themeTsRoot(): string
     {
-        $root = dirname(__DIR__, 6) . '/design/adminhtml/Nebula/backend/web/ts';
+        $root = dirname(__DIR__, 5) . '/src/theme-adminhtml-nebula/web/ts';
 
         self::assertDirectoryExists($root, 'Theme TypeScript sources are part of this package and must be readable.');
 

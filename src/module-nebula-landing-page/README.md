@@ -1,7 +1,7 @@
 # nebula/module-landing-page
 ![Nebula Admin](https://img.shields.io/badge/Nebula-Admin-0E6B68) ![Free](https://img.shields.io/badge/Edition-Free-1C6B45) ![Included in Pro](https://img.shields.io/badge/Also%20in-Pro-B4560F)
 
-> Read-only mirror of [nebula-admin/code/Nebula/LandingPage](https://github.com/Nebula-Suite/nebula-admin/tree/main/code/Nebula/LandingPage). Open issues and pull requests there.
+> Read-only mirror of [admin/src/module-nebula-landing-page](https://github.com/Nebula-Suite/admin/tree/main/src/module-nebula-landing-page). Open issues and pull requests there.
 
 Nebula_LandingPage. Part of the Nebula admin theme for Magento Open Source and MageOS.
 

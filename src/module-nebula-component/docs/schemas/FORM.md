@@ -1,6 +1,6 @@
 # Nebula Form Definition
 
-> Generated from `code/Nebula/Component/schemas/form.schema.json` by `bin/magento nebula:generate:schema-docs`.
+> Generated from `src/module-nebula-component/schemas/form.schema.json` by `bin/magento nebula:generate:schema-docs`.
 > Do not edit by hand, re-run the generator instead.
 
 Declarative schema for a Nebula admin form (non-EAV). Files live at view/adminhtml/form/<id>.json. EAV forms (`type: eav`) use form-eav.schema.json instead. A file MAY be a `base` (contains `id`) or an `overlay` fragment merged onto the base.

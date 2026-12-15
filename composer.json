@@ -1,0 +1,106 @@
+{
+    "name": "nebula/admin",
+    "description": "Modern Magento Open Source and MageOS admin theme, powered by Alpine.js and Tailwind CSS. Requires PHP 8.3–8.5 and the Magento 2.4.9 framework line or compatible MageOS.",
+    "type": "metapackage",
+    "version": "1.5.0",
+    "license": ["OSL-3.0", "AFL-3.0"],
+    "keywords": [
+        "magento2",
+        "mageos",
+        "admin",
+        "backend",
+        "theme",
+        "alpinejs",
+        "tailwind"
+    ],
+    "authors": [
+        {
+            "name": "Qoliber",
+            "homepage": "https://qoliber.com"
+        },
+        {
+            "name": "Siteation",
+            "homepage": "https://siteation.dev"
+        }
+    ],
+    "require": {
+        "nebula/module-component": "^1.0",
+        "nebula/module-core": "^1.0",
+        "nebula/module-crud-generator": "^1.0",
+        "nebula/module-currency": "^1.0",
+        "nebula/module-directive": "^1.0",
+        "nebula/module-email-template-editor": "^1.0",
+        "nebula/module-form": "^1.0",
+        "nebula/module-grid": "^1.0",
+        "nebula/module-landing-page": "^1.0",
+        "nebula/module-media": "^1.0",
+        "nebula/module-menu": "^1.0",
+        "nebula/module-merchandiser": "^1.0",
+        "nebula/module-passkey": "^1.0",
+        "nebula/module-upgrade": "^1.0",
+        "nebula/module-product-label": "^1.0",
+        "nebula/module-quill": "^1.0",
+        "nebula/module-reports": "^1.0",
+        "nebula/module-roles": "^1.0",
+        "nebula/module-skin": "^1.0",
+        "nebula/module-store": "^1.0",
+        "nebula/module-system": "^1.0",
+        "nebula/module-theme": "^1.0",
+        "nebula/module-ui-removal": "^1.0",
+        "nebula/module-ui-transformer": "^1.0",
+        "nebula/module-user": "^1.0",
+        "nebula/theme-adminhtml-backend": "^1.0",
+        "php": "~8.3.0 || ~8.4.0 || ~8.5.0"
+    },
+    "suggest": {
+        "nebula/module-ui-bridge": "Renders third-party Magento UI Components inside Nebula without porting them; maintained separately",
+        "nebula/module-product-label-storefront": "Draws the product labels on NFT product cards; requires nebula/magento2-storefront-core. Developed in the Nebula-Suite/frontend repository (src/module-nebula-product-label-storefront)"
+    },
+    "config": {
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true,
+            "magento/composer-dependency-version-audit-plugin": true,
+            "magento/composer-root-update-plugin": true
+        }
+    },
+    "scripts": {
+        "phpstan": "dev-tools/vendor/bin/phpstan analyse --memory-limit=2G",
+        "phpcs": "dev-tools/vendor/bin/phpcs",
+        "phpcs:magento": "dev-tools/vendor/bin/phpcs --standard=Magento2 --extensions=php,phtml --ignore=*/Test/*,*/dev/*,*/docs/*,src/theme-adminhtml-nebula/* src",
+        "phpcbf": "dev-tools/vendor/bin/phpcbf",
+        "cs-fixer": "dev-tools/vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.dist.php",
+        "cs-fixer:dry": "dev-tools/vendor/bin/php-cs-fixer fix --dry-run --diff --config=.php-cs-fixer.dist.php"
+    },
+    "extra": {
+        "nebula-release": "1.5.0"
+    },
+    "conflict": {
+        "qoliber/nebula-admin-theme": "*"
+    },
+    "archive": {
+        "exclude": [
+            "/Test",
+            "/tests",
+            "/docs",
+            "/dev",
+            "/node_modules",
+            "/web/node_modules",
+            "/web/coverage",
+            "/web/test-results",
+            "/web/playwright-report",
+            "/web/.vite",
+            "/.github",
+            "/phpunit.xml*",
+            "/phpstan*.neon*",
+            "/phpstan-stubs"
+        ]
+    },
+    "replace": {
+        "nebula/admin-theme": "self.version"
+    },
+    "homepage": "https://github.com/Nebula-Suite/admin",
+    "support": {
+        "source": "https://github.com/Nebula-Suite/admin",
+        "issues": "https://github.com/Nebula-Suite/admin/issues"
+    }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "nebula-admin-theme-e2e-tests",
+  "version": "1.0.0",
+  "scripts": {
+    "e2e": "npx playwright test",
+    "e2e:roles": "npx playwright test --project=roles --workers=1",
+    "e2e:headed": "npx playwright test --headed",
+    "e2e:ui": "npx playwright test --ui",
+    "test": "npx playwright test",
+    "test:headed": "npx playwright test --headed",
+    "test:ui": "npx playwright test --ui",
+    "report": "npx playwright show-report",
+    "install:browsers": "npx playwright install --with-deps chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.42.0"
+  }
+}

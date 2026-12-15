@@ -48,8 +48,8 @@ class GenerateCrudCommandTest extends TestCase
 
     private function buildCommand(DirectoryList $directoryList): GenerateCrudCommand
     {
-        $gridSchema = realpath(__DIR__ . '/../../../../../Component/schemas/grid.schema.json');
-        $formSchema = realpath(__DIR__ . '/../../../../../Component/schemas/form.schema.json');
+        $gridSchema = realpath(__DIR__ . '/../../../../../module-nebula-component/schemas/grid.schema.json');
+        $formSchema = realpath(__DIR__ . '/../../../../../module-nebula-component/schemas/form.schema.json');
         return new GenerateCrudCommand(
             new DbSchemaReader(),
             new CrudPlanFactory(new FieldMapper(new PhpTypeMapper())),

@@ -1,6 +1,6 @@
 # Nebula Grid Definition
 
-> Generated from `code/Nebula/Component/schemas/grid.schema.json` by `bin/magento nebula:generate:schema-docs`.
+> Generated from `src/module-nebula-component/schemas/grid.schema.json` by `bin/magento nebula:generate:schema-docs`.
 > Do not edit by hand, re-run the generator instead.
 
 Declarative schema for a Nebula admin grid. Files live at view/adminhtml/grid/<id>.json and are deep-merged across modules by the definition resolver. A file MAY be a `base` (contains `id` + `columns` + `dataSource`) or an `overlay` (omits `id` and only contributes a subset of keys that are merged onto the base).

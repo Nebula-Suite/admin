@@ -1,7 +1,7 @@
 # nebula/module-product-label
 ![Nebula Admin](https://img.shields.io/badge/Nebula-Admin-0E6B68) ![Free](https://img.shields.io/badge/Edition-Free-1C6B45)
 
-> Read-only mirror of [nebula-admin/code/Nebula/ProductLabel](https://github.com/Nebula-Suite/nebula-admin/tree/main/code/Nebula/ProductLabel). Open issues and pull requests there.
+> Read-only mirror of [admin/src/module-nebula-product-label](https://github.com/Nebula-Suite/admin/tree/main/src/module-nebula-product-label). Open issues and pull requests there.
 
 Nebula_ProductLabel is part of the Nebula admin theme for Magento Open Source and MageOS.
 

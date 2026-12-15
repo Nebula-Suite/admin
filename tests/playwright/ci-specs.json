@@ -1,0 +1,146 @@
+{
+    "blocking": [
+        "admin-empty-submit-sweep.spec.ts",
+        "admin-first-login-journey.spec.ts",
+        "admin-legacy-grid-sweep.spec.ts",
+        "admin-real-submit.spec.ts",
+        "admin-sync.spec.ts",
+        "cms-edit-no-nebula-enabled.spec.ts",
+        "command-palette-jump.spec.ts",
+        "command-palette-limiters.spec.ts",
+        "command-palette-recents.spec.ts",
+        "command-palette-records.spec.ts",
+        "command-palette-store-records.spec.ts",
+        "compiled-layout.spec.ts",
+        "config-region-reload.spec.ts",
+        "config-validate-vat.spec.ts",
+        "email-editor.spec.ts",
+        "form.spec.ts",
+        "grid-security.spec.ts",
+        "grid.spec.ts",
+        "landing-page-create.spec.ts",
+        "landing-page-window.spec.ts",
+        "media-gallery.spec.ts",
+        "media-picker-modal.spec.ts",
+        "merchandiser.spec.ts",
+        "passkey-admin-routes.spec.ts",
+        "upgrade-catalogue.spec.ts",
+        "product-gallery-scope.spec.ts",
+        "product-hidden-tab-save.spec.ts",
+        "quill-roundtrip.spec.ts",
+        "saved-views.spec.ts",
+        "smoke.spec.ts",
+        "toast-xss.spec.ts",
+        "window-form-key.spec.ts"
+    ],
+    "excluded": [
+        {
+            "spec": "admin-inline-handler-sweep.spec.ts",
+            "why": "Needs an order: order view, invoice and shipment screens redirect to the grid without order id 1"
+        },
+        {
+            "spec": "admin-legacy-require-sweep.spec.ts",
+            "why": "Needs an order: order view, invoice and shipment redirect to the grid, creditmemo new returns 404"
+        },
+        {
+            "spec": "admin-route-sweep.spec.ts",
+            "why": "Hardcoded order, invoice and credit memo ids do not exist on the CI shop; product_action_attribute/edit needs a mass action selection"
+        },
+        {
+            "spec": "cms-editor.spec.ts",
+            "why": "Pro: the Nebula CMS editor ships in module-nebula-cms, which the Free CI shop does not have"
+        },
+        {
+            "spec": "customer-create-order.spec.ts",
+            "why": "Needs a customer the grid can edit; the CI shop has none"
+        },
+        {
+            "spec": "dashboard-sharing.spec.ts",
+            "why": "Every test skips on the CI shop (Pro feature or roles project)"
+        },
+        {
+            "spec": "dashboard.spec.ts",
+            "why": "Pro: Nebula_Dashboard is not on the Free CI shop, and the spec skip guard misses its absence"
+        },
+        {
+            "spec": "email-builder.spec.ts",
+            "why": "Every test skips on the CI shop (Pro feature or roles project)"
+        },
+        {
+            "spec": "email-chrome.spec.ts",
+            "why": "Every test skips on the CI shop (Pro feature or roles project)"
+        },
+        {
+            "spec": "email-design.spec.ts",
+            "why": "Every test skips on the CI shop (Pro feature or roles project)"
+        },
+        {
+            "spec": "force-password-change-journey.spec.ts",
+            "why": "Needs FPC_* env, a test customer and the shop database the CI shop lacks; run by hand as the customer journey gate for the change-password gate"
+        },
+        {
+            "spec": "frontend-after-import.spec.ts",
+            "why": "1 of 2 tests skip on the CI shop, so it needs an allowed skip entry first"
+        },
+        {
+            "spec": "grid-presentation.spec.ts",
+            "why": "Dashboard table tests need orders and search data the CI shop lacks"
+        },
+        {
+            "spec": "landing-page-attribution.spec.ts",
+            "why": "Needs nebula-pro linked; runs in Nebula-Suite/nebula-dev-tools ci-pro-shop.yml (nightly / on dispatch)"
+        },
+        {
+            "spec": "merchandiser-rules.spec.ts",
+            "why": "Pro: the Rules panel ships in nebula-merchandiser-pro, which the Free CI shop does not have; also needs a category with priced products (MERCH_CATEGORY_ID)"
+        },
+        {
+            "spec": "page-title.spec.ts",
+            "why": "4 of 13 tests skip on the CI shop, so it needs an allowed skip entry first"
+        },
+        {
+            "spec": "passkey-ceremony.spec.ts",
+            "why": "Core two factor prompt blocks the admin login, and the storefront half needs a seeded customer the CI shop lacks"
+        },
+        {
+            "spec": "passkey-login-layout.spec.ts",
+            "why": "Defect #514 is fixed, but on the NFT theme every test skips by design (the theme renders its own login form), so nothing would count as run on the CI shop"
+        },
+        {
+            "spec": "passkey-storefront.spec.ts",
+            "why": "Defect #514 is fixed, but the signed-in tests need a seeded storefront customer the CI shop lacks, and the rest skip"
+        },
+        {
+            "spec": "pro-admin-routes.spec.ts",
+            "why": "Pro: every route belongs to a Pro module, none on the Free CI shop"
+        },
+        {
+            "spec": "product-source-stock.spec.ts",
+            "why": "Every test skips on the CI shop (Pro feature or roles project)"
+        },
+        {
+            "spec": "role-signin.spec.ts",
+            "why": "Every test skips on the CI shop (Pro feature or roles project)"
+        },
+        {
+            "spec": "role-templates.spec.ts",
+            "why": "Every test skips on the CI shop (Pro feature or roles project)"
+        },
+        {
+            "spec": "sales-documents-requirejs.spec.ts",
+            "why": "Needs orders on the sales order grid; the CI shop has none"
+        },
+        {
+            "spec": "admin-first-login-totp.spec.ts",
+            "why": "Needs Magento_TwoFactorAuth disabled; CI shop keeps it on"
+        },
+        {
+            "spec": "totp-admin.spec.ts",
+            "why": "Core two factor prompt blocks the ceremony login"
+        },
+        {
+            "spec": "totp-customer.spec.ts",
+            "why": "Needs a seeded customer to sign in as"
+        }
+    ]
+}

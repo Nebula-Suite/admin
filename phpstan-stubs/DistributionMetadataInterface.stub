@@ -1,0 +1,16 @@
+<?php
+
+namespace Magento\Framework\App;
+
+interface DistributionMetadataInterface
+{
+    /**
+     * @return string
+     */
+    public function getDistributionName();
+
+    /**
+     * @return string
+     */
+    public function getDistributionVersion();
+}

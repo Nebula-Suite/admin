@@ -1,6 +1,6 @@
 # Nebula Snippet Definition
 
-> Generated from `code/Nebula/Component/schemas/snippet.schema.json` by `bin/magento nebula:generate:schema-docs`.
+> Generated from `src/module-nebula-component/schemas/snippet.schema.json` by `bin/magento nebula:generate:schema-docs`.
 > Do not edit by hand, re-run the generator instead.
 
 Declarative schema for a Nebula snippet. Files live at view/adminhtml/snippet/<id>.json. A snippet is referenced from grid columns, form fieldsets/fields and layout sections as `snippet.<id>`. Supports template snippets, badge lookups, boolean Yes/No badges and layout rows with slots.

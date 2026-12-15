@@ -132,7 +132,7 @@ class GenerateSchemaDocsCommand extends Command
         $lines = [];
         $lines[] = '# ' . $title;
         $lines[] = '';
-        $lines[] = '> Generated from `code/Nebula/Component/schemas/' . $schemaFile
+        $lines[] = '> Generated from `src/module-nebula-component/schemas/' . $schemaFile
             . '` by `bin/magento nebula:generate:schema-docs`.';
         $lines[] = '> Do not edit by hand, re-run the generator instead.';
         $lines[] = '';

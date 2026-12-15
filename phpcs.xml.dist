@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<ruleset name="Nebula Admin">
+    <description>
+        This repository's phpcs entry point. The RULES live in qoliber/nebula-dev-tools; the only
+        thing here is what to point them at.
+
+        Extracted 2026-08-13. Every Nebula repository used to carry its own copy of the same
+        ninety lines of PSR-12 exclusions and curated Magento2 sniffs — or, in the case of the nine
+        Pro packages, no copy at all and no phpcs. Both halves of that are fixed by the ruleset
+        being a package: one place to change a rule, and a Pro repository can now have the same
+        standard by requiring it.
+    </description>
+
+    <rule ref="dev-tools/vendor/nebula/dev-tools/phpcs/nebula.xml"/>
+
+    <file>src</file>
+    <!-- The theme package was never in scope; its web/ is a node workspace. -->
+    <exclude-pattern>src/theme-adminhtml-nebula/*</exclude-pattern>
+</ruleset>

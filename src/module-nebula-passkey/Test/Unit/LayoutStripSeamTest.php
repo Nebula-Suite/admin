@@ -23,7 +23,7 @@ class LayoutStripSeamTest extends TestCase
     {
         return [
             'passkey' => [__DIR__ . '/../../etc/di.xml'],
-            'landing page' => [__DIR__ . '/../../../LandingPage/etc/di.xml'],
+            'landing page' => [__DIR__ . '/../../../module-nebula-landing-page/etc/di.xml'],
         ];
     }
 

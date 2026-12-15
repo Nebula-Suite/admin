@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+  <menu>
+    <add id="Nebula_CrudFixture::cmsblock" title="Cms Blocks" module="Nebula_CrudFixture" parent="Magento_Backend::content" sortOrder="10" action="nebulacrudfixture/cmsblock/index" resource="Nebula_CrudFixture::cmsblock"/>
+  </menu>
+</config>

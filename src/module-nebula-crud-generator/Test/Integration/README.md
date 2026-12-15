@@ -17,7 +17,7 @@ it is syntactically valid (that is the job of the unit + golden-master suites).
 
 ## The fixture module
 
-`code/Nebula/CrudFixture` is NOT a product module. It was produced by
+`src/module-nebula-crud-fixture` (`code/Nebula/CrudFixture` in nebula-admin) is NOT a product module. It was produced by
 running the generator against an existing table:
 
 ```

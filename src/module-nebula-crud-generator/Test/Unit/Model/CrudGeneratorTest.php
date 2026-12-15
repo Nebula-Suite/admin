@@ -128,7 +128,7 @@ class CrudGeneratorTest extends TestCase
         foreach (['component', 'grid', 'form'] as $module) {
             self::assertSame('^1.0', $composer['require']['nebula/module-' . $module]);
             $manifest = json_decode((string) file_get_contents(
-                dirname(__DIR__, 4) . '/' . ucfirst($module) . '/composer.json'
+                dirname(__DIR__, 4) . '/module-nebula-' . $module . '/composer.json'
             ), true, 512, JSON_THROW_ON_ERROR);
             self::assertSame('nebula/module-' . $module, $manifest['name']);
         }

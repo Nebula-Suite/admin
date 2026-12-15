@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    PHPUnit config for the Nebula module suite. Run from the repository root (Nebula-Suite/admin):
+
+        ./dev-tools/vendor/bin/phpunit
+        ./dev-tools/vendor/bin/phpunit src/module-nebula-theme/Test/Unit/...
+
+    `dev-tools/bootstrap.php` finds the surrounding Magento install and loads its
+    autoloader, so vendor types like Magento\Store\Model\System\Store resolve
+    inside unit tests. The same file bootstraps phpstan.neon.dist; see its header
+    for why the old `../vendor/autoload.php` could not work in a path-repository
+    checkout.
+
+    dev-tools pins the same PHPUnit major the install ships (12), so the runner
+    here and the one CI uses cannot disagree about which API the tests target.
+
+    THE `pro` SUITE. Nebula Pro packages are separate repositories that sit beside this one as
+    package-source/siteation/module-nebula-*, and every one of them extends this package: there is
+    no Pro admin theme, so a Pro module renders inside this theme, against its design tokens and
+    its component vocabulary. That makes "does Pro still work against free" a question only a run
+    that sees both can answer.
+
+    Until 2026-08-04 nothing did. module-nebula-dashboard shipped 3 unit tests that no gate ever
+    executed, because the `unit` suite's path is relative to this repo. Per D35, a gate that has
+    never run is not a lenient gate but an absent one.
+
+    WHERE PRO LIVES NOW. On 2026-08-18 the nine Pro repositories became one, at
+    `../nebula-pro/packages/<name>/`, so the sibling glob above stopped matching
+    them and this suite collected NOTHING — reporting success by asking nothing,
+    which is the exact reassurance the rest of this estate's tooling is built to
+    refuse. The second directory is where they are, and `failOnEmptyTestSuite`
+    turns the next version of that mistake into a red run instead of a green one.
+
+    Pro also has its own phpunit.xml.dist now and runs these tests from its own
+    root. This suite is kept because it answers a different question: does Pro
+    still work against the free code THIS repository is changing.
+
+    `../module-nebula-*/` matches nothing when no Pro package is checked out — CI included — so the
+    suite is simply empty there. Running phpunit with no arguments runs both suites; pass
+    `testsuite` (with the usual two dashes) and a name to run just one, either `unit` for this
+    package or `pro` for whichever Pro packages happen to be checked out beside it.
+-->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/12.5/phpunit.xsd"
+         bootstrap="dev-tools/bootstrap.php"
+         colors="true"
+         cacheDirectory=".phpunit.cache"
+         failOnWarning="true" failOnDeprecation="true"
+         failOnRisky="true"
+         failOnEmptyTestSuite="true"
+         displayDetailsOnTestsThatTriggerWarnings="true">
+    <testsuites>
+        <testsuite name="unit">
+            <!-- Every package under src/, including the separately installed
+                 nebula/module-ui-bridge and nebula/module-admin-skins, whose tests
+                 ran nowhere while they were standalone repositories. -->
+            <directory>src/*/Test/Unit</directory>
+        </testsuite>
+        <testsuite name="pro">
+            <!-- Every Nebula package uses code/Vendor/Module/, as of 2026-08-06 when the last two
+                 flat-layout repositories moved. One glob covers all of them.
+
+                 Deliberately NOT ../module-nebula-*/code/Nebula/*/, which is what this was until
+                 2026-08-05: that hardcoded both the repository name prefix and the vendor, so
+                 nebula-menu-manager failed it on the first and anything under code/Nebula/
+                 fails it on the second. `../Nebula-Admin` is excluded because this repo's own
+                 tests are the `unit` suite; without it a bare `phpunit` run collects them twice.
+
+                 Three further excludes stood here until 2026-08-18 — the repositories this one
+                 absorbed on 2026-08-11 (m2-nebula, which it was renamed from, plus passkey and the
+                 theme switcher). They were defensive: a stale checkout left beside this one would
+                 have contributed a second, older copy of tests that now live here, and the failure
+                 would have read as a regression in code nobody had touched. The comment said to
+                 remove them once the old clones were gone, and they are: no such directory sits
+                 beside this repository, so all three excluded nothing. Verified by the suite
+                 collecting the same 1,569 tests without them. -->
+            <directory>../*/code/*/*/Test/Unit</directory>
+            <directory>../nebula-pro/packages/*/code/*/*/Test/Unit</directory>
+            <!-- Nebula-Suite/pro, which replaces nebula-pro, keeps every package under src/. -->
+            <directory>../pro/src/*/Test/Unit</directory>
+            <exclude>../Nebula-Admin</exclude>
+            <exclude>../admin</exclude>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>src</directory>
+        </include>
+        <exclude>
+            <directory>src/theme-adminhtml-nebula</directory>
+            <directory>src/*/Test</directory>
+            <directory>src/*/docs</directory>
+            <directory>src/*/dev</directory>
+        </exclude>
+    </source>
+</phpunit>

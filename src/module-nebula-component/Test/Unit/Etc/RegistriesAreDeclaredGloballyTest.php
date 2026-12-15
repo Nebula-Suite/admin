@@ -19,10 +19,10 @@ class RegistriesAreDeclaredGloballyTest extends TestCase
 {
     public function testNoAreaDiDeclaresAnEngineRegistry(): void
     {
-        $root = dirname(__DIR__, 6);
+        $root = dirname(__DIR__, 5);
         $offenders = [];
 
-        foreach (glob($root . '/code/*/*/etc/*/di.xml') ?: [] as $file) {
+        foreach (glob($root . '/src/*/etc/*/di.xml') ?: [] as $file) {
             $xml = (string) file_get_contents($file);
             foreach (AreaRegistryCheck::REGISTRIES as $type) {
                 if (str_contains($xml, '<type name="' . $type . '"')) {

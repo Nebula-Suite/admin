@@ -1,0 +1,112 @@
+# Changelog
+
+## [Unreleased]
+
+### Repository
+
+- Development moved from `Nebula-Suite/nebula-admin` to the `Nebula-Suite/admin` monorepo. Every package now lives in `src/<mirror>`: `code/Nebula/<Module>` became `src/module-nebula-*` (and `src/nebula-module-upgrade`, `src/magento2-nebula-theme-switcher`), and `design/adminhtml/Nebula/backend` became `src/theme-adminhtml-nebula`. Each package is still split to the same read-only mirror, with its history; Composer package names, module names, versions and the `nebula/admin` metapackage are unchanged.
+- `nebula/module-admin-skins` and `nebula/module-ui-bridge`, until now standalone repositories, are developed here as `src/nebula-admin-skins` and `src/module-nebula-ui-bridge` and split to their existing repositories, which become read-only mirrors. They remain optional and `nebula/admin` does not require them.
+- `nebula/module-product-label-storefront` moved to the `Nebula-Suite/frontend` repository; it was never part of `nebula/admin`.
+- `Nebula_CrudFixture`, the CRUD generator's test fixture, is at `src/module-nebula-crud-fixture` and is still never split or released.
+- Path repositories for a development install are now `<clone>` and `<clone>/src/*` (see the README).
+
+## [1.5.0] - 2026-12-13
+
+### Upgrading
+
+- Tabbed edit layouts and the Tabbed Sidebar category view are now the defaults. A shop with a value stored for `nebula/theme/use_tabbed_edit_layouts` or `nebula/theme/category_view_type` keeps it. A shop with nothing stored switches to the tabbed screens; set the two options to No and Standard (Sidebar + Form) to keep the old layout.
+- `Nebula_ProMarketing` is now `Nebula_Upgrade` (package `nebula/module-upgrade`). Its config paths moved from `nebula_pro_marketing/*` to `nebula_upgrade/*`, and a data patch copies values saved under the old paths to the new ones in every scope. A value already saved under a new path is kept, and the old rows stay in `core_config_data`. The menu entry reads "Free vs Pro", the config section "Upgrade prompts", and the ACL resource is `Nebula_Upgrade::features`. The admin route changed from `nebula_pro_marketing` to `nebula_upgrade`.
+- `Nebula_ProductLabelNft` is now `Nebula_ProductLabelStorefront` (package `nebula/module-product-label-storefront`, Nebula-Suite/nebula-admin#291, #292). The new package replaces `nebula/module-product-label-nft` and requires `nebula/magento2-storefront-core` instead of `nebula/magento2-nft-core`. A shop on 1.4.0 that requires the old package by name must require the new one and run `composer update`, then `bin/magento setup:upgrade`; a data patch removes the stale `setup_module` row of the old module. Labels and their settings are kept.
+- The config scope hint is Nebula's own and no longer needs AvS_ScopeHint (`avstudnitz/scopehint2`). A shop installed without dev packages now gets it too. When AvS_ScopeHint is installed as well, its config popover is switched off so a field shows one hint; its product and category hints and its Path line are unchanged. The Nebula template override for `AvS_ScopeHint::system/config/popover.phtml` is gone; the hint renders from `Nebula_Theme::system/config/scope-hint.phtml`.
+
+- A new install sets `twofactorauth/general/force_providers` to `google,nebula_passkey`, so the first administrator is asked to enrol a passkey and an authenticator app instead of getting Magento's emailed link page. A store that already has administrators, or any saved value for that path (an empty one included), is left as it is (Nebula-Suite/nebula-admin#262).
+- A store that forces no two-factor provider (`twofactorauth/general/force_providers` empty) now lets a new administrator in with a password alone during the setup grace window, instead of sending them to a configuration screen with nothing to configure. After the window Magento's gate applies as before; set the path to enrol factors (Nebula-Suite/nebula-admin#320).
+- A store with no two-factor provider named (`twofactorauth/general/force_providers` empty or never saved) now asks for the authenticator app and the passkey, so an administrator is never stuck on the configuration screen once the setup window ends. Any provider the store names itself is kept as it is (Nebula-Suite/nebula-admin#350).
+
+### Changes
+
+- A customer whose password a shop employee set no longer hits a fatal error on pages whose controller does not extend `AbstractAction` (the redirect now uses the injected response). The change-password gate also keeps passkey and authenticator setup and the reset-link post reachable, ignores background fetches, and the flag now stays cleared after the customer changes the password on the edit form or through a reset link. The login page says why the customer was logged out after the change.
+- The email template editor has a Send test email button on the preview toolbar. It mails the current draft, with sample data only, to an address you type, through the existing `nebulaemail/preview/sendtest` endpoint (Nebula-Suite/nebula-admin#206).
+- Groundwork for Nebula's authenticator app as a Magento two-factor provider, `nebula_totp` (Nebula-Suite/nebula-admin#195). A verification engine on the same replay guard, rate limit and single use recovery codes as the standalone gate. Confirming or turning off the authenticator on My Account, and `nebula:two-step:reset`, keep the provider's active state in step, and `security:tfa:reset <user> nebula_totp` also removes the secret and its recovery codes. Nothing shows yet: the provider joins Magento's list with its screens in the next change.
+- Nebula's authenticator app is now offered on Magento's two-factor screens (Nebula-Suite/nebula-admin#195). `nebula_totp` joins the provider list next to the passkey: it shows on the choose-a-method page, enrols with a QR code and shows the recovery codes once, and challenges at sign-in with an app code or a recovery code. Administrators who already confirmed an authenticator get the provider activated on upgrade.
+- `security:tfa:reset <user> nebula_passkey` now also deletes that administrator's passkeys, as `nebula_totp` already deleted its secret, so the setup page no longer adopts them straight back. Resetting or turning off either Nebula provider moves `default_provider` to another active provider, or clears it, when it still named the reset one (Nebula-Suite/nebula-admin#195).
+- The grid row save endpoint `nebula/gridEdit/save` is removed, with `Nebula\Grid\Model\InlineEdit\RowEditor`, `RowGateway`, `RowEditorException` and `DefaultScopeRunner`. The `editable` grid and column option leaves the grid schema, the shipped CMS page, CMS block, email template, product, search term and sales rule listings no longer set it, and a definition that still does fails validation. Nothing posted to the endpoint, and the grid has no cell editing.
+- The grid quick-edit drawer is removed. No grid used it since a row click opens the record everywhere. `rowClick: "quickEdit"` and `editable.extraFields` leave the grid schema, and `nebula/gridEdit/panel` with its builder and form data provider is gone. The shared `nebula-drawer` component stays.
+- At a store view or website, a config field says where its value comes from: "Inherits #faf7f2 from Default Config" or "Inherits +31 20 123 4567 from Main Website" when it has no value of its own, and "Overrides Aurora from Default Config" when it has (or "Set here, Default Config has no value"). The scope name links to the field at that scope. Secrets show as dots and select fields show their option label. The overrides popover below the current scope reads the same saved values, and colour fields (Body Background Color and the like) now show it too.
+- The config scope hint popover shows each value with the label Value, and every store view under it is a link such as "Edit in Nederlands". The link opens the same section at that store view, opens the group, scrolls to the field, marks its row and focuses it. Before, a chip only marked itself and the scope stayed as it was. The badge sits on its own line under the Path hint, and the popover has more padding and gap. The badge says "1 store view" rather than "1 store views".
+- Ghost buttons (Back, Views, Columns, Export, Cancel and the like) now have a border that clears 3:1 against the page in light and dark mode. It uses the form input border, so a ghost button and a field next to it look alike. Before, it was 1.36:1 to 2.66:1.
+- The Email Template Editor's HTML and CSS panes use syntax colours from the skin, so every token clears 4.5:1 in light and dark mode. Before, CodeMirror's fixed colours fell to 4.31:1 on light and 2.69:1 on dark. The colours are mixed further toward the text colour, so every token also clears 4.5:1 on the editor surfaces of all six skins (Tokyo Night dark was 4.26:1, Slate dark 4.39:1).
+- The Email Template Editor puts Template name and Subject in a Template panel, the name at one third and the subject at two thirds of the row. Store view, theme, Base CSS, preview data and the record moved to a toolbar on the preview pane. The theme shows as a badge with its source, "Change" reveals Force theme, and Base CSS and Preview data are two-choice segmented controls.
+- The record picker shows a table of number, customer and email, date, store view, status and total, with stacked cards at phone width. It filters by store view (starting on the editor's) and by status, and the search matches the number, the customer's name and the email. Before, typing an email found no order, invoice, shipment or credit memo.
+- The record button shows the chosen record's number and customer ("Order 000000196, Emma de Vries") instead of its database id.
+- `nebula:record-selected` adds `display` to its detail. The record search endpoint returns `total` and `filters`, and each item adds the columns above; `id` and `label` are unchanged.
+- PHP 8.2 is no longer supported by the admin theme and UI Bridge (it reaches end of life in December 2026). The minimum was already PHP 8.3, so no manifest changes; the PHP compatibility page now says so.
+- Attribute Sets > Edit and Content > Design > Themes > edit no longer show the "legacy call(s) swallowed" toast. The attribute set page dropped a Magento_ConfigurableProduct script that needed RequireJS, and its rule now lives in the Nebula editor: an attribute used in configurable products cannot be removed from the set, and its group cannot be deleted. The theme edit page no longer loads Magento_Theme's RequireJS bootstrap.
+- The config overrides popover (the badge next to Path on a config field, from AvS_ScopeHint) is a proper menu in the style of the Scope picker. It groups by value: one row per distinct value, with the store views that hold it as chips under it and their websites named. Only scopes whose value differs from their parent (website, then default) are listed. A chip highlights that store view and does not switch scope. Enter, Space or the Down arrow opens it, the arrow keys move through the chips, Escape closes it and returns focus to the badge. The badge border now reaches 3:1 contrast in light and dark. The EAV popover on product and category forms is unchanged.
+- A bare "1" no longer shows under config fields (Store Name and Store Hours in Store Information) on a shop with AvS_ScopeHint. It was that extension's override count badge, which needs RequireJS to style and open. The badge is now a small pill, and clicking it opens the list of scope overrides.
+- The Magento rail menu is smaller (6.5rem wide, 18px icons) and now collapses. Collapsed, it shows its icons, every section's flyout lists its links, and an entry without a flyout shows its name as a tooltip. Before, collapsing it left empty grey bars and flyouts with only a heading.
+- In the Magento rail the admin theme switcher is an icon, and its panel opens beside the rail instead of being cut off by it.
+- Config inputs, selects and the config search box have an edge of at least 3:1 in light and dark, and the sidebar Help & Support and version lines reach 4.5:1. They use the skin's input border and sidebar muted text tokens.
+- Warning text and code inside warning notices now reach 4.5:1 contrast in light mode on every skin. Light `--nebula-ink-warning` leans toward the skin's text color instead of using the raw amber.
+- The GraphQL `route` query answers for a landing page URL instead of failing with an internal server error. It returns a `NebulaLandingPage` (type `NEBULA_LANDING_PAGE`), or null when the store view does not serve the page.
+- A passkey registered on My Passkeys now counts as a second factor: it activates the passkey provider, so the two-factor setup banner goes away. Removing the last passkey (from My Passkeys or by an admin revoking it) resets the provider, so the administrator is set up again instead of challenged for a passkey they no longer have.
+- Choosing two-factor setup while a passkey already exists no longer fails. The existing passkey is adopted as the second factor and the administrator goes straight to the passkey challenge. A passkey registered mid-session also grants two-factor access for that session, so the next request no longer errors.
+- Every admin page shows a notice while any `MageOS_*` module is enabled. It says why they should be disabled (they add admin screens and menus Nebula does not support or style, and no Nebula module depends on them), lists the enabled ones and gives the `bin/magento module:disable` command. It disappears once they are disabled.
+
+## [1.4.0] - 2026-11-19
+
+### Upgrading from 1.3
+
+- Thirteen admin skins moved to the separate `nebula/module-admin-skins` package. A store whose saved skin is no longer installed falls back to Slate. Install `nebula/module-admin-skins` to keep using one.
+- `nebula/admin` no longer requires `nebula/module-ui-bridge`. An install that uses the bridge must require `nebula/module-ui-bridge` directly, or the next `composer update` removes it.
+- The licence is now OSL 3.0 and AFL 3.0.
+
+### Changes
+
+- Nebula ships six admin skins: Slate (default), Indigo, Tokyo Night, High Contrast and the two colour blind presets. The other thirteen (Amber, Amber Large, Dracula, Emerald, Flat, Indigo Compact, Magento Classic, Matrix, Nord, Nostalgia, Qoliber Fire, Rose, Siteation) moved to the separate `nebula/module-admin-skins` package at `Nebula-Suite/nebula-admin-skins`; install it with Composer to keep using one. A store whose saved skin is no longer installed falls back to Slate.
+- Pasting an admin URL, an exact order, invoice, shipment or credit memo number, or an exact SKU into the Cmd-K palette offers that record first, and Enter opens it. A pasted URL opens with a fresh secret key for the current session, and a record the role may not open is never offered: each hit is checked server side against the ACL resource of the source that owns it. The idea comes from BigBridge QuickNav (MIT); no QuickNav code was copied.
+- The Cmd-K palette finds admin users, product attributes, customer groups, URL rewrites and store views, and each row opens the edit page. Each kind is offered and served only to roles that may open that edit page (`Magento_User::acl_users`, `Magento_Catalog::attributes_attributes`, `Magento_Customer::group`, `Magento_UrlRewrite::urlrewrite`, `Magento_Backend::store`), and they can be pinned and appear among the recents like any other record. The idea comes from BigBridge QuickNav (MIT); no QuickNav code was copied.
+- A prefix limits the Cmd-K palette to one kind of record: `c:` customers, `o:` orders, `p:` products, `cat:` categories, `i:` invoices, `s:` shipments, `cm:` credit memos, `pg:` CMS pages, `b:` blocks, `r:` cart price rules. The empty palette lists the prefixes the role may use, and an unknown prefix is searched as plain text. Modules set a source's prefix through the `recordPrefixes` argument of `Nebula\Core\ViewModel\CommandPalette`. The idea comes from BigBridge QuickNav (MIT); no QuickNav code was copied.
+- With an empty query the Cmd-K palette lists the admin's pins first, then the last eight pages and records they opened. Alt+P or the row's bookmark icon pins and unpins an entry. Both are kept in localStorage per admin user as references only (no labels, names or emails), and entries the role can no longer reach are dropped each time the palette opens. The idea comes from BigBridge QuickNav (MIT); no QuickNav code was copied.
+- Changing a country on a Stores > Configuration page reloads its region field again, as a select for countries with regions and a text box for those without. Core's reload script is removed from the Nebula admin layout, so the region stayed stale. The region is also set up when the page opens (Store Information, Shipping Origin), ticking "Use system value" off on the country frees the region and postcode ones too, and Tax > Default Tax Destination Calculation filters its region by country again.
+- The Cmd-K palette finds products by SKU or name and categories by name, and each row opens the edit page. Roles without `Magento_Catalog::products` or `Magento_Catalog::categories` are never offered or served these rows. The idea comes from BigBridge QuickNav (MIT); no QuickNav code was copied.
+- The CMS page form loads every `cms_page` column, so a field a module adds to `cms_page_edit` opens with its stored value and the next save no longer wipes it.
+- `window.FORM_KEY` is set on every admin page, as in the stock admin, before any admin script runs. Vendor admin JS that reads it no longer posts an empty key.
+- Save no longer fails silently when the only invalid field sits in a collapsed section. The validator now opens the collapsed sections around the first error before it focuses the field.
+- Save no longer fails silently when the only invalid field sits on an inactive tab. The validator now checks fields on inactive tabs, switches to the first tab with an error, focuses the field, and shows an error count on each tab that holds one.
+- The sidebar footer no longer repeats the "What Nebula Pro adds" link (the System menu entry stays), and its version line reads the installed package version instead of a fixed "Nebula v1.0".
+- UI Bridge is optional: `nebula/admin` no longer requires `nebula/module-ui-bridge` and only suggests it, so Admin installs from public sources alone. An install that uses the bridge must now require `nebula/module-ui-bridge` itself, or the next `composer update` removes it.
+- The ShopInfo popover in the admin footer shows how sessions are stored (Files, Redis, Database or the handler name) and warns in production mode when sessions sit in files.
+- The Validate VAT Number button under Stores > Configuration > General > Store Information works again. It posts to the same controller with fetch instead of Prototype, and no longer logs a dead require.
+- The Validate VAT Number button shows again for an EU merchant country and its click reaches the controller. The config fieldset dropped Alpine `@` attributes from vendor rendered fields, which left every such control without its handlers.
+- `nebula:lint` checks a component definition that overrides one from an earlier module (for example a template only stub) as the merged definition the registry loads, so it no longer reports the keys the stub inherits as missing.
+
+## [1.3.0] - 2026-10-15
+
+- PDF support in the media library: pickers can list and upload PDFs next to images, and image pickers still show only images. See the Media changelog.
+- Per row conditions for grid row actions, so an action can show only on the rows it applies to, and grid toolbar buttons now honour their ACL resource.
+- Product labels: a fixed tone palette replaces free colours, label positions are extensible through di.xml, and labels appear on the cart, mini cart and checkout. See the module changelog.
+- Selection modals: a browse mode, and the product, category, CMS block and CMS page choosers load their rows when the modal opens.
+- The dashboard greeting and header date follow the store timezone and the admin locale.
+- Cache flush buttons are gated on their core ACL resources, and customer attributes hidden in the admin show read only.
+
+## [1.2.0] - 2026-10-13
+
+- Product labels: the new `nebula/module-product-label` module draws text and image labels over the product image on listings and on the product page. See the module changelog.
+
+## [1.1.0] - 2026-10-07
+
+- Merchandiser: page and filter a category's products in SQL, move a product to a position on another page, add card badges through the `CardBadgePool` DI pool and let another module give a store view its own product order through `Api\V1\StoreOrderInterface`. See the module changelog.
+
+## [1.0.0] - Initial release
+
+Initial release of `nebula/admin`.
+
+- A modern admin theme built with Tailwind CSS and Alpine.js.
+- The Nebula backend theme and 26 modules in one Composer metapackage.
+- Catalog, customer, sales, content and system administration with responsive grids and forms.
+- Nineteen skins, light and dark modes, and compiled CSS and JavaScript assets.
+- UI Bridge integration for compatible Magento admin components.
+- Composer installation for Magento Open Source and MageOS.
+- PHP 8.3, 8.4 and 8.5 support.
+- Licensed under OSL-3.0 and AFL-3.0.

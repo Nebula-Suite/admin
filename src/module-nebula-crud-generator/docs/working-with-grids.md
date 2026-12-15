@@ -9,7 +9,7 @@ admin UI:
 They are plain JSON. Edit them by hand to shape the screen; you do not touch PHP
 for most changes. This guide shows the knobs, using the generated `cms_block`
 module as the running example. The authoritative contracts are
-`code/Nebula/Component/schemas/grid.schema.json` and `form.schema.json`;
+`src/module-nebula-component/schemas/grid.schema.json` and `form.schema.json`;
 running `bin/magento nebula:lint` validates your edits against them.
 
 > One rule before you start: the generated JSON is yours to edit. Re-running the

@@ -148,9 +148,9 @@ class ValidatorsTest extends TestCase
 
     public function testJsonSchemaValidatesGridDefinition(): void
     {
-        // Test/Unit/Model/Validation -> ... -> code/Nebula -> NebulaComponent/schemas
-        $gridSchema = __DIR__ . '/../../../../../Component/schemas/grid.schema.json';
-        $formSchema = __DIR__ . '/../../../../../Component/schemas/form.schema.json';
+        // Test/Unit/Model/Validation -> ... -> src -> module-nebula-component/schemas
+        $gridSchema = __DIR__ . '/../../../../../module-nebula-component/schemas/grid.schema.json';
+        $formSchema = __DIR__ . '/../../../../../module-nebula-component/schemas/form.schema.json';
         if (!is_readable($gridSchema)) {
             self::markTestSkipped('grid.schema.json not reachable from the test path; adjust the relative path.');
         }
@@ -172,8 +172,8 @@ class ValidatorsTest extends TestCase
      */
     public function testGeneratedGridAndFormPassRealSchema(): void
     {
-        $gridSchema = __DIR__ . '/../../../../../Component/schemas/grid.schema.json';
-        $formSchema = __DIR__ . '/../../../../../Component/schemas/form.schema.json';
+        $gridSchema = __DIR__ . '/../../../../../module-nebula-component/schemas/grid.schema.json';
+        $formSchema = __DIR__ . '/../../../../../module-nebula-component/schemas/form.schema.json';
         if (!is_readable($gridSchema) || !is_readable($formSchema)) {
             self::markTestSkipped('Nebula schemas not reachable from the test path; adjust the relative path.');
         }

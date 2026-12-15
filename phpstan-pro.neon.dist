@@ -1,0 +1,85 @@
+# PHPStan for the Nebula Pro packages.
+#
+#   dev-tools/vendor/bin/phpstan analyse -c phpstan-pro.neon.dist --memory-limit=2G
+#
+# WHY THIS FILE EXISTS
+#
+# Until 2026-08-06 no gate ran PHPStan over Pro code at all. phpstan.neon.dist analyses
+# `src` (then `code/Nebula`), which is this package only, so eight repositories carrying 20,000 lines of PHP
+# were entirely unanalysed. The retrospective's "129 phpstan errors" came from ad-hoc per-package
+# runs that nothing repeated.
+#
+# WHY ONE FILE AND NOT EIGHT
+#
+# The retrospective asks for "a per package phpstan configuration". This is that, with one config
+# rather than eight, because eight would each need the same forty lines of Magento-specific
+# reasoning and would drift apart within a release. The Pro packages also have no toolchain of
+# their own: no dev-tools, no composer dev dependencies, no CI. PHPStan lives here, so the config
+# that drives it lives here too, next to the `pro` phpunit suite and
+# scripts/check_composer_manifests.py, which discover their siblings the same way.
+#
+# When a Pro package grows its own CI, it should include this file rather than copy it.
+#
+# WHY THE ERROR COUNT DROPPED BEFORE ANY CODE CHANGED
+#
+# Measured on 2026-08-06: 115 errors across the seven nested packages. Widening the reasoned
+# suppressions in phpstan.neon.dist, which were scoped to this package's paths and so had never
+# applied to Pro code, took that to 70 without touching a line of Pro source. Those 45 were the
+# families the free package had already thought about: Api\Data interfaces that inherit DataObject
+# at runtime, concrete collections adding methods to AbstractCollection, RequestInterface methods
+# that live on the concrete Http request. Exactly the retrospective's point that the number is not
+# the problem count.
+#
+# Adding the last two packages brings the total to 91, which is what the baseline holds.
+#
+# The baseline is a debt ledger, not a licence. Same rule as the free package's: entries come out
+# by fixing the error, never by regenerating over a fresh failure.
+#
+#   dev-tools/vendor/bin/phpstan analyse -c phpstan-pro.neon.dist \
+#       --generate-baseline=phpstan-pro-baseline.neon --memory-limit=2G
+#
+# A MISSING SIBLING IS A HARD ERROR
+#
+# Unlike the `pro` phpunit suite, whose glob simply matches nothing, PHPStan fails on a path that
+# does not exist. This config therefore only runs where the Pro packages are checked out beside
+# this one, which is a developer install and not CI. CI has no Magento root to bootstrap against
+# either, so PHPStan is advisory there regardless.
+
+includes:
+    # Everything the free package knows about Magento: the bitExpert extension, the reasoned
+    # ignoreErrors families, level, and the bootstrap that finds the install's autoloader.
+    - phpstan.neon.dist
+    - phpstan-pro-baseline.neon
+
+parameters:
+    # `phpVersion: 80300` is deliberately NOT repeated here. It is set once in the
+    # included phpstan.neon.dist and inherited, because two copies of the same floor
+    # in two files is the drift this whole change exists to stop. If the floor moves,
+    # it moves in one place.
+
+    # `paths` APPENDS to the included config, so this run also re-analyses src/. That is
+    # deliberate: the free package is baselined to zero, so it contributes nothing to the output,
+    # and analysing both together is what proves a Pro package against the free code it extends.
+    paths:
+        # TODO(consolidation): these sibling paths predate the 2026-08-18 move of the Pro packages
+        # into nebula-pro/packages/<name>/, and Nebula-Suite/pro now keeps them under
+        # ../pro/src/<name>/. Repoint them when this gate is next run on a developer install.
+        # Every Nebula package uses code/Vendor/Module/, as of 2026-08-06 when the last two
+        # flat-layout repositories moved. Listed rather than globbed because PHPStan fails on a
+        # path that does not exist, so a new package has to be added here deliberately.
+        - ../module-nebula-cms/code
+        - ../module-nebula-image/code
+        - ../module-nebula-translate/code
+        - ../module-nebula-ai-translate/code
+        - ../module-nebula-canonical-hreflang/code
+        - ../module-nebula-dashboard/code
+        - ../module-nebula-category-hero/code
+        - ../nebula-menu-manager/code
+        # magento2-nebula-theme-switcher and module-nebula-passkey were listed here until
+        # 2026-08-11. They are not omitted, they moved: both are now part of this package under
+        # src/, which the included phpstan.neon.dist already analyses. Re-listing them
+        # here would analyse the same files twice.
+
+    excludePaths:
+        # Tests exercise deliberately wrong types on purpose.
+        - ../*/code/*/*/Test/*

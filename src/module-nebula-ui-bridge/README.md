@@ -1,8 +1,10 @@
 # nebula/module-ui-bridge
 
+> Read-only mirror of [admin/src/module-nebula-ui-bridge](https://github.com/Nebula-Suite/admin/tree/main/src/module-nebula-ui-bridge). Open issues and pull requests there.
+
 Nebula_UiBridge — Part of the Nebula admin theme for Magento Open Source and MageOS.
 
-Source repository: [Nebula-Suite/module-nebula-ui-bridge](https://github.com/Nebula-Suite/module-nebula-ui-bridge). Documentation: [docs.nebula-suite.io](https://docs.nebula-suite.io/admin/developer/ui-bridge/).
+Documentation: [docs.nebula-suite.io](https://docs.nebula-suite.io/admin/developer/ui-bridge/).
 The Composer package remains `nebula/module-ui-bridge`, and the Magento module remains `Nebula_UiBridge`.
 
 ```sh

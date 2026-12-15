@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13.5">
+  <title id="t">From JSON files in modules to one resolved definition</title>
+  <desc id="d">The Loader reads view/adminhtml/&lt;type&gt;/&lt;id&gt;.json from every enabled module in load order: the first file is the base, later files are overlays, and invalid JSON is skipped with a log warning. The Merger deep-merges them, merging id lists by id, honouring $remove and sorting by position. The SnippetResolver expands @use and @ref only when the definition has a layout key. Resolver::resolve() picks a path by deploy mode: developer resolves live on every request; default caches under the nebula_definitions tag with a key that includes the enabled module list; production reads generated/nebula/definitions.php and, when the manifest or the entry is missing, logs a warning and falls back to the default path. An around plugin dispatches nebula_definition_resolved_before and _after, then the block checks the acl key before it renders.</desc>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker></defs>
+  <rect width="960" height="600" rx="12" fill="#ffffff"/>
+  <text x="30" y="34" font-size="13" font-weight="600" fill="#0f172a" text-anchor="start">view/adminhtml/grid/customer_listing.json</text>
+  <rect x="30" y="48" width="230" height="56" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="44" y="72" font-weight="600" fill="#0f172a">Nebula_Theme</text>
+  <text x="44" y="94" fill="#334155">Base: first module to ship it</text>
+  <path d="M260 76 L276 76 L276 128 L292 128" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="30" y="114" width="230" height="56" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="44" y="138" font-weight="600" fill="#0f172a">Nebula_Passkey</text>
+  <text x="44" y="160" fill="#334155">Overlay: adds a column</text>
+  <path d="M260 142 L292 142" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="30" y="180" width="230" height="56" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="44" y="204" font-weight="600" fill="#0f172a">Vendor_Module</text>
+  <text x="44" y="226" fill="#334155">Overlay: your changes</text>
+  <path d="M260 208 L276 208 L276 128 L292 128" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="30" y="262" font-size="12.5" font-weight="400" fill="#334155" text-anchor="start">Order = module load order (module.xml sequence)</text>
+  <rect x="296" y="70" width="190" height="116" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="310" y="94" font-weight="600" fill="#0f172a">Loader</text>
+  <text x="310" y="116" fill="#334155">Walks enabled modules</text>
+  <text x="310" y="135" fill="#334155">in load order</text>
+  <text x="310" y="154" fill="#334155">Bad JSON: skipped, logged</text>
+  <text x="310" y="173" fill="#334155">Returns base + overlays</text>
+  <rect x="526" y="70" width="210" height="116" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="540" y="94" font-weight="600" fill="#0f172a">Merger</text>
+  <text x="540" y="116" fill="#334155">Deep merge, overlay wins</text>
+  <text x="540" y="135" fill="#334155">Lists with id: merged by id</text>
+  <text x="540" y="154" fill="#334155" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5">$remove deletes a key</text>
+  <text x="540" y="173" fill="#334155">Then sorted by position</text>
+  <rect x="776" y="70" width="164" height="116" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="790" y="94" font-weight="600" fill="#0f172a">SnippetResolver</text>
+  <text x="790" y="116" fill="#334155">Only with a layout</text>
+  <text x="790" y="135" fill="#334155">key: expands @use</text>
+  <text x="790" y="154" fill="#334155">and @ref</text>
+  <path d="M486 128 L522 128" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+  <path d="M736 128 L772 128" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="296" y="212" font-size="12.5" font-weight="400" fill="#334155" text-anchor="start">resolveLive(): Loader, Merger, SnippetResolver</text>
+  <rect x="30" y="300" width="910" height="150" rx="12" fill="none" stroke="#4f46e5" stroke-width="1.5" stroke-dasharray="8 5"/>
+  <text x="44" y="322" font-weight="600" fill="#3730a3"></text>
+  <text x="926" y="322" font-size="13.5" font-weight="600" fill="#3730a3" text-anchor="end">Resolver::resolve() picks a path by deploy mode</text>
+  <rect x="50" y="336" width="260" height="98" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="64" y="360" font-weight="600" fill="#0f172a">developer</text>
+  <text x="64" y="382" fill="#334155">Live resolve on every request</text>
+  <text x="64" y="401" fill="#334155">No cache read or written</text>
+  <rect x="330" y="336" width="290" height="98" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="344" y="360" font-weight="600" fill="#0f172a">default</text>
+  <text x="344" y="382" fill="#334155">Live resolve, cached</text>
+  <text x="344" y="401" fill="#334155" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5">Tag nebula_definitions</text>
+  <text x="344" y="420" fill="#334155">Key: type:id + enabled modules</text>
+  <rect x="640" y="336" width="280" height="98" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="654" y="360" font-weight="600" fill="#0f172a">production</text>
+  <text x="654" y="382" fill="#334155" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5">generated/nebula/definitions.php</text>
+  <text x="654" y="401" fill="#334155">Missing: log warning, then</text>
+  <text x="654" y="420" fill="#334155">answer from the default path</text>
+  <path d="M858 186 L858 282 L180 282 L180 332" fill="none" stroke="#475569" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#a)"/>
+  <text x="194" y="276" fill="#334155" font-size="12.5" font-style="italic">live resolve</text>
+  <path d="M475 282 L475 332" fill="none" stroke="#475569" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#a)"/>
+  <path d="M640 400 L620 400" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="30" y="488" width="400" height="88" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="44" y="512" font-weight="600" fill="#0f172a">Lifecycle plugin around resolve()</text>
+  <text x="44" y="534" fill="#334155" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5">nebula_definition_resolved_before</text>
+  <text x="44" y="553" fill="#334155" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5">nebula_definition_resolved_after</text>
+  <rect x="470" y="488" width="210" height="88" rx="8" fill="#fffbeb" stroke="#b45309" stroke-width="1.5"/>
+  <text x="484" y="512" font-weight="600" fill="#0f172a">Access check</text>
+  <text x="484" y="534" fill="#334155">acl key, read by</text>
+  <text x="484" y="553" fill="#334155">DefinitionAccessControl</text>
+  <text x="484" y="572" fill="#334155">Missing key = denied</text>
+  <rect x="720" y="488" width="220" height="88" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="734" y="512" font-weight="600" fill="#0f172a">Grid or Form block</text>
+  <text x="734" y="534" fill="#334155">Renders the definition</text>
+  <text x="734" y="553" fill="#334155">(see Rendering)</text>
+  <path d="M230 450 L230 484" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+  <path d="M430 532 L466 532" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+  <path d="M680 532 L716 532" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="684" y="522" fill="#334155" font-size="12.5" font-style="italic">allowed</text>
+</svg>

@@ -1,0 +1,597 @@
+---
+title: "Extension points: chrome and surfaces"
+description: "Menus, dashboard cards, widgets, media, merchandising and email template seams."
+template: reference
+edition: free
+related:
+  - /admin/developer/extending/extension-points/
+  - /admin/developer/extending/extension-points-theme-events/
+  - /admin/developer/theming/admin-layout/
+---
+
+The seams that change the admin chrome and the surfaces around grids and forms.
+
+## At a glance
+
+<div class="cards">
+<article class="card">
+<h3 class="card-title"><a class="stretched-link" href="#snippet-view-models">Snippet view models</a></h3>
+<p class="card-body">Register a view model for snippets.</p>
+<p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
+</article>
+<article class="card">
+<h3 class="card-title"><a class="stretched-link" href="#menu-badges">Menu badges</a></h3>
+<p class="card-body">Badges keyed by menu resource.</p>
+<p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
+</article>
+<article class="card">
+<h3 class="card-title"><a class="stretched-link" href="#dashboard-action-cards">Dashboard action cards</a></h3>
+<p class="card-body">Add cards to the dashboard.</p>
+<p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
+</article>
+<article class="card">
+<h3 class="card-title"><a class="stretched-link" href="#menu-icons">Menu icons</a></h3>
+<p class="card-body">Override or add menu icons.</p>
+<p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
+</article>
+<article class="card">
+<h3 class="card-title"><a class="stretched-link" href="#the-customer-grid">The customer grid</a></h3>
+<p class="card-body">Extend the customer grid provider.</p>
+<p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
+</article>
+<article class="card">
+<h3 class="card-title"><a class="stretched-link" href="#widget-choosers">Widget choosers</a></h3>
+<p class="card-body">Chooser modal or inline editor.</p>
+<p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
+</article>
+<article class="card">
+<h3 class="card-title"><a class="stretched-link" href="#widget-container-fallback">Widget container fallback</a></h3>
+<p class="card-body">Containers for widget types.</p>
+<p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
+</article>
+<article class="card">
+<h3 class="card-title"><a class="stretched-link" href="#insert-variable-and-insert-widget">Insert Variable and Insert Widget</a></h3>
+<p class="card-body">The two insert routes.</p>
+<p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
+</article>
+<article class="card">
+<h3 class="card-title"><a class="stretched-link" href="#media">Media</a></h3>
+<p class="card-body">Four pools on the media surface.</p>
+<p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
+</article>
+<article class="card">
+<h3 class="card-title"><a class="stretched-link" href="#category-merchandising-strategies">Category merchandising strategies</a></h3>
+<p class="card-body">Add a merchandising strategy.</p>
+<p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
+</article>
+<article class="card">
+<h3 class="card-title"><a class="stretched-link" href="#email-template-deletion">Email template deletion</a></h3>
+<p class="card-body">Hook into template deletion.</p>
+<p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
+</article>
+<article class="card">
+<h3 class="card-title"><a class="stretched-link" href="#email-template-variables">Email template variables</a></h3>
+<p class="card-body">Add template variables.</p>
+<p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
+</article>
+</div>
+
+<section class="panel">
+
+## Snippet view models
+
+**What it is.** The ViewModel a snippet's template receives as `view_model`.
+
+**Contract.** `Nebula\Component\Model\SnippetViewModelRegistry`, keyed by snippet id.
+
+```xml
+<type name="Nebula\Component\Model\SnippetViewModelRegistry">
+    <arguments>
+        <argument name="viewModels" xsi:type="array">
+            <item name="acme_blog_stats" xsi:type="string">Acme\Blog\ViewModel\Stats</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+Adapted from `Nebula/backendRoles/etc/di.xml` (`role_template_picker`). Registering the same
+key from a later module replaces the binding, which is how a Pro package takes a tab over from
+the free one.
+
+**Status.** Wired and used in-tree, around forty bindings across `NebulaTheme`, `NebulaRoles`,
+`NebulaStore`, `NebulaUser`, `NebulaLandingPage`, `NebulaMerchandiser` and `NebulaPasskey`.
+
+*Source: `Nebula/backendRoles/etc/di.xml`, `Nebula/backendMerchandiser/etc/di.xml`, `Nebula/Passkey/etc/di.xml`.*
+
+</section>
+
+<section class="panel">
+
+## Menu badges
+
+**What it is.** The live count badge next to a sidebar menu item.
+
+**Contract.** `Nebula\Core\Api\V1\MenuBadgeProviderInterface`, `getBadges(): array`,
+keyed by menu resource id. Bound on the `badgeProviders` argument of `Nebula\Core\Block\Menu`.
+
+```xml
+<type name="Nebula\Core\Block\Menu">
+    <arguments>
+        <argument name="badgeProviders" xsi:type="array">
+            <item name="draft_posts" xsi:type="object">Acme\Blog\Model\MenuBadge\DraftPostsBadge</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+**Status.** Wired and used in-tree, `NebulaTheme` registers `pending_reviews`.
+
+</section>
+
+<section class="panel">
+
+## Dashboard action cards
+
+**What it is.** A "needs attention" card on the Nebula dashboard, an actionable count with a
+link.
+
+**Contract.** `Nebula\Core\Api\V1\DashboardActionProviderInterface`, `getActions(): array`.
+Bound on the `actionProviders` argument of `Nebula\Core\ViewModel\Dashboard`.
+
+```xml
+<type name="Nebula\Core\ViewModel\Dashboard">
+    <arguments>
+        <argument name="actionProviders" xsi:type="array">
+            <item name="draft_posts" xsi:type="object">Acme\Blog\Model\DashboardAction\DraftPostsAction</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+**Status.** Wired and used in-tree, `NebulaTheme` registers `pending_reviews`.
+
+*Source: `Nebula/backendTheme/etc/adminhtml/di.xml`, `Nebula/backend/Api/V1/MenuBadgeProviderInterface.php`, `Nebula/backend/Api/V1/DashboardActionProviderInterface.php`.*
+
+</section>
+
+<section class="panel">
+
+## Menu icons
+
+**What it is.** The icon rendered beside every sidebar menu item, keyed by menu resource id.
+
+**Contract.** `Nebula\Core\Model\Menu\MenuIconRegistry`. Two arguments matter: `icons` adds
+or overrides an icon, `renderers` adds a whole icon *type*
+(`Nebula\Core\Api\V1\MenuIconRendererInterface`). `fontawesome` and `image` ship.
+
+```xml
+<type name="Nebula\Core\Model\Menu\MenuIconRegistry">
+    <arguments>
+        <argument name="icons" xsi:type="array">
+            <item name="Acme_Blog::posts" xsi:type="array">
+                <item name="class" xsi:type="string">fa-solid fa-rocket</item>
+            </item>
+            <item name="Acme_Blog::brand" xsi:type="array">
+                <item name="type" xsi:type="string">image</item>
+                <item name="src"  xsi:type="string">Acme_Blog::images/logo.svg</item>
+                <item name="alt"  xsi:type="string">Acme</item>
+            </item>
+        </argument>
+        <argument name="renderers" xsi:type="array">
+            <item name="inline-svg" xsi:type="object">Acme\Blog\Model\Menu\InlineSvgRenderer</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+No JS rebuild and no template edit, picked up on the next request after `cache:clean config`.
+Unmapped items fall back to `fa-solid fa-circle-dot`.
+
+**Status.** Wired and used in-tree, the whole stock menu is iconified this way.
+
+*Source: `Nebula/backend/etc/adminhtml/di.xml`.*
+
+</section>
+
+<section class="panel">
+
+## The customer grid
+
+**What it is.** Adding a **filterable** column to the admin customer grid.
+
+**Contract.** `Nebula\Theme\Api\V1\CustomerGridExtensionInterface`, three methods, all
+required. `Collection` is `Magento\Customer\Model\ResourceModel\Customer\Collection`.
+
+| Method | When it runs |
+|---|---|
+| `extend(Collection $collection): void` | Once per grid load, after the shipped joins and before any filter or sort, so an alias added here is available to both. |
+| `handlesFilter(string $field): bool` | Per filter field, extensions in binding order. The first to claim a field wins. |
+| `applyFilter(Collection $collection, string $field, mixed $value): void` | Only for a field this extension claimed. Everything unclaimed falls through to `addAttributeToFilter`. |
+
+An extension that contributes a display-only column still has to implement the last two,
+returning `false` and doing nothing. Omitting them is a PHP fatal the moment the class loads,
+which on a Magento install usually surfaces as `setup:di:compile` failing.
+
+Bound on the `extensions` argument of
+`Nebula\Theme\Model\DataProvider\CustomerGridProvider`.
+
+```xml
+<type name="Nebula\Theme\Model\DataProvider\CustomerGridProvider">
+    <arguments>
+        <argument name="extensions" xsi:type="array">
+            <item name="acme_loyalty" xsi:type="object">Acme\Loyalty\Model\Grid\LoyaltyColumns</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+The seam exists because the provider builds its collection from customer *attributes*, which is
+a closed door to anything that is not one. Filtering has to happen in the query, so it has to
+happen inside the provider, the alternatives are replacing the provider by DI preference
+(breaking the next package that does the same), post-processing the rows (losing filtering and
+pagination), or copying it.
+
+`extend()` runs on every load of the customer grid, including the ones nobody filtered.
+**Joining a table is fine; a query per row is not.**
+
+:::note[It is named for one grid on purpose]
+There is no generic "extend any Nebula grid" contract yet. One can be lifted out of this
+when a second grid asks for it, and will be better for having two cases to answer to.
+:::
+
+**Status.** Wired and used in-tree, the passkey package adds two security columns through it.
+
+*Source: `Nebula/backendTheme/Api/V1/CustomerGridExtensionInterface.php`, `Nebula/Passkey/etc/di.xml`.*
+
+</section>
+
+<section class="panel">
+
+## Widget choosers
+
+**What it is.** The **Pick…** button beside a widget parameter in the widget instance wizard, and
+the modal or inline editor behind it.
+
+![The CMS page chooser modal open over the widget instance wizard](../images/extending/widget-chooser-modal.png)
+
+Nebula does not render Magento's `widget.xml` chooser block.
+`Nebula\Theme\ViewModel\Widget\ParameterTranslator` sees a parameter declared with
+`xsi:type="block"`, reads that block's class name, and maps it to a Nebula chooser alias through
+`WidgetChooserRegistry::aliasForHelperBlock()`, falling back to the alias `generic` when nothing
+matches. A third-party widget whose `widget.xml` declares a chooser block needs a registry
+binding, or the wizard renders a disabled placeholder instead of a button.
+
+**Contract.** `Nebula\Theme\Api\V1\WidgetChooserViewModelInterface`, which extends
+`Magento\Framework\View\Element\Block\ArgumentInterface`:
+
+- `search(string $query, int $page, int $pageSize): array` returning
+  `['total' => int, 'rows' => list<array>]`, which populates the chooser's row list;
+- `getByValue(string $value): ?array`, which the wizard calls on edit to turn a stored value back
+  into a readable label, trying `title`, `label` and `name` and appending `identifier` or `sku`.
+
+The format of a row's `value` is owned by the implementation, whether that is a bare id or a
+`category/<id>` path, and it is what `getByValue()` is handed back.
+
+**Binding.** The `choosers` argument on
+`Nebula\Theme\Model\Registry\WidgetChooserRegistry`, keyed by alias, in your own module's
+`etc/adminhtml/di.xml`:
+
+```xml
+<type name="Nebula\Theme\Model\Registry\WidgetChooserRegistry">
+    <arguments>
+        <argument name="choosers" xsi:type="array">
+            <item name="acme_post" xsi:type="array">
+                <item name="helper_block" xsi:type="string">Acme\Blog\Block\Adminhtml\Post\Widget\Chooser</item>
+                <item name="template" xsi:type="string">Acme_Blog::widget/chooser/post.phtml</item>
+                <item name="view_model" xsi:type="string">Acme\Blog\ViewModel\WidgetChooser\Post</item>
+                <item name="mode" xsi:type="string">modal</item>
+            </item>
+        </argument>
+    </arguments>
+</type>
+```
+
+`template` and `view_model` are required. `helper_block` is the legacy chooser block FQCN that
+identifies this chooser type in a `widget.xml` parameter, and it is omitted only for an alias
+matched some other way, as the shipped `conditions` alias is. `mode` is `modal` by default.
+
+View models resolve lazily through Magento's `TMap`, which enforces
+`WidgetChooserViewModelInterface` at lookup time, so a mis-registered `view_model` fails loudly
+with a typed exception rather than rendering the wrong thing.
+
+**The JavaScript contract for `mode: "modal"`.** The wizard's **Pick…** button renders only when
+the alias is in `availableChoosers`, which the block fills from `WidgetChooserRegistry::aliases()`.
+Registering in `di.xml` is all it takes to appear. From there:
+
+1. The button dispatches a window event named `open-chooser-` plus the alias with its first
+   underscore replaced by a dash, so `cms_page` becomes `open-chooser-cms-page`, carrying
+   `detail: {fieldName}`. Only the first underscore is rewritten, so an alias with two of them
+   produces an event name a dashed listener never matches. Keep an alias to one underscore.
+2. Your template listens with
+   `@open-chooser-<alias>.window="open = true; fieldName = $event.detail.fieldName"`.
+3. On selection it dispatches `chooser:selected` with `detail: {fieldName, value, label}`.
+4. The wizard root listens on the window with
+   `@chooser:selected.window="handleChooserSelected($event.detail)"`, writes `value` into the
+   parameter and `label` into the displayed text.
+
+A `fieldName` prefixed `pg:<rowIndex>:<page|entities>` addresses a page-group row rather than a
+parameter. Reuse that convention rather than inventing another.
+
+`mode: "inline"` renders your template inside the parameter row with `field` and `state` in
+Alpine scope and uses no events at all. The shipped `conditions` rule editor is the in-tree
+example.
+
+**Status.** Wired and used in-tree. `cms_block`, `cms_page`, `catalog_category` and
+`catalog_product` ship as modal choosers, and `conditions` as an inline one.
+
+*Source: `Nebula/backendTheme/Api/V1/WidgetChooserViewModelInterface.php`, `Nebula/backendTheme/Model/Registry/WidgetChooserRegistry.php`, `Nebula/backendTheme/etc/adminhtml/di.xml`.*
+
+</section>
+
+<section class="panel">
+
+## Widget container fallback
+
+**What it is.** The Container dropdown in the Layout Updates section of a widget instance. A
+widget type whose `widget.xml` declares a `<containers>` block offers exactly those containers.
+One that declares none falls back to a curated storefront list.
+
+**Contract.** The `containers` argument on
+`Nebula\Theme\Model\Registry\WidgetContainerFallbackRegistry`, read by
+`Nebula\Theme\ViewModel\Widget\ContainerCatalog`. Declare it in `etc/adminhtml/di.xml`,
+the same scope this package declares its own items in, for the merge reason described under
+[Media](#media) below.
+
+```xml
+<!-- etc/adminhtml/di.xml -->
+<type name="Nebula\Theme\Model\Registry\WidgetContainerFallbackRegistry">
+    <arguments>
+        <argument name="containers" xsi:type="array">
+            <item name="homepage.feature.row" xsi:type="string">homepage.feature.row</item>
+            <item name="category.feature.row" xsi:type="string">category.feature.row</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+The item **values**, not the item names, are the container references shown in the dropdown. The
+registry drops non-strings, empty strings and duplicates.
+
+**Status.** Wired and used in-tree. `NebulaTheme` seeds twelve: `content`, `content.top`,
+`content.bottom`, `sidebar.main`, `sidebar.additional`, `header.panel`, `header.container`,
+`footer`, `footer-container`, `page.bottom`, `before.body.end` and `after.body.start`.
+
+*Source: `Nebula/backendTheme/etc/adminhtml/di.xml`, `Nebula/backendTheme/Model/Registry/WidgetContainerFallbackRegistry.php`, `Nebula/backendTheme/ViewModel/Widget/ContainerCatalog.php`.*
+
+</section>
+
+<section class="panel">
+
+## Insert Variable and Insert Widget
+
+**What it is.** The two dialogs the rich-text and email editors open from their toolbars. A
+module adding a widget type does not call these routes. It declares the type in `widget.xml` as
+usual, and the type then travels the three widget routes in order.
+
+Four admin routes under the `nebuladirective` front name, all gated on
+`Magento_Variable::variable`:
+
+| Route | Method | Parameters | Returns |
+|---|---|---|---|
+| `nebuladirective/variable/index` | GET | none | Every store variable, for the Insert Variable list. |
+| `nebuladirective/widget/types` | GET | none | Every widget type declared in `widget.xml` on the install, unfiltered, as `{code, name, description, placeholderUrl}`. |
+| `nebuladirective/widget/params` | GET | `type` required, `current_values` an optional JSON object | That type's parameter form, pre-filled from `current_values` when a directive is being edited. |
+| `nebuladirective/widget/build` | POST | `widget_type`, `parameters[]` | The `{{widget …}}` directive text the editor inserts at the cursor. |
+
+An empty `type` raises "Widget type is required." A `current_values` that does not decode is
+ignored in silence. All four return `{"success": true, "data": …}` through
+`Controller/Adminhtml/AbstractJson.php`, with a `LocalizedException` becoming HTTP 400 and
+anything else becoming a logged HTTP 500.
+
+The editor learns the four from `Nebula\Directive\Block\Adminhtml\Assets`, which hands
+them over as `variableUrl`, `widgetTypesUrl`, `widgetParamsUrl` and `widgetBuildUrl` alongside a
+`formKey`.
+
+*Source: `Nebula/backendDirective/etc/adminhtml/routes.xml`, `Nebula/backendDirective/Block/Adminhtml/Assets.php`, `Nebula/backendDirective/Controller/Adminhtml/AbstractJson.php`.*
+
+</section>
+
+<section class="panel">
+
+## Media
+
+Four pools, all on the media surface. **Declare your contribution in the same file this
+package declares the pool's own items in**: `etc/adminhtml/di.xml` for the capability pool,
+`etc/di.xml` for the thumbnail and usage pools. Magento merges DI files within a scope and then lets
+the area scope override the global one argument by argument, it does not merge an array argument
+*across* scopes, so declaring in the other scope discards the items already there.
+
+Nothing in this package declares the path subscriber pool, so there are no items to discard
+there. Use `etc/di.xml` for it anyway and keep every contributor in that one scope, because two
+modules split across `etc/di.xml` and `etc/adminhtml/di.xml` would override rather than merge.
+
+| Pool | Contract | What it adds | Status |
+|---|---|---|---|
+| `MediaCapabilityPool` | `Api\V1\MediaCapabilityInterface`, `getCode()`, `isAvailable()`, `getConfig()` | A capability the media page advertises to its Alpine component. | Used in-tree (`insert`) |
+| `MediaThumbnailPool` | `Api\V1\MediaThumbnailProviderInterface` | A way to produce a thumbnail. Providers are asked in `sortOrder` order and the first non-null answer wins. | Used in-tree (`cache`, registered last so a better provider gets first refusal) |
+| `Usage\MediaUsagePool` | `Api\V1\MediaUsageSourceInterface` | Where a media file can be referenced from. Every source is asked and the results merge. | Used in-tree (`core_content`) |
+| `MediaPathSubscriberPool` | `Api\V1\MediaPathSubscriberInterface` | Notification that a media path moved or was deleted, so a module can update its own references. | Wired, no in-tree binding |
+
+```xml
+<!-- etc/di.xml -->
+<type name="Nebula\Media\Model\Usage\MediaUsagePool">
+    <arguments>
+        <argument name="sources" xsi:type="array">
+            <item name="acme_banners" xsi:type="object">Acme\Banners\Model\Media\BannerUsageSource</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+An empty usage pool is not permissive: it reports an **incomplete** answer, and every
+destructive action refuses on incomplete.
+
+### Path subscribers in full
+
+`Nebula\Media\Model\MediaPathSubscriberPool` takes its items on a `subscribers` argument,
+and they must be `xsi:type="object"`. The constructor rejects anything that is not a
+`MediaPathSubscriberInterface` instance with a `LocalizedException` naming the item key, so a
+string binding is not an option here. The pool then re-keys by each subscriber's own
+`getCode()`, which makes the DI item name only a merge key.
+
+```xml
+<!-- etc/di.xml -->
+<type name="Nebula\Media\Model\MediaPathSubscriberPool">
+    <arguments>
+        <argument name="subscribers" xsi:type="array">
+            <item name="acme_focal_points" xsi:type="object">Acme\Images\Model\Media\FocalPointSubscriber</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+`Api\V1\MediaPathSubscriberInterface` declares five methods: `getCode(): string`,
+`onMoved(array $moves)` where each entry is `['from' => …, 'to' => …]`,
+`onDirectoryMoved(string $from, string $to)`, `onDeleted(array $paths)` and
+`onDirectoryDeleted(string $path)`. Every path is media-relative with no leading slash, and
+directories carry no trailing slash.
+
+Two contract facts matter more than the signatures. Each callback fires **once per operation and
+never once per file**, so a folder rename arrives as one prefix update rather than an enumeration
+of everything beneath it. And the bytes move before subscribers run, so a subscriber that throws
+is caught, logged with its code and the failing method, and the operation still reports the
+success that actually happened. Your own rows are then stale with no replay path in this package,
+and that log line is the only signal.
+
+### The HTTP surface in front of the pools
+
+A module embedding the picker in its own screen talks to the `nebulamedia` front name. Every
+action below is gated on `Magento_Cms::media_gallery`.
+
+| Route | Method | Parameters |
+|---|---|---|
+| `nebulamedia/gallery/index` | GET | None. This one is the media library screen, not a JSON endpoint. |
+| `nebulamedia/browser/tree` | GET | None. Returns the folder tree. |
+| `nebulamedia/browser/contents` | GET | `path`, the base64 path id. |
+| `nebulamedia/browser/upload` | POST | `path`, plus the multipart file. |
+| `nebulamedia/browser/createDirectory` | POST | `path`, `name` |
+| `nebulamedia/browser/deleteDirectory` | POST | `path` |
+| `nebulamedia/browser/renameDirectory` | POST | `path`, `name` |
+| `nebulamedia/browser/deleteFile` | POST | `file`, `path` |
+| `nebulamedia/browser/rename` | POST | `file`, `name`, `path` |
+| `nebulamedia/browser/move` | POST | `files`, `target`, `path` |
+| `nebulamedia/browser/saveAltText` | POST | `file`, `alt`. Returns the single file row. |
+| `nebulamedia/browser/trash` | POST | `files`, `path` |
+| `nebulamedia/browser/restore` | POST | `batch`, `path` |
+
+The ten POST actions need the admin form key, which the block hands out as `formKey` alongside
+the URLs and a `defaultPathId`. Every mutation that takes a `path` returns the rebuilt listing
+for the slice the caller was on, read from `page`, `limit`, `search`, `sort` and `direction` on
+each request. `tree` and `saveAltText` are the two that return something else.
+
+Every browser response is the envelope `{"success": true, "data": …}`. A `LocalizedException`
+becomes HTTP 400 with `{"success": false, "message": …}`, and anything else becomes HTTP 500 with
+the message swallowed to "An unexpected media error occurred." and the detail logged.
+
+:::note[Two routes ship with no URL emitted]
+`Block\Adminhtml\Assets` hands the client ten URLs. `trash` and `restore` are not among them,
+so a caller has to build those two routes itself.
+:::
+
+*Source: `Nebula/backendMedia/etc/di.xml`, `Nebula/backendMedia/etc/adminhtml/di.xml`, `Nebula/backendMedia/etc/adminhtml/routes.xml`, `Nebula/backendMedia/Block/Adminhtml/Assets.php`, `Nebula/backendMedia/Controller/Adminhtml/Browser/AbstractJson.php`, `Nebula/backendMedia/Api/V1/*.php`.*
+
+</section>
+
+<section class="panel">
+
+## Category merchandising strategies
+
+**What it is.** A way of ordering the products in a category.
+
+**Contract.** `Nebula\Merchandiser\Api\V1\OrderStrategyInterface`, `getCode()`,
+`getLabel()`, `order(array $productIds, int $categoryId, int $storeId): array`. An
+implementation is a pure function of the ids it is given: it does not read or write the
+category itself.
+
+```xml
+<type name="Nebula\Merchandiser\Model\Strategy\StrategyPool">
+    <arguments>
+        <argument name="strategies" xsi:type="array">
+            <item name="best_sellers" xsi:type="object">Acme\Merch\Model\Strategy\BestSellersStrategy</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+**How Apply reaches it.** The merchandiser page is `nebula/merchandiser/index/id/<categoryId>`.
+The **Order by** control POSTs `{category_id, operation: "strategy", strategy: "<code>"}` to
+`nebula/merchandiser/bulk`, and **Renumber** POSTs `operation: "normalise"` to the same endpoint.
+A registered strategy is therefore reached by its `getCode()` over that one route, and an unknown
+operation raises `Unknown merchandising operation`. Neither operation adds or removes a product.
+
+The screen's other four routes are `nebula/merchandiser/page`, which always returns `total`
+beside `items`; `nebula/merchandiser/save`, which takes the position diff
+`{category_id, moved, added, place, removed}` and is the only writer that deletes;
+`nebula/merchandiser/search`; and `nebula/merchandiser/preferences`, which returns the effective
+clamped preference set rather than what was posted.
+
+**Status.** Wired and used in-tree, `manual` ships, and nothing here changes when a package
+adds more.
+
+*Source: `Nebula/backendMerchandiser/etc/di.xml`, `Nebula/backendMerchandiser/Api/V1/OrderStrategyInterface.php`, `Nebula/backendMerchandiser/Controller/Adminhtml/Merchandiser/Bulk.php`.*
+
+</section>
+
+<section class="panel">
+
+## Email template deletion
+
+**What it is.** A hook for a module that keeps its own rows keyed to an
+`email_template.template_id`, so deleting the template cleans them up.
+
+**Contract.** `Nebula\EmailTemplateEditor\Api\V1\TemplateDeleteCleanerInterface`,
+`cleanForTemplate(int $templateId): void`. Bound on the `cleaners` argument of the delete
+controller.
+
+```xml
+<type name="Nebula\EmailTemplateEditor\Controller\Adminhtml\Template\Delete">
+    <arguments>
+        <argument name="cleaners" xsi:type="array">
+            <item name="acme_snapshots" xsi:type="object">Acme\Mail\Model\SnapshotCleaner</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+**Status.** Wired, no in-tree binding, the pool is empty here, and deletion is a plain delete.
+The seam exists so this package need not know what another package stores.
+
+*Source: `Nebula/backendEmailTemplateEditor/Api/V1/TemplateDeleteCleanerInterface.php`, `Nebula/backendEmailTemplateEditor/Controller/Adminhtml/Template/Delete.php`.*
+
+</section>
+
+<section class="panel">
+
+## Email template variables
+
+**What it is.** The variable palette offered in the email builder for a given template family.
+
+**Contract.** The `builders` argument on
+`Nebula\EmailTemplateEditor\Model\Vars\VarBuilderRegistry`, keyed by family.
+
+```xml
+<type name="Nebula\EmailTemplateEditor\Model\Vars\VarBuilderRegistry">
+    <arguments>
+        <argument name="builders" xsi:type="array">
+            <item name="acme_subscription" xsi:type="object">Acme\Mail\Model\Vars\SubscriptionVarBuilder</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+**Status.** Wired and used in-tree, six builders ship (`order`, `invoice`, `shipment`,
+`creditmemo`, `customer_account_new`, `customer_password_reset`).
+
+*Source: `Nebula/backendEmailTemplateEditor/etc/di.xml`.*
+
+</section>

@@ -112,8 +112,8 @@ final class GridSchemaOverlayTest extends TestCase
     public function testTheRealEmailTemplateListingsValidate(): void
     {
         $files = [
-            'base (NebulaTheme)' => __DIR__ . '/../../../Theme/view/adminhtml/grid/email_template_listing.json',
-            'overlay (NebulaEmailTemplateEditor)' => __DIR__ . '/../../../EmailTemplateEditor/view/adminhtml/grid/email_template_listing.json',
+            'base (NebulaTheme)' => __DIR__ . '/../../../module-nebula-theme/view/adminhtml/grid/email_template_listing.json',
+            'overlay (NebulaEmailTemplateEditor)' => __DIR__ . '/../../../module-nebula-email-template-editor/view/adminhtml/grid/email_template_listing.json',
         ];
 
         foreach ($files as $label => $path) {

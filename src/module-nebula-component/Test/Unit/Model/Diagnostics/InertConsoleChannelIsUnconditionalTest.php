@@ -23,7 +23,7 @@ use PHPUnit\Framework\TestCase;
 class InertConsoleChannelIsUnconditionalTest extends TestCase
 {
     private const ROOT_TEMPLATE = __DIR__
-        . '/../../../../../../../design/adminhtml/Nebula/backend/Magento_Theme/templates/root.phtml';
+        . '/../../../../../../src/theme-adminhtml-nebula/Magento_Theme/templates/root.phtml';
 
     private function rootTemplate(): string
     {

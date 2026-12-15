@@ -1,0 +1,151 @@
+includes:
+    # bitExpert/phpstan-magento teaches PHPStan about Magento: virtual factories,
+    # extension attributes, ObjectManager dynamic return types, DataObject /
+    # SessionManager magic methods, plus a handful of Magento-specific rules.
+    - dev-tools/vendor/bitexpert/phpstan-magento/extension.neon
+
+    # The 104 pre-existing errors, frozen so the gate reads green and any *new*
+    # error is visible. Before this, the gate's only signal was a number a human
+    # had to remember, so an error introduced in the same change that fixed
+    # another one was invisible — the count did not move.
+    #
+    # This file is a debt ledger, not a licence. Entries come out of it by
+    # fixing the error, never by regenerating over a fresh failure. To take one
+    # on: fix it, then `dev-tools/vendor/bin/phpstan analyse
+    # --generate-baseline=phpstan-baseline.neon` and check the count went down
+    # by what you fixed and nothing else appeared.
+    #
+    # `ignoreErrors` below is different and stays where it is: those are
+    # permanent, reasoned suppressions of whole error *classes*, each with the
+    # Magento behaviour that justifies it. The baseline is per-file, per-count,
+    # and meant to shrink.
+    - phpstan-baseline.neon
+
+parameters:
+    phpVersion: 80300
+    magento:
+        magentoRoot: %currentWorkingDirectory%/../..
+    level: 6
+    paths:
+        # Every module package under src/, including the CRUD fixture and the separately
+        # installed nebula/module-ui-bridge and nebula/module-admin-skins.
+        - src
+
+    excludePaths:
+        # The theme package was never analysed (templates and a node workspace, no classes).
+        - src/theme-adminhtml-nebula/*
+        - src/*/Test/*
+        - src/*/docs/*
+        - src/*/dev/*
+
+    # `magentoRoot` is deliberately not set. It pointed at
+    # `%currentWorkingDirectory%/..`, which is only the install root when this
+    # package is a direct child of it — untrue when it is developed as a
+    # Composer path repository. Measured with and without it: the same error
+    # count either way, so the assumption bought nothing and cost the ability
+    # to run the tool at all.
+
+    scanFiles:
+        # Mage-OS ships this interface, Magento Open Source does not. Footer and ShopInfo
+        # guard on it with instanceof. stubFiles cannot declare a class the install lacks.
+        - phpstan-stubs/DistributionMetadataInterface.stub
+
+    bootstrapFiles:
+        # Finds the install's autoloader by walking up, instead of counting
+        # directory levels. See the file for why that matters.
+        - dev-tools/bootstrap.php
+
+    ignoreErrors:
+        # bitExpert architectural rules — suppressed with rationale below. These
+        # are best-practice signals, not bugs. Address them in a dedicated
+        # refactor PR rather than blocking unrelated work.
+
+        # setTemplate() in block constructors: Nebula's blocks set their template
+        # in the constructor (the established Magento 2.x pattern) rather than
+        # via Context data injection. Swapping to `protected $_template = '...'`
+        # property is mechanical but invasive and adds no runtime value.
+        -
+            message: '#setTemplate\(\) are deprecated in Block classes, use constructor arguments instead#'
+
+        # AbstractModel::load() deprecation: Nebula's data providers + EAV form
+        # path use `->load($id)` directly because the equivalent service contract
+        # either does not exist (e.g. UrlRewrite, EAV Attribute by entity id) or
+        # returns a Data interface that strips the legacy data bag we need for
+        # the form-render pipeline. Tracked as P2 architectural debt.
+        -
+            message: '#Use service contracts to persist entities in favour of#'
+
+        # AbstractModel::getResource() deprecation: same family as load() above.
+        # The remaining call site reads metadata that the service contract path
+        # does not expose. Refactor when the upstream interface grows.
+        -
+            message: '#::getResource\(\) is deprecated\. Use Resource Models directly#'
+
+        # Magento value objects use unbounded magic getters/setters. PHPStan
+        # treats `array<string, mixed>` returns as missing iterable type without
+        # value-type annotations, which we can't realistically add to vendor code.
+        - identifier: missingType.iterableValue
+
+        # Service-data interfaces (*Api\Data\*Interface) inherit from DataObject
+        # at runtime; the interfaces themselves don't declare getData/setData
+        # and other magic getters but every concrete implementation carries
+        # them. bitExpert's DataObject reflection doesn't reach interfaces,
+        # only the concrete class hierarchy.
+        -
+            message: '#Call to an undefined method Magento\\[A-Za-z]+\\Api\\Data\\[A-Za-z]+Interface::#'
+
+        # Polymorphic product types: AbstractType is the contract; concrete
+        # types (Bundle, Configurable) add type-specific methods that block
+        # rendering code calls after a type check. Type narrowing PHPStan
+        # can't see across `getTypeInstance()`.
+        -
+            message: '#Call to an undefined method Magento\\Catalog\\Model\\Product\\Type\\AbstractType::#'
+
+        # Concrete EAV/catalog collections add domain-specific filter/select
+        # methods on top of AbstractDb/AbstractCollection. Nebula's data
+        # providers fetch from these but PHPStan resolves the parent type.
+        -
+            message: '#Call to an undefined method Magento\\Framework\\(Model\\ResourceModel\\Db\\(Collection\\)?AbstractCollection|Data\\Collection\\AbstractDb)::#'
+
+        # RequestInterface::getControllerName lives on \Magento\Framework\App\Request\Http.
+        # Not caught by the *Api\Data\*Interface pattern above (different namespace).
+        -
+            message: '#Call to an undefined method Magento\\Framework\\App\\RequestInterface::#'
+
+        # ResultPage::addBreadcrumb lives on the concrete backend ResultPage,
+        # not the base framework Page interface PHPStan resolves to.
+        -
+            message: '#Call to an undefined method Magento\\Framework\\View\\Result\\Page::#'
+
+        # EAV source models implement either SourceInterface (no $store arg) or
+        # AbstractSource (accepts $store). PHPStan picks SourceInterface.
+        -
+            message: '#Method Magento\\Eav\\Model\\Entity\\Attribute\\Source\\SourceInterface::getAllOptions\(\) invoked with [12] parameter#'
+
+        # AbstractAttribute::getSource() is declared non-nullable but subclasses
+        # routinely return null when source_model is unset. The defensive
+        # `=== null` checks across AttributeFormProvider, AttributeOptions,
+        # EavFieldTypeMapper, Attributes::getAttributeOptions guard real
+        # runtime behaviour PHPStan can't see through.
+        -
+            message: '#Strict comparison using === between Magento\\Eav\\Model\\Entity\\Attribute\\Source\\AbstractSource and null#'
+
+        # Magento attribute getSource() is intentionally treated as nullable
+        # across Nebula's eav-form path (see Attributes::getAttributeOptions,
+        # AttributeFormProvider::getData, AttributeOptions::getExistingOptions).
+        # The `if ($source)` guards mirror those `=== null` checks above.
+        -
+            message: '#If condition is always true.#'
+            paths:
+                - src/module-nebula-theme/Model/DataProvider/AttributeFormProvider.php
+
+        # AttributeSetProvider:22 — entity-type getResource() returns AbstractDb
+        # but the concrete \Magento\Eav\Model\ResourceModel\Entity\Type adds
+        # getTypeId(). Same pattern as the AbstractCollection cluster above.
+        -
+            message: '#Call to an undefined method Magento\\Framework\\Model\\ResourceModel\\Db\\AbstractDb::#'
+
+        # AbstractDb::addFieldToFilter accepts a wider input shape than the
+        # docblock declares — common pattern across all Magento collections.
+        -
+            message: '~Parameter \#2 \$condition of method Magento\\Framework\\Data\\Collection\\AbstractDb::addFieldToFilter\(\)~'

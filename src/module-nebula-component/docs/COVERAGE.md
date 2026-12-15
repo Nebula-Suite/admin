@@ -2,7 +2,7 @@
 
 Cross-reference of Magento core admin UI Components against Nebula JSON
 definitions + layout XMLs. Produced by
-`code/Nebula/Component/dev/tools/coverage_audit.php`, whose paths still assume
+`src/module-nebula-component/dev/tools/coverage_audit.php`, whose paths still assume
 the pre 2026-08 repository layout; adapt the script before trusting a rerun.
 The headline prose below it is maintained by hand.
 

@@ -1,0 +1,261 @@
+# Browser suite, in its own workflow so ci.yml's cancel-in-progress cannot reach it: cancelling a
+# running job leaves the shop on a half-upgraded tree.
+#
+# No concurrency group on purpose. The shop has one runner process, so GitHub queues a second job
+# until the first ends. A concurrency group would instead keep only the newest waiting run and
+# cancel older waiting ones. Without it, every waiting run is kept and executes in turn, newer
+# pushes included, so a superseded commit still costs its turn on the shop.
+name: CI playwright
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # ── Browser suite: tests/playwright against a real install ───────────────────
+  # The Suite runner hosts nebula-suite-e2e, an install that exists for this job and nothing else, so the job may rewrite its code and data freely. The shop's own
+  # clone of this repository is what its vendor symlinks point into; the job moves that clone to the
+  # commit under test instead of repointing links, because FPM caches symlink realpaths for about
+  # two minutes and a Magento flush cannot clear them.
+  #
+  # The runner's .env names the shop and a file outside any repository holding the admin login:
+  #   NEBULA_E2E_SHOP_ROOT=~/Developer/nebula-suite-e2e
+  #   NEBULA_E2E_ENV_FILE=~/.config/nebula-e2e/nebula-suite-e2e.env
+  # Either missing, or the shop not installed, fails the job: a suite that cannot reach an install
+  # has not passed.
+  playwright:
+    name: playwright (nebula-suite-e2e)
+    # This repository is public: never run a fork's pull request on the shop runner.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, nebula, e2e-shop]
+    timeout-minutes: 60
+    env:
+      SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      CI: '1'
+    steps:
+      - name: Shop and login are present
+        run: |
+          : "${NEBULA_E2E_SHOP_ROOT:?not set - declare it in the runner .env at ~/actions-runner-suite/.env}"
+          : "${NEBULA_E2E_ENV_FILE:?not set - declare it in the runner .env at ~/actions-runner-suite/.env}"
+          if [ ! -f "$NEBULA_E2E_SHOP_ROOT/app/etc/env.php" ]; then
+            echo "::error::$NEBULA_E2E_SHOP_ROOT is not an installed Magento (no app/etc/env.php)."
+            exit 1
+          fi
+          if [ ! -r "$NEBULA_E2E_ENV_FILE" ]; then
+            echo "::error::$NEBULA_E2E_ENV_FILE is missing or unreadable; the suite has no admin login."
+            exit 1
+          fi
+          CLONE="$NEBULA_E2E_SHOP_ROOT/nebula-src/Nebula-Admin"
+          LINKED="$(cd "$NEBULA_E2E_SHOP_ROOT/vendor/nebula/module-core" && pwd -P)"
+          case "$LINKED" in
+            "$CLONE"/*) ;;
+            *) echo "::error::vendor/nebula/module-core resolves to $LINKED, not into $CLONE; the shop would not serve the commit under test."; exit 1 ;;
+          esac
+          BREW_PHP="/opt/homebrew/opt/php@8.4/bin"
+          if [ ! -x "$BREW_PHP/php" ]; then
+            echo "::error::php@8.4 is not installed on this runner."
+            exit 1
+          fi
+          echo "$BREW_PHP" >> "$GITHUB_PATH"
+          echo "CLONE=$CLONE" >> "$GITHUB_ENV"
+
+      - name: Token for the Suite sibling repositories
+        id: siblings
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.SUITE_APP_ID }}
+          private-key: ${{ secrets.SUITE_APP_KEY }}
+          owner: Nebula-Suite
+          repositories: nebula-storefront
+
+      - name: Put the commit under test into the shop
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          # The job token, not whatever credential the runner account holds for the clone's remote.
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64)"
+          git -C "$CLONE" -c http.https://github.com/.extraheader="$AUTH" \
+            fetch --no-tags --quiet https://github.com/${{ github.repository }}.git "$SHA"
+          git -C "$CLONE" checkout --quiet --force --detach "$SHA"
+          git -C "$CLONE" clean -ffdxq -e tests/playwright/node_modules
+          test "$(git -C "$CLONE" rev-parse HEAD)" = "$SHA"
+          echo "shop serves Nebula-Admin at $(git -C "$CLONE" rev-parse HEAD)"
+
+      - name: Restore the shop baseline
+        run: bash "$CLONE/tests/playwright/support/ci-shop-baseline.sh" start
+
+      # The shop also serves nebula-frontend (and any other repo cloned into nebula-src) through
+      # vendor symlinks. Left alone they drift from main, and the suite then tests this commit
+      # against a stale storefront. The job token only reaches this repository,
+      # so the other repositories are fetched with the Suite App token.
+      - name: Bring the sibling repositories to main
+        env:
+          SIBLING_TOKEN: ${{ steps.siblings.outputs.token }}
+        run: |
+          : "${SIBLING_TOKEN:?the Suite App token is not available to this run}"
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$SIBLING_TOKEN" | base64)"
+          for REPO in "$NEBULA_E2E_SHOP_ROOT"/nebula-src/*/; do
+            REPO="${REPO%/}"
+            [ "$REPO" = "$CLONE" ] && continue
+            [ -d "$REPO/.git" ] || continue
+            URL="$(git -C "$REPO" remote get-url origin)"
+            git -C "$REPO" -c http.https://github.com/.extraheader="$AUTH" fetch --no-tags --quiet "$URL" main
+            git -C "$REPO" checkout --quiet --force -B main FETCH_HEAD || {
+              echo "::error::$REPO cannot be moved to origin/main."; exit 1; }
+            git -C "$REPO" clean -ffdxq
+            test "$(git -C "$REPO" rev-parse HEAD)" = "$(git -C "$REPO" rev-parse FETCH_HEAD)"
+            echo "shop serves $(basename "$REPO") at $(git -C "$REPO" rev-parse HEAD)"
+          done
+          cd "$NEBULA_E2E_SHOP_ROOT"
+          # nebula/admin no longer requires the switcher, but it is a dev tool this suite tests.
+          composer require nebula/module-theme-switcher:@dev --no-update --no-interaction
+          # The packages are path repositories, so this relinks added and removed ones.
+          # TODO(consolidation): the shop's own composer.json must list this clone's packages as
+          # nebula-src/Nebula-Admin/src/* (they were code/Nebula/* and design/adminhtml/Nebula/backend
+          # in nebula-admin). That file is on the runner, not in this repository (owner action).
+          composer update 'nebula/*' --no-scripts --no-interaction --no-progress
+          # A shop baseline taken before a module rename still lists the old name. Only the
+          # renames below are carried over; any other undeclared module still fails the check.
+          for CONFIG in app/etc/config.php var/ci-baseline/config.php; do
+            [ -f "$CONFIG" ] || continue
+            php -r '
+                $renames = [
+                    "Nebula_ProMarketing" => "Nebula_Upgrade",
+                ];
+                $config = require $argv[1];
+                $modules = [];
+                foreach ($config["modules"] as $module => $enabled) {
+                    $modules[$renames[$module] ?? $module] = $enabled;
+                }
+                $config["modules"] = $modules;
+                file_put_contents($argv[1], "<?php\nreturn " . var_export($config, true) . ";\n");
+            ' "$CONFIG"
+          done
+          MISSING=0
+          for MODULE in $(php -r 'foreach (array_keys((require "app/etc/config.php")["modules"]) as $m) { if (str_starts_with($m, "Nebula_")) echo $m, "\n"; }'); do
+            if ! grep -qs "name=\"$MODULE\"" vendor/nebula/*/etc/module.xml; then
+              echo "::error::app/etc/config.php lists $MODULE, but no linked package declares it."
+              MISSING=1
+            fi
+          done
+          exit "$MISSING"
+
+      # setup:upgrade clears generated/ and applies any schema or data patch the commit adds; the
+      # static tree is dropped so no view file from the previous commit outlives it.
+      - name: Upgrade the shop to the commit
+        run: |
+          cd "$NEBULA_E2E_SHOP_ROOT"
+          find pub/static -mindepth 1 -maxdepth 1 ! -name .htaccess -exec rm -rf {} +
+          rm -rf var/view_preprocessed
+          php bin/magento setup:upgrade --no-interaction
+          php bin/magento cache:flush
+
+      # Both CMS edit forms ship untabbed (config default 0). The spec for the dropped nebula_enabled
+      # control opens the Content tab, which only exists on the tabbed form.
+      - name: Enable the tabbed CMS edit forms
+        run: |
+          cd "$NEBULA_E2E_SHOP_ROOT"
+          php bin/magento config:set nebula/theme/use_tabbed_edit_layouts 1
+          php bin/magento cache:flush
+
+      # Nebula sets no force_providers default, and Magento's empty one sends the first admin to the
+      # "Two-Factor Authentication Required" screen. The suite's admin has Google Authenticator active
+      # (see support/totp), so name only that provider.
+      - name: Force the Google provider for the suite admin
+        run: |
+          cd "$NEBULA_E2E_SHOP_ROOT"
+          php bin/magento config:set twofactorauth/general/force_providers google
+          php bin/magento cache:flush
+
+      # The CI shop has no CMS blocks, and the block variant of that spec opens the first one in the grid.
+      - name: Ensure a CMS block exists
+        run: |
+          cd "$NEBULA_E2E_SHOP_ROOT"
+          php -r '
+            require "app/bootstrap.php";
+            $om = \Magento\Framework\App\Bootstrap::create(BP, $_SERVER)->getObjectManager();
+            $om->get(\Magento\Framework\App\State::class)->setAreaCode("adminhtml");
+            $blocks = $om->create(\Magento\Cms\Model\ResourceModel\Block\Collection::class);
+            if ($blocks->getSize() === 0) {
+                $om->get(\Magento\Cms\Api\BlockRepositoryInterface::class)->save(
+                    $om->create(\Magento\Cms\Model\Block::class)->setData([
+                        "title" => "CI block", "identifier" => "ci-block", "content" => "<p>CI</p>",
+                        "is_active" => 1, "stores" => [0],
+                    ])
+                );
+            }
+          '
+
+      # The merchandiser spec reorders one category and needs it to hold products. The seed is
+      # idempotent and prints the category id, which the suite reads as MERCH_CATEGORY_ID.
+      - name: Seed the merchandiser category
+        run: |
+          cd "$CLONE/tests/playwright"
+          set -a; . "$NEBULA_E2E_ENV_FILE"; set +a
+          cd "$NEBULA_E2E_SHOP_ROOT"
+          php "$CLONE/tests/playwright/fixtures/seed.php" | tee seed.log
+          grep '^MERCH_CATEGORY_ID=' seed.log >> "$GITHUB_ENV"
+          rm seed.log
+
+      - name: Install the suite
+        run: |
+          cd "$CLONE/tests/playwright"
+          cp "$NEBULA_E2E_ENV_FILE" .env.playwright.local
+          npm ci --no-audit --no-fund
+          npx playwright install chromium
+
+      # The first admin request after setup:upgrade compiles everything and takes about half a
+      # minute, longer than the login setup's 30s navigation, so the first spec would fail on the
+      # cold shop and not on the commit.
+      - name: Warm the shop
+        run: |
+          cd "$CLONE/tests/playwright"
+          set -a; . ./.env.playwright.local; set +a
+          curl -ksS -o /dev/null --max-time 180 "$BASE_URL/"
+          curl -ksS -o /dev/null --max-time 180 "${ADMIN_URL:-$BASE_URL/${ADMIN_PATH:-admin}}"
+
+      - name: Run the suite
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: results.json
+        run: |
+          cd "$CLONE/tests/playwright"
+          # shellcheck disable=SC2046 -- the list is file names without spaces
+          npx playwright test --project=admin-setup --project=chromium --reporter=list,json $(node support/ci-spec-list.mjs)
+
+      # Playwright exits 0 with skipped tests, and most skips here mean a fixture or setting the
+      # shop lacks. Only skips listed with a reason in ci-allowed-skips.json may pass.
+      - name: No unexpected skips
+        if: success()
+        run: |
+          cd "$CLONE/tests/playwright"
+          node support/ci-skip-gate.mjs results.json ci-allowed-skips.json
+
+      - name: Restore the shop baseline
+        if: always()
+        run: |
+          if [ -n "${CLONE:-}" ]; then
+            bash "$CLONE/tests/playwright/support/ci-shop-baseline.sh" end
+          fi
+
+      - name: Copy the report into the workspace
+        if: always()
+        run: |
+          rm -rf playwright-report
+          if [ -n "${CLONE:-}" ] && [ -d "$CLONE/tests/playwright/playwright-report" ]; then
+            cp -R "$CLONE/tests/playwright/playwright-report" playwright-report
+          fi
+          mkdir -p playwright-report
+          cp "$CLONE/tests/playwright/results.json" playwright-report/results.json 2>/dev/null || true
+
+      - name: Keep the report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 3
+          if-no-files-found: ignore

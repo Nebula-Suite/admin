@@ -1,0 +1,12 @@
+# No trailing slash: a worktree symlinks this from the main checkout, and a symlink is not a
+# directory to git, so `node_modules/` ignored the real one and committed the link.
+node_modules
+auth/*.json
+test-results/
+results.json
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Keep a local .env.playwright override out of git if it carries real creds.
+.env.playwright.local

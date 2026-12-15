@@ -18,7 +18,7 @@ final class DefinitionAclCoverageTest extends TestCase
 {
     public function testEveryStandaloneGridOrFormDefinitionDeclaresAnAcl(): void
     {
-        $qoliber = dirname(__DIR__, 3); // .../code/Nebula
+        $qoliber = dirname(__DIR__, 3); // .../src
         $offenders = [];
 
         foreach (glob($qoliber . '/*/view/adminhtml/{grid,form}/*.json', GLOB_BRACE) ?: [] as $file) {

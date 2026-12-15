@@ -1,0 +1,54 @@
+{
+    "id": "cms_block_edit",
+    "acl": "Nebula_CrudFixture::cmsblock",
+    "route": "nebulacrudfixture_cmsblock_edit",
+    "dataSource": {
+        "provider": "cms_block.form",
+        "config": {
+            "identifierParam": "block_id"
+        }
+    },
+    "settings": {
+        "title": "CmsBlock",
+        "identifierField": "block_id",
+        "backUrl": "nebulacrudfixture/cmsblock/index",
+        "saveUrl": "nebulacrudfixture/cmsblock/save",
+        "deleteUrl": "nebulacrudfixture/cmsblock/delete"
+    },
+    "fieldsets": {
+        "general": {
+            "label": "General",
+            "position": 10,
+            "open": true,
+            "fields": {
+                "block_id": {
+                    "label": "Entity ID",
+                    "type": "hidden",
+                    "position": 10
+                },
+                "title": {
+                    "label": "Block Title",
+                    "type": "text",
+                    "position": 20,
+                    "required": true
+                },
+                "identifier": {
+                    "label": "Block String Identifier",
+                    "type": "text",
+                    "position": 30,
+                    "required": true
+                },
+                "content": {
+                    "label": "Block Content",
+                    "type": "textarea",
+                    "position": 40
+                },
+                "is_active": {
+                    "label": "Is Block Active",
+                    "type": "toggle",
+                    "position": 50
+                }
+            }
+        }
+    }
+}

@@ -27,7 +27,7 @@
     },
     "homepage": "https://github.com/Nebula-Suite/nebula-admin-skins",
     "support": {
-        "source": "https://github.com/Nebula-Suite/nebula-admin-skins",
-        "issues": "https://github.com/Nebula-Suite/nebula-admin-skins/issues"
+        "source": "https://github.com/Nebula-Suite/admin/tree/main/src/nebula-admin-skins",
+        "issues": "https://github.com/Nebula-Suite/admin/issues"
     }
 }

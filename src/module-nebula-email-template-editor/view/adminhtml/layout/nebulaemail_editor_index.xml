@@ -22,7 +22,7 @@
             otherwise the page shows "Email Template Editor" twice.
 
             Nebula moves the `page.title` block INTO `page.main.actions` globally
-            (design/adminhtml/Nebula/backend/Magento_Backend/layout/override/base/default.xml).
+            (src/theme-adminhtml-nebula/Magento_Backend/layout/override/base/default.xml).
             Removing the container alone does NOT reliably drop a moved-in child
             (layout move/remove ordering), so remove the title block by name too —
             that is the band that was still rendering. The browser <title> is

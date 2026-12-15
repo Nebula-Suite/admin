@@ -12,7 +12,8 @@ use PHPUnit\Framework\TestCase;
  */
 class ImportedClassesExistTest extends TestCase
 {
-    private const NEBULA_ROOT = __DIR__ . '/../../..';
+    /** The monorepo's src/, which holds every Nebula package. */
+    private const SRC_ROOT = __DIR__ . '/../../..';
 
     /**
      * @return array<string, array{string, string}>
@@ -41,10 +42,28 @@ class ImportedClassesExistTest extends TestCase
     #[DataProvider('importingFiles')]
     public function testImportedNebulaClassExists(string $file, string $class): void
     {
-        $relative = str_replace('\\', '/', substr($class, strlen('Nebula\\')));
         self::assertFileExists(
-            self::NEBULA_ROOT . '/' . $relative . '.php',
+            self::sourceFileOf($class, self::SRC_ROOT),
             sprintf('%s imports %s, which does not exist', basename($file), $class)
         );
+    }
+
+    /**
+     * The source file of a Nebula class in this monorepo. src/<dir> is named after the package's
+     * mirror, not its namespace, so the class is resolved through each package's PSR-4 entry.
+     */
+    private static function sourceFileOf(string $class, string $srcRoot): string
+    {
+        foreach (glob($srcRoot . '/*/composer.json') ?: [] as $manifest) {
+            $config = json_decode((string) file_get_contents($manifest), true);
+            foreach ((array) ($config['autoload']['psr-4'] ?? []) as $namespace => $path) {
+                if (str_starts_with($class, $namespace)) {
+                    return rtrim(dirname($manifest) . '/' . $path, '/') . '/'
+                        . str_replace('\\', '/', substr($class, strlen($namespace))) . '.php';
+                }
+            }
+        }
+
+        return $srcRoot . '/' . str_replace('\\', '/', $class) . '.php';
     }
 }

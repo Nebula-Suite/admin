@@ -1,0 +1,22 @@
+[
+    {
+        "match": "upgrade-catalogue.spec.ts \u203a Upgrade catalogue screen, master switch off",
+        "why": "UPGRADE_STATE picks one run; CI runs with the master switch on, so the off half skips"
+    },
+    {
+        "match": "media-picker-modal.spec.ts \u203a the picker modal on a host that declares only the block",
+        "why": "The host under test is the Nebula CMS editor, a Pro module the Free CI shop does not have"
+    },
+    {
+        "match": "merchandiser.spec.ts \u203a Merchandiser pins (Pro) \u203a a pinned product goes to the top and stays there",
+        "why": "The Pinned products panel ships in nebula-merchandiser-pro, which the Free CI shop does not have"
+    },
+    {
+        "match": "merchandiser.spec.ts \u203a Merchandiser pins (Pro) \u203a pins from cards, reorders by drag, undoes, saves and unpins",
+        "why": "Pinning from cards ships in nebula-merchandiser-pro, which the Free CI shop does not have"
+    },
+    {
+        "match": "email-editor.spec.ts \u203a Nebula email editor \u203a store view & theme \u203a switching store view keeps a rendered preview",
+        "why": "Needs two store views; the CI shop has one"
+    }
+]

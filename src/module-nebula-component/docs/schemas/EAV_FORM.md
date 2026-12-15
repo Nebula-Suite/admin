@@ -1,6 +1,6 @@
 # Nebula EAV Form Definition
 
-> Generated from `code/Nebula/Component/schemas/eav-form.schema.json` by `bin/magento nebula:generate:schema-docs`.
+> Generated from `src/module-nebula-component/schemas/eav-form.schema.json` by `bin/magento nebula:generate:schema-docs`.
 > Do not edit by hand, re-run the generator instead.
 
 Declarative schema for a Nebula EAV admin form (type=eav). Files live at view/adminhtml/form/<id>.json and MUST set `type: "eav"` and `entity`. Inherits all shared form primitives (dataSource, settings, layout, fieldsets, field) by reference from form.schema.json.

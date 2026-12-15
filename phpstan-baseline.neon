@@ -1,0 +1,426 @@
+parameters:
+	ignoreErrors:
+		-
+			message: "#^Offset 'count' on array\\{label\\: string, count\\: int, url\\: string, description\\?\\: string\\} on left side of \\?\\? always exists and is not nullable\\.$#"
+			count: 1
+			path: src/module-nebula/ViewModel/Dashboard.php
+
+		-
+			message: "#^Unable to resolve the template type T in call to method Magento\\\\Framework\\\\View\\\\LayoutInterface\\:\\:createBlock\\(\\)$#"
+			count: 1
+			path: src/module-nebula-component/ViewModel/ContentRenderer.php
+
+		-
+			message: "#^Parameter \\#1 \\$prefix of method Magento\\\\Framework\\\\View\\\\Page\\\\Title\\:\\:prepend\\(\\) expects string, Magento\\\\Framework\\\\Phrase given\\.$#"
+			count: 1
+			path: src/module-nebula-crud-fixture/Controller/Adminhtml/CmsBlock/Edit.php
+
+		-
+			message: "#^Parameter \\#1 \\$prefix of method Magento\\\\Framework\\\\View\\\\Page\\\\Title\\:\\:prepend\\(\\) expects string, Magento\\\\Framework\\\\Phrase given\\.$#"
+			count: 1
+			path: src/module-nebula-crud-fixture/Controller/Adminhtml/CmsBlock/Index.php
+
+		-
+			message: "#^Call to an undefined method Nebula\\\\CrudFixture\\\\Api\\\\V1\\\\Data\\\\CmsBlockInterface\\:\\:addData\\(\\)\\.$#"
+			count: 1
+			path: src/module-nebula-crud-fixture/Controller/Adminhtml/CmsBlock/Save.php
+
+		-
+			message: "#^Parameter \\#1 \\$items of method Nebula\\\\CrudFixture\\\\Api\\\\V1\\\\Data\\\\CmsBlockSearchResultsInterface\\:\\:setItems\\(\\) expects array\\<Nebula\\\\CrudFixture\\\\Api\\\\V1\\\\Data\\\\CmsBlockInterface\\>, array\\<Magento\\\\Framework\\\\DataObject\\> given\\.$#"
+			count: 1
+			path: src/module-nebula-crud-fixture/Model/CmsBlockRepository.php
+
+		-
+			message: "#^Parameter \\#1 \\$object of method Magento\\\\Framework\\\\Model\\\\ResourceModel\\\\Db\\\\AbstractDb\\:\\:delete\\(\\) expects Magento\\\\Framework\\\\Model\\\\AbstractModel, Nebula\\\\CrudFixture\\\\Api\\\\V1\\\\Data\\\\CmsBlockInterface given\\.$#"
+			count: 1
+			path: src/module-nebula-crud-fixture/Model/CmsBlockRepository.php
+
+		-
+			message: "#^Parameter \\#1 \\$object of method Magento\\\\Framework\\\\Model\\\\ResourceModel\\\\Db\\\\AbstractDb\\:\\:save\\(\\) expects Magento\\\\Framework\\\\Model\\\\AbstractModel, Nebula\\\\CrudFixture\\\\Api\\\\V1\\\\Data\\\\CmsBlockInterface given\\.$#"
+			count: 1
+			path: src/module-nebula-crud-fixture/Model/CmsBlockRepository.php
+
+		-
+			message: "#^Call to an undefined method Nebula\\\\CrudFixture\\\\Api\\\\V1\\\\Data\\\\CmsBlockInterface\\:\\:getData\\(\\)\\.$#"
+			count: 1
+			path: src/module-nebula-crud-fixture/Model/DataProvider/CmsBlockFormDataProvider.php
+
+		-
+			message: "#^Collections should be used directly via factory, not via Magento\\\\Variable\\\\Model\\\\Variable\\:\\:getCollection\\(\\) method$#"
+			count: 1
+			path: src/module-nebula-directive/Model/VariableProvider.php
+
+		-
+			message: "#^Offset 'label' on array\\{label\\: string, attributes\\: array\\<Magento\\\\Eav\\\\Model\\\\Entity\\\\Attribute\\\\AbstractAttribute\\>\\} on left side of \\?\\? always exists and is not nullable\\.$#"
+			count: 1
+			path: src/module-nebula-form/Model/Form/LayoutTreeRenderer.php
+
+		-
+			message: "#^Method Nebula\\\\Form\\\\Plugin\\\\InjectFormLayout\\:\\:getInjectedMap\\(\\) return type with generic class WeakMap does not specify its types\\: TKey, TValue$#"
+			count: 1
+			path: src/module-nebula-form/Plugin/InjectFormLayout.php
+
+		-
+			message: "#^Method Nebula\\\\Grid\\\\Model\\\\GridViewRepository\\:\\:getListForUser\\(\\) should return array\\<Nebula\\\\Grid\\\\Api\\\\V1\\\\Data\\\\GridViewInterface\\> but returns array\\<int, Magento\\\\Framework\\\\DataObject\\>\\.$#"
+			count: 1
+			path: src/module-nebula-grid/Model/GridViewRepository.php
+
+		-
+			message: "#^Parameter \\#1 \\$object of method Magento\\\\Framework\\\\Model\\\\ResourceModel\\\\Db\\\\AbstractDb\\:\\:delete\\(\\) expects Magento\\\\Framework\\\\Model\\\\AbstractModel, Nebula\\\\Grid\\\\Api\\\\V1\\\\Data\\\\GridViewInterface given\\.$#"
+			count: 1
+			path: src/module-nebula-grid/Model/GridViewRepository.php
+
+		-
+			message: "#^Parameter \\#1 \\$object of method Magento\\\\Framework\\\\Model\\\\ResourceModel\\\\Db\\\\AbstractDb\\:\\:save\\(\\) expects Magento\\\\Framework\\\\Model\\\\AbstractModel, Nebula\\\\Grid\\\\Api\\\\V1\\\\Data\\\\GridViewInterface given\\.$#"
+			count: 1
+			path: src/module-nebula-grid/Model/GridViewRepository.php
+
+		-
+			message: "#^Parameter \\#1 \\$prefix of method Magento\\\\Framework\\\\View\\\\Page\\\\Title\\:\\:prepend\\(\\) expects string, Magento\\\\Framework\\\\Phrase given\\.$#"
+			count: 1
+			path: src/module-nebula-media/Controller/Adminhtml/Gallery/Index.php
+
+		-
+			message: "#^Parameter \\#1 \\$fields of method Magento\\\\Reports\\\\Model\\\\ResourceModel\\\\Product\\\\Lowstock\\\\Collection\\:\\:joinInventoryItem\\(\\) expects array, string given\\.$#"
+			count: 1
+			path: src/module-nebula-reports/Model/ResourceModel/Product/Lowstock/Collection.php
+
+		-
+			message: "#^Parameter \\#2 \\$condition of method Magento\\\\Catalog\\\\Model\\\\ResourceModel\\\\Product\\\\Collection\\:\\:addAttributeToFilter\\(\\) expects array\\|null, int given\\.$#"
+			count: 1
+			path: src/module-nebula-reports/Model/ResourceModel/Product/Lowstock/Collection.php
+
+		-
+			message: "#^Method Nebula\\\\Reports\\\\Model\\\\ResourceModel\\\\Sales\\\\Bestsellers\\\\Collection\\:\\:_beforeLoad\\(\\) should return Nebula\\\\Reports\\\\Model\\\\ResourceModel\\\\Sales\\\\Bestsellers\\\\Collection but returns Magento\\\\Framework\\\\Model\\\\ResourceModel\\\\Db\\\\Collection\\\\AbstractCollection\\.$#"
+			count: 1
+			path: src/module-nebula-reports/Model/ResourceModel/Sales/Bestsellers/Collection.php
+
+		-
+			message: "#^Parameter \\#1 \\$orderStatus of method Magento\\\\Sales\\\\Model\\\\ResourceModel\\\\Report\\\\Collection\\\\AbstractCollection\\:\\:addOrderStatusFilter\\(\\) expects string, array\\<string\\> given\\.$#"
+			count: 1
+			path: src/module-nebula-reports/Model/ResourceModel/Sales/Order/Collection.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Store\\\\Model\\\\ResourceModel\\\\Store\\\\Collection\\:\\:getId\\(\\)\\.$#"
+			count: 1
+			path: src/module-nebula-store/Model/DataProvider/StoreGroupProvider.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Store\\\\Model\\\\ResourceModel\\\\Store\\\\Collection\\:\\:getName\\(\\)\\.$#"
+			count: 1
+			path: src/module-nebula-store/Model/DataProvider/StoreGroupProvider.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Framework\\\\View\\\\Design\\\\ThemeInterface\\:\\:getParentId\\(\\)\\.$#"
+			count: 1
+			path: src/module-nebula-store/Model/DataProvider/ThemeFormProvider.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Framework\\\\View\\\\Design\\\\ThemeInterface\\:\\:getPreviewImage\\(\\)\\.$#"
+			count: 1
+			path: src/module-nebula-store/Model/DataProvider/ThemeFormProvider.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Framework\\\\View\\\\Design\\\\ThemeInterface\\:\\:getThemeTitle\\(\\)\\.$#"
+			count: 2
+			path: src/module-nebula-store/Model/DataProvider/ThemeFormProvider.php
+
+		-
+			message: "#^Left side of && is always true\\.$#"
+			count: 1
+			path: src/module-nebula-store/Model/DataProvider/ThemeFormProvider.php
+
+		-
+			message: "#^Negated boolean expression is always false\\.$#"
+			count: 1
+			path: src/module-nebula-store/Model/DataProvider/ThemeFormProvider.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Framework\\\\View\\\\Design\\\\ThemeInterface\\:\\:getPreviewImage\\(\\)\\.$#"
+			count: 2
+			path: src/module-nebula-store/ViewModel/ThemePreview.php
+
+		-
+			message: "#^Left side of && is always true\\.$#"
+			count: 1
+			path: src/module-nebula-store/ViewModel/ThemePreview.php
+
+		-
+			message: "#^Negated boolean expression is always false\\.$#"
+			count: 1
+			path: src/module-nebula-store/ViewModel/ThemePreview.php
+
+		-
+			message: "#^Method Nebula\\\\System\\\\Controller\\\\Adminhtml\\\\Notification\\\\AbstractNotification\\:\\:createPage\\(\\) should return Magento\\\\Backend\\\\Model\\\\View\\\\Result\\\\Page but returns Magento\\\\Framework\\\\View\\\\Result\\\\Page\\.$#"
+			count: 1
+			path: src/module-nebula-system/Controller/Adminhtml/Notification/AbstractNotification.php
+
+		-
+			message: "#^Method Nebula\\\\System\\\\Controller\\\\Adminhtml\\\\Notification\\\\AbstractNotification\\:\\:redirectToIndex\\(\\) should return Magento\\\\Backend\\\\Model\\\\View\\\\Result\\\\Redirect but returns Magento\\\\Framework\\\\Controller\\\\Result\\\\Redirect\\.$#"
+			count: 1
+			path: src/module-nebula-system/Controller/Adminhtml/Notification/AbstractNotification.php
+
+		-
+			message: "#^Parameter \\#1 \\$prefix of method Magento\\\\Framework\\\\View\\\\Page\\\\Title\\:\\:prepend\\(\\) expects string, Magento\\\\Framework\\\\Phrase given\\.$#"
+			count: 1
+			path: src/module-nebula-system/Controller/Adminhtml/Notification/Index.php
+
+		-
+			message: "#^Parameter \\#2 \\$alternativeText of method Magento\\\\Framework\\\\Message\\\\ManagerInterface\\:\\:addExceptionMessage\\(\\) expects string\\|null, Magento\\\\Framework\\\\Phrase given\\.$#"
+			count: 1
+			path: src/module-nebula-system/Controller/Adminhtml/Notification/MarkAsRead.php
+
+		-
+			message: "#^Parameter \\#2 \\$alternativeText of method Magento\\\\Framework\\\\Message\\\\ManagerInterface\\:\\:addExceptionMessage\\(\\) expects string\\|null, Magento\\\\Framework\\\\Phrase given\\.$#"
+			count: 1
+			path: src/module-nebula-system/Controller/Adminhtml/Notification/MassMarkAsRead.php
+
+		-
+			message: "#^Parameter \\#2 \\$alternativeText of method Magento\\\\Framework\\\\Message\\\\ManagerInterface\\:\\:addExceptionMessage\\(\\) expects string\\|null, Magento\\\\Framework\\\\Phrase given\\.$#"
+			count: 1
+			path: src/module-nebula-system/Controller/Adminhtml/Notification/MassRemove.php
+
+		-
+			message: "#^Parameter \\#2 \\$alternativeText of method Magento\\\\Framework\\\\Message\\\\ManagerInterface\\:\\:addExceptionMessage\\(\\) expects string\\|null, Magento\\\\Framework\\\\Phrase given\\.$#"
+			count: 1
+			path: src/module-nebula-system/Controller/Adminhtml/Notification/Remove.php
+
+		-
+			message: "#^Method Nebula\\\\System\\\\Controller\\\\Adminhtml\\\\Variable\\\\AbstractVariable\\:\\:createPage\\(\\) should return Magento\\\\Backend\\\\Model\\\\View\\\\Result\\\\Page but returns Magento\\\\Framework\\\\View\\\\Result\\\\Page\\.$#"
+			count: 1
+			path: src/module-nebula-system/Controller/Adminhtml/Variable/AbstractVariable.php
+
+		-
+			message: "#^Method Nebula\\\\System\\\\Controller\\\\Adminhtml\\\\Variable\\\\Delete\\:\\:execute\\(\\) should return Magento\\\\Backend\\\\Model\\\\View\\\\Result\\\\Redirect but returns Magento\\\\Framework\\\\Controller\\\\Result\\\\Redirect\\.$#"
+			count: 2
+			path: src/module-nebula-system/Controller/Adminhtml/Variable/Delete.php
+
+		-
+			message: "#^Parameter \\#1 \\$prefix of method Magento\\\\Framework\\\\View\\\\Page\\\\Title\\:\\:prepend\\(\\) expects string, Magento\\\\Framework\\\\Phrase given\\.$#"
+			count: 1
+			path: src/module-nebula-system/Controller/Adminhtml/Variable/Edit.php
+
+		-
+			message: "#^Parameter \\#1 \\$prefix of method Magento\\\\Framework\\\\View\\\\Page\\\\Title\\:\\:prepend\\(\\) expects string, Magento\\\\Framework\\\\Phrase given\\.$#"
+			count: 1
+			path: src/module-nebula-system/Controller/Adminhtml/Variable/Index.php
+
+		-
+			message: "#^Method Nebula\\\\System\\\\Controller\\\\Adminhtml\\\\Variable\\\\Save\\:\\:execute\\(\\) should return Magento\\\\Backend\\\\Model\\\\View\\\\Result\\\\Redirect but returns Magento\\\\Framework\\\\Controller\\\\Result\\\\Redirect\\.$#"
+			count: 4
+			path: src/module-nebula-system/Controller/Adminhtml/Variable/Save.php
+
+		-
+			message: "#^Call to an undefined method Magento\\\\Framework\\\\View\\\\LayoutInterface\\:\\:initMessages\\(\\)\\.$#"
+			count: 1
+			path: src/module-nebula-system/Controller/Adminhtml/Variable/Validate.php
+
+		-
+			message: "#^Method Nebula\\\\System\\\\Model\\\\ResourceModel\\\\Bulk\\\\Grid\\\\Collection\\:\\:_initSelect\\(\\) with return type void returns \\$this\\(Nebula\\\\System\\\\Model\\\\ResourceModel\\\\Bulk\\\\Grid\\\\Collection\\) but should not return anything\\.$#"
+			count: 1
+			path: src/module-nebula-system/Model/ResourceModel/Bulk/Grid/Collection.php
+
+		-
+			message: "#^Strict comparison using \\=\\=\\= between Nebula\\\\Form\\\\Block\\\\Form and false will always evaluate to false\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Block/Adminhtml/Checkout/Agreement/Manager.php
+
+		-
+			message: "#^Ternary operator condition is always true\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Block/Adminhtml/Checkout/Agreement/Manager.php
+
+		-
+			message: "#^Strict comparison using \\=\\=\\= between Nebula\\\\Form\\\\Block\\\\Form and false will always evaluate to false\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Block/Adminhtml/Review/Rating/Manager.php
+
+		-
+			message: "#^Ternary operator condition is always true\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Block/Adminhtml/Review/Rating/Manager.php
+
+		-
+			message: "#^Method Nebula\\\\Theme\\\\Block\\\\BillingAgreementView\\:\\:getRelatedOrders\\(\\) should return array\\<Magento\\\\Sales\\\\Model\\\\Order\\> but returns array\\<int, Magento\\\\Framework\\\\DataObject\\>\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Block/BillingAgreementView.php
+
+		-
+			message: "#^Method Nebula\\\\Theme\\\\Block\\\\TransactionView\\:\\:getChildTransactions\\(\\) should return array\\<Magento\\\\Sales\\\\Model\\\\Order\\\\Payment\\\\Transaction\\> but returns array\\<int, Magento\\\\Framework\\\\DataObject\\>\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Block/TransactionView.php
+
+		-
+			message: "#^Method Nebula\\\\Theme\\\\Controller\\\\Adminhtml\\\\Agreement\\\\AbstractAgreement\\:\\:createPage\\(\\) should return Magento\\\\Backend\\\\Model\\\\View\\\\Result\\\\Page but returns Magento\\\\Framework\\\\View\\\\Result\\\\Page\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Controller/Adminhtml/Agreement/AbstractAgreement.php
+
+		-
+			message: "#^Parameter \\#1 \\$prefix of method Magento\\\\Framework\\\\View\\\\Page\\\\Title\\:\\:prepend\\(\\) expects string, Magento\\\\Framework\\\\Phrase given\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Controller/Adminhtml/Agreement/AbstractAgreement.php
+
+		-
+			message: "#^Parameter \\#1 \\$label of method Magento\\\\Backend\\\\App\\\\AbstractAction\\:\\:_addBreadcrumb\\(\\) expects string, Magento\\\\Framework\\\\Phrase given\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Controller/Adminhtml/Newsletter/Template/Index.php
+
+		-
+			message: "#^Parameter \\#1 \\$prefix of method Magento\\\\Framework\\\\View\\\\Page\\\\Title\\:\\:prepend\\(\\) expects string, Magento\\\\Framework\\\\Phrase given\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Controller/Adminhtml/Newsletter/Template/Index.php
+
+		-
+			message: "#^Parameter \\#2 \\$title of method Magento\\\\Backend\\\\App\\\\AbstractAction\\:\\:_addBreadcrumb\\(\\) expects string, Magento\\\\Framework\\\\Phrase given\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Controller/Adminhtml/Newsletter/Template/Index.php
+
+		-
+			message: "#^Return type \\(void\\) of method Nebula\\\\Theme\\\\Controller\\\\Adminhtml\\\\Newsletter\\\\Template\\\\Index\\:\\:execute\\(\\) should be compatible with return type \\(Magento\\\\Framework\\\\App\\\\ResponseInterface\\|Magento\\\\Framework\\\\Controller\\\\ResultInterface\\) of method Magento\\\\Framework\\\\App\\\\ActionInterface\\:\\:execute\\(\\)$#"
+			count: 3
+			path: src/module-nebula-theme/Controller/Adminhtml/Newsletter/Template/Index.php
+
+		-
+			message: "#^Parameter \\#1 \\$prefix of method Magento\\\\Framework\\\\View\\\\Page\\\\Title\\:\\:prepend\\(\\) expects string, Magento\\\\Framework\\\\Phrase given\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Controller/Adminhtml/Product/Set/Add.php
+
+		-
+			message: "#^Method Nebula\\\\Theme\\\\Controller\\\\Adminhtml\\\\Rating\\\\AbstractRating\\:\\:createPage\\(\\) should return Magento\\\\Backend\\\\Model\\\\View\\\\Result\\\\Page but returns Magento\\\\Framework\\\\View\\\\Result\\\\Page\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Controller/Adminhtml/Rating/AbstractRating.php
+
+		-
+			message: "#^Parameter \\#1 \\$prefix of method Magento\\\\Framework\\\\View\\\\Page\\\\Title\\:\\:prepend\\(\\) expects string, Magento\\\\Framework\\\\Phrase given\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Controller/Adminhtml/Rating/AbstractRating.php
+
+		-
+			message: "#^Method Nebula\\\\Theme\\\\Controller\\\\Adminhtml\\\\TaxRate\\\\AbstractTaxRate\\:\\:createPage\\(\\) should return Magento\\\\Backend\\\\Model\\\\View\\\\Result\\\\Page but returns Magento\\\\Framework\\\\View\\\\Result\\\\Page\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Controller/Adminhtml/TaxRate/AbstractTaxRate.php
+
+		-
+			message: "#^Parameter \\#1 \\$prefix of method Magento\\\\Framework\\\\View\\\\Page\\\\Title\\:\\:prepend\\(\\) expects string, Magento\\\\Framework\\\\Phrase given\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Controller/Adminhtml/TaxRate/AbstractTaxRate.php
+
+		-
+			message: "#^Method Nebula\\\\Theme\\\\Controller\\\\Adminhtml\\\\TaxRule\\\\AbstractTaxRule\\:\\:createPage\\(\\) should return Magento\\\\Backend\\\\Model\\\\View\\\\Result\\\\Page but returns Magento\\\\Framework\\\\View\\\\Result\\\\Page\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Controller/Adminhtml/TaxRule/AbstractTaxRule.php
+
+		-
+			message: "#^Parameter \\#1 \\$prefix of method Magento\\\\Framework\\\\View\\\\Page\\\\Title\\:\\:prepend\\(\\) expects string, Magento\\\\Framework\\\\Phrase given\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Controller/Adminhtml/TaxRule/AbstractTaxRule.php
+
+		-
+			message: "#^Offset '0' on array\\<string, string\\> on left side of \\?\\? does not exist\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Model/DataProvider/AgreementGridProvider.php
+
+		-
+			message: "#^Offset 'label' on array\\{value\\: string\\|null, label\\: string, depth\\: int, group\\?\\: bool, all\\?\\: bool\\} on left side of \\?\\? always exists and is not nullable\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Model/DataProvider/AgreementGridProvider.php
+
+		-
+			message: "#^Parameter \\#1 \\$category of method Nebula\\\\Theme\\\\Model\\\\DataProvider\\\\CategoryFormProvider\\:\\:buildPathLabel\\(\\) expects Magento\\\\Catalog\\\\Model\\\\Category, Magento\\\\Catalog\\\\Api\\\\Data\\\\CategoryInterface given\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Model/DataProvider/CategoryFormProvider.php
+
+		-
+			message: "#^Parameter \\#1 \\$modelId of method Magento\\\\Framework\\\\Model\\\\AbstractModel\\:\\:load\\(\\) expects int, string given\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Model/DataProvider/OrderStatusProvider.php
+
+		-
+			message: "#^Call to method Magento\\\\Backend\\\\Model\\\\Session\\:\\:getSourceFormData\\(\\) on a separate line has no effect\\.$#"
+			count: 2
+			path: src/module-nebula-theme/Model/DataProvider/SourceProvider.php
+
+		-
+			message: "#^Parameter \\#1 \\$flag of method Magento\\\\Sales\\\\Model\\\\AdminOrder\\\\Create\\:\\:setShippingAsBilling\\(\\) expects bool, int given\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Model/OrderCreate/PostedQuoteData.php
+
+		-
+			message: "#^Parameter \\#1 \\$id of method Magento\\\\Review\\\\Helper\\\\Action\\\\Pager\\:\\:getNextItemId\\(\\) expects int, string given\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Model/RecordPager/ReviewRecordPager.php
+
+		-
+			message: "#^Parameter \\#1 \\$id of method Magento\\\\Review\\\\Helper\\\\Action\\\\Pager\\:\\:getPreviousItemId\\(\\) expects int, string given\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Model/RecordPager/ReviewRecordPager.php
+
+		-
+			message: "#^Parameter \\#1 \\$storageId of method Magento\\\\Review\\\\Helper\\\\Action\\\\Pager\\:\\:setStorageId\\(\\) expects int, string given\\.$#"
+			count: 2
+			path: src/module-nebula-theme/Model/RecordPager/ReviewRecordPager.php
+
+		-
+			message: "#^Instanceof between Magento\\\\Framework\\\\Event and Nebula\\\\Component\\\\Model\\\\Event\\\\GridDataEvent will always evaluate to false\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Observer/ReviewGridColumns.php
+
+		-
+			message: "#^Method Nebula\\\\Theme\\\\Observer\\\\ReviewGridColumns\\:\\:authorType\\(\\) is unused\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Observer/ReviewGridColumns.php
+
+		-
+			message: "#^Method Nebula\\\\Theme\\\\Observer\\\\ReviewGridColumns\\:\\:storeNames\\(\\) is unused\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Observer/ReviewGridColumns.php
+
+		-
+			message: "#^Result of \\|\\| is always true\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Observer/ReviewGridColumns.php
+
+		-
+			message: "#^Unreachable statement \\- code above always terminates\\.$#"
+			count: 1
+			path: src/module-nebula-theme/Observer/ReviewGridColumns.php
+
+		-
+			message: "#^Method Nebula\\\\Theme\\\\ViewModel\\\\OrderCreate\\\\AddressForm\\:\\:getQuoteAddress\\(\\) never returns null so it can be removed from the return type\\.$#"
+			count: 1
+			path: src/module-nebula-theme/ViewModel/OrderCreate/AddressForm.php
+
+		-
+			message: "#^Method Nebula\\\\Theme\\\\ViewModel\\\\OrderCreate\\\\Summary\\:\\:fmt\\(\\) has parameter \\$store with no type specified\\.$#"
+			count: 1
+			path: src/module-nebula-theme/ViewModel/OrderCreate/Summary.php
+
+		-
+			message: "#^Offset 'depth' on array\\{value\\: string\\|null, label\\: string, depth\\: int, group\\?\\: bool, all\\?\\: bool\\} on left side of \\?\\? always exists and is not nullable\\.$#"
+			count: 1
+			path: src/module-nebula-theme/ViewModel/Review/NewReview.php
+
+		-
+			message: "#^Offset 'label' on array\\{value\\: string\\|null, label\\: string, depth\\: int, group\\?\\: bool, all\\?\\: bool\\} on left side of \\?\\? always exists and is not nullable\\.$#"
+			count: 1
+			path: src/module-nebula-theme/ViewModel/Review/NewReview.php
+
+		-
+			message: "#^Parameter \\#1 \\$storeId of method Magento\\\\Review\\\\Model\\\\ResourceModel\\\\Rating\\\\Collection\\:\\:setStoreFilter\\(\\) expects int, array given\\.$#"
+			count: 1
+			path: src/module-nebula-theme/ViewModel/ReviewRatings.php
+
+		-
+			message: "#^Parameter \\#1 \\$pageId of method Magento\\\\Cms\\\\Api\\\\PageRepositoryInterface\\:\\:getById\\(\\) expects int, string given\\.$#"
+			count: 1
+			path: src/module-nebula-theme/ViewModel/WidgetChooser/CmsPage.php
+
+		-
+			message: "#^Left side of && is always true\\.$#"
+			count: 1
+			path: src/module-nebula-user/Model/DataProvider/AdminUserProvider.php
+
+		-
+			message: "#^Parameter \\#1 \\$roleId of method Magento\\\\Authorization\\\\Model\\\\Acl\\\\AclRetriever\\:\\:getAllowedResourcesByRole\\(\\) expects string, int\\<min, \\-1\\>\\|int\\<1, max\\> given\\.$#"
+			count: 1
+			path: src/module-nebula-user/ViewModel/RoleResourcesTree.php

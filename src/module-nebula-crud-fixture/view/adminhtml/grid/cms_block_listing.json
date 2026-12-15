@@ -1,0 +1,98 @@
+{
+    "id": "cms_block_listing",
+    "acl": "Nebula_CrudFixture::cmsblock",
+    "dataSource": {
+        "provider": "grid.collection",
+        "config": {
+            "collection": "cms_block.collection"
+        }
+    },
+    "settings": {
+        "pageSize": 20,
+        "pageSizes": [
+            10,
+            20,
+            50
+        ],
+        "defaultSort": {
+            "field": "block_id",
+            "direction": "asc"
+        },
+        "addButton": {
+            "label": "Add New Cms Block",
+            "url": "nebulacrudfixture/cmsblock/new"
+        },
+        "massActionIdField": "block_id",
+        "massActions": [
+            {
+                "id": "delete",
+                "label": "Delete",
+                "url": "nebulacrudfixture/cmsblock/massDelete",
+                "confirm": "Delete selected?"
+            }
+        ]
+    },
+    "columns": {
+        "block_id": {
+            "label": "Entity ID",
+            "type": "text",
+            "sortable": true,
+            "position": 10,
+            "filter": "range"
+        },
+        "title": {
+            "label": "Block Title",
+            "type": "text",
+            "sortable": true,
+            "position": 20,
+            "filter": "text",
+            "searchable": true
+        },
+        "identifier": {
+            "label": "Block String Identifier",
+            "type": "text",
+            "sortable": true,
+            "position": 30,
+            "filter": "text",
+            "searchable": true
+        },
+        "creation_time": {
+            "label": "Block Creation Time",
+            "type": "date",
+            "sortable": true,
+            "position": 40,
+            "filter": "date"
+        },
+        "update_time": {
+            "label": "Block Modification Time",
+            "type": "date",
+            "sortable": true,
+            "position": 50,
+            "filter": "date"
+        },
+        "is_active": {
+            "label": "Is Block Active",
+            "type": "boolean",
+            "sortable": true,
+            "position": 60,
+            "filter": "select"
+        },
+        "actions": {
+            "label": "",
+            "type": "actions",
+            "actions": [
+                {
+                    "label": "Edit",
+                    "url": "nebulacrudfixture/cmsblock/edit/block_id/{{block_id}}"
+                },
+                {
+                    "label": "Delete",
+                    "url": "nebulacrudfixture/cmsblock/delete/block_id/{{block_id}}",
+                    "method": "post",
+                    "confirm": "Are you sure?"
+                }
+            ],
+            "position": 999
+        }
+    }
+}

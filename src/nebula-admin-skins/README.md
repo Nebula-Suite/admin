@@ -1,5 +1,7 @@
 # Nebula Admin Skins
 
+> Read-only mirror of [admin/src/nebula-admin-skins](https://github.com/Nebula-Suite/admin/tree/main/src/nebula-admin-skins). Open issues and pull requests there.
+
 Thirteen extra colour schemes for the Nebula admin theme. Nebula itself ships six skins (Slate, Indigo, Tokyo Night, High Contrast and the two colour blind presets). The rest live here, so a shop installs only the ones it wants.
 
 | Id | Label | Extra sections |

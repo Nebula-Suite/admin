@@ -1,0 +1,26 @@
+# Runtime distributions retain LICENSE.md, CHANGELOG.md, README.md and compiled assets.
+/Test export-ignore
+/tests export-ignore
+/UiBridge/Test export-ignore
+/dev-tools export-ignore
+/.github export-ignore
+/phpunit.xml.dist export-ignore
+/phpstan.neon.dist export-ignore
+/node_modules export-ignore
+/web/node_modules export-ignore
+/web/test-results export-ignore
+/web/playwright-report export-ignore
+# What a `git archive` (and therefore a Composer dist download of this repository) leaves out.
+/tests            export-ignore
+/docs/ai          export-ignore
+/dev-tools        export-ignore
+/.superpowers     export-ignore
+/.github          export-ignore
+/phpstan.neon.dist          export-ignore
+/phpstan-baseline.neon      export-ignore
+/phpstan-pro.neon.dist      export-ignore
+/phpstan-pro-baseline.neon  export-ignore
+/phpcs.xml.dist   export-ignore
+/.gitattributes   export-ignore
+/.gitignore       export-ignore
+/phpstan-stubs export-ignore
