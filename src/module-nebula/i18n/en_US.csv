@@ -1,0 +1,37 @@
+"Standard (Sidebar + Form)","Standard (Sidebar + Form)"
+"Refreshed (Drawer Tree + Full Tabs)","Refreshed (Drawer Tree + Full Tabs)"
+"Unified (Drawer Tree + Top Sections + Tabs)","Unified (Drawer Tree + Top Sections + Tabs)"
+"Tabbed Sidebar (Sidebar on Desktop, Drawer on Mobile)","Tabbed Sidebar (Sidebar on Desktop, Drawer on Mobile)"
+"Sidebar (left)","Sidebar (left)"
+"Top (horizontal)","Top (horizontal)"
+"Use Default","Use Default"
+"Use Website","Use Website"
+"Use system value","Use system value"
+Synchronizing…,Synchronizing…
+Synchronize,Synchronize
+Nebula,Nebula
+"Nebula Admin Theme","Nebula Admin Theme"
+Settings,Settings
+"Menu Position","Menu Position"
+"Controls where the main navigation menu appears.","Controls where the main navigation menu appears."
+"Color Scheme","Color Scheme"
+"Select a color scheme for the admin panel. Third-party modules can add custom schemes by
+                        placing JSON files in view/adminhtml/nebula/skin/.","Select a color scheme for the admin panel. Third-party modules can add custom schemes by
+                        placing JSON files in view/adminhtml/nebula/skin/."
+"Use tabbed edit layouts","Use tabbed edit layouts"
+"Split the Product, CMS Page, CMS Block and Landing Page edit screens into tabs instead of
+                        one long form. The landing page layout has no effect unless Nebula_LandingPage is
+                        installed.","Split the Product, CMS Page, CMS Block and Landing Page edit screens into tabs instead of
+                        one long form. The landing page layout has no effect unless Nebula_LandingPage is
+                        installed."
+"Category View Type","Category View Type"
+"Select the layout style for the Magento category edit page.","Select the layout style for the Magento category edit page."
+"Show Payment Recommendations","Show Payment Recommendations"
+"Show the marketing blocks on Stores > Configuration > Sales > Payment Methods
+                        (Mollie ""Hyvä's Top Pick"" and the ""Go to Payment Services"" link). Hidden by default. Your actual
+                        payment method settings are never affected by this.","Show the marketing blocks on Stores > Configuration > Sales > Payment Methods
+                        (Mollie ""Hyvä's Top Pick"" and the ""Go to Payment Services"" link). Hidden by default. Your actual
+                        payment method settings are never affected by this."
+"Disable the MageOS modules.","Disable the MageOS modules."
+"These modules add admin screens and menu items that Nebula does not support or style, and no Nebula module depends on them.","These modules add admin screens and menu items that Nebula does not support or style, and no Nebula module depends on them."
+"Run this, then clear the cache:","Run this, then clear the cache:"

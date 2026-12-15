@@ -1,0 +1,295 @@
+<?xml version="1.0" ?>
+<config
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd"
+>
+    <system>
+        <!-- All Nebula settings live under their own top-level "Nebula" tab. -->
+        <tab id="nebula" translate="label" sortOrder="900">
+            <label>Nebula</label>
+        </tab>
+        <section
+            id="nebula"
+            translate="label"
+            type="text"
+            sortOrder="10"
+            showInDefault="1"
+            showInWebsite="1"
+            showInStore="1"
+        >
+            <label>Nebula Admin Theme</label>
+            <tab>nebula</tab>
+            <resource>Nebula_Core::config</resource>
+            <group
+                id="theme"
+                translate="label"
+                type="text"
+                sortOrder="10"
+                showInDefault="1"
+                showInWebsite="1"
+                showInStore="1"
+            >
+                <label>Settings</label>
+                <field
+                    id="admin_theme"
+                    translate="label comment"
+                    type="select"
+                    sortOrder="5"
+                    showInDefault="1"
+                    showInWebsite="0"
+                    showInStore="0"
+                >
+                    <label>Admin Theme</label>
+                    <comment><![CDATA[Which theme the admin renders in. Only Nebula and themes that
+                        declare <parent>Nebula/backend</parent> are listed: a descendant inherits
+                        Nebula's layout and templates, so it can override theme-level files
+                        (root.phtml, the menu, the login shell, app.css) without editing vendor/.
+                        An unrelated theme is refused and the packaged one is used instead.]]></comment>
+                    <source_model>Nebula\Core\Model\Config\Source\AdminTheme</source_model>
+                </field>
+                <field
+                    id="menu_position"
+                    translate="label comment"
+                    type="select"
+                    sortOrder="10"
+                    showInDefault="1"
+                    showInWebsite="1"
+                    showInStore="1"
+                >
+                    <label>Menu Position</label>
+                    <comment>Controls where the main navigation menu appears.</comment>
+                    <backend_model>Nebula\Core\Model\Config\Backend\MenuPosition</backend_model>
+                    <source_model>Nebula\Core\Model\Config\Source\MenuPosition</source_model>
+                </field>
+                <field
+                    id="config_nav_position"
+                    translate="label comment"
+                    type="select"
+                    sortOrder="15"
+                    showInDefault="1"
+                    showInWebsite="1"
+                    showInStore="1"
+                >
+                    <label>Configuration Menu Position</label>
+                    <comment>Where the section menu sits on this page. Sidebar is a fixed left column. Rail is the same
+                        column with a control that collapses it to a strip, giving the form the width back. Toolbar
+                        drops the column entirely and puts the menu behind a button beside the scope picker, which is
+                        the one to choose if you work at narrow widths with the main menu collapsed.</comment>
+                    <source_model>Nebula\Core\Model\Config\Source\ConfigNavPosition</source_model>
+                </field>
+                <field
+                    id="skin"
+                    translate="label comment"
+                    type="select"
+                    sortOrder="20"
+                    showInDefault="1"
+                    showInWebsite="1"
+                    showInStore="1"
+                >
+                    <label>Color Scheme</label>
+                    <comment>Select a color scheme for the admin panel. Third-party modules can add custom schemes by
+                        placing JSON files in view/adminhtml/nebula/skin/.</comment>
+                    <source_model>Nebula\Skin\Model\Source\SkinList</source_model>
+                </field>
+                <field
+                    id="use_tabbed_edit_layouts"
+                    translate="label comment"
+                    type="select"
+                    sortOrder="30"
+                    showInDefault="1"
+                    showInWebsite="1"
+                    showInStore="1"
+                >
+                    <label>Use tabbed edit layouts</label>
+                    <comment>Split the Product, CMS Page, CMS Block and Landing Page edit screens into tabs instead of
+                        one long form. The landing page layout has no effect unless Nebula_LandingPage is
+                        installed.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field
+                    id="category_view_type"
+                    translate="label comment"
+                    type="select"
+                    sortOrder="40"
+                    showInDefault="1"
+                    showInWebsite="1"
+                    showInStore="1"
+                >
+                    <label>Category View Type</label>
+                    <comment>Select the layout style for the Magento category edit page.</comment>
+                    <source_model>Nebula\Core\Model\Config\Source\CategoryViewType</source_model>
+                </field>
+                <field
+                    id="show_payment_recommendations"
+                    translate="label comment"
+                    type="select"
+                    sortOrder="50"
+                    showInDefault="1"
+                    showInWebsite="1"
+                    showInStore="1"
+                >
+                    <label>Show Payment Recommendations</label>
+                    <comment>Show the marketing blocks on Stores &gt; Configuration &gt; Sales &gt; Payment Methods
+                        (Mollie "Hyvä's Top Pick" and the "Go to Payment Services" link). Hidden by default. Your actual
+                        payment method settings are never affected by this.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+            </group>
+            <!--
+                Default scope only. There is one admin login screen; a website or
+                store-view override could never be reached, so offering the
+                scope switcher here would only invite someone to set a value
+                that never renders.
+            -->
+            <group
+                id="login"
+                translate="label comment"
+                type="text"
+                sortOrder="20"
+                showInDefault="1"
+            >
+                <label>Login Screen</label>
+                <comment>The branding panel beside the sign-in form. Leave a field empty to keep Nebula's own
+                    wording, which is translated with the rest of the admin; anything you type here is shown
+                    verbatim, in the language you type it.</comment>
+                <field
+                    id="logo"
+                    translate="label comment"
+                    type="image"
+                    sortOrder="10"
+                    showInDefault="1"
+                >
+                    <label>Logo</label>
+                    <comment>Shown at 64&#215;64 inside a rounded tile. A square image is what fits; anything else is
+                        letterboxed rather than cropped. Leave empty for the Nebula mark.</comment>
+                    <backend_model>Nebula\Core\Model\Config\Backend\BrandingImage</backend_model>
+                    <upload_dir config="system/filesystem/media" scope_info="1">nebula/login</upload_dir>
+                    <base_url type="media" scope_info="1">nebula/login</base_url>
+                </field>
+                <field
+                    id="title"
+                    translate="label comment"
+                    type="text"
+                    sortOrder="20"
+                    showInDefault="1"
+                >
+                    <label>Title</label>
+                    <comment>The large line under the logo. Default: Nebula.</comment>
+                </field>
+                <field
+                    id="subtitle"
+                    translate="label comment"
+                    type="text"
+                    sortOrder="30"
+                    showInDefault="1"
+                >
+                    <label>Subtitle</label>
+                    <comment>The line below the title. Default: Administration Panel.</comment>
+                </field>
+                <field
+                    id="tagline"
+                    translate="label comment"
+                    type="textarea"
+                    sortOrder="40"
+                    showInDefault="1"
+                >
+                    <label>Tagline</label>
+                    <comment>The small paragraph at the bottom. Keep it short — the column is narrow and long text
+                        pushes the panel out of balance.</comment>
+                </field>
+            </group>
+            <!--
+                Same scope reasoning as the login group above: there is one admin, so a website or
+                store-view override could never be reached.
+            -->
+            <group
+                id="admin"
+                translate="label comment"
+                type="text"
+                sortOrder="30"
+                showInDefault="1"
+            >
+                <label>Admin Branding</label>
+                <comment>The mark and wording inside the admin itself. Leave a field empty to keep
+                    Nebula's own; anything you set is used verbatim.</comment>
+                <field
+                    id="logo"
+                    translate="label comment"
+                    type="image"
+                    sortOrder="10"
+                    showInDefault="1"
+                >
+                    <label>Sidebar Logo</label>
+                    <comment>Shown at 32&#215;32 beside the wordmark, and it collapses with the sidebar. A
+                        square image fits; anything else is contained rather than cropped. Leave empty for
+                        the Nebula mark.</comment>
+                    <backend_model>Nebula\Core\Model\Config\Backend\BrandingImage</backend_model>
+                    <upload_dir config="system/filesystem/media" scope_info="1">nebula/admin</upload_dir>
+                    <base_url type="media" scope_info="1">nebula/admin</base_url>
+                </field>
+                <field
+                    id="wordmark"
+                    translate="label comment"
+                    type="text"
+                    sortOrder="20"
+                    showInDefault="1"
+                >
+                    <label>Wordmark</label>
+                    <comment>The word beside the mark. Default: Nebula. Long words are truncated by the
+                        sidebar rather than wrapping it.</comment>
+                </field>
+                <field
+                    id="favicon"
+                    translate="label comment"
+                    type="image"
+                    sortOrder="30"
+                    showInDefault="1"
+                >
+                    <label>Favicon</label>
+                    <comment>The browser tab icon for admin pages. PNG, square, 96&#215;96 or larger. Leave
+                        empty for the Nebula mark.</comment>
+                    <backend_model>Nebula\Core\Model\Config\Backend\BrandingFavicon</backend_model>
+                    <upload_dir config="system/filesystem/media" scope_info="1">nebula/admin</upload_dir>
+                    <base_url type="media" scope_info="1">nebula/admin</base_url>
+                </field>
+            </group>
+            <!--
+                Default scope only: the menu and the notice are admin-wide, one admin for every store view.
+            -->
+            <group
+                id="storefront_only"
+                translate="label comment"
+                type="text"
+                sortOrder="40"
+                showInDefault="1"
+            >
+                <label>Storefront-only Features</label>
+                <comment>Some features, such as product labels, save data on any theme but only a Nebula
+                    storefront theme renders it. Their menu items are hidden while no store view uses a
+                    Nebula theme.</comment>
+                <field
+                    id="show_menu_always"
+                    translate="label comment"
+                    type="select"
+                    sortOrder="10"
+                    showInDefault="1"
+                >
+                    <label>Show Menu Items Without a Nebula Storefront</label>
+                    <comment>Set to Yes when your own theme renders this data.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field
+                    id="docs_url"
+                    translate="label comment"
+                    type="text"
+                    sortOrder="20"
+                    showInDefault="1"
+                >
+                    <label>Developer Docs Link</label>
+                    <comment>Where the notice on those pages links for rendering the data in your own theme.
+                        Leave empty to name the docs page without a link.</comment>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

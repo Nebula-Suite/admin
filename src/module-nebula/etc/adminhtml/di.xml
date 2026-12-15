@@ -1,0 +1,168 @@
+<?xml version="1.0" ?>
+<config
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd"
+>
+    <preference for="Magento\Backend\Block\Menu" type="Nebula\Core\Block\Menu" />
+    <preference for="Magento\Config\Block\System\Config\Form\Field" type="Nebula\Core\Block\Config\Form\Field" />
+    <preference
+        for="Magento\Config\Block\System\Config\Form\Fieldset"
+        type="Nebula\Core\Block\Config\Form\Fieldset"
+    />
+    <!--
+        Re-render only "Merchant Location" with Nebula chrome (fixes the vendor
+        double header). All other PayPal "Expanded" groups, including the
+        Recommended Solutions container that holds the real payment config, are
+        left to the vendor renderer by PaymentGroup itself.
+    -->
+    <preference
+        for="Magento\Paypal\Block\Adminhtml\System\Config\Fieldset\Expanded"
+        type="Nebula\Core\Block\Config\Form\Fieldset\PaymentGroup"
+    />
+    <!--
+        Adobe Payment Services renders its config groups with its own fieldset
+        classes, bypassing Nebula chrome (hence the unstyled, flat look).
+        Route them through Nebula so they become panels: the config container
+        (Fieldset\Payment) becomes a transparent pass-through that drops the
+        marketing banner, and each config group (Fieldset\Child) becomes a
+        Nebula sub-panel.
+    -->
+    <preference
+        for="Magento\PaymentServicesBase\Block\Adminhtml\System\Config\Fieldset\Payment"
+        type="Nebula\Core\Block\Config\Form\Fieldset\TransparentFieldset"
+    />
+    <preference
+        for="Magento\PaymentServicesBase\Block\Adminhtml\System\Config\Fieldset\Child"
+        type="Nebula\Core\Block\Config\Form\Fieldset"
+    />
+
+    <type name="Magento\Config\Block\System\Config\Form\Fieldset">
+        <plugin
+            name="nebula_hide_payment_marketing"
+            type="Nebula\Core\Plugin\Config\HidePaymentMarketing"
+            sortOrder="10"
+        />
+    </type>
+    <preference for="Magento\Config\Block\System\Config\Form" type="Nebula\Core\Block\Config\Form" />
+    <preference
+        for="Magento\Backend\Block\Widget\Form\Element\Dependence"
+        type="Nebula\Core\Block\Widget\Form\Element\Dependence"
+    />
+    <preference
+        for="Magento\MediaStorage\Block\System\Config\System\Storage\Media\Synchronize"
+        type="Nebula\Core\Block\Config\Form\Field\MediaSynchronize"
+    />
+
+    <!--
+        The admin menu is Nebula's own, and under a legacy theme it has to give the stock one back.
+        Menu XML is declarative, so the converted command list is the first place the contributions
+        can be filtered.
+    -->
+    <type name="Magento\Backend\Model\Menu\Config\Converter">
+        <plugin
+            name="nebula_stand_down_menu_in_legacy_theme"
+            type="Nebula\Core\Plugin\Menu\StandDownMenuInLegacyTheme"
+        />
+    </type>
+
+    <!--
+        Features whose data only the Nebula storefront renders. Landing Pages are not listed: their
+        page renders in the stock `content` container on any theme.
+    -->
+    <type name="Nebula\Core\Model\Storefront\StorefrontOnlyFeatures">
+        <arguments>
+            <argument name="features" xsi:type="array">
+                <item name="Nebula_ProductLabel::manage" xsi:type="array">
+                    <item name="label" xsi:type="string" translate="true">Product labels</item>
+                    <item name="action_prefix" xsi:type="string">nebula_product_label_</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\Backend\Model\Menu\Item">
+        <plugin name="nebula_hide_storefront_only_items" type="Nebula\Core\Plugin\Menu\HideStorefrontOnlyItems"/>
+    </type>
+    <type name="Magento\Backend\Block\Menu">
+        <plugin name="nebula_storefront_only_menu_cache_key" type="Nebula\Core\Plugin\Menu\HideStorefrontOnlyItems"/>
+    </type>
+
+    <type name="Magento\Config\Block\System\Config\Form\Field\FieldArray\AbstractFieldArray">
+        <plugin
+            name="nebula_array_field_render"
+            type="Nebula\Core\Plugin\Config\ArrayFieldRenderPlugin"
+            sortOrder="10"
+        />
+    </type>
+
+    <!--
+        Bound to the page result rather than to the attribute renderer: the class belongs in the
+        page config, which owns the body attributes, and appending it to the renderer's finished
+        output put it beside the class attribute instead of inside it (#277).
+    -->
+    <type name="Magento\Framework\View\Result\Page">
+        <plugin
+            name="nebula_menu_position_body_class"
+            type="Nebula\Core\Plugin\AddMenuPositionBodyClass"
+            sortOrder="10"
+        />
+    </type>
+
+    <type name="Magento\Framework\View\Page\Config\Renderer">
+        <plugin
+            name="nebula_replace_magento_favicon"
+            type="Nebula\Core\Plugin\ReplaceMagentoFavicon"
+            sortOrder="10"
+        />
+    </type>
+
+    <type name="Magento\Framework\View\Model\Layout\Merge">
+        <plugin
+            name="nebula_swap_page_layout_for_top_menu"
+            type="Nebula\Core\Plugin\SwapPageLayoutForTopMenu"
+            sortOrder="20"
+        />
+    </type>
+
+    <type name="Magento\Theme\Model\View\Design">
+        <plugin name="nebula_force_theme" type="Nebula\Core\Plugin\ForceAdminTheme" sortOrder="100" />
+    </type>
+
+    <type name="Magento\Framework\View\Layout\File\Collector\Aggregated">
+        <plugin
+            name="nebula_scope_admin_layout_to_nebula"
+            type="Nebula\Core\Plugin\ScopeAdminLayoutToNebula"
+            sortOrder="10"
+        />
+    </type>
+
+    <type name="Nebula\Form\Block\EavForm">
+        <plugin
+            name="nebula_product_edit_form_id_swap"
+            type="Nebula\Core\Plugin\UseTabbedProductEditForm"
+            sortOrder="10"
+        />
+        <plugin
+            name="nebula_category_refresh_form_id_swap"
+            type="Nebula\Core\Plugin\UseCategoryRefreshForm"
+            sortOrder="20"
+        />
+    </type>
+    <type name="Nebula\Form\Block\Form">
+        <plugin
+            name="nebula_cms_page_edit_form_id_swap"
+            type="Nebula\Core\Plugin\UseTabbedCmsPageEditForm"
+            sortOrder="10"
+        />
+        <plugin
+            name="nebula_cms_block_edit_form_id_swap"
+            type="Nebula\Core\Plugin\UseTabbedCmsBlockEditForm"
+            sortOrder="20"
+        />
+        <plugin
+            name="nebula_landing_page_edit_form_id_swap"
+            type="Nebula\Core\Plugin\UseTabbedLandingPageEditForm"
+            sortOrder="30"
+        />
+    </type>
+
+</config>
