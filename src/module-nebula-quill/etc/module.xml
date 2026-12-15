@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
+    <module name="Nebula_Quill">
+        <sequence>
+            <module name="Magento_Backend"/>
+            <module name="Magento_Cms"/>
+            <module name="Magento_Ui"/>
+            <module name="Nebula_Component"/>
+            <module name="Nebula_Form"/>
+            <module name="Nebula_Core"/>
+        </sequence>
+    </module>
+</config>
