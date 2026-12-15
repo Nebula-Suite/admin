@@ -1,0 +1,108 @@
+{
+    "id": "vendor_module_thing_edit",
+    "acl": "Vendor_Module::thing",
+    "route": "vendor_module_thing_edit",
+    "dataSource": {
+        "provider": "vendor_module_thing.form",
+        "config": {
+            "identifierParam": "thing_id"
+        }
+    },
+    "settings": {
+        "title": "Thing",
+        "identifierField": "thing_id",
+        "backUrl": "vendor_module/thing/index",
+        "saveUrl": "vendor_module/thing/save",
+        "deleteUrl": "vendor_module/thing/delete"
+    },
+    "fieldsets": {
+        "general": {
+            "label": "General",
+            "position": 10,
+            "open": true,
+            "fields": {
+                "thing_id": {
+                    "label": "Thing ID",
+                    "type": "hidden",
+                    "position": 10
+                },
+                "quantity": {
+                    "label": "Quantity",
+                    "type": "text",
+                    "position": 20,
+                    "required": true
+                },
+                "small_number": {
+                    "label": "Small Number",
+                    "type": "text",
+                    "position": 30
+                },
+                "big_number": {
+                    "label": "Big Number",
+                    "type": "text",
+                    "position": 40
+                },
+                "priority_level": {
+                    "label": "Priority Level",
+                    "type": "text",
+                    "position": 50
+                },
+                "active": {
+                    "label": "Active",
+                    "type": "toggle",
+                    "position": 60
+                },
+                "price": {
+                    "label": "Price",
+                    "type": "text",
+                    "position": 70
+                },
+                "rating": {
+                    "label": "Rating",
+                    "type": "text",
+                    "position": 80
+                },
+                "weight": {
+                    "label": "Weight",
+                    "type": "text",
+                    "position": 90
+                },
+                "reference_code": {
+                    "label": "Reference Code",
+                    "type": "text",
+                    "position": 100
+                },
+                "summary": {
+                    "label": "Summary",
+                    "type": "textarea",
+                    "position": 110
+                },
+                "body": {
+                    "label": "Body",
+                    "type": "textarea",
+                    "position": 120
+                },
+                "notes": {
+                    "label": "Notes",
+                    "type": "textarea",
+                    "position": 130
+                },
+                "scheduled_date": {
+                    "label": "Scheduled Date",
+                    "type": "date",
+                    "position": 140
+                },
+                "starts_at": {
+                    "label": "Starts At",
+                    "type": "datetime",
+                    "position": 150
+                },
+                "published_at": {
+                    "label": "Published At",
+                    "type": "datetime",
+                    "position": 160
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Framework\Console\CommandListInterface">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="nebulaCrudGenerate" xsi:type="object">Nebula\CrudGenerator\Console\Command\GenerateCrudCommand</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        JsonSchemaValidator's constructor keeps two plain string arguments
+        (gridSchemaPath, formSchemaPath) so it can be unit tested with explicit
+        fixture/real paths. Magento's DI container cannot autowire bare scalar
+        constructor arguments from a computed value, so any autowired resolution
+        of JsonSchemaValidator (e.g. inside ValidationPipeline, inside
+        GenerateCrudCommand) is redirected to ModuleJsonSchemaValidator, which
+        resolves the real Nebula_Component schema paths at runtime via
+        the autowirable ComponentRegistrar and then calls the parent constructor.
+        Verified by `bin/magento setup:di:compile`.
+    -->
+    <preference for="Nebula\CrudGenerator\Model\Validation\JsonSchemaValidator"
+                type="Nebula\CrudGenerator\Model\Validation\ModuleJsonSchemaValidator"/>
+
+    <!--
+        XmlXsdValidator's constructor keeps a single optional plain `callable`
+        argument (urnResolver) so it can be unit tested with a synthetic
+        resolver/fixture XSD. Magento's DI container cannot autowire a bare
+        `callable` constructor argument, so any autowired resolution of
+        XmlXsdValidator (e.g. inside ValidationPipeline, inside
+        GenerateCrudCommand) is redirected to ModuleXmlXsdValidator, which wraps
+        the autowirable Magento\Framework\Config\Dom\UrnResolver and resolves
+        real urn schema locations to real xsd paths on disk at runtime.
+        Verified by `bin/magento setup:di:compile`.
+    -->
+    <preference for="Nebula\CrudGenerator\Model\Validation\XmlXsdValidator"
+                type="Nebula\CrudGenerator\Model\Validation\ModuleXmlXsdValidator"/>
+</config>

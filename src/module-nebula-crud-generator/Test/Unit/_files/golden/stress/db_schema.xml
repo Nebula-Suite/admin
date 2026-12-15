@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="vendor_module_widget" resource="default" engine="innodb" comment="Widget">
+        <column xsi:type="int" name="widget_id" unsigned="true" nullable="false" identity="true" comment="Widget ID"/>
+        <column xsi:type="int" name="legacy_flag" nullable="true" comment="Legacy Flag (removed)" disabled="true"/>
+        <column xsi:type="int" name="quantity" unsigned="true" nullable="false" comment="Quantity"/>
+        <column xsi:type="smallint" name="small_number" unsigned="true" nullable="true" comment="Small Number"/>
+        <column xsi:type="bigint" name="big_number" unsigned="true" nullable="true" comment="Big Number"/>
+        <column xsi:type="tinyint" name="tiny_flag" unsigned="true" nullable="true" length="4" comment="Tiny Flag"/>
+        <column xsi:type="boolean" name="is_enabled" nullable="false" default="1" comment="Enabled"/>
+        <column xsi:type="decimal" name="price_decimal" nullable="true" comment="Price"/>
+        <column xsi:type="float" name="rating_float" nullable="true" comment="Rating"/>
+        <column xsi:type="double" name="weight_double" nullable="true" comment="Weight"/>
+        <column xsi:type="varchar" name="code" nullable="true" length="64" comment="Code"/>
+        <column xsi:type="char" name="short_code" nullable="true" length="32" comment="Short Code"/>
+        <column xsi:type="text" name="summary" nullable="true" comment="Summary"/>
+        <column xsi:type="mediumtext" name="body" nullable="true" comment="Body"/>
+        <column xsi:type="longtext" name="notes" nullable="true" comment="Notes"/>
+        <column xsi:type="json" name="metadata" nullable="true" comment="Metadata"/>
+        <column xsi:type="blob" name="attachment" nullable="true" comment="Attachment"/>
+        <column xsi:type="mediumblob" name="attachment_medium" nullable="true" comment="Attachment (medium)"/>
+        <column xsi:type="longblob" name="attachment_long" nullable="true" comment="Attachment (long)"/>
+        <column xsi:type="varbinary" name="token" nullable="true" length="64" comment="Token"/>
+        <column xsi:type="date" name="scheduled_date" nullable="true" comment="Scheduled Date"/>
+        <column xsi:type="datetime" name="starts_at" nullable="true" comment="Starts At"/>
+        <column xsi:type="timestamp" name="published_at" nullable="true" comment="Published At"/>
+        <column xsi:type="timestamp" name="touched_at" on_update="true" nullable="false"
+                default="CURRENT_TIMESTAMP" comment="Touched At"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store"/>
+        <column xsi:type="varchar" name="data" nullable="true" length="255" comment="Data"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="widget_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="VENDOR_MODULE_WIDGET_STORE_ID_STORE_STORE_ID"
+                    table="vendor_module_widget" column="store_id"
+                    referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+    </table>
+</schema>

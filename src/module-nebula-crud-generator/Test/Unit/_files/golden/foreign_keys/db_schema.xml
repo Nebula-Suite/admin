@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="vendor_module_comment" resource="default" engine="innodb" comment="Comment">
+        <column xsi:type="int" name="comment_id" unsigned="true" nullable="false" identity="true" comment="Comment ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store"/>
+        <column xsi:type="int" name="author_id" unsigned="true" nullable="true" comment="Author"/>
+        <column xsi:type="text" name="body" nullable="true" comment="Body"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="comment_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="VENDOR_MODULE_COMMENT_STORE_ID_STORE_STORE_ID"
+                    table="vendor_module_comment" column="store_id"
+                    referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="VENDOR_MODULE_COMMENT_AUTHOR_ID_ADMIN_USER_USER_ID"
+                    table="vendor_module_comment" column="author_id"
+                    referenceTable="admin_user" referenceColumn="user_id" onDelete="SET NULL"/>
+    </table>
+</schema>

@@ -1,0 +1,51 @@
+{
+    "id": "vendor_module_banner_edit",
+    "acl": "Vendor_Module::banner",
+    "route": "vendor_module_banner_edit",
+    "dataSource": {
+        "provider": "vendor_module_banner.form",
+        "config": {
+            "identifierParam": "banner_id"
+        }
+    },
+    "settings": {
+        "title": "Banner",
+        "identifierField": "banner_id",
+        "backUrl": "vendor_module/banner/index",
+        "saveUrl": "vendor_module/banner/save",
+        "deleteUrl": "vendor_module/banner/delete"
+    },
+    "fieldsets": {
+        "general": {
+            "label": "General",
+            "position": 10,
+            "open": true,
+            "fields": {
+                "banner_id": {
+                    "label": "Banner ID",
+                    "type": "hidden",
+                    "position": 10
+                },
+                "name": {
+                    "label": "Name",
+                    "type": "text",
+                    "position": 20,
+                    "required": true
+                },
+                "store_id": {
+                    "label": "Store",
+                    "type": "select",
+                    "position": 30,
+                    "required": true,
+                    "optionsSource": "nebula.store.view"
+                },
+                "sort_order": {
+                    "label": "Sort Order",
+                    "type": "text",
+                    "position": 40,
+                    "required": true
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,98 @@
+{
+    "id": "vendor_module_banner_listing",
+    "acl": "Vendor_Module::banner",
+    "dataSource": {
+        "provider": "grid.collection",
+        "config": {
+            "collection": "vendor_module_banner.collection"
+        }
+    },
+    "settings": {
+        "pageSize": 20,
+        "pageSizes": [
+            10,
+            20,
+            50
+        ],
+        "defaultSort": {
+            "field": "created_at",
+            "direction": "desc"
+        },
+        "addButton": {
+            "label": "Add New Banner",
+            "url": "vendor_module/banner/new"
+        },
+        "massActionIdField": "banner_id",
+        "massActions": [
+            {
+                "id": "delete",
+                "label": "Delete",
+                "url": "vendor_module/banner/massDelete",
+                "confirm": "Delete selected?"
+            }
+        ]
+    },
+    "columns": {
+        "banner_id": {
+            "label": "Banner ID",
+            "type": "text",
+            "sortable": true,
+            "position": 10,
+            "filter": "range"
+        },
+        "name": {
+            "label": "Name",
+            "type": "text",
+            "sortable": true,
+            "position": 20,
+            "filter": "text",
+            "searchable": true
+        },
+        "store_id": {
+            "label": "Store",
+            "type": "text",
+            "sortable": true,
+            "position": 30,
+            "filter": "select",
+            "filterOptionsSource": "nebula.store.view"
+        },
+        "sort_order": {
+            "label": "Sort Order",
+            "type": "text",
+            "sortable": true,
+            "position": 40,
+            "filter": "range"
+        },
+        "created_at": {
+            "label": "Created",
+            "type": "date",
+            "sortable": true,
+            "position": 50,
+            "filter": "date"
+        },
+        "updated_at": {
+            "label": "Updated",
+            "type": "date",
+            "sortable": true,
+            "position": 60,
+            "filter": "date"
+        },
+        "actions": {
+            "label": "",
+            "type": "actions",
+            "actions": [
+                {
+                    "label": "Edit",
+                    "url": "vendor_module/banner/edit/banner_id/{{banner_id}}"
+                },
+                {
+                    "label": "Delete",
+                    "url": "vendor_module/banner/delete/banner_id/{{banner_id}}",
+                    "method": "post",
+                    "confirm": "Are you sure?"
+                }
+            ],
+            "position": 999
+        }
+    }
+}

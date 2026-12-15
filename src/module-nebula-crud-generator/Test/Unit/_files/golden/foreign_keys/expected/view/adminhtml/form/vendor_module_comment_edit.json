@@ -1,0 +1,50 @@
+{
+    "id": "vendor_module_comment_edit",
+    "acl": "Vendor_Module::comment",
+    "route": "vendor_module_comment_edit",
+    "dataSource": {
+        "provider": "vendor_module_comment.form",
+        "config": {
+            "identifierParam": "comment_id"
+        }
+    },
+    "settings": {
+        "title": "Comment",
+        "identifierField": "comment_id",
+        "backUrl": "vendor_module/comment/index",
+        "saveUrl": "vendor_module/comment/save",
+        "deleteUrl": "vendor_module/comment/delete"
+    },
+    "fieldsets": {
+        "general": {
+            "label": "General",
+            "position": 10,
+            "open": true,
+            "fields": {
+                "comment_id": {
+                    "label": "Comment ID",
+                    "type": "hidden",
+                    "position": 10
+                },
+                "store_id": {
+                    "label": "Store",
+                    "type": "select",
+                    "position": 20,
+                    "required": true,
+                    "optionsSource": "nebula.store.view"
+                },
+                "author_id": {
+                    "label": "Author",
+                    "type": "select",
+                    "position": 30,
+                    "options": []
+                },
+                "body": {
+                    "label": "Body",
+                    "type": "textarea",
+                    "position": 40
+                }
+            }
+        }
+    }
+}

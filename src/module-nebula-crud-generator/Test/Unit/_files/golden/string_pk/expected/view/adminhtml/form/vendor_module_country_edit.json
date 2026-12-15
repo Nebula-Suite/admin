@@ -1,0 +1,45 @@
+{
+    "id": "vendor_module_country_edit",
+    "acl": "Vendor_Module::country",
+    "route": "vendor_module_country_edit",
+    "dataSource": {
+        "provider": "vendor_module_country.form",
+        "config": {
+            "identifierParam": "code"
+        }
+    },
+    "settings": {
+        "title": "Country",
+        "identifierField": "code",
+        "backUrl": "vendor_module/country/index",
+        "saveUrl": "vendor_module/country/save",
+        "deleteUrl": "vendor_module/country/delete"
+    },
+    "fieldsets": {
+        "general": {
+            "label": "General",
+            "position": 10,
+            "open": true,
+            "fields": {
+                "code": {
+                    "label": "Country Code",
+                    "type": "text",
+                    "position": 10,
+                    "required": true,
+                    "disableOnEdit": true
+                },
+                "name": {
+                    "label": "Name",
+                    "type": "text",
+                    "position": 20,
+                    "required": true
+                },
+                "is_active": {
+                    "label": "Active",
+                    "type": "toggle",
+                    "position": 30
+                }
+            }
+        }
+    }
+}
