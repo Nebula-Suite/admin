@@ -43,6 +43,8 @@ CSS against these rather than against literal colours, and it follows every skin
 | `--nebula-primary` | `var(--nebula-button-primary-bg, var(--color-nebula-600))` |
 | `--nebula-primary-hover` | `var(--color-nebula-500)` |
 | `--nebula-on-primary` | `#ffffff` |
+| `--nebula-on-warning` | `#111827` |
+| `--nebula-on-error` | `#ffffff` |
 | `--nebula-link` | `light-dark(var(--nebula-primary), var(--color-nebula-300))` |
 | `--nebula-ink-success` | `light-dark( var(--nebula-color-success), color-mix(in srgb, var(--nebula-color-success), white 50%) )` |
 | `--nebula-ink-error` | `light-dark( var(--nebula-color-error), color-mix(in srgb, var(--nebula-color-error), white 50%) )` |

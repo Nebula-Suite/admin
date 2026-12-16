@@ -64,8 +64,8 @@
 }
 
 .nebula-toast--success .nebula-toast__card { background: var(--nebula-color-success); }
-.nebula-toast--error   .nebula-toast__card { background: var(--nebula-color-error-solid); }
-.nebula-toast--warning .nebula-toast__card { background: var(--nebula-color-warning); }
+.nebula-toast--error   .nebula-toast__card { background: var(--nebula-color-error-solid); color: var(--nebula-on-error); }
+.nebula-toast--warning .nebula-toast__card { background: var(--nebula-color-warning); color: var(--nebula-on-warning); }
 .nebula-toast--notice  .nebula-toast__card { background: var(--nebula-color-info); }
 
 .nebula-toast__row {
