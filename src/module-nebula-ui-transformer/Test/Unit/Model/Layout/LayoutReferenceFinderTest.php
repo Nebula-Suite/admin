@@ -23,5 +23,4 @@ class LayoutReferenceFinderTest extends TestCase
         self::assertSame('cms_page_edit', $formReferences[0]['handle']);
         self::assertSame('cms_page_index', $listingReferences[0]['handle']);
     }
-
 }

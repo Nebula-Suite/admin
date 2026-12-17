@@ -24,11 +24,11 @@ if ($value === '' && isset($data['default'])) {
 }
 ?>
 <div class="nebula-bridge-color-picker">
-    <?php if ($label !== ''): ?>
-        <label for="<?= $block->escapeHtmlAttr($name) ?>"><?= $block->escapeHtml($label) ?></label>
+    <?php if ($label !== '') : ?>
+        <label for="<?= $escaper->escapeHtmlAttr($name) ?>"><?= $escaper->escapeHtml($label) ?></label>
     <?php endif; ?>
     <input type="color"
-           id="<?= $block->escapeHtmlAttr($name) ?>"
-           name="<?= $block->escapeHtmlAttr($name) ?>"
-           value="<?= $block->escapeHtmlAttr($value) ?>"/>
+           id="<?= $escaper->escapeHtmlAttr($name) ?>"
+           name="<?= $escaper->escapeHtmlAttr($name) ?>"
+           value="<?= $escaper->escapeHtmlAttr($value) ?>"/>
 </div>
