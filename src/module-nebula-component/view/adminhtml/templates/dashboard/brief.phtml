@@ -13,10 +13,10 @@ if (!$brief instanceof \Nebula\Core\ViewModel\Brief) {
 $blocks = $brief->getBlocks();
 $headline = $brief->getHeadline();
 $statusChip = [
-    'ok' => 'nebula-chip--ok',
-    'warn' => 'nebula-chip--warning',
-    'err' => 'nebula-chip--error',
-    'info' => 'nebula-chip--info',
+    'ok' => 'nebula-chip-ok',
+    'warn' => 'nebula-chip-warning',
+    'err' => 'nebula-chip-error',
+    'info' => 'nebula-chip-info',
 ];
 $statusText = [
     'ok' => __('OK'),
@@ -31,18 +31,18 @@ $presetOptions = $brief->getPresetOptions();
 $selectedPreset = $brief->getPreset()->getId();
 ?>
 <section class="nebula-brief" aria-labelledby="nebula-brief-title">
-    <div class="nebula-brief__head">
+    <div class="nebula-brief-head">
         <div>
-            <h2 id="nebula-brief-title" class="nebula-brief__title"><?= $escaper->escapeHtml(__('Today')) ?></h2>
+            <h2 id="nebula-brief-title" class="nebula-brief-heading"><?= $escaper->escapeHtml(__('Today')) ?></h2>
             <?php if ($headline !== '') : ?>
-                <p class="nebula-brief__headline"><?= $escaper->escapeHtml($headline) ?></p>
+                <p class="nebula-brief-headline"><?= $escaper->escapeHtml($headline) ?></p>
             <?php endif; ?>
         </div>
-        <form class="nebula-brief__scope" method="get"
+        <form class="nebula-brief-scope" method="get"
               action="<?= $escaper->escapeUrl($block->getUrl('adminhtml/dashboard/index')) ?>">
             <?php if (count($presetOptions) > 1) : ?>
                 <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($brief->getFormKey()) ?>">
-                <label class="nebula-brief__field">
+                <label>
                     <span class="sr-only"><?= $escaper->escapeHtml(__('View for')) ?></span>
                     <select name="<?= $escaper->escapeHtmlAttr(\Nebula\Core\ViewModel\Brief::PARAM_PRESET) ?>"
                             onchange="this.form.requestSubmit()">
@@ -53,7 +53,7 @@ $selectedPreset = $brief->getPreset()->getId();
                 </label>
             <?php endif; ?>
             <?php if (count($storeOptions) > 2) : ?>
-                <label class="nebula-brief__field">
+                <label>
                     <span class="sr-only"><?= $escaper->escapeHtml(__('Store view')) ?></span>
                     <select name="<?= $escaper->escapeHtmlAttr(\Nebula\Core\ViewModel\Brief::PARAM_STORE) ?>"
                             onchange="this.form.requestSubmit()">
@@ -63,7 +63,7 @@ $selectedPreset = $brief->getPreset()->getId();
                     </select>
                 </label>
             <?php endif; ?>
-            <label class="nebula-brief__field">
+            <label>
                 <span class="sr-only"><?= $escaper->escapeHtml(__('Period')) ?></span>
                 <select name="<?= $escaper->escapeHtmlAttr(\Nebula\Core\ViewModel\Brief::PARAM_PERIOD) ?>"
                         onchange="this.form.requestSubmit()">
@@ -77,33 +77,44 @@ $selectedPreset = $brief->getPreset()->getId();
     </div>
 
     <?php if ($blocks === []) : ?>
-        <p class="nebula-brief__empty"><?= $escaper->escapeHtml(__('Nothing needs you right now. New orders, stock and reviews will show up here.')) ?></p>
+        <p class="nebula-brief-empty"><?= $escaper->escapeHtml(__('Nothing needs you right now. New orders, stock and reviews will show up here.')) ?></p>
     <?php else : ?>
-        <div class="nebula-brief__grid">
+        <div class="nebula-brief-grid">
             <?php foreach ($blocks as $briefBlock) : ?>
-                <article class="nebula-dashboard-panel nebula-brief__block" data-brief-block="<?= $escaper->escapeHtmlAttr($briefBlock['id']) ?>">
-                    <h3 class="nebula-dashboard-panel__title"><?= $escaper->escapeHtml($briefBlock['title']) ?></h3>
-                    <ul class="nebula-brief__rows">
+                <article class="nebula-dashboard-panel nebula-brief-block" data-brief-block="<?= $escaper->escapeHtmlAttr($briefBlock['id']) ?>">
+                    <h3 class="nebula-brief-block-title"><?= $escaper->escapeHtml($briefBlock['title']) ?></h3>
+                    <ul class="nebula-brief-rows">
                         <?php foreach ($briefBlock['rows'] as $row) : ?>
-                            <?php $status = (string) ($row['status'] ?? ''); ?>
-                            <li class="nebula-brief__row">
-                                <span class="nebula-brief__value"><?= $escaper->escapeHtml((string) ($row['value'] ?? '')) ?></span>
-                                <span class="nebula-brief__text">
+                            <?php
+                            $status = (string) ($row['status'] ?? '');
+                            $label = (string) $row['label'];
+                            $hasChip = isset($statusChip[$status]) && $status !== 'info';
+                            $hasAction = !empty($row['action']['url']) && !empty($row['action']['label']);
+                            // A label without spaces is a code such as a SKU: it must never break at its hyphens.
+                            $labelClass = 'nebula-brief-label' . (preg_match('/\s/u', $label) ? '' : ' nebula-brief-code');
+                            ?>
+                            <li class="nebula-brief-row">
+                                <span class="nebula-brief-value"><?= $escaper->escapeHtml((string) ($row['value'] ?? '')) ?></span>
+                                <span class="nebula-brief-text">
                                     <?php if (!empty($row['url'])) : ?>
-                                        <a class="nebula-brief__label" href="<?= $escaper->escapeUrl((string) $row['url']) ?>"><?= $escaper->escapeHtml((string) $row['label']) ?></a>
+                                        <a class="<?= $escaper->escapeHtmlAttr($labelClass) ?>" href="<?= $escaper->escapeUrl((string) $row['url']) ?>" title="<?= $escaper->escapeHtmlAttr($label) ?>"><?= $escaper->escapeHtml($label) ?></a>
                                     <?php else : ?>
-                                        <span class="nebula-brief__label"><?= $escaper->escapeHtml((string) $row['label']) ?></span>
+                                        <span class="<?= $escaper->escapeHtmlAttr($labelClass) ?>" title="<?= $escaper->escapeHtmlAttr($label) ?>"><?= $escaper->escapeHtml($label) ?></span>
                                     <?php endif; ?>
                                     <?php if (!empty($row['detail'])) : ?>
-                                        <span class="nebula-brief__detail"><?= $escaper->escapeHtml((string) $row['detail']) ?></span>
+                                        <span class="nebula-brief-detail"><?= $escaper->escapeHtml((string) $row['detail']) ?></span>
                                     <?php endif; ?>
                                 </span>
-                                <?php if (isset($statusChip[$status]) && $status !== 'info') : ?>
-                                    <span class="nebula-chip <?= $escaper->escapeHtmlAttr($statusChip[$status]) ?>"><?= $escaper->escapeHtml($statusText[$status]) ?></span>
-                                <?php endif; ?>
-                                <?php if (!empty($row['action']['url']) && !empty($row['action']['label'])) : ?>
-                                    <a class="nebula-btn nebula-btn--xs nebula-brief__action"
-                                       href="<?= $escaper->escapeUrl((string) $row['action']['url']) ?>"><?= $escaper->escapeHtml((string) $row['action']['label']) ?></a>
+                                <?php if ($hasChip || $hasAction) : ?>
+                                    <span class="nebula-brief-meta">
+                                        <?php if ($hasChip) : ?>
+                                            <span class="nebula-chip <?= $escaper->escapeHtmlAttr($statusChip[$status]) ?>"><?= $escaper->escapeHtml($statusText[$status]) ?></span>
+                                        <?php endif; ?>
+                                        <?php if ($hasAction) : ?>
+                                            <a class="nebula-btn nebula-brief-action"
+                                               href="<?= $escaper->escapeUrl((string) $row['action']['url']) ?>"><?= $escaper->escapeHtml((string) $row['action']['label']) ?></a>
+                                        <?php endif; ?>
+                                    </span>
                                 <?php endif; ?>
                             </li>
                         <?php endforeach; ?>
