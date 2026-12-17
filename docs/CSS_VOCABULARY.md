@@ -224,7 +224,7 @@ CSS against these rather than against literal colours, and it follows every skin
 | `--nebula-chart-tooltip-text` | `#111827` |
 | `--nebula-chart-point-border` | `#1f2937` |
 
-## Component classes, `.nebula-*` (1036 in the shipped stylesheet)
+## Component classes, `.nebula-*` (1053 in the shipped stylesheet)
 
 Grouped by the source file under `css/source/` that defines them, which is where to read
 what a class does before overriding it in a child theme or a module stylesheet.
@@ -243,7 +243,7 @@ what a class does before overriding it in a child theme or a module stylesheet.
 
 ### `components/brief.css`
 
-`.nebula-brief-action`, `.nebula-brief-block`, `.nebula-brief-block-title`, `.nebula-brief-code`, `.nebula-brief-detail`, `.nebula-brief-empty`, `.nebula-brief-grid`, `.nebula-brief-head`, `.nebula-brief-heading`, `.nebula-brief-headline`, `.nebula-brief-label`, `.nebula-brief-meta`, `.nebula-brief-row`, `.nebula-brief-rows`, `.nebula-brief-scope`, `.nebula-brief-text`, `.nebula-brief-value`
+`.nebula-brief`, `.nebula-brief-action`, `.nebula-brief-block`, `.nebula-brief-block-title`, `.nebula-brief-change`, `.nebula-brief-code`, `.nebula-brief-detail`, `.nebula-brief-empty`, `.nebula-brief-first`, `.nebula-brief-first-count`, `.nebula-brief-first-label`, `.nebula-brief-first-text`, `.nebula-brief-grid`, `.nebula-brief-head`, `.nebula-brief-heading`, `.nebula-brief-headline`, `.nebula-brief-icon`, `.nebula-brief-kpi`, `.nebula-brief-kpi-label`, `.nebula-brief-kpi-value`, `.nebula-brief-kpis`, `.nebula-brief-label`, `.nebula-brief-meta`, `.nebula-brief-row`, `.nebula-brief-rows`, `.nebula-brief-scope`, `.nebula-brief-text`, `.nebula-brief-tone-error`, `.nebula-brief-tone-info`, `.nebula-brief-tone-success`, `.nebula-brief-tone-warning`, `.nebula-brief-trend`, `.nebula-brief-value`, `.nebula-dashboard-sections`
 
 ### `components/bundle-builder.css`
 

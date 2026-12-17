@@ -77,7 +77,7 @@ $briefScoped = $block->getRequest()->getParam(\Nebula\Core\ViewModel\Brief::PARA
         <div id="nebula-panel-today" role="tabpanel" aria-labelledby="nebula-tab-today" x-show="tab === 'today'">
             <?= /* @noEscape */ $briefHtml ?>
         </div>
-        <div id="nebula-panel-dashboard" role="tabpanel" aria-labelledby="nebula-tab-dashboard" x-show="tab === 'dashboard'" x-cloak>
+        <div id="nebula-panel-dashboard" class="nebula-dashboard-sections" role="tabpanel" aria-labelledby="nebula-tab-dashboard" x-show="tab === 'dashboard'" x-cloak>
     <?php endif; ?>
 
     <!-- Stats row: Average Order + 4 Totals (5 cards) — Lifetime Sales moved to welcome -->

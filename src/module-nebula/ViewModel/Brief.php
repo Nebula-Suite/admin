@@ -164,6 +164,89 @@ class Brief implements ArgumentInterface
     }
 
     /**
+     * Headline figures as tiles: revenue with a per day trend, orders and average order,
+     * each with its change against the period before. Empty when the headline is hidden.
+     *
+     * @return array<int, array{id: string, label: string, value: string, change: int|null, trend: float[]}>
+     */
+    public function getKpis(): array
+    {
+        $figures = $this->load()['headline'];
+        if ($figures === []) {
+            return [];
+        }
+        $revenue = (float) $figures['revenue'];
+        $orders = (int) $figures['orders'];
+        $previousRevenue = (float) $figures['previous_revenue'];
+        $previousOrders = (int) $figures['previous_orders'];
+        $average = $orders > 0 ? $revenue / $orders : 0.0;
+        $previousAverage = $previousOrders > 0 ? $previousRevenue / $previousOrders : 0.0;
+
+        return [
+            [
+                'id' => 'revenue',
+                'label' => (string) __('Revenue'),
+                'value' => $this->formatPrice($revenue),
+                'change' => $this->change($revenue, $previousRevenue),
+                'trend' => array_map('floatval', (array) ($figures['daily'] ?? [])),
+            ],
+            [
+                'id' => 'orders',
+                'label' => (string) __('Orders'),
+                'value' => (string) $orders,
+                'change' => $this->change((float) $orders, (float) $previousOrders),
+                'trend' => [],
+            ],
+            [
+                'id' => 'average',
+                'label' => (string) __('Average order'),
+                'value' => $this->formatPrice($average),
+                'change' => $this->change($average, $previousAverage),
+                'trend' => [],
+            ],
+        ];
+    }
+
+    /**
+     * The single most urgent row across all blocks: a Problem before an Attention, then the
+     * block that comes first. Null when nothing is flagged.
+     *
+     * @return array{block: string, row: array<string, mixed>}|null
+     */
+    public function getFirstTask(): ?array
+    {
+        $rank = ['err' => 2, 'warn' => 1];
+        $first = null;
+        $firstRank = 0;
+        foreach ($this->getBlocks() as $block) {
+            foreach ($block['rows'] as $row) {
+                $rowRank = $rank[(string) ($row['status'] ?? '')] ?? 0;
+                if ($rowRank > $firstRank) {
+                    $first = ['block' => (string) $block['title'], 'row' => $row];
+                    $firstRank = $rowRank;
+                }
+            }
+        }
+
+        return $first;
+    }
+
+    /**
+     * @return int rows flagged Problem or Attention across all blocks
+     */
+    public function getTodoCount(): int
+    {
+        $count = 0;
+        foreach ($this->getBlocks() as $block) {
+            foreach ($block['rows'] as $row) {
+                $count += in_array($row['status'] ?? '', ['err', 'warn'], true) ? 1 : 0;
+            }
+        }
+
+        return $count;
+    }
+
+    /**
      * @return array<int, array{value: int, label: string}> 0 is every store view
      */
     public function getStoreOptions(): array
@@ -271,6 +354,16 @@ class Brief implements ArgumentInterface
      * @param float $amount in base currency of the default store
      * @return string
      */
+    /**
+     * @param float $now
+     * @param float $before
+     * @return int|null whole percent, null when there is nothing to compare with
+     */
+    private function change(float $now, float $before): ?int
+    {
+        return $before > 0.0 ? (int) round(($now - $before) / $before * 100) : null;
+    }
+
     private function formatPrice(float $amount): string
     {
         $store = $this->storeManager->getStore($this->getScope()->getStoreIds()[0]);
