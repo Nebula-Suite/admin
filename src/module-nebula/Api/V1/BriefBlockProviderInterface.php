@@ -14,11 +14,15 @@ namespace Nebula\Core\Api\V1;
  *  - label  string, what the row is
  *  - value  string, the figure or short text, already formatted for display
  *  - detail string, one quiet line under or beside the row
- *  - status 'ok'|'warn'|'err'|'info', renders a status chip
+ *  - status 'ok'|'warn'|'err'|'info', renders a status chip; any other value renders none
  *  - url    string, where the row links to
  *  - action array{label: string, url: string}, one call to action for the row
  *  - trend  list<int|float>, one value per day of the period, oldest first; drawn as a
  *           small bar chart beside the row when it has two or more values and one above 0
+ *
+ * Frozen for V1: no method is added or changed here. A change goes to a V2 interface.
+ *
+ * @api
  */
 interface BriefBlockProviderInterface
 {
@@ -44,14 +48,15 @@ interface BriefBlockProviderInterface
 
     /**
      * Rows for this block. Return [] when there is nothing to show; an empty block is
-     * left out of the page. Must not throw for missing optional modules.
+     * left out of the page. Must not throw for missing optional modules;
+     * BlockPool still catches and logs a throw, and leaves the block out.
      *
      * @param BriefScopeInterface $scope
      * @return array<int, array{
      *     label: string,
      *     value?: string,
      *     detail?: string,
-     *     status?: string,
+     *     status?: 'ok'|'warn'|'err'|'info',
      *     url?: string,
      *     action?: array{label: string, url: string},
      *     trend?: list<int|float>

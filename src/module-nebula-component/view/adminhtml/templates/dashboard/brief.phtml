@@ -171,7 +171,10 @@ $selectedPreset = $brief->getPreset()->getId();
                         <?php endif; ?>
                         <?php if ($part === 1) : ?>
                             <details class="nebula-brief-more">
-                                <summary><?= $escaper->escapeHtml(__('Show all %1', count($briefBlock['rows']))) ?></summary>
+                                <summary>
+                                    <span class="nebula-brief-more-open"><?= $escaper->escapeHtml(__('Show %1 more', count($partRows))) ?></span>
+                                    <span class="nebula-brief-more-close"><?= $escaper->escapeHtml(__('Show fewer')) ?></span>
+                                </summary>
                         <?php endif; ?>
                     <ul class="nebula-brief-rows">
                         <?php foreach ($partRows as $row) : ?>

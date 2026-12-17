@@ -391,10 +391,6 @@ class Brief implements ArgumentInterface
     }
 
     /**
-     * @param float $amount in base currency of the default store
-     * @return string
-     */
-    /**
      * @param float $now
      * @param float $before
      * @return int|null whole percent, null when there is nothing to compare with
@@ -404,6 +400,10 @@ class Brief implements ArgumentInterface
         return $before > 0.0 ? (int) round(($now - $before) / $before * 100) : null;
     }
 
+    /**
+     * @param float $amount in base currency of the default store
+     * @return string
+     */
     private function formatPrice(float $amount): string
     {
         $store = $this->storeManager->getStore($this->getScope()->getStoreIds()[0]);

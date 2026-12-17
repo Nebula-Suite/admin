@@ -122,8 +122,12 @@
   color: var(--nebula-primary);
   cursor: pointer;
 }
-.nebula-brief-more[open] > summary {
+.nebula-brief-more > summary .nebula-brief-more-close,
+.nebula-brief-more[open] > summary .nebula-brief-more-open {
   display: none;
+}
+.nebula-brief-more[open] > summary .nebula-brief-more-close {
+  display: inline;
 }
 .nebula-brief-more > .nebula-brief-rows {
   margin-top: 0;
