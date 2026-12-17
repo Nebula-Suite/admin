@@ -66,8 +66,10 @@ test.describe('Create Order toolbar', () => {
         await dialog.locator('[data-nebula-confirm-confirm]').click();
         await cancelled;
 
-        await page.waitForLoadState('domcontentloaded');
-        await expect(page).not.toHaveURL(/order_create/);
+        // Core clears the session quote and starts over, which is the customer picker again.
+        await page.waitForURL(/order_create\/index/);
+        await expect(page.locator('#order-customer-selector')).toBeVisible();
+        await expect(page.locator('.nebula-order-grid')).toBeHidden();
     });
 
     test('the customer activity sidebar and its dead buttons are gone', async ({ page }) => {
