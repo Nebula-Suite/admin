@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Nebula\Core\Model\Brief;
 
 use Magento\Framework\App\ResourceConnection;
-use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 use Magento\Sales\Model\Order;
 use Nebula\Core\Api\V1\BriefScopeInterface;
 
@@ -21,7 +20,7 @@ class Headline
 
     public function __construct(
         private readonly ResourceConnection $resource,
-        private readonly TimezoneInterface $timezone
+        private readonly DailySeries $dailySeries
     ) {
     }
 
@@ -76,30 +75,18 @@ class Headline
      */
     private function daily(BriefScopeInterface $scope): array
     {
-        $zone = new \DateTimeZone($this->timezone->getConfigTimezone());
-        $start = $scope->getPeriodStart()->setTimezone($zone);
-        // One offset for the whole period: a daylight saving switch moves at most an hour across midnight.
-        $offset = $zone->getOffset($scope->getPeriodEnd());
-        $day = sprintf('DATE(DATE_ADD(created_at, INTERVAL %d SECOND))', $offset);
-
         $connection = $this->resource->getConnection('sales');
         $select = $connection->select()
             ->from(
                 $this->resource->getTableName('sales_order', 'sales'),
-                ['day' => new \Zend_Db_Expr($day), 'revenue' => 'SUM(base_grand_total)']
+                ['day' => $this->dailySeries->dayExpression('created_at', $scope), 'revenue' => 'SUM(base_grand_total)']
             )
             ->where('created_at >= ?', $scope->getPeriodStart()->format('Y-m-d H:i:s'))
             ->where('created_at < ?', $scope->getPeriodEnd()->format('Y-m-d H:i:s'))
             ->where('state <> ?', Order::STATE_CANCELED)
             ->where('store_id IN (?)', $scope->getStoreIds())
             ->group('day');
-        $byDay = array_map('floatval', $connection->fetchPairs($select));
 
-        $series = [];
-        for ($i = 0; $i < $scope->getPeriodDays(); $i++) {
-            $series[] = $byDay[$start->modify(sprintf('+%d days', $i))->format('Y-m-d')] ?? 0.0;
-        }
-
-        return $series;
+        return $this->dailySeries->fill($connection->fetchPairs($select), $scope);
     }
 }

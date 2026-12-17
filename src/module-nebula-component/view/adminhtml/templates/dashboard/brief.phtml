@@ -29,6 +29,7 @@ $selectedStore = $brief->getSelectedStoreId();
 $selectedPeriod = $brief->getScope()->getPeriodDays();
 $presetOptions = $brief->getPresetOptions();
 $kpis = $brief->getKpis();
+$trendViewBox = sprintf('0 0 %d %d', $brief::TREND_WIDTH, $brief::TREND_HEIGHT);
 $firstTask = $brief->getFirstTask();
 $todoCount = $brief->getTodoCount();
 // Icon (outline path, 24 grid) and tone per known block; a third party block gets the neutral tile.
@@ -107,18 +108,13 @@ $selectedPreset = $brief->getPreset()->getId();
                     <?php else : ?>
                         <span class="nebula-brief-change is-level"><?= $escaper->escapeHtml(__('nothing to compare with')) ?></span>
                     <?php endif; ?>
-                    <?php $trend = $kpi['trend']; ?>
-                    <?php if (count($trend) > 1 && max($trend) > 0) : ?>
-                        <?php
-                        $peak = max($trend);
-                        $barWidth = 100 / count($trend);
-                        ?>
-                        <svg class="nebula-brief-trend" viewBox="0 0 100 32" preserveAspectRatio="none" role="img"
+                    <?php $bars = $brief->getTrendBars($kpi['trend']); ?>
+                    <?php if ($bars !== []) : ?>
+                        <svg class="nebula-brief-trend" viewBox="<?= $escaper->escapeHtmlAttr($trendViewBox) ?>" preserveAspectRatio="none" role="img"
                              aria-label="<?= $escaper->escapeHtmlAttr(__('%1 per day', $kpi['label'])) ?>">
-                            <?php foreach ($trend as $i => $point) : ?>
-                                <?php $height = max(1.5, $point / $peak * 32); ?>
-                                <rect x="<?= $escaper->escapeHtmlAttr((string) round($i * $barWidth + $barWidth * 0.15, 2)) ?>" y="<?= $escaper->escapeHtmlAttr((string) round(32 - $height, 2)) ?>"
-                                      width="<?= $escaper->escapeHtmlAttr((string) round($barWidth * 0.7, 2)) ?>" height="<?= $escaper->escapeHtmlAttr((string) round($height, 2)) ?>" rx="1"></rect>
+                            <?php foreach ($bars as $bar) : ?>
+                                <rect x="<?= $escaper->escapeHtmlAttr((string) $bar['x']) ?>" y="<?= $escaper->escapeHtmlAttr((string) $bar['y']) ?>"
+                                      width="<?= $escaper->escapeHtmlAttr((string) $bar['width']) ?>" height="<?= $escaper->escapeHtmlAttr((string) $bar['height']) ?>" rx="1"></rect>
                             <?php endforeach; ?>
                         </svg>
                     <?php endif; ?>
@@ -182,6 +178,16 @@ $selectedPreset = $brief->getPreset()->getId();
                                         <span class="nebula-brief-detail"><?= $escaper->escapeHtml((string) $row['detail']) ?></span>
                                     <?php endif; ?>
                                 </span>
+                                <?php $bars = $brief->getTrendBars($row['trend'] ?? null); ?>
+                                <?php if ($bars !== []) : ?>
+                                    <svg class="nebula-brief-spark" viewBox="<?= $escaper->escapeHtmlAttr($trendViewBox) ?>" preserveAspectRatio="none" role="img"
+                                         aria-label="<?= $escaper->escapeHtmlAttr(__('%1, per day', $label)) ?>">
+                                        <?php foreach ($bars as $bar) : ?>
+                                            <rect x="<?= $escaper->escapeHtmlAttr((string) $bar['x']) ?>" y="<?= $escaper->escapeHtmlAttr((string) $bar['y']) ?>"
+                                                  width="<?= $escaper->escapeHtmlAttr((string) $bar['width']) ?>" height="<?= $escaper->escapeHtmlAttr((string) $bar['height']) ?>" rx="1"></rect>
+                                        <?php endforeach; ?>
+                                    </svg>
+                                <?php endif; ?>
                                 <?php if ($hasChip || $hasAction) : ?>
                                     <span class="nebula-brief-meta">
                                         <?php if ($hasChip) : ?>

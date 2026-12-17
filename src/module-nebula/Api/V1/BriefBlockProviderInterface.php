@@ -17,6 +17,8 @@ namespace Nebula\Core\Api\V1;
  *  - status 'ok'|'warn'|'err'|'info', renders a status chip
  *  - url    string, where the row links to
  *  - action array{label: string, url: string}, one call to action for the row
+ *  - trend  list<int|float>, one value per day of the period, oldest first; drawn as a
+ *           small bar chart beside the row when it has two or more values and one above 0
  */
 interface BriefBlockProviderInterface
 {
@@ -51,7 +53,8 @@ interface BriefBlockProviderInterface
      *     detail?: string,
      *     status?: string,
      *     url?: string,
-     *     action?: array{label: string, url: string}
+     *     action?: array{label: string, url: string},
+     *     trend?: list<int|float>
      * }>
      */
     public function getRows(BriefScopeInterface $scope): array;

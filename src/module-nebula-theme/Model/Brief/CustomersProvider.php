@@ -4,16 +4,28 @@ declare(strict_types=1);
 
 namespace Nebula\Theme\Model\Brief;
 
+use Magento\Backend\Model\UrlInterface;
+use Magento\Framework\App\ResourceConnection;
 use Nebula\Core\Api\V1\BriefScopeInterface;
+use Nebula\Core\Model\Brief\DailySeries;
 
 /**
- * New customer accounts and carts left with items for over an hour, both in the
- * period.
+ * New customer accounts, with sign ups per day as a trend, and carts left with
+ * items for over an hour, both in the period.
  */
 class CustomersProvider extends AbstractProvider
 {
     protected const SORT_ORDER = 80;
     private const IDLE_HOURS = 1;
+
+    public function __construct(
+        ResourceConnection $resource,
+        UrlInterface $url,
+        private readonly DailySeries $dailySeries,
+        ?int $sortOrder = null
+    ) {
+        parent::__construct($resource, $url, $sortOrder);
+    }
 
     /**
      * @inheritDoc
@@ -49,18 +61,24 @@ class CustomersProvider extends AbstractProvider
         $to = $this->sqlTime($scope->getPeriodEnd());
         $rows = [];
 
-        $new = (int) $connection->fetchOne(
+        $perDay = $connection->fetchPairs(
             $connection->select()
-                ->from($this->table('customer_entity'), ['n' => 'COUNT(*)'])
+                ->from($this->table('customer_entity'), [
+                    'day' => $this->dailySeries->dayExpression('created_at', $scope),
+                    'n' => 'COUNT(*)',
+                ])
                 ->where('store_id IN (?)', $scope->getStoreIds())
                 ->where('created_at >= ?', $from)
                 ->where('created_at < ?', $to)
+                ->group('day')
         );
+        $new = (int) array_sum($perDay);
         if ($new > 0) {
             $rows[] = [
                 'label' => (string) __('New customers'),
                 'value' => $this->count($new),
                 'url' => $this->url->getUrl('customer/index'),
+                'trend' => $this->dailySeries->fill($perDay, $scope),
             ];
         }
 

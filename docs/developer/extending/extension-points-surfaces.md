@@ -187,6 +187,11 @@ provider is only built when the tab renders.
 A provider that throws is logged and skipped, so one failing source does not take the tab
 down. The tab caches its output for five minutes per admin session.
 
+**Trends.** A row may carry `trend`, a list of numbers with one value per day of the period,
+oldest first. The tab draws it as a small bar chart beside the row when it has two or more
+values and one above 0. `Nebula\Core\Model\Brief\DailySeries` cuts days on the store's clock:
+group your query on `dayExpression('created_at', $scope)` and pass the result to `fill()`.
+
 **Role presets.** A preset decides which blocks show and in what order; ACL still decides
 which blocks an admin may see at all. `Nebula\Core\Model\Brief\PresetPool` takes them on its
 `presets` argument, keyed by preset id: a `label`, `positions` (block id to a number on the
@@ -220,7 +225,7 @@ data under `nebulaBriefPreset`.
 `store_health`, and the presets `merchant`, `operations`, `sales`, `content`, `analytics`
 and `technical`. The tab is the layout block `nebula.morning.brief`, a child of `dashboard`.
 
-*Source: `src/module-nebula/Api/V1/BriefBlockProviderInterface.php`, `src/module-nebula/Model/Brief/BlockPool.php`, `src/module-nebula/Model/Brief/PresetPool.php`, `src/module-nebula-theme/etc/adminhtml/di.xml`.*
+*Source: `src/module-nebula/Api/V1/BriefBlockProviderInterface.php`, `src/module-nebula/Model/Brief/BlockPool.php`, `src/module-nebula/Model/Brief/DailySeries.php`, `src/module-nebula/Model/Brief/PresetPool.php`, `src/module-nebula-theme/etc/adminhtml/di.xml`.*
 
 </section>
 

@@ -29,6 +29,8 @@ use Psr\Log\LoggerInterface;
  */
 class Brief implements ArgumentInterface
 {
+    public const TREND_WIDTH = 100;
+    public const TREND_HEIGHT = 32;
     public const PARAM_STORE = 'brief_store';
     public const PARAM_PERIOD = 'brief_period';
     public const PARAM_PRESET = 'brief_preset';
@@ -205,6 +207,42 @@ class Brief implements ArgumentInterface
                 'trend' => [],
             ],
         ];
+    }
+
+    /**
+     * Bars for a trend chart drawn in a viewBox of TREND_WIDTH by TREND_HEIGHT, one bar per
+     * value, scaled to the highest. A zero day keeps a sliver so the gap reads as a day.
+     *
+     * @param mixed $trend a row's or tile's trend, anything not a list of numbers draws nothing
+     * @return array<int, array{x: float, y: float, width: float, height: float}> empty when
+     *         there are fewer than two values or none above 0
+     */
+    public function getTrendBars(mixed $trend): array
+    {
+        if (!is_array($trend) || count($trend) < 2) {
+            return [];
+        }
+        $points = array_map(
+            static fn ($point): float => is_numeric($point) ? max(0.0, (float) $point) : 0.0,
+            array_values($trend)
+        );
+        $peak = max($points);
+        if ($peak <= 0.0) {
+            return [];
+        }
+        $slot = self::TREND_WIDTH / count($points);
+        $bars = [];
+        foreach ($points as $i => $point) {
+            $height = max(1.5, $point / $peak * self::TREND_HEIGHT);
+            $bars[] = [
+                'x' => round($i * $slot + $slot * 0.15, 2),
+                'y' => round(self::TREND_HEIGHT - $height, 2),
+                'width' => round($slot * 0.7, 2),
+                'height' => round($height, 2),
+            ];
+        }
+
+        return $bars;
     }
 
     /**
