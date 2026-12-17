@@ -88,7 +88,7 @@
         },
         {
             "spec": "landing-page-attribution.spec.ts",
-            "why": "Needs nebula-pro linked; runs in Nebula-Suite/nebula-dev-tools ci-pro-shop.yml (nightly / on dispatch)"
+            "why": "Needs nebula-pro linked; runs in a Pro shop job that is not part of this repository"
         },
         {
             "spec": "merchandiser-rules.spec.ts",

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Nebula\CrudGenerator\Test\Unit\Model;
@@ -68,7 +69,8 @@ class CrudGeneratorTest extends TestCase
     {
         $paths = array_map(static fn ($f) => $f->relativePath, $this->generator()->render($this->plan()));
 
-        foreach ([
+        foreach (
+            [
             'registration.php',
             'composer.json',
             'etc/module.xml',
@@ -82,7 +84,8 @@ class CrudGeneratorTest extends TestCase
             'view/adminhtml/form/vendor_module_post_edit.json',
             'view/adminhtml/layout/vendor_module_post_index.xml',
             'view/adminhtml/layout/vendor_module_post_edit.xml',
-        ] as $expected) {
+            ] as $expected
+        ) {
             self::assertContains($expected, $paths, "Missing $expected");
         }
     }
