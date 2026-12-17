@@ -1,5 +1,5 @@
 {
-    "_comment": ["Prefixes the split publishes, with their Composer package and GitHub mirror.", "Published by .github/workflows/split.yml through the shared split workflow in nebula-dev-tools, which reads this file and nothing else; by hand with nebula-split from nebula-dev-tools."],
+    "_comment": ["Prefixes the split publishes, with their Composer package and GitHub mirror.", "Published by .github/workflows/split.yml through the shared split workflow in dev-tools, which reads this file and nothing else; by hand with nebula-split from dev-tools."],
     "splits": [
         {"prefix": "src/module-nebula", "package": "nebula/module-core", "repo": "Nebula-Suite/module-nebula"},
         {"prefix": "src/module-nebula-component", "package": "nebula/module-component", "repo": "Nebula-Suite/module-nebula-component"},

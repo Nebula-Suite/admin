@@ -44,10 +44,10 @@ CSS against these rather than against literal colours, and it follows every skin
 | `--nebula-primary-hover` | `var(--color-nebula-500)` |
 | `--nebula-on-primary` | `#ffffff` |
 | `--nebula-link` | `light-dark(var(--nebula-primary), var(--color-nebula-300))` |
-| `--nebula-ink-success` | `light-dark( var(--nebula-color-success), color-mix(in srgb, var(--nebula-color-success), white 50%) )` |
-| `--nebula-ink-error` | `light-dark( var(--nebula-color-error), color-mix(in srgb, var(--nebula-color-error), white 50%) )` |
+| `--nebula-ink-success` | `light-dark( color-mix(in srgb, var(--nebula-color-success), var(--nebula-text-primary) 60%), color-mix(in srgb, var(--nebula-color-success), white 50%) )` |
+| `--nebula-ink-error` | `light-dark( color-mix(in srgb, var(--nebula-color-error), var(--nebula-text-primary) 60%), color-mix(in srgb, var(--nebula-color-error), white 50%) )` |
 | `--nebula-ink-warning` | `light-dark( color-mix(in srgb, var(--nebula-color-warning), var(--nebula-text-primary) 55%), color-mix(in srgb, var(--nebula-color-warning), white 50%) )` |
-| `--nebula-ink-info` | `light-dark( var(--nebula-color-info), color-mix(in srgb, var(--nebula-color-info), white 50%) )` |
+| `--nebula-ink-info` | `light-dark( color-mix(in srgb, var(--nebula-color-info), var(--nebula-text-primary) 60%), color-mix(in srgb, var(--nebula-color-info), white 50%) )` |
 
 ### Typography
 

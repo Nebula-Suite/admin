@@ -41,5 +41,4 @@ class UiComponentSourceResolverTest extends TestCase
     {
         return $this->getCmsModulePath() . '/view/adminhtml/ui_component/' . $fileName;
     }
-
 }
