@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Nebula\Theme\Controller\Adminhtml\Integration;
 
+use Magento\Framework\Exception\LocalizedException;
 use Magento\Integration\Controller\Adminhtml\Integration\Save;
 use Magento\Integration\Model\Integration as IntegrationModel;
 
@@ -30,6 +31,23 @@ class SaveActivate extends Save
             return;
         }
 
+        try {
+            $this->activate();
+        } catch (LocalizedException $e) {
+            $this->messageManager->addErrorMessage($e->getMessage());
+        } catch (\Exception $e) {
+            $this->_logger->critical($e);
+            $this->messageManager->addErrorMessage(__('Internal error. Check exception log for details.'));
+        }
+    }
+
+    /**
+     * Creates the access token and marks the saved integration active.
+     *
+     * @return void
+     */
+    private function activate(): void
+    {
         $request = $this->getRequest();
         $integrationId = (int) $request->getParam(self::PARAM_INTEGRATION_ID);
         $integration = $integrationId
@@ -49,11 +67,35 @@ class SaveActivate extends Save
             return;
         }
 
-        $this->_oauthService->createAccessToken($integration->getConsumerId(), false);
+        if (!$this->_oauthService->createAccessToken($integration->getConsumerId(), false)) {
+            $this->messageManager->addNoticeMessage(
+                __(
+                    "The integration '%1' was saved but not activated: it already has an access token.",
+                    $this->escaper->escapeHtml($integration->getName())
+                )
+            );
+            return;
+        }
         $integration->setStatus(IntegrationModel::STATUS_ACTIVE)->save();
         $this->messageManager->addSuccessMessage(
             __("The integration '%1' has been activated.", $this->escaper->escapeHtml($integration->getName()))
         );
+    }
+
+    /**
+     * Core redirects a missing or unreadable integration to the grid, the same target as success.
+     *
+     * @param int $integrationId
+     * @return array|null
+     */
+    protected function getIntegration($integrationId)
+    {
+        $data = parent::getIntegration($integrationId);
+        if ($data === null) {
+            $this->saveFailed = true;
+        }
+
+        return $data;
     }
 
     protected function _redirect($path, $arguments = [])

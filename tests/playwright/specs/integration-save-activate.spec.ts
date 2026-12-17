@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { adminUrl, env } from '../support/env';
 
 /**
@@ -6,6 +6,12 @@ import { adminUrl, env } from '../support/env';
  * which core only does through a popup chain this form does not render.
  */
 const NAME = `nebula_probe_${Date.now().toString(36)}`;
+
+let probeId = '';
+
+test.afterEach(async ({ page }) => {
+    await removeProbe(page);
+});
 
 test('Save & Activate creates an active integration', async ({ page }) => {
     await page.goto(adminUrl('admin/integration/new/'));
@@ -20,13 +26,36 @@ test('Save & Activate creates an active integration', async ({ page }) => {
     await expect(row).toContainText('Active');
     await expect(row).not.toContainText('Inactive');
 
-    const id = await row.locator('[data-id], a[href*="/id/"]').first().evaluate((el) => {
+    probeId = await probeIdFromGrid(page);
+});
+
+/**
+ * Reads the probe integration id from its grid row.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @returns {Promise<string>}
+ */
+async function probeIdFromGrid(page: Page): Promise<string> {
+    const row = page.locator('tr', { hasText: NAME });
+    return row.locator('[data-id], a[href*="/id/"]').first().evaluate((el) => {
         const href = (el as HTMLAnchorElement).href || '';
         return (href.match(/\/id\/(\d+)/) || [])[1] || (el as HTMLElement).dataset.id || '';
-    });
-    if (id) {
-        await page.request.post(adminUrl('admin/integration/delete/'), {
-            form: { id, form_key: await page.locator('input[name="form_key"]').first().inputValue() },
-        });
+    }).catch(() => '');
+}
+
+/**
+ * Deletes the probe integration, also when an assertion failed before the id was read.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @returns {Promise<void>}
+ */
+async function removeProbe(page: Page): Promise<void> {
+    await page.goto(adminUrl('admin/integration/'));
+    const id = probeId || (await probeIdFromGrid(page));
+    if (!id) {
+        return;
     }
-});
+    await page.request.post(adminUrl('admin/integration/delete/'), {
+        form: { id, form_key: await page.locator('input[name="form_key"]').first().inputValue() },
+    });
+}
