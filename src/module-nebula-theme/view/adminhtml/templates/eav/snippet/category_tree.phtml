@@ -117,7 +117,7 @@ $treeConfig = json_encode([
     <?php if ($viewModel->canCreate()) : ?>
     <div x-data="nebulaNewCategory(<?= $escaper->escapeHtmlAttr((string) json_encode([
         'url' => $block->getUrl('catalog/category/save'),
-        'formKey' => $block->getFormKey(),
+        'formKey' => $formBlock->getFormKey(),
         'parents' => $options,
     ], JSON_HEX_APOS | JSON_HEX_QUOT)) ?>)" class="inline-block">
         <button type="button" @click="open()" data-nebula-new-category class="nebula-icon-btn">

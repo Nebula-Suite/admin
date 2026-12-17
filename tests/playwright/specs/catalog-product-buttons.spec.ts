@@ -1,10 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
 import { adminUrl } from '../support/env';
+import { currentMessages } from '../support/admin-messages';
 
 /**
  * The product edit buttons Nebula rebuilt from core (Save & New, Save & Duplicate, New Category),
  * and the attribute set Reset it dropped on purpose. Each rebuilt button is clicked and the effect
- * is read back: where it lands, what core says, and what the page now holds.
+ * is read back: where it lands, what core says, and what the page now holds. Core's message is
+ * polled from the click (see support/admin-messages.ts), because the toast layer removes it within
+ * seconds.
  *
  * Needs "Use Tabbed Edit Layouts" on, like product-hidden-tab-save.spec.ts. Each test saves its
  * own products under a unique name and deletes nothing it did not create.
@@ -13,7 +16,23 @@ const NEW_PRODUCT = 'catalog/product/new/set/4/type/simple/';
 
 async function fillRequired(page: Page, name: string): Promise<void> {
   await page.locator('#nebula-eav-name').fill(name);
+  await page.locator('#nebula-eav-sku').fill(name);
+  await page.locator('.nebula-tab', { hasText: 'Commerce' }).click();
   await page.locator('#nebula-eav-price').fill('12');
+}
+
+/**
+ * Polls from the click until core says `text`. Not the first message of any kind: an unrelated
+ * alert on the page can answer first, and the saved message is the one under test.
+ */
+async function expectMessage(page: Page, text: string): Promise<void> {
+  await expect.poll(async () => (await currentMessages(page)).join(' '), { timeout: 20_000, intervals: [100] })
+    .toContain(text);
+}
+
+async function openNewCategory(page: Page): Promise<void> {
+  await page.locator('summary', { hasText: 'Categories' }).click();
+  await page.locator('[data-nebula-new-category]').click();
 }
 
 test.describe('Product edit rebuilt buttons', () => {
@@ -23,9 +42,8 @@ test.describe('Product edit rebuilt buttons', () => {
     await fillRequired(page, name);
 
     await page.locator('button[data-nebula-save-back="new"]').click();
-
+    await expectMessage(page, 'You saved the product.');
     await expect(page).toHaveURL(/catalog\/product\/new\//);
-    await expect(page.getByText('You saved the product.').first()).toBeVisible();
     await expect(page.locator('#nebula-eav-name')).toHaveValue('');
   });
 
@@ -40,10 +58,9 @@ test.describe('Product edit rebuilt buttons', () => {
     const original = page.url().match(/\/id\/(\d+)/)![1];
 
     await page.locator('button[data-nebula-save-back="duplicate"]').click();
-
+    await expectMessage(page, 'You duplicated the product.');
     await expect(page).toHaveURL(/catalog\/product\/edit\/id\/(\d+)/);
     expect(page.url().match(/\/id\/(\d+)/)![1]).not.toBe(original);
-    await expect(page.getByText('You duplicated the product.').first()).toBeVisible();
     await expect(page.locator('#nebula-eav-name')).toHaveValue(name);
   });
 
@@ -51,7 +68,7 @@ test.describe('Product edit rebuilt buttons', () => {
     const category = `Pw category ${Date.now()}`;
     await page.goto(adminUrl(NEW_PRODUCT), { waitUntil: 'domcontentloaded' });
 
-    await page.locator('[data-nebula-new-category]').click();
+    await openNewCategory(page);
     const form = page.locator('[data-nebula-new-category-form]');
     await expect(form).toBeVisible();
     await form.getByLabel('Category Name').fill(category);
@@ -63,10 +80,10 @@ test.describe('Product edit rebuilt buttons', () => {
     await expect(page.locator('input[name="product[category_ids][]"]').last()).toHaveValue(/\d+/);
   });
 
-  test('a refused New Category keeps the dialog open and says why', async ({ page }) => {
+  test('a refused New Category keeps the dialog open without a name', async ({ page }) => {
     await page.goto(adminUrl(NEW_PRODUCT), { waitUntil: 'domcontentloaded' });
 
-    await page.locator('[data-nebula-new-category]').click();
+    await openNewCategory(page);
     const form = page.locator('[data-nebula-new-category-form]');
     await form.getByRole('button', { name: 'Create Category' }).click();
 

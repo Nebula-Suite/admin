@@ -81,9 +81,10 @@ export function registerNewCategory(): void {
                 body.set('form_key', config.formKey);
                 body.set('return_session_messages_only', '1');
                 body.set('parent', this.parent);
-                body.set('general[name]', name);
-                body.set('general[is_active]', '1');
-                body.set('general[include_in_menu]', '1');
+                body.set('name', name);
+                body.set('is_active', '1');
+                body.set('include_in_menu', '1');
+                ['available_sort_by', 'default_sort_by', 'filter_price_range'].forEach((code) => body.set(`use_config[${code}]`, '1'));
                 try {
                     const response = await fetch(config.url, {
                         method: 'POST',
