@@ -25,7 +25,8 @@
         "label": "Save & Activate",
         "submitsForm": true,
         "action": "nebula/integration/saveActivate",
-        "class": "primary"
+        "class": "primary",
+        "showWhen": "always"
       }
     ]
   },
