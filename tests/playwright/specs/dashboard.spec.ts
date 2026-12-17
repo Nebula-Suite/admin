@@ -5,8 +5,8 @@ import { demo, demoPassword, signInAs } from '../support/roles';
 /**
  * Browser cover for the Nebula Pro dashboard (Nebula_Dashboard).
  *
- * The dashboard holds more client-side state than anything else in the admin — a GridStack
- * layout, named views with a switcher and a sharing mode, a widget picker, per-widget config
+ * The dashboard holds more client-side state than anything else in the admin — a grid-board
+ * layout, workspaces with a switcher and an access sheet, a widget picker, per-widget config
  * modals, drag, resize, duplicate and delete — and until this file none of it had a browser-level
  * test. `pro-admin-routes.spec.ts` asserts that the route renders the Pro dashboard rather than
  * the stock one; it deliberately stops there, because a dashboard belonging to an admin who has
@@ -27,14 +27,14 @@ import { demo, demoPassword, signInAs } from '../support/roles';
  *
  * ## Self-restoring
  *
- * Every test works inside a view it created and deletes, so it cannot disturb the test admin's
- * real dashboard, and it never touches another user's — a view is owned by its creator and the
- * Save controller refuses a non-owner.
+ * Every test works inside a workspace it created and deletes, so it cannot disturb the test
+ * admin's real dashboard, and it never touches another user's — a workspace is owned by its
+ * creator and the server refuses a non-owner's layout and widget changes.
  *
  * ## Serial
  *
- * One active view exists per admin user at a time and `View\SetActive` moves it, so two of these
- * running concurrently would each be switching the other's context.
+ * One active workspace exists per admin user at a time and `Workspace\Open` moves it, so two of
+ * these running concurrently would each be switching the other's context.
  */
 
 const DASHBOARD_ROUTE = 'admin/dashboard';
@@ -57,12 +57,12 @@ const BOUNDED_FIELD = 'limit';
  */
 const SYSTEM_WIDGET = 'module_versions';
 
-const VIEW_A = 'PW Dashboard A';
-const VIEW_B = 'PW Dashboard B';
+const WORKSPACE_A = 'PW Workspace A';
+const WORKSPACE_B = 'PW Workspace B';
 
 async function openDashboard(page: Page): Promise<void> {
     await page.goto(adminUrl(DASHBOARD_ROUTE), { waitUntil: 'domcontentloaded' });
-    // Alpine mounts after DOMContentLoaded and GridStack lays out after that.
+    // Alpine mounts after DOMContentLoaded and grid-board lays out after that.
     await expect(page.locator('.nebula-dashboard')).toBeVisible({ timeout: 15000 });
 }
 
@@ -83,36 +83,43 @@ async function skipUnlessProDashboard(page: Page): Promise<void> {
     );
 }
 
-/** Create a view through the switcher's New View modal and leave it active. */
-async function createView(page: Page, name: string): Promise<void> {
-    await page.locator('.nebula-dashboard-views__toggle').click();
-    await page.locator('.nebula-dashboard-views__new').click();
+/** Create a workspace through the switcher's New workspace modal and leave it active. */
+async function createWorkspace(page: Page, name: string): Promise<void> {
+    await page.locator('[data-role="nebula-dashboard-workspace-toggle"]').click();
+    await page.locator('.nebula-dashboard-workspaces__footer-action', { hasText: 'New workspace' }).click();
 
-    const modal = page.locator('.nebula-dashboard-modal--view');
+    const modal = page.locator('.nebula-dashboard-modal--workspace');
     await expect(modal).toBeVisible();
-    await modal.locator('#nebula-view-name').fill(name);
+    await modal.locator('#nebula-workspace-name').fill(name);
     await modal.locator('.nebula-dashboard-modal__actions .nebula-btn--primary').click();
     await expect(modal).toBeHidden();
 
-    await expect(page.locator('.nebula-dashboard-views__name')).toHaveText(name);
+    await expect(page.locator('.nebula-dashboard-workspaces__name')).toHaveText(name);
 }
 
-/** Delete a view by name if the switcher lists one. Best effort; never throws. */
-async function deleteViewIfExists(page: Page, name: string): Promise<void> {
+/** Delete a workspace by name if the switcher lists one. Best effort; never throws. */
+async function deleteWorkspaceIfExists(page: Page, name: string): Promise<void> {
     try {
-        await page.locator('.nebula-dashboard-views__toggle').click();
-        const item = page.locator('.nebula-dashboard-views__item', { hasText: name }).first();
+        await page.locator('[data-role="nebula-dashboard-workspace-toggle"]').click();
+        const item = page.locator('.nebula-dashboard-workspaces__item', { hasText: name }).first();
         if ((await item.count()) === 0) {
             await page.keyboard.press('Escape');
             return;
         }
-        await item.locator('.nebula-dashboard-views__action--danger').first().click();
-        await item.locator('.nebula-dashboard-views__confirm .nebula-dashboard-views__action--danger')
+        await item.hover();
+        await item.locator('.nebula-dashboard-workspaces__actions .nebula-dashboard-workspaces__action--danger').first().click();
+        await item.locator('.nebula-dashboard-workspaces__confirm .nebula-dashboard-workspaces__action--danger')
             .first().click();
         await expect(item).toBeHidden({ timeout: 5000 });
     } catch {
         // A failed test can leave the menu in any state; the next test opens a fresh page.
     }
+}
+
+/** Enter Arrange mode; Add widget, Save and Cancel live in its dock. */
+async function arrange(page: Page): Promise<void> {
+    await page.locator('[data-role="nebula-dashboard-customize"]').click();
+    await expect(page.locator('[data-role="nebula-dashboard-dock"]')).toBeVisible({ timeout: 15000 });
 }
 
 /** Add a widget from the picker and return its card. */
@@ -130,12 +137,12 @@ async function addWidget(page: Page, widgetType: string) {
     return card;
 }
 
-/** Persist whatever edit mode is holding. */
+/** Persist whatever Arrange mode is holding; the dock closes once the save lands. */
 async function saveChanges(page: Page): Promise<void> {
     const save = page.locator('[data-role="nebula-dashboard-save"]');
     await expect(save).toBeEnabled();
     await save.click();
-    await expect(save).toBeDisabled({ timeout: 15000 });
+    await expect(page.locator('[data-role="nebula-dashboard-dock"]')).toBeHidden({ timeout: 15000 });
 }
 
 test.describe.serial('Nebula Pro dashboard', () => {
@@ -145,84 +152,58 @@ test.describe.serial('Nebula Pro dashboard', () => {
 
     test.afterEach(async ({ page }) => {
         await openDashboard(page);
-        for (const name of [VIEW_A, VIEW_B]) {
-            await deleteViewIfExists(page, name);
+        for (const name of [WORKSPACE_A, WORKSPACE_B]) {
+            await deleteWorkspaceIfExists(page, name);
         }
     });
 
     /**
-     * The switcher's whole job. A switcher that renders every view and always reopens on the same
-     * one is indistinguishable from a working one until a reload, which is why the reload is the
-     * assertion rather than the click.
+     * The switcher's whole job. A switcher that renders every workspace and always reopens on the
+     * same one is indistinguishable from a working one until a reload, which is why the reload is
+     * the assertion rather than the click.
      */
-    test('switching view survives a reload', async ({ page }) => {
+    test('switching workspace survives a reload', async ({ page }) => {
         await openDashboard(page);
-        await createView(page, VIEW_A);
-        await createView(page, VIEW_B);
+        await createWorkspace(page, WORKSPACE_A);
+        await createWorkspace(page, WORKSPACE_B);
 
-        // Switch back to A explicitly, rather than relying on B having just been created.
-        await page.locator('.nebula-dashboard-views__toggle').click();
-        await page.locator('.nebula-dashboard-views__item', { hasText: VIEW_A })
-            .first().locator('.nebula-dashboard-views__select').click();
-        await expect(page.locator('.nebula-dashboard-views__name')).toHaveText(VIEW_A);
+        await page.locator('[data-role="nebula-dashboard-workspace-toggle"]').click();
+        await page.locator('.nebula-dashboard-workspaces__item', { hasText: WORKSPACE_A })
+            .first().locator('.nebula-dashboard-workspaces__select').click();
+        await expect(page.locator('.nebula-dashboard-workspaces__name')).toHaveText(WORKSPACE_A);
 
         await openDashboard(page);
-
         await expect(
-            page.locator('.nebula-dashboard-views__name'),
-            'the active view did not survive a reload, so SetActive stored nothing',
-        ).toHaveText(VIEW_A);
+            page.locator('.nebula-dashboard-workspaces__name'),
+            'the active workspace did not survive a reload, so Open stored nothing',
+        ).toHaveText(WORKSPACE_A);
     });
 
     /**
-     * Geometry persistence, asserted on GridStack's own attributes rather than on pixels.
+     * Geometry persistence, asserted on the `data-w` grid-board keeps on each item rather than on
+     * pixels. The layout controller stores exactly those numbers, so comparing them across a reload
+     * asks the real question; rendered positions would ask about the browser's column maths.
      *
-     * GridStack maintains `gs-x/gs-y/gs-w/gs-h` on the `.grid-stack-item` wrapper and the layout
-     * controller stores exactly those numbers, so comparing them across a reload asks the real
-     * question. Comparing rendered positions would ask about the browser's column maths instead
-     * and would be flaky at every viewport.
-     *
-     * TWO THINGS THIS DELIBERATELY DOES NOT DO, both of which were the obvious first draft.
-     *
-     * It does not read `data-w` off the card. Nothing ever writes that attribute — `dashboard.ts`
-     * only reads it as a fallback — so a before/after comparison of it is null against null, and
-     * the test passes without exercising anything.
-     *
-     * It does not click the card menu's "Resize". That action does not resize: `resizeCardFromMenu`
-     * scrolls the card into view and adds a highlight class for 1.6 seconds. A test built on it
-     * would also have compared nothing.
-     *
-     * So the geometry change goes through GridStack's own `update()`. That is not a shortcut around
-     * the feature — the question here is whether a layout change SAVES and COMES BACK, and the drag
-     * itself is GridStack's code, not Nebula's. Driving the API fires the same `change` event a drag
-     * does, which is what marks the dashboard dirty and enables Save.
+     * The resize goes through the keyboard: Shift+Arrow on a focused item is a real user path that
+     * fires the same change a pointer resize does, and it needs no pointer coordinates.
      */
     test('a resized widget keeps its geometry across a reload', async ({ page }) => {
         await openDashboard(page);
-        await createView(page, VIEW_A);
-
-        await page.locator('[data-role="nebula-dashboard-customize"]').click();
+        await createWorkspace(page, WORKSPACE_A);
+        await arrange(page);
         const card = await addWidget(page, TEST_WIDGET);
-        const item = page.locator('.grid-stack-item').filter({ has: card }).first();
+        const item = page.locator('grid-board > [data-grid-item]').filter({ has: card }).first();
 
-        const before = Number(await item.getAttribute('gs-w'));
-        expect(before, 'the new card carries no gs-w, so GridStack never took it').toBeGreaterThan(0);
+        const before = Number(await item.getAttribute('data-w'));
+        expect(before, 'the new card carries no data-w, so grid-board never took it').toBeGreaterThan(0);
+        const narrower = before >= 8;
+        const target = narrower ? before - 1 : before + 1;
 
-        const target = before >= 8 ? before - 2 : before + 2;
-        await page.evaluate(
-            ({ widgetType, w }) => {
-                const el = document.querySelector(`.nebula-dashboard-card[data-widget-type="${widgetType}"]`);
-                const gridEl = document.querySelector('.grid-stack') as HTMLElement & { gridstack?: { update: (el: Element, opts: object) => void } };
-                if (el && gridEl?.gridstack) {
-                    gridEl.gridstack.update(el.closest('.grid-stack-item') as Element, { w });
-                }
-            },
-            { widgetType: TEST_WIDGET, w: target },
-        );
-
+        await item.focus();
+        await page.keyboard.press(narrower ? 'Shift+ArrowLeft' : 'Shift+ArrowRight');
         await expect
-            .poll(async () => Number(await item.getAttribute('gs-w')), {
-                message: 'GridStack did not take the width change, so there is nothing to persist',
+            .poll(async () => Number(await item.getAttribute('data-w')), {
+                message: 'grid-board did not take the keyboard resize, so there is nothing to persist',
                 timeout: 10000,
             })
             .toBe(target);
@@ -232,10 +213,9 @@ test.describe.serial('Nebula Pro dashboard', () => {
 
         const reloadedCard = page.locator(`.nebula-dashboard-card[data-widget-type="${TEST_WIDGET}"]`).first();
         await expect(reloadedCard).toBeVisible();
-        const reloadedItem = page.locator('.grid-stack-item').filter({ has: reloadedCard }).first();
-
+        const reloadedItem = page.locator('grid-board > [data-grid-item]').filter({ has: reloadedCard }).first();
         expect(
-            Number(await reloadedItem.getAttribute('gs-w')),
+            Number(await reloadedItem.getAttribute('data-w')),
             'the width saved and did not come back, which is a layout that reports success and stores nothing',
         ).toBe(target);
     });
@@ -248,9 +228,8 @@ test.describe.serial('Nebula Pro dashboard', () => {
      */
     test('a widget added from the picker appears and fetches its data', async ({ page }) => {
         await openDashboard(page);
-        await createView(page, VIEW_A);
-
-        await page.locator('[data-role="nebula-dashboard-customize"]').click();
+        await createWorkspace(page, WORKSPACE_A);
+        await arrange(page);
         const card = await addWidget(page, TEST_WIDGET);
 
         const content = card.locator('[data-role="nebula-widget-content"]');
@@ -274,9 +253,8 @@ test.describe.serial('Nebula Pro dashboard', () => {
      */
     test('a freshly added widget can be deleted without a reload', async ({ page }) => {
         await openDashboard(page);
-        await createView(page, VIEW_A);
-
-        await page.locator('[data-role="nebula-dashboard-customize"]').click();
+        await createWorkspace(page, WORKSPACE_A);
+        await arrange(page);
         const card = await addWidget(page, TEST_WIDGET);
 
         await card.locator('[data-role="nebula-widget-menu-toggle"]').click();
@@ -303,9 +281,9 @@ test.describe.serial('Nebula Pro dashboard', () => {
      */
     test('the picker search narrows the palette', async ({ page }) => {
         await openDashboard(page);
-        await createView(page, VIEW_A);
-
-        await page.locator('[data-role="nebula-dashboard-add-widget"]').click();
+        await createWorkspace(page, WORKSPACE_A);
+        await arrange(page);
+        await page.locator('[data-role=\"nebula-dashboard-add-widget\"]').click();
         const picker = page.locator('.nebula-dashboard-modal--widget-picker');
         await expect(picker).toBeVisible();
 
@@ -334,9 +312,8 @@ test.describe.serial('Nebula Pro dashboard', () => {
      */
     test('a config value outside its declared bounds is clamped by the server', async ({ page }) => {
         await openDashboard(page);
-        await createView(page, VIEW_A);
-
-        await page.locator('[data-role="nebula-dashboard-customize"]').click();
+        await createWorkspace(page, WORKSPACE_A);
+        await arrange(page);
         const card = await addWidget(page, BOUNDED_WIDGET);
 
         await card.locator('[data-role="nebula-widget-menu-toggle"]').click();
@@ -397,6 +374,9 @@ test.describe.serial('Nebula Pro dashboard — widget visibility by role', () =>
 
         const dashboard = page.locator('.nebula-dashboard');
         test.skip((await dashboard.count()) === 0, 'the Pro dashboard is not showing for this role.');
+
+        // A shared preset is copied to the role's own workspace first; arrange() waits for that.
+        await arrange(page);
 
         await page.locator('[data-role="nebula-dashboard-add-widget"]').click();
         const picker = page.locator('.nebula-dashboard-modal--widget-picker');
