@@ -60,8 +60,14 @@ test.describe('Product edit rebuilt buttons', () => {
     await page.locator('button[data-nebula-save-back="duplicate"]').click();
     await expectMessage(page, 'You duplicated the product.');
     await expect(page).toHaveURL(/catalog\/product\/edit\/id\/(\d+)/);
-    expect(page.url().match(/\/id\/(\d+)/)![1]).not.toBe(original);
+    const duplicate = page.url().match(/\/id\/(\d+)/)![1];
+    expect(duplicate).not.toBe(original);
     await expect(page.locator('#nebula-eav-name')).toHaveValue(name);
+    await expect(page.locator('#nebula-eav-sku')).not.toHaveValue(name);
+
+    await page.goto(adminUrl(`catalog/product/edit/id/${original}/`), { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#nebula-eav-sku')).toHaveValue(name);
+    await expect(page.getByRole('combobox', { name: /Enable Product/ })).toHaveValue('1');
   });
 
   test('New Category creates the category and ticks it on the product', async ({ page }) => {
