@@ -35,10 +35,6 @@
     ],
     "excluded": [
         {
-            "spec": "admin-first-login-totp.spec.ts",
-            "why": "Needs Magento_TwoFactorAuth disabled; CI shop keeps it on"
-        },
-        {
             "spec": "admin-inline-handler-sweep.spec.ts",
             "why": "Needs an order: order view, invoice and shipment screens redirect to the grid without order id 1"
         },
@@ -137,6 +133,10 @@
         {
             "spec": "sales-documents-requirejs.spec.ts",
             "why": "Needs orders on the sales order grid; the CI shop has none"
+        },
+        {
+            "spec": "admin-first-login-totp.spec.ts",
+            "why": "Needs Magento_TwoFactorAuth disabled; CI shop keeps it on"
         },
         {
             "spec": "totp-admin.spec.ts",
