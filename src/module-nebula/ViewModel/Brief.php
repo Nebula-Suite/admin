@@ -29,6 +29,8 @@ use Psr\Log\LoggerInterface;
  */
 class Brief implements ArgumentInterface
 {
+    /** Rows a block shows before the rest fold under Show all. */
+    public const ROWS_SHOWN = 5;
     public const TREND_WIDTH = 100;
     public const TREND_HEIGHT = 32;
     public const PARAM_STORE = 'brief_store';

@@ -116,6 +116,21 @@
     margin-inline-start: 3.25rem;
   }
 }
+.nebula-brief-more > summary {
+  padding: 0.5rem 0 0;
+  font-size: var(--nebula-font-size-xs);
+  color: var(--nebula-primary);
+  cursor: pointer;
+}
+.nebula-brief-more[open] > summary {
+  display: none;
+}
+.nebula-brief-more > .nebula-brief-rows {
+  margin-top: 0;
+}
+.nebula-brief-more .nebula-brief-row:first-child {
+  border-top: 1px solid var(--nebula-border-default);
+}
 .nebula-brief-empty {
   color: var(--nebula-text-secondary);
 }
@@ -155,6 +170,10 @@
 .nebula-brief-tone-error {
   color: var(--nebula-ink-error);
   background: color-mix(in oklab, var(--nebula-color-error) 14%, transparent);
+}
+.nebula-brief-tone-brand {
+  color: var(--nebula-primary);
+  background: color-mix(in oklab, var(--nebula-primary) 14%, transparent);
 }
 .nebula-brief-kpis {
   display: grid;
