@@ -14,6 +14,10 @@
 - `Nebula_CrudFixture`, the CRUD generator's test fixture, is at `src/module-nebula-crud-fixture` and is still never split or released.
 - Path repositories for a development install are now `<clone>` and `<clone>/src/*` (see the README).
 
+### Changes
+
+- `--nebula-ink-success`, `--nebula-ink-error` and `--nebula-ink-info` now pass 4.5:1 as text in light mode on every admin skin, also on their own 14% tint. They lean 60% toward the skin's text color, as warning already did. Dark mode is unchanged.
+
 ## [1.5.0] - 2026-12-13
 
 ### Upgrading
