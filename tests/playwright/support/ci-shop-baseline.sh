@@ -84,6 +84,7 @@ retake_baseline() {
 
 restore_files() {
     cp "$BASELINE/composer.json" "$BASELINE/composer.lock" .
+    composer config repositories.nebula-admin-src path 'nebula-src/*/src/*'
     cp "$BASELINE/config.php" app/etc/config.php
 }
 

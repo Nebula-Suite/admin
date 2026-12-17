@@ -48,17 +48,29 @@ jobs:
             echo "::error::$NEBULA_E2E_ENV_FILE is missing or unreadable; the suite has no admin login."
             exit 1
           fi
-          CLONE="$NEBULA_E2E_SHOP_ROOT/nebula-src/Nebula-Admin"
-          LINKED="$(cd "$NEBULA_E2E_SHOP_ROOT/vendor/nebula/module-core" && pwd -P)"
-          case "$LINKED" in
-            "$CLONE"/*) ;;
-            *) echo "::error::vendor/nebula/module-core resolves to $LINKED, not into $CLONE; the shop would not serve the commit under test."; exit 1 ;;
-          esac
           BREW_PHP="/opt/homebrew/opt/php@8.4/bin"
           if [ ! -x "$BREW_PHP/php" ]; then
             echo "::error::php@8.4 is not installed on this runner."
             exit 1
           fi
+          export PATH="$BREW_PHP:$PATH"
+          CLONE="$NEBULA_E2E_SHOP_ROOT/nebula-src/Nebula-Admin"
+          # The packages live in src/ since the mono layout; a shop made earlier has no path
+          # repository for them, so its vendor links dangle or come from the registry.
+          cd "$NEBULA_E2E_SHOP_ROOT"
+          if ! composer config repositories.nebula-admin-src > /dev/null 2>&1; then
+            composer config repositories.nebula-admin-src path 'nebula-src/*/src/*'
+          fi
+          composer update 'nebula/*' --no-scripts --no-interaction --no-progress \
+            || echo "::warning::composer update failed before the link check."
+          LINKED="$(cd vendor/nebula/module-core 2>/dev/null && pwd -P)" || {
+            echo "::error::vendor/nebula/module-core is missing in $NEBULA_E2E_SHOP_ROOT after composer update; no path repository provides nebula/module-core."
+            exit 1
+          }
+          case "$LINKED" in
+            "$CLONE"/*) ;;
+            *) echo "::error::vendor/nebula/module-core resolves to $LINKED, not into $CLONE; the shop would not serve the commit under test."; exit 1 ;;
+          esac
           echo "$BREW_PHP" >> "$GITHUB_PATH"
           echo "CLONE=$CLONE" >> "$GITHUB_ENV"
 
@@ -113,9 +125,6 @@ jobs:
           # nebula/admin no longer requires the switcher, but it is a dev tool this suite tests.
           composer require nebula/module-theme-switcher:@dev --no-update --no-interaction
           # The packages are path repositories, so this relinks added and removed ones.
-          # TODO(consolidation): the shop's own composer.json must list this clone's packages as
-          # nebula-src/Nebula-Admin/src/* (they were code/Nebula/* and design/adminhtml/Nebula/backend
-          # in nebula-admin). That file is on the runner, not in this repository (owner action).
           composer update 'nebula/*' --no-scripts --no-interaction --no-progress
           # A shop baseline taken before a module rename still lists the old name. Only the
           # renames below are carried over; any other undeclared module still fails the check.
