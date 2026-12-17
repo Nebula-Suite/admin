@@ -21,7 +21,7 @@ class FilterOptionSourceRegistryTest extends TestCase
 
     public function testAcceptsAnyObjectWithToOptionArray(): void
     {
-        $src = new class() {
+        $src = new class () {
             public function toOptionArray(): array
             {
                 return [];

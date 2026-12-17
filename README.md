@@ -126,7 +126,7 @@ The root `registration.php` is a development loader for the `nebula/admin` modul
 
 Root tooling:
 
-- `phpstan.neon.dist` (+ `phpstan-baseline.neon`, `phpstan-stubs/`), `phpcs.xml.dist`, `.php-cs-fixer.dist.php` and `phpunit.xml.dist` cover `src/`. The tools come from `dev-tools/`, a separate Composer project; the harness behind it lives in the private Nebula-Suite/nebula-dev-tools repository (`admin/`). CI copies it over `dev-tools/` at the commit named in `dev-tools/nebula-dev-tools.pin`; do the same locally with `cp -R <nebula-dev-tools>/admin/. dev-tools/`.
+- `phpstan.neon.dist` (+ `phpstan-baseline.neon`, `phpstan-stubs/`), `phpcs.xml.dist`, `.php-cs-fixer.dist.php` and `phpunit.xml.dist` cover `src/`. The tools come from `dev-tools/`, a separate Composer project; the harness and the shared gates are committed in `dev-tools/` and `dev-tools/shared`, so `composer install --working-dir=dev-tools` is the only setup.
 - The admin theme's TypeScript, Tailwind and Vitest workspace is `src/theme-adminhtml-nebula/web` (`npm ci`, `npm run build`, `npm test`, `npm run check:assets`).
 - `tests/playwright` is the browser suite that runs against a real install.
 
@@ -134,7 +134,7 @@ Gates, test tiers and the definition of a finished screen are in [Development](d
 
 ## Package splits
 
-`dev-tools/splits.json` lists every published prefix (`src/<dir>`), its Composer package and its mirror repository. On every push to `main` and on every tag, `.github/workflows/split.yml` calls the shared split workflow in Nebula-Suite/nebula-dev-tools, which runs `git subtree split --prefix src/<dir>` and fast-forwards the mirror's `main` (and pushes the tag to every mirror). It refuses to publish when a mirror's `main` is not an ancestor of the split, and when a package README does not link its source folder, `https://github.com/Nebula-Suite/admin/tree/main/src/<dir>`.
+`dev-tools/splits.json` lists every published prefix (`src/<dir>`), its Composer package and its mirror repository. On every push to `main` and on every tag, `.github/workflows/split.yml` calls the split workflow in `.github/workflows/split-engine.yml`, which runs `git subtree split --prefix src/<dir>` and fast-forwards the mirror's `main` (and pushes the tag to every mirror). It refuses to publish when a mirror's `main` is not an ancestor of the split, and when a package README does not link its source folder, `https://github.com/Nebula-Suite/admin/tree/main/src/<dir>`.
 
 The mirrors are read-only: open issues and pull requests here. A package added under `src/` is not published until it has an entry in `dev-tools/splits.json` and its README carries the mirror notice. `src/module-nebula-crud-fixture` is never split.
 
