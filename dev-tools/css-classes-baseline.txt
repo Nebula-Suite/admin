@@ -27,12 +27,10 @@ nebula-bulk-details
 nebula-cart
 nebula-cat-browse-btn
 nebula-cat-sidebar
-nebula-catalog-translate
 nebula-coupon-messages
 nebula-creditmemo-view
 nebula-export
 nebula-form-row__actions
-nebula-hero-launch
 nebula-import
 nebula-import__result
 nebula-invoice-view
@@ -45,9 +43,7 @@ nebula-rating-legacy-form
 nebula-record-panel
 nebula-review-actions
 nebula-shipment-view
-nebula-switch__knob
 nebula-transaction-view
-nebula-translate
 nebula-two-step
 nebula-two-step--challenge
 nebula-unsupported-node
