@@ -46,6 +46,7 @@
   margin: 0.75rem 0 0;
   padding: 0;
   list-style: none;
+  container-type: inline-size;
 }
 .nebula-brief-row {
   display: flex;
@@ -100,6 +101,20 @@
   height: 28px;
   padding: 0 10px;
   font-size: var(--nebula-font-size-xs);
+}
+/* A narrow card gives the label the full line; the trend and the chip or action go under it. */
+@container (max-width: 30rem) {
+  .nebula-brief-row {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+  }
+  .nebula-brief-text {
+    flex-basis: calc(100% - 3.25rem);
+  }
+  .nebula-brief-spark,
+  .nebula-brief-text + .nebula-brief-meta {
+    margin-inline-start: 3.25rem;
+  }
 }
 .nebula-brief-empty {
   color: var(--nebula-text-secondary);
