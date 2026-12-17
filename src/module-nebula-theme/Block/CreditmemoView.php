@@ -61,6 +61,19 @@ class CreditmemoView extends Template
         ]);
     }
 
+    public function canPrint(): bool
+    {
+        return $this->getCreditmemo()?->getEntityId() !== null
+            && $this->authorization->isAllowed('Magento_Sales::sales_creditmemo');
+    }
+
+    public function getPrintUrl(): string
+    {
+        return $this->getUrl('sales/order_creditmemo/print', [
+            'creditmemo_id' => $this->getCreditmemo()?->getEntityId(),
+        ]);
+    }
+
     public function getFormKeyValue(): string
     {
         return $this->formKey->getFormKey();

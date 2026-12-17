@@ -45,6 +45,36 @@ $comments = $invoice->getCommentsCollection();
                         <?= $escaper->escapeHtml(__('Send Email')) ?>
                     </button>
                 <?php endif; ?>
+                <?php if ($block->canCreditMemo()) : ?>
+                    <a href="<?= $escaper->escapeUrl($block->getCreditMemoUrl()) ?>"
+                       class="nebula-btn nebula-btn--ghost"
+                       data-nebula-credit-memo>
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/>
+                        </svg>
+                        <?= $escaper->escapeHtml(__('Credit Memo')) ?>
+                    </a>
+                <?php endif; ?>
+                <?php if ($block->canCapture()) : ?>
+                    <a href="<?= $escaper->escapeUrl($block->getCaptureUrl()) ?>"
+                       class="nebula-btn nebula-btn--ghost"
+                       data-nebula-capture>
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+                        </svg>
+                        <?= $escaper->escapeHtml(__('Capture')) ?>
+                    </a>
+                <?php endif; ?>
+                <?php if ($block->canPrint()) : ?>
+                    <a href="<?= $escaper->escapeUrl($block->getPrintUrl()) ?>"
+                       class="nebula-btn nebula-btn--ghost"
+                       data-nebula-print>
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4"/>
+                        </svg>
+                        <?= $escaper->escapeHtml(__('Print')) ?>
+                    </a>
+                <?php endif; ?>
                 <a href="<?= $escaper->escapeUrl($block->getBackUrl()) ?>"
                    class="nebula-btn nebula-btn--ghost">
                     <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">

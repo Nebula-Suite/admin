@@ -11,6 +11,7 @@ use Magento\Framework\View\Element\Template;
 use Magento\Framework\View\Element\Template\Context;
 use Magento\Sales\Api\Data\InvoiceInterface;
 use Magento\Sales\Api\InvoiceRepositoryInterface;
+use Magento\Sales\Model\Order\Invoice;
 
 class InvoiceView extends Template
 {
@@ -59,6 +60,74 @@ class InvoiceView extends Template
             'order_id' => $document?->getOrderId(),
             'invoice_id' => $document?->getEntityId(),
         ]);
+    }
+
+    public function canPrint(): bool
+    {
+        return $this->getInvoice()?->getEntityId() !== null
+            && $this->authorization->isAllowed('Magento_Sales::sales_invoice');
+    }
+
+    public function getPrintUrl(): string
+    {
+        return $this->getUrl('sales/order_invoice/print', ['invoice_id' => $this->getInvoice()?->getEntityId()]);
+    }
+
+    /**
+     * Mirrors core's Invoice\View::addCreditMemoButton(), including its operator precedence.
+     *
+     * @return bool
+     */
+    public function canCreditMemo(): bool
+    {
+        $invoice = $this->getInvoice();
+        $order = $invoice?->getOrder();
+        $payment = $order?->getPayment();
+
+        if (!$invoice instanceof Invoice || $payment === null
+            || !$this->authorization->isAllowed('Magento_Sales::creditmemo')
+            || !$order->canCreditmemo()
+        ) {
+            return false;
+        }
+
+        return ($payment->canRefundPartialPerInvoice()
+                && $invoice->canRefund()
+                && $payment->getAmountPaid() > $payment->getAmountRefunded())
+            || ($payment->canRefund() && !$invoice->getIsUsedForRefund());
+    }
+
+    public function getCreditMemoUrl(): string
+    {
+        $invoice = $this->getInvoice();
+
+        return $this->getUrl('sales/order_creditmemo/start', [
+            'order_id' => $invoice?->getOrderId(),
+            'invoice_id' => $invoice?->getEntityId(),
+        ]);
+    }
+
+    /**
+     * Only an invoice still open against an online-authorized payment can be captured.
+     *
+     * @return bool
+     */
+    public function canCapture(): bool
+    {
+        $invoice = $this->getInvoice();
+        $order = $invoice?->getOrder();
+
+        return $invoice instanceof Invoice
+            && $order !== null
+            && $this->authorization->isAllowed('Magento_Sales::capture')
+            && $invoice->canCapture()
+            && !$order->canReviewPayment()
+            && !$order->canFetchPaymentReviewUpdate();
+    }
+
+    public function getCaptureUrl(): string
+    {
+        return $this->getUrl('sales/order_invoice/capture', ['invoice_id' => $this->getInvoice()?->getEntityId()]);
     }
 
     public function getFormKeyValue(): string
