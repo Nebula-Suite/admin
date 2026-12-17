@@ -155,24 +155,25 @@
   width: 1.125rem;
   height: 1.125rem;
 }
+/* Icons lean toward the text colour so they keep 3:1 on their tint in light and dark, whatever the skin's tones. */
 .nebula-brief-tone-info {
-  color: var(--nebula-ink-info);
+  color: color-mix(in oklab, var(--nebula-color-info), var(--nebula-text-primary) 40%);
   background: color-mix(in oklab, var(--nebula-color-info) 14%, transparent);
 }
 .nebula-brief-tone-success {
-  color: var(--nebula-ink-success);
+  color: color-mix(in oklab, var(--nebula-color-success), var(--nebula-text-primary) 40%);
   background: color-mix(in oklab, var(--nebula-color-success) 14%, transparent);
 }
 .nebula-brief-tone-warning {
-  color: var(--nebula-ink-warning);
+  color: color-mix(in oklab, var(--nebula-color-warning), var(--nebula-text-primary) 40%);
   background: color-mix(in oklab, var(--nebula-color-warning) 14%, transparent);
 }
 .nebula-brief-tone-error {
-  color: var(--nebula-ink-error);
+  color: color-mix(in oklab, var(--nebula-color-error), var(--nebula-text-primary) 40%);
   background: color-mix(in oklab, var(--nebula-color-error) 14%, transparent);
 }
 .nebula-brief-tone-brand {
-  color: var(--nebula-primary);
+  color: color-mix(in oklab, var(--nebula-primary), var(--nebula-text-primary) 40%);
   background: color-mix(in oklab, var(--nebula-primary) 14%, transparent);
 }
 .nebula-brief-kpis {
