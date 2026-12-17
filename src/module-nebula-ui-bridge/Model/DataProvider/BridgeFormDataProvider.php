@@ -66,8 +66,10 @@ class BridgeFormDataProvider implements FormDataProviderInterface
                 $this->logger->error(
                     'NebulaUiBridge form provider: cannot instantiate ' . $class . ' — ' . $e->getMessage()
                 );
-                throw new \Magento\Framework\Exception\LocalizedException(__('The form data could not be loaded. Please contact your administrator.'),
-                    $e instanceof \Exception ? $e : new \RuntimeException($e->getMessage(), 0, $e));
+                throw new \Magento\Framework\Exception\LocalizedException(
+                    __('The form data could not be loaded. Please contact your administrator.'),
+                    $e instanceof \Exception ? $e : new \RuntimeException($e->getMessage(), 0, $e)
+                );
             }
             $this->instances[$instanceKey] = $provider;
         }
@@ -97,8 +99,10 @@ class BridgeFormDataProvider implements FormDataProviderInterface
             $this->logger->error(
                 'NebulaUiBridge form provider: getData failed on ' . $class . ' — ' . $e->getMessage()
             );
-            throw new \Magento\Framework\Exception\LocalizedException(__('The form data could not be loaded. Please contact your administrator.'),
-                    $e instanceof \Exception ? $e : new \RuntimeException($e->getMessage(), 0, $e));
+            throw new \Magento\Framework\Exception\LocalizedException(
+                __('The form data could not be loaded. Please contact your administrator.'),
+                $e instanceof \Exception ? $e : new \RuntimeException($e->getMessage(), 0, $e)
+            );
         }
 
         if (!is_array($data)) {
