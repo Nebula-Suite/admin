@@ -17,7 +17,7 @@ $reason = $block->getReason();
                 <code class="text-xs px-1.5 py-0.5 rounded border"><?= $escaper->escapeHtml($componentName) ?></code>.
             </div>
 
-            <?php if ($reason !== ''): ?>
+            <?php if ($reason !== '') : ?>
                 <div class="text-xs font-semibold mt-3 mb-1">Reason</div>
                 <pre class="text-xs p-3 rounded border overflow-auto whitespace-pre-wrap"><?= $escaper->escapeHtml($reason) ?></pre>
             <?php endif; ?>

@@ -56,7 +56,8 @@ class ActionsColumnConverter implements NodeConverterInterface
         // module-specific subclasses.
         // One list, shared with AbstractColumnConverter: two copies of the same judgement are how
         // a rule drifts apart from itself.
-        if ($node->componentClass !== ''
+        if (
+            $node->componentClass !== ''
             && !in_array($node->componentClass, AbstractColumnConverter::GENERIC_COLUMN_CLASSES, true)
         ) {
             $col['_magentoColumnClass'] = $node->componentClass;
