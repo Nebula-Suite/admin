@@ -15,6 +15,9 @@ use Magento\Integration\Model\Integration as IntegrationModel;
  * carries the permissions, so the chain collapses to creating the token directly. An integration
  * with a callback and an identity link URL needs the third party to complete an OAuth exchange,
  * which cannot happen on a form post, so it is saved and left inactive.
+ *
+ * Core redirects relative to the current route, which here is this controller's and not the
+ * integration screens'; the redirects are pinned to those screens instead.
  */
 class SaveActivate extends Save
 {
@@ -53,15 +56,11 @@ class SaveActivate extends Save
         );
     }
 
-    protected function _redirectOnSaveError()
-    {
-        $this->saveFailed = true;
-        parent::_redirectOnSaveError();
-    }
-
     protected function _redirect($path, $arguments = [])
     {
-        $this->saveFailed = $this->saveFailed || $path !== '*/*/';
+        $path = str_replace('*/*/', 'adminhtml/integration/', (string) $path);
+        $this->saveFailed = $this->saveFailed || $path !== 'adminhtml/integration/';
+
         return parent::_redirect($path, $arguments);
     }
 }
