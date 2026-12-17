@@ -29,5 +29,6 @@
     "bin": [
         "bin/nebula-gates",
         "bin/nebula-cs-fixer"
-    ]
+    ],
+    "version": "1.0.0"
 }
