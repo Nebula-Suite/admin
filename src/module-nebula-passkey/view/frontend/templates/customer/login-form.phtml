@@ -20,13 +20,15 @@ declare(strict_types=1);
  * `.actions-toolbar` so they cannot be separated without dissolving their container. Neither is
  * addressable from outside the template. So the template is the right layer.
  *
- * WHAT IS KEPT, deliberately and in full: the form key, `data-mage-init` validation, the
- * block-submit-on-send guard, the Show Password Knockout component and its selector, the
- * autocomplete flags, and the button lock manager. Every class name core uses on a CONTROL is kept
- * too (`input-text`, `action primary`, `action remind`), so a merchant's theme still styles the
+ * WHAT IS KEPT, deliberately and in full: the form key, the submit lock, the Show Password control,
+ * the autocomplete flags, and the button lock manager. Every class name core uses on a CONTROL is
+ * kept too (`input-text`, `action primary`, `action remind`), so a merchant's theme still styles the
  * buttons and inputs; what this file takes over is only the arrangement.
  *
- * WHAT IS DROPPED: `data-hasrequired`. The note is a real element here, beside Show Password and
+ * WHAT IS DROPPED: the jQuery validation mixin, the Knockout Show Password component and core's
+ * block-submit-on-send script, so the page loads no RequireJS for this form. Validation is the
+ * browser's own (`required`, `type="email"`); the rest is `web/js/login-form.js`.
+ * Also dropped: `data-hasrequired`. The note is a real element here, beside Show Password and
  * right-aligned, because it belongs with the fields it describes.
  *
  * THE COST, stated plainly: this form no longer tracks Magento's. A core change to the login
@@ -51,8 +53,7 @@ $buttonLockManager = $block->getData('button_lock_manager');
         <form class="form form-login nebula-login"
               action="<?= $escaper->escapeUrl($block->getPostActionUrl()) ?>"
               method="post"
-              id="login-form"
-              data-mage-init='{"validation":{}}'>
+              id="login-form">
             <?= $block->getBlockHtml('formkey') ?>
             <fieldset class="fieldset login">
                 <div class="field note">
@@ -70,7 +71,8 @@ $buttonLockManager = $block->getData('button_lock_manager');
                                type="email"
                                class="input-text"
                                title="<?= $escaper->escapeHtmlAttr(__('Email')) ?>"
-                               data-validate="{required:true, 'validate-email':true}">
+                               required
+                               aria-required="true">
                     </div>
                 </div>
 
@@ -84,19 +86,27 @@ $buttonLockManager = $block->getData('button_lock_manager');
                                class="input-text"
                                id="password"
                                title="<?= $escaper->escapeHtmlAttr(__('Password')) ?>"
-                               data-validate="{required:true}">
+                               required
+                               aria-required="true">
                     </div>
                 </div>
 
                 <?php /*
                     Show Password and the required-fields note share a row: one is about the
                     password field and the other about both fields, so they belong together and
-                    above the actions rather than among them. The `scope` binding and the wrapper's
-                    class are core's; only the row around them is new.
+                    above the actions rather than among them.
                 */ ?>
                 <div class="nebula-login-field-footer">
-                    <div class="field choice" data-bind="scope: 'showPassword'">
-                        <!-- ko template: getTemplate() --><!-- /ko -->
+                    <div class="field choice">
+                        <input type="checkbox"
+                               name="show-password"
+                               id="show-password"
+                               class="checkbox"
+                               data-role="show-password"
+                               title="<?= $escaper->escapeHtmlAttr(__('Show Password')) ?>">
+                        <label for="show-password" class="label">
+                            <span><?= $escaper->escapeHtml(__('Show Password')) ?></span>
+                        </label>
                     </div>
                     <p class="nebula-login-required"><?= $escaper->escapeHtml(__('* Required Fields')) ?></p>
                 </div>
@@ -127,22 +137,5 @@ $buttonLockManager = $block->getData('button_lock_manager');
             </fieldset>
         </form>
     </div>
-    <?php // phpcs:ignore Magento2.Legacy.PhtmlTemplate?>
-    <script type="text/x-magento-init">
-        {
-            "*": {
-                "Magento_Customer/js/block-submit-on-send": {
-                    "formId": "login-form"
-                },
-                "Magento_Ui/js/core/app": {
-                    "components": {
-                        "showPassword": {
-                            "component": "Magento_Customer/js/show-password",
-                            "passwordSelector": "#password"
-                        }
-                    }
-                }
-            }
-        }
-    </script>
+    <script src="<?= $escaper->escapeUrl($block->getViewFileUrl('Nebula_Passkey::js/login-form.js')) ?>"></script>
 </div>
