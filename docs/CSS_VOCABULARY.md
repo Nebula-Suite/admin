@@ -224,7 +224,7 @@ CSS against these rather than against literal colours, and it follows every skin
 | `--nebula-chart-tooltip-text` | `#111827` |
 | `--nebula-chart-point-border` | `#1f2937` |
 
-## Component classes, `.nebula-*` (1019 in the shipped stylesheet)
+## Component classes, `.nebula-*` (1032 in the shipped stylesheet)
 
 Grouped by the source file under `css/source/` that defines them, which is where to read
 what a class does before overriding it in a child theme or a module stylesheet.
@@ -240,6 +240,10 @@ what a class does before overriding it in a child theme or a module stylesheet.
 ### `base/tailwind-bridge-hues.css`
 
 `.nebula-chip`
+
+### `components/brief.css`
+
+`.nebula-brief__action`, `.nebula-brief__detail`, `.nebula-brief__empty`, `.nebula-brief__grid`, `.nebula-brief__head`, `.nebula-brief__headline`, `.nebula-brief__label`, `.nebula-brief__row`, `.nebula-brief__rows`, `.nebula-brief__scope`, `.nebula-brief__text`, `.nebula-brief__title`, `.nebula-brief__value`
 
 ### `components/bundle-builder.css`
 

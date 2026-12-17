@@ -122,6 +122,22 @@
         </arguments>
     </type>
 
+    <type name="Nebula\Core\Model\Brief\BlockPool">
+        <arguments>
+            <argument name="providers" xsi:type="array">
+                <item name="orders" xsi:type="object">Nebula\Theme\Model\Brief\OrdersProvider\Proxy</item>
+                <item name="bestsellers" xsi:type="object">Nebula\Theme\Model\Brief\BestsellersProvider\Proxy</item>
+                <item name="low_stock" xsi:type="object">Nebula\Theme\Model\Brief\LowStockProvider\Proxy</item>
+                <item name="refunds" xsi:type="object">Nebula\Theme\Model\Brief\RefundsProvider\Proxy</item>
+                <item name="reviews" xsi:type="object">Nebula\Theme\Model\Brief\ReviewsProvider\Proxy</item>
+                <item name="failed_search" xsi:type="object">Nebula\Theme\Model\Brief\FailedSearchProvider\Proxy</item>
+                <item name="customers" xsi:type="object">Nebula\Theme\Model\Brief\CustomersProvider\Proxy</item>
+                <item name="up_next" xsi:type="object">Nebula\Theme\Model\Brief\UpNextProvider\Proxy</item>
+                <item name="store_health" xsi:type="object">Nebula\Theme\Model\Brief\StoreHealthProvider\Proxy</item>
+            </argument>
+        </arguments>
+    </type>
+
     <!--
         Product gallery: accept the formats this install's image adapter can actually decode. The
         controller's allowlist is a hardcoded private property with no DI seam, so the widening has

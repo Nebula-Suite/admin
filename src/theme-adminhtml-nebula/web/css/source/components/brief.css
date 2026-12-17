@@ -1,0 +1,72 @@
+/* Morning Brief: the "Today" tab of the dashboard. */
+.nebula-brief__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+.nebula-brief__title {
+  margin: 0;
+  font-size: var(--nebula-font-size-lg);
+  font-weight: 700;
+  color: var(--nebula-text-primary);
+}
+.nebula-brief__headline {
+  margin: 0.25rem 0 0;
+  max-width: 70ch;
+  font-size: var(--nebula-font-size-base);
+  color: var(--nebula-text-primary);
+}
+.nebula-brief__scope {
+  display: flex;
+  gap: 0.5rem;
+}
+.nebula-brief__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+.nebula-brief__rows {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.nebula-brief__row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--nebula-border-default);
+}
+.nebula-brief__row:first-child {
+  border-top: 0;
+}
+.nebula-brief__value {
+  min-width: 3.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--nebula-text-primary);
+}
+.nebula-brief__text {
+  flex: 1;
+  min-width: 0;
+}
+.nebula-brief__label {
+  display: block;
+  font-size: var(--nebula-font-size-sm);
+  color: var(--nebula-text-primary);
+}
+.nebula-brief__detail {
+  display: block;
+  font-size: var(--nebula-font-size-xs);
+  color: var(--nebula-text-secondary);
+}
+.nebula-brief__action {
+  flex: none;
+}
+.nebula-brief__empty {
+  color: var(--nebula-text-secondary);
+}

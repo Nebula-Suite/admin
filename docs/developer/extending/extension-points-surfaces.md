@@ -30,6 +30,11 @@ The seams that change the admin chrome and the surfaces around grids and forms.
 <p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
 </article>
 <article class="card">
+<h3 class="card-title"><a class="stretched-link" href="#morning-brief-blocks">Morning Brief blocks</a></h3>
+<p class="card-body">Add a block to the dashboard's Today tab.</p>
+<p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
+</article>
+<article class="card">
 <h3 class="card-title"><a class="stretched-link" href="#menu-icons">Menu icons</a></h3>
 <p class="card-body">Override or add menu icons.</p>
 <p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
@@ -151,6 +156,42 @@ Bound on the `actionProviders` argument of `Nebula\Core\ViewModel\Dashboard`.
 **Status.** Wired and used in-tree, `NebulaTheme` registers `pending_reviews`.
 
 *Source: `Nebula/backendTheme/etc/adminhtml/di.xml`, `Nebula/backend/Api/V1/MenuBadgeProviderInterface.php`, `Nebula/backend/Api/V1/DashboardActionProviderInterface.php`.*
+
+</section>
+
+<section class="panel">
+
+## Morning Brief blocks
+
+**What it is.** A block on the Today tab of the dashboard (the Morning Brief): a title and a
+few rows, each a figure with an optional detail line, status chip, link and one action.
+Blocks the admin's role cannot read are never queried, and a block with no rows is left out.
+
+**Contract.** `Nebula\Core\Api\V1\BriefBlockProviderInterface`: `getId()`, `getTitle()`,
+`getAclResource()` (null means any admin), `getSortOrder()` and `getRows(BriefScopeInterface $scope)`.
+The scope gives the store view ids and the period (7 or 30 days) with its comparison period,
+as UTC boundaries already taken from the admin's timezone. Bind providers on the `providers`
+argument of `Nebula\Core\Model\Brief\BlockPool`, keyed by block id. Use a `\Proxy` so the
+provider is only built when the tab renders.
+
+```xml
+<type name="Nebula\Core\Model\Brief\BlockPool">
+    <arguments>
+        <argument name="providers" xsi:type="array">
+            <item name="draft_posts" xsi:type="object">Acme\Blog\Model\Brief\DraftPostsProvider\Proxy</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+A provider that throws is logged and skipped, so one failing source does not take the tab
+down. The tab caches its output for five minutes per admin session.
+
+**Status.** Wired and used in-tree. `Nebula_Theme` registers `orders`, `bestsellers`,
+`low_stock`, `refunds`, `reviews`, `failed_search`, `customers`, `up_next` and
+`store_health`. The tab is the layout block `nebula.morning.brief`, a child of `dashboard`.
+
+*Source: `src/module-nebula/Api/V1/BriefBlockProviderInterface.php`, `src/module-nebula/Model/Brief/BlockPool.php`, `src/module-nebula-theme/etc/adminhtml/di.xml`.*
 
 </section>
 
