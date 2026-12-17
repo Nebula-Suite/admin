@@ -125,7 +125,7 @@ magento/module-customer/Block/Adminhtml/Sales/Order/Address/Form/Renderer/Vat.ph
 magento/module-inventory-in-store-pickup-sales-admin-ui/Block/Adminhtml/Order/View/ReadyForPickup.php :: Notify Order is Ready for Pickup on order view, built with sprintf() so the shape is opaque.
 magento/module-paypal/Block/Adminhtml/Order/View.php :: PayPal review-payment Accept and Deny on order view.
 magento/module-paypal/Block/Adminhtml/Billing/Agreement/View.php :: Billing agreement Cancel.
-magento/module-paypal/Block/Adminhtml/Settlement/Report.php :: Settlement report Fetch. Grid replaced by NebulaReports paypal_settlement_report.json.
+magento/module-paypal/Block/Adminhtml/Settlement/Report.php :: removed on purpose (admin#26 verdict): PayPal settlement Fetch Updates needs PayPal SFTP credentials and the cron job does the same; the grid is replaced by NebulaReports paypal_settlement_report.json without the button.
 paypal/module-braintree-core/Block/Adminhtml/Virtual/Form.php :: Braintree virtual terminal Take Payment, `button.event = takePayment`. Third party. OPENED 2026-08-22 by the phase 3.2 marker: braintree/virtual/ answers 200 without gateway credentials and the button renders, so the second half of this reason was wrong. It is a `data-mage-init` event this template does not convert, and nothing reads it.
 
 # --- Media browser and WYSIWYG dialogs ---
