@@ -136,14 +136,16 @@ class CustomerAccountGuardTest extends TestCase
     {
         $messages = [];
 
-        foreach ([
+        foreach (
+            [
             fn () => $this->guard(locked: true)
                 ->assertMayAuthenticate($this->customer(), $this->credential()),
             fn () => $this->guard(confirmationRequired: true)
                 ->assertMayAuthenticate($this->customer(confirmation: 'abc'), $this->credential()),
             fn () => $this->guard(shareGlobal: false, currentWebsiteId: 1)
                 ->assertMayAuthenticate($this->customer(websiteId: 1), $this->credential(websiteId: 2)),
-        ] as $refusal) {
+            ] as $refusal
+        ) {
             try {
                 $refusal();
                 $this->fail('Expected the guard to refuse.');

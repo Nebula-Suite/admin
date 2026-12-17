@@ -23,8 +23,10 @@ class DeployCompileCommandTest extends TestCase
             $directories->method('getRoot')->willReturn($root);
             $tester = new CommandTester(new DeployCompileCommand($directories));
             self::assertSame($failLint ? 23 : 0, $tester->execute([]));
-            self::assertSame($failLint ? "setup:di:compile\nnebula:lint\n" : "setup:di:compile\nnebula:lint\nnebula:compile\n",
-                file_get_contents($root . '/steps'));
+            self::assertSame(
+                $failLint ? "setup:di:compile\nnebula:lint\n" : "setup:di:compile\nnebula:lint\nnebula:compile\n",
+                file_get_contents($root . '/steps')
+            );
         }
     }
 }
