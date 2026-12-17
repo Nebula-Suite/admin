@@ -22,8 +22,10 @@ class ResolveDefinition
 
     public function aroundResolve(DefinitionResolverInterface $subject, callable $proceed, string $type, string $id): array
     {
-        if (!$this->themeState->isNebulaRendering() || !in_array($type, ['grid', 'form'], true)
-            || !$this->scopeConfig->isSetFlag('nebula/ui_bridge/enabled')) {
+        if (
+            !$this->themeState->isNebulaRendering() || !in_array($type, ['grid', 'form'], true)
+            || !$this->scopeConfig->isSetFlag('nebula/ui_bridge/enabled')
+        ) {
             return $proceed($type, $id);
         }
         if ($this->scopeConfig->isSetFlag('nebula/ui_bridge/skip_canonical') && $this->sources->files($id) !== []) {
@@ -44,7 +46,8 @@ class ResolveDefinition
                     $resources = $this->requiredResources($type, (string) ($definition['id'] ?? $candidate), $id);
                     if ($resources !== []) {
                         $definition['_requiredAcl'] = array_values(array_unique(array_merge(
-                            (array) ($definition['_requiredAcl'] ?? []), $resources
+                            (array) ($definition['_requiredAcl'] ?? []),
+                            $resources
                         )));
                     }
                     return $definition;

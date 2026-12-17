@@ -59,5 +59,4 @@ class FormTransformerTest extends TestCase
     {
         return $this->vendorModulePath('module-cms') . '/view/adminhtml/ui_component/cms_page_form.xml';
     }
-
 }
