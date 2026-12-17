@@ -203,7 +203,6 @@ class LoaderTest extends TestCase
 
         $this->expectException(\JsonException::class);
         $this->loader->load('grid', 'broken');
-
     }
 
     public function testLoadRejectsNonObjectJson(): void
@@ -223,7 +222,6 @@ class LoaderTest extends TestCase
 
         $this->expectException(\UnexpectedValueException::class);
         $this->loader->load('grid', 'scalar');
-
     }
 
     // =========================================================================
@@ -244,7 +242,6 @@ class LoaderTest extends TestCase
 
         $this->expectException(FileSystemException::class);
         $this->loader->load('grid', 'error');
-
     }
 
     public function testLoadDoesNotBuildAPartialDefinitionAfterAnUnreadableOverlay(): void
@@ -276,7 +273,6 @@ class LoaderTest extends TestCase
 
         $this->expectException(FileSystemException::class);
         $this->loader->load('grid', 'test');
-
     }
 
     // =========================================================================

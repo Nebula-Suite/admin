@@ -26,7 +26,7 @@ use Throwable;
  * WHY THIS LIVES IN A COMMAND AND NOT IN A GATE
  *
  * The population that meets this defect is third-party modules on a merchant's install. A
- * `nebula-gates` row sees only repositories that install `qoliber/nebula-dev-tools`, which no
+ * `nebula-gates` row sees only repositories that install `nebula/dev-tools`, which no
  * third party does, and reaches them through a pin bump; a unit test here sees only this
  * repository's own modules, which will never ship Less. Neither can see a single affected
  * extension. `nebula:css:check` walks the enabled modules of the install it runs on, which IS the

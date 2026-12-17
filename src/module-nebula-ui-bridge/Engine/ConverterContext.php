@@ -24,8 +24,12 @@ final class ConverterContext
         if ($this->rootType === 'form') {
             foreach (['imports', 'exports', 'links', 'listens', 'deps'] as $binding) {
                 if (!empty($node->config[$binding])) {
-                    $marker = new UnsupportedNode($node->componentType, $node->componentClass, $node->path,
-                        'Dynamic ' . $binding . ' requires a dedicated converter.');
+                    $marker = new UnsupportedNode(
+                        $node->componentType,
+                        $node->componentClass,
+                        $node->path,
+                        'Dynamic ' . $binding . ' requires a dedicated converter.'
+                    );
                     $this->markers[] = $marker;
                     return new NodeResult($marker->toMarkerNode(), [$marker]);
                 }
@@ -63,7 +67,8 @@ final class ConverterContext
         $out = [];
         foreach ($parent->children as $childName => $child) {
             $config = $child['config'] ?? [];
-            if ($this->rootType === 'form' && $parent->componentType === 'fieldset'
+            if (
+                $this->rootType === 'form' && $parent->componentType === 'fieldset'
                 && !empty($parent->config['dataScope'])
             ) {
                 $config['dataScope'] = $parent->config['dataScope'] . '.' . ($config['dataScope'] ?? $childName);
