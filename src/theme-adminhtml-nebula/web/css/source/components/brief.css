@@ -29,6 +29,9 @@
   gap: 1.25rem;
   align-items: start;
 }
+.nebula-brief__block {
+  padding: 1rem 1.25rem;
+}
 .nebula-brief__rows {
   margin: 0.75rem 0 0;
   padding: 0;
