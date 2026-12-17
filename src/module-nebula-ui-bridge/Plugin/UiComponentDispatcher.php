@@ -99,7 +99,8 @@ class UiComponentDispatcher
             return $subject;
         }
 
-        if ($this->definitionInspector->isFieldlessForm($definition)
+        if (
+            $this->definitionInspector->isFieldlessForm($definition)
             || $this->definitionInspector->isColumnlessGrid($definition)
         ) {
             // A component holding nothing Nebula can render. Core's release_notification is two
@@ -262,5 +263,4 @@ class UiComponentDispatcher
         }
         $structure->setStructureElementData($name, $blockData);
     }
-
 }

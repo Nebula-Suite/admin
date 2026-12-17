@@ -188,7 +188,8 @@ class FormRootConverter implements NodeConverterInterface
         }
         // A direct top-level "componentClass" on a child whose name ends with _data_source
         foreach ($dsChild['children'] ?? [] as $grandchild) {
-            if (isset($grandchild['componentClass'])
+            if (
+                isset($grandchild['componentClass'])
                 && ($grandchild['componentType'] ?? '') === 'dataProvider'
             ) {
                 return (string) $grandchild['componentClass'];

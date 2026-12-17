@@ -18,7 +18,7 @@ The gates run from `dev-tools/`, which is a Composer project of its own. It is k
 composer install --working-dir=dev-tools
 ```
 
-That is the exact step CI runs. It resolves a separate `nebula/dev-tools` package that is not published on Packagist, so a fork needs access to that package before the gates will install.
+That is the exact step CI runs. It links the shared gates package from `dev-tools/shared` through a Composer path repository, so a fork needs nothing beyond this repository.
 
 The harness belongs to the source repository alone. It is in none of the 27 split packages the metapackage installs, so on a store there is nothing to run beyond the two commands at the end of this page.
 

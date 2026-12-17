@@ -1,8 +1,7 @@
 name: Split
 
 # Publishes each prefix in dev-tools/splits.json to its read-only mirror in Nebula-Suite,
-# through the shared split workflow in nebula-dev-tools (its README, "Package splits", lists
-# the guards). That file is the publication list: a package added under src/ is not
+# through the split workflow in .github/workflows/split-engine.yml. dev-tools/splits.json is the publication list: a package added under src/ is not
 # published until it has an entry there and its README links its source folder
 # (github.com/Nebula-Suite/admin/tree/main/src/<dir>). Each src/<dir> is named after its mirror.
 # src/module-nebula-crud-fixture is never split.
@@ -36,7 +35,7 @@ permissions:
 
 jobs:
   split:
-    uses: Nebula-Suite/nebula-dev-tools/.github/workflows/split.yml@main
+    uses: ./.github/workflows/split-engine.yml
     with:
       dry_run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
       target_owner: ${{ inputs.target_owner || '' }}

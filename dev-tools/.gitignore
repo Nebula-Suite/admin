@@ -1,5 +1,2 @@
-/*
-!/.gitignore
-!/namespace-migration.json
-!/nebula-dev-tools.pin
-!/splits.json
+/vendor/
+/composer.lock

@@ -343,12 +343,14 @@ class TotpSecretStorageTest extends TestCase
             }
 
             // Honour the guard as written, which is the whole point of the claim.
-            if (in_array('last_used_timestep IS NULL', $where, true)
+            if (
+                in_array('last_used_timestep IS NULL', $where, true)
                 && $this->row['last_used_timestep'] !== null
             ) {
                 return 0;
             }
-            if (array_key_exists('last_used_timestep = ?', $where)
+            if (
+                array_key_exists('last_used_timestep = ?', $where)
                 && (int) $this->row['last_used_timestep'] !== (int) $where['last_used_timestep = ?']
             ) {
                 return 0;
