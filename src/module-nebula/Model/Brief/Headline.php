@@ -14,6 +14,10 @@ use Nebula\Core\Api\V1\BriefScopeInterface;
  */
 class Headline
 {
+    /** Presets hide or show the headline under this id, like a block. */
+    public const ID = 'headline';
+    public const ACL_RESOURCE = 'Magento_Sales::sales_order';
+
     public function __construct(
         private readonly ResourceConnection $resource
     ) {

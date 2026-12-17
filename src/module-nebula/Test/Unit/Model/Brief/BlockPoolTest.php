@@ -8,6 +8,7 @@ use Magento\Framework\AuthorizationInterface;
 use Nebula\Core\Api\V1\BriefBlockProviderInterface;
 use Nebula\Core\Api\V1\BriefScopeInterface;
 use Nebula\Core\Model\Brief\BlockPool;
+use Nebula\Core\Model\Brief\Preset;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -94,5 +95,35 @@ class BlockPoolTest extends TestCase
         $ids = array_column($pool->getBlocks($this->createStub(BriefScopeInterface::class)), 'id');
 
         $this->assertSame(['ok'], $ids);
+    }
+
+    public function testPresetHidesAndReordersButKeepsUnnamedBlocks(): void
+    {
+        $row = [['label' => 'x']];
+        $hidden = $this->createMock(BriefBlockProviderInterface::class);
+        $hidden->method('getId')->willReturn('hidden');
+        $hidden->expects($this->never())->method('getRows');
+        $pool = $this->pool([], [
+            'a' => $this->provider('a', 10, null, $row),
+            'b' => $this->provider('b', 20, null, $row),
+            'third_party' => $this->provider('third_party', 15, null, $row),
+            'hidden' => $hidden,
+        ]);
+        $preset = new Preset('p', 'P', ['b' => 5], ['hidden']);
+
+        $ids = array_column($pool->getBlocks($this->createStub(BriefScopeInterface::class), $preset), 'id');
+
+        $this->assertSame(['b', 'a', 'third_party'], $ids);
+    }
+
+    public function testAllowedIdsFollowAcl(): void
+    {
+        $pool = $this->pool(['Magento_Sales::sales_order'], [
+            'a' => $this->provider('a', 1, 'Magento_Sales::sales_order', []),
+            'b' => $this->provider('b', 2, null, []),
+        ]);
+
+        $this->assertSame(['a', 'b'], $pool->getKnownIds());
+        $this->assertSame(['b'], $pool->getAllowedIds());
     }
 }

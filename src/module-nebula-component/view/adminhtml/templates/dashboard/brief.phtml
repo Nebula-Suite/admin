@@ -27,6 +27,8 @@ $statusText = [
 $storeOptions = $brief->getStoreOptions();
 $selectedStore = $brief->getSelectedStoreId();
 $selectedPeriod = $brief->getScope()->getPeriodDays();
+$presetOptions = $brief->getPresetOptions();
+$selectedPreset = $brief->getPreset()->getId();
 ?>
 <section class="nebula-brief" aria-labelledby="nebula-brief-title">
     <div class="nebula-brief__head">
@@ -38,6 +40,18 @@ $selectedPeriod = $brief->getScope()->getPeriodDays();
         </div>
         <form class="nebula-brief__scope" method="get"
               action="<?= $escaper->escapeUrl($block->getUrl('adminhtml/dashboard/index')) ?>">
+            <?php if (count($presetOptions) > 1) : ?>
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($brief->getFormKey()) ?>">
+                <label class="nebula-brief__field">
+                    <span class="sr-only"><?= $escaper->escapeHtml(__('View for')) ?></span>
+                    <select name="<?= $escaper->escapeHtmlAttr(\Nebula\Core\ViewModel\Brief::PARAM_PRESET) ?>"
+                            onchange="this.form.requestSubmit()">
+                        <?php foreach ($presetOptions as $option) : ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($option['value']) ?>"<?= $option['value'] === $selectedPreset ? ' selected' : '' ?>><?= $escaper->escapeHtml($option['label']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+            <?php endif; ?>
             <?php if (count($storeOptions) > 2) : ?>
                 <label class="nebula-brief__field">
                     <span class="sr-only"><?= $escaper->escapeHtml(__('Store view')) ?></span>

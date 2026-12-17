@@ -187,11 +187,40 @@ provider is only built when the tab renders.
 A provider that throws is logged and skipped, so one failing source does not take the tab
 down. The tab caches its output for five minutes per admin session.
 
+**Role presets.** A preset decides which blocks show and in what order; ACL still decides
+which blocks an admin may see at all. `Nebula\Core\Model\Brief\PresetPool` takes them on its
+`presets` argument, keyed by preset id: a `label`, `positions` (block id to a number on the
+same scale as `getSortOrder()`) and `hidden` (block ids left out). The headline counts as a
+block with id `headline` and needs `Magento_Sales::sales_order`. A block a preset neither places nor hides keeps its own sort order
+and shows, so a new block appears in every preset until one hides it. To place yours in a
+preset `Nebula_Theme` declares (your module sequenced after `Nebula_Theme`, so the arrays merge):
+
+```xml
+<type name="Nebula\Core\Model\Brief\PresetPool">
+    <arguments>
+        <argument name="presets" xsi:type="array">
+            <item name="content" xsi:type="array">
+                <item name="positions" xsi:type="array">
+                    <item name="draft_posts" xsi:type="number">25</item>
+                </item>
+            </item>
+        </argument>
+    </arguments>
+</type>
+```
+
+Each admin reads one preset. Without a choice of their own it is the best fit for their ACL:
+the preset with the largest share of its blocks they may see, then the most blocks, then
+declared order, so a full admin gets the first one. When two or more presets would show
+them something, a switch on the tab lets them pick, and the pick is kept in their user extra
+data under `nebulaBriefPreset`.
+
 **Status.** Wired and used in-tree. `Nebula_Theme` registers `orders`, `bestsellers`,
 `low_stock`, `refunds`, `reviews`, `failed_search`, `customers`, `up_next` and
-`store_health`. The tab is the layout block `nebula.morning.brief`, a child of `dashboard`.
+`store_health`, and the presets `merchant`, `operations`, `sales`, `content`, `analytics`
+and `technical`. The tab is the layout block `nebula.morning.brief`, a child of `dashboard`.
 
-*Source: `src/module-nebula/Api/V1/BriefBlockProviderInterface.php`, `src/module-nebula/Model/Brief/BlockPool.php`, `src/module-nebula-theme/etc/adminhtml/di.xml`.*
+*Source: `src/module-nebula/Api/V1/BriefBlockProviderInterface.php`, `src/module-nebula/Model/Brief/BlockPool.php`, `src/module-nebula/Model/Brief/PresetPool.php`, `src/module-nebula-theme/etc/adminhtml/di.xml`.*
 
 </section>
 

@@ -6,8 +6,10 @@ namespace Nebula\Core\ViewModel;
 
 use Magento\Backend\Model\Auth\Session as AuthSession;
 use Magento\Framework\App\CacheInterface;
+use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Data\Form\FormKey;
+use Magento\Framework\Data\Form\FormKey\Validator as FormKeyValidator;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Framework\Serialize\SerializerInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
@@ -15,28 +17,39 @@ use Magento\Store\Model\StoreManagerInterface;
 use Nebula\Core\Api\V1\BriefScopeInterface;
 use Nebula\Core\Model\Brief\BlockPool;
 use Nebula\Core\Model\Brief\Headline;
+use Nebula\Core\Model\Brief\Preset;
+use Nebula\Core\Model\Brief\PresetPool;
 use Nebula\Core\Model\Brief\ScopeFactory;
 use Psr\Log\LoggerInterface;
 
 /**
  * Morning Brief tab: the scope from the request, a templated headline and the blocks
- * the admin may see. Output is cached five minutes per admin session, because rows
+ * the admin may see, hidden and ordered by their role preset. Output is cached five minutes per admin session, because rows
  * carry secret-key URLs that only that session can follow.
  */
 class Brief implements ArgumentInterface
 {
     public const PARAM_STORE = 'brief_store';
     public const PARAM_PERIOD = 'brief_period';
+    public const PARAM_PRESET = 'brief_preset';
     private const CACHE_LIFETIME = 300;
     private const CACHE_TAG = 'NEBULA_BRIEF';
 
     private ?BriefScopeInterface $scope = null;
+
+    private ?Preset $preset = null;
+
+    /** @var string[]|null */
+    private ?array $allowedIds = null;
 
     /** @var array{headline: array<string, mixed>, blocks: array<int, array<string, mixed>>}|null */
     private ?array $data = null;
 
     public function __construct(
         private readonly BlockPool $blockPool,
+        private readonly PresetPool $presetPool,
+        private readonly AuthorizationInterface $authorization,
+        private readonly FormKeyValidator $formKeyValidator,
         private readonly ScopeFactory $scopeFactory,
         private readonly Headline $headline,
         private readonly RequestInterface $request,
@@ -59,6 +72,50 @@ class Brief implements ArgumentInterface
             (int) $this->request->getParam(self::PARAM_STORE, 0),
             (int) $this->request->getParam(self::PARAM_PERIOD, ScopeFactory::PERIODS[0])
         );
+    }
+
+    /**
+     * The preset this admin reads: the one they picked in the form, else the one they
+     * picked before, else the best fit for their ACL. Picking needs a valid form key.
+     *
+     * @return Preset
+     */
+    public function getPreset(): Preset
+    {
+        if ($this->preset !== null) {
+            return $this->preset;
+        }
+        $requested = $this->request->getParam(self::PARAM_PRESET);
+
+        return $this->preset = $this->presetPool->resolve(
+            [...$this->blockPool->getKnownIds(), Headline::ID],
+            $this->allowedIds(),
+            is_string($requested) && $requested !== '' ? $requested : null,
+            $this->formKeyValidator->validate($this->request)
+        );
+    }
+
+    /**
+     * Presets worth offering this admin; the switch shows only when there are two or more.
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
+    public function getPresetOptions(): array
+    {
+        $options = [];
+        foreach ($this->presetPool->getOptions($this->allowedIds()) as $preset) {
+            $options[] = ['value' => $preset->getId(), 'label' => $preset->getLabel()];
+        }
+
+        return $options;
+    }
+
+    /**
+     * @return string
+     */
+    public function getFormKey(): string
+    {
+        return $this->formKey->getFormKey();
     }
 
     /**
@@ -157,13 +214,16 @@ class Brief implements ArgumentInterface
             }
         }
         $scope = $this->getScope();
-        try {
-            $headline = $this->headline->getFigures($scope);
-        } catch (\Throwable $e) {
-            $this->logger->warning('Morning Brief headline failed', ['exception' => $e]);
-            $headline = [];
+        $preset = $this->getPreset();
+        $headline = [];
+        if ($preset->shows(Headline::ID) && in_array(Headline::ID, $this->allowedIds(), true)) {
+            try {
+                $headline = $this->headline->getFigures($scope);
+            } catch (\Throwable $e) {
+                $this->logger->warning('Morning Brief headline failed', ['exception' => $e]);
+            }
         }
-        $this->data = ['headline' => $headline, 'blocks' => $this->blockPool->getBlocks($scope)];
+        $this->data = ['headline' => $headline, 'blocks' => $this->blockPool->getBlocks($scope, $preset)];
         $this->cache->save(
             (string) $this->serializer->serialize($this->data),
             $key,
@@ -172,6 +232,21 @@ class Brief implements ArgumentInterface
         );
 
         return $this->data;
+    }
+
+    /**
+     * @return string[] block ids the admin may see, the headline included
+     */
+    private function allowedIds(): array
+    {
+        if ($this->allowedIds === null) {
+            $this->allowedIds = $this->blockPool->getAllowedIds();
+            if ($this->authorization->isAllowed(Headline::ACL_RESOURCE)) {
+                $this->allowedIds[] = Headline::ID;
+            }
+        }
+
+        return $this->allowedIds;
     }
 
     /**
@@ -185,6 +260,7 @@ class Brief implements ArgumentInterface
         return 'nebula_brief_' . hash('sha256', implode('|', [
             $user ? (int) $user->getId() : 0,
             $this->formKey->getFormKey(),
+            $this->getPreset()->getId(),
             implode(',', $scope->getStoreIds()),
             $scope->getPeriodDays(),
             $scope->getPeriodEnd()->format('Y-m-d H'),
