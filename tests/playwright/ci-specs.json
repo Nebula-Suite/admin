@@ -12,6 +12,7 @@
         "command-palette-records.spec.ts",
         "command-palette-store-records.spec.ts",
         "compiled-layout.spec.ts",
+        "content-buttons.spec.ts",
         "config-region-reload.spec.ts",
         "config-validate-vat.spec.ts",
         "email-editor.spec.ts",
