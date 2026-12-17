@@ -43,5 +43,4 @@ class MigrationRunnerTest extends TestCase
         self::assertFileExists($outputDirectory . '/layout/cms_page_index.xml');
         self::assertFileExists($outputDirectory . '/README.md');
     }
-
 }

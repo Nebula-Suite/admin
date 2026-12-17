@@ -13,8 +13,10 @@ class BooleanColumnConverter extends AbstractColumnConverter
     protected function matchesDataType(NodeContext $node): bool
     {
         $cfg = $node->config;
-        if (($cfg['component'] ?? '') === 'Magento_Ui/js/grid/columns/select'
-            && count($cfg['options'] ?? []) === 2) {
+        if (
+            ($cfg['component'] ?? '') === 'Magento_Ui/js/grid/columns/select'
+            && count($cfg['options'] ?? []) === 2
+        ) {
             return true;
         }
         $vals = array_column($cfg['options'] ?? [], 'value');

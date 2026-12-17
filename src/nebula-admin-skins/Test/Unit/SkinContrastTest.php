@@ -25,12 +25,14 @@ class SkinContrastTest extends TestCase
     {
         $contrast = new Contrast();
         $this->assertNotSame($variables['--nebula-bg-primary'], $variables['--nebula-grid-row-alt-bg']);
-        foreach ([
+        foreach (
+            [
             ['--nebula-bg-primary', '--nebula-text-secondary'],
             ['--nebula-grid-row-alt-bg', '--nebula-text-secondary'],
             ['--nebula-boolean-yes-bg', '--nebula-boolean-yes-color'],
             ['--nebula-boolean-no-bg', '--nebula-boolean-no-color'],
-        ] as [$background, $foreground]) {
+            ] as [$background, $foreground]
+        ) {
             $this->assertGreaterThanOrEqual(
                 Contrast::AA,
                 $contrast->ratio($variables[$background], $variables[$foreground]),
