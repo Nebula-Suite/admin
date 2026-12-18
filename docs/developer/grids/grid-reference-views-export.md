@@ -64,6 +64,23 @@ probe for other admins' views.
 `Nebula/backendGrid/Controller/Adminhtml/GridView/SetDefault.php`,
 `Nebula/backendGrid/Model/GridViewManager.php`.
 
+### System views
+
+A module can ship read-only views for a grid through `di.xml`, on the `views` argument of
+`Nebula\Grid\Model\Registry\SystemViewRegistry` (an example sits in the grid module's own
+`etc/di.xml`). They show to every admin ahead of their own saved views and carry no view id,
+so they cannot be saved over, renamed, deleted or made the default.
+
+Each entry needs a `label` and at least one usable `filters` or `sort`. An entry with neither is skipped.
+
+The `label` is passed through `__()`, so a translated label needs a row in the **module's own**
+`i18n/<locale>.csv` (the module that declares the view, not the grid module). Without that row the
+English label shows in every locale.
+
+Applying a system view always resets column visibility. A system view cannot declare
+`hiddenColumns`, so every hidden column is shown again, and that cleared state is stored in the
+admin's browser like any other column change.
+
 </section>
 
 <section class="panel">

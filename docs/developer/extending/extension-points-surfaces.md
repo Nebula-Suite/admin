@@ -173,6 +173,37 @@ A section whose children are all filtered away (by ACL, `dependsOnConfig` or `de
 
 <section class="panel">
 
+## Menu position
+
+**What it is.** Where the admin menu renders for the current request: the body class, the layout
+handle, the page layout swap and the menu template all follow one answer.
+
+**Contract.** `Nebula\Core\Api\V1\MenuPositionResolverInterface`, `getPosition(): string`. The default
+implementation returns the `nebula/theme/menu_position` setting (`sidebar` when unset). Bind a
+preference to answer per user or role. A position beyond `sidebar`, `top` and `magento` needs a
+layout handle `nebula_menu_<position>` and a template on the `positionTemplates` argument of
+`Nebula\Core\Block\Menu`, otherwise the sidebar template renders.
+
+```xml
+<preference for="Nebula\Core\Api\V1\MenuPositionResolverInterface" type="Acme\Menu\Model\RoleMenuPositionResolver"/>
+<type name="Nebula\Core\Block\Menu">
+    <arguments>
+        <argument name="positionTemplates" xsi:type="array">
+            <item name="rail" xsi:type="string">Acme_Menu::menu_rail.phtml</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+The menu cache key already folds in the resolved position, so users with different positions do
+not share a cached menu.
+
+**Status.** Wired and used in-tree, the default implementation reads the configuration.
+
+</section>
+
+<section class="panel">
+
 ## Dashboard action cards
 
 **What it is.** A "needs attention" card on the Nebula dashboard, an actionable count with a
