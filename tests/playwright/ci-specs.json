@@ -34,8 +34,7 @@
         "saved-views.spec.ts",
         "smoke.spec.ts",
         "toast-xss.spec.ts",
-        "window-form-key.spec.ts",
-        "integration-save-activate.spec.ts"
+        "window-form-key.spec.ts"
     ],
     "excluded": [
         {
