@@ -69,7 +69,7 @@ jobs:
           app-id: ${{ secrets.SUITE_APP_ID }}
           private-key: ${{ secrets.SUITE_APP_KEY }}
           owner: Nebula-Suite
-          repositories: nebula-storefront
+          repositories: nebula-storefront,frontend
 
       - name: Put the commit under test into the shop
         env:
@@ -97,6 +97,9 @@ jobs:
         run: |
           : "${SIBLING_TOKEN:?the Suite App token is not available to this run}"
           AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$SIBLING_TOKEN" | base64)"
+          FRONTEND="$NEBULA_E2E_SHOP_ROOT/nebula-src/frontend"
+          [ -d "$FRONTEND/.git" ] || git -c http.https://github.com/.extraheader="$AUTH" \
+            clone --quiet https://github.com/Nebula-Suite/frontend.git "$FRONTEND"
           for REPO in "$NEBULA_E2E_SHOP_ROOT"/nebula-src/*/; do
             REPO="${REPO%/}"
             [ "$REPO" = "$CLONE" ] && continue
@@ -118,6 +121,8 @@ jobs:
           composer config --unset repositories.nebula-admin-modules
           composer config --unset repositories.nebula-admin-themes
           composer config repositories.nebula-admin-src path 'nebula-src/*/src/*'
+          composer config --unset repositories.nebula-packages
+          composer config repositories.packagist.org --json '{"type":"composer","url":"https://repo.packagist.org","exclude":["nebula/*"]}'
           composer update 'nebula/*' --no-scripts --no-interaction --no-progress
           UNLINKED=0
           for MANIFEST in "$CLONE"/src/*/composer.json; do
