@@ -18,7 +18,6 @@
         "form.spec.ts",
         "grid-security.spec.ts",
         "grid.spec.ts",
-        "integration-save-activate.spec.ts",
         "landing-page-create.spec.ts",
         "landing-page-window.spec.ts",
         "media-gallery.spec.ts",
@@ -32,7 +31,8 @@
         "saved-views.spec.ts",
         "smoke.spec.ts",
         "toast-xss.spec.ts",
-        "window-form-key.spec.ts"
+        "window-form-key.spec.ts",
+        "integration-save-activate.spec.ts"
     ],
     "excluded": [
         {
