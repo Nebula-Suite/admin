@@ -23,7 +23,7 @@ if ($value === '' && isset($data['default'])) {
     $value = (string) $data['default'];
 }
 ?>
-<div class="nebula-bridge-color-picker">
+<div>
     <?php if ($label !== '') : ?>
         <label for="<?= $escaper->escapeHtmlAttr($name) ?>"><?= $escaper->escapeHtml($label) ?></label>
     <?php endif; ?>
