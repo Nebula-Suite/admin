@@ -9,10 +9,6 @@ const NAME = `nebula_probe_${Date.now().toString(36)}`;
 
 let probeId = '';
 
-test.afterEach(async ({ page }) => {
-    await removeProbe(page);
-});
-
 test('Save & Activate creates an active integration', async ({ page }) => {
     await page.goto(adminUrl('admin/integration/new/'));
     await page.locator('#nebula-field-name').fill(NAME);
