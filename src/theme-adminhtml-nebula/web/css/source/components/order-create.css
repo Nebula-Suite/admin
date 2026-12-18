@@ -807,8 +807,20 @@
     gap: 12px 14px;
 }
 
-.nebula-field--full {
+.nebula-field--full,
+.nebula-field-full {
     grid-column: 1 / -1;
+}
+
+.nebula-vat-check {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.nebula-vat-check .nebula-inline-result {
+    margin: 0;
 }
 
 .nebula-inline-result {
