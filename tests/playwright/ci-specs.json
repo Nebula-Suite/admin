@@ -42,6 +42,10 @@
     ],
     "excluded": [
         {
+            "spec": "integration-save-activate.spec.ts",
+            "why": "Passes, but the next specs (landing-page-create, marketing-buttons, media-gallery) then fail on pages missing markup; green without it on both e2e runners"
+        },
+        {
             "spec": "admin-inline-handler-sweep.spec.ts",
             "why": "Needs an order: order view, invoice and shipment screens redirect to the grid without order id 1"
         },

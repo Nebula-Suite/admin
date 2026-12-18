@@ -76,7 +76,7 @@ magento/module-widget/Block/Adminhtml/Widget/Instance/Edit/Tab/Main/Layout.php :
 magento/module-widget/Block/Adminhtml/Widget/Instance/Edit/Tab/Settings.php :: Continue on the widget instance settings step, setSettings().
 magento/module-theme/Block/Adminhtml/System/Design/Theme/Edit.php :: removed on purpose (admin#26 verdict): theme edit is a read-only summary with only Back, core only deletes virtual themes anyway, and theme removal belongs to the CLI.
 magento/module-catalog-rule/Block/Adminhtml/Promo/Catalog.php :: Catalog price rule grid, Apply Rules. Rebuilt as a settings.buttons entry in catalog_rule_listing.json (admin#34); core's PHP still asks for the dropped onclick, so the site stays counted.
-magento/module-user/Block/Buttons.php :: Admin user edit toolbar: Back, Reset, Delete. Replaced by NebulaUser admin_user_edit.json.
+magento/module-user/Block/Buttons.php :: Admin user edit toolbar: Back, Reset, Delete. Back and Delete replaced by NebulaUser admin_user_edit.json. Reset: removed on purpose (admin#26 verdict): a reload is redundant.
 magento/module-user/Block/User/Edit.php :: Delete User on the same screen.
 magento/module-page-builder/Block/Adminhtml/ContentType/Edit/SaveButton.php :: Page Builder content type save, UI ButtonProvider. Verdict (admin#26): cannot appear, the Page Builder stage never loads in Nebula (own rich text editor). Revisit only if Page Builder comes back.
 magento/module-asynchronous-operations/Block/Adminhtml/Bulk/Details/RetryButton.php :: Bulk operation Retry, UI ButtonProvider. Bulk actions screen is Nebula-owned.
@@ -148,7 +148,7 @@ magento/module-backend/Block/Page/System/Config/Robots/Reset.php :: Reset to Def
 magento/module-backend/Block/System/Design/Edit.php :: Design schedule Delete. Core button never renders; Nebula design_schedule_edit.json has its own Delete, clicked and confirmed in content-buttons.spec.ts.
 magento/module-backend/Block/System/Store/Delete/Group.php :: Delete Store confirmation screen, deleteForm.submit().
 magento/module-backend/Block/System/Store/Delete/Website.php :: Delete Website confirmation screen, same shape.
-magento/module-backup/Block/Adminhtml/Backup.php :: Backups: System Backup, Database and Media Backup, Database Backup. All three call `backup.backup()`, a global from a module Nebula does not load.
+magento/module-backup/Block/Adminhtml/Backup.php :: Backups: System Backup, Database and Media Backup, Database Backup. removed on purpose (admin#26 verdict): core backup is off by default and deprecated, no menu entry, System > Backups returns 404.
 magento/module-catalog/Block/Adminhtml/Category/Tree.php :: Add Subcategory and Add Root Category, `addNew()`.
 magento/module-catalog/Block/Adminhtml/Product/Attribute/Set/Main.php :: Attribute set edit: Save, Delete, Add Group, Rename, Back. Every one a method on the `editSet` global. Reset (location.reload) is dropped on purpose, Back covers it.
 magento/module-catalog/Block/Adminhtml/Product/Attribute/Set/Main/Formattribute.php :: Add attribute set popup submit.
