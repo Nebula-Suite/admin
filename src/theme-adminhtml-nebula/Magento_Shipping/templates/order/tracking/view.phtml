@@ -20,10 +20,10 @@ $shippingHelper = $block->getData('shippingHelper');
 $tracks = $block->getShipment()->getAllTracks();
 ?>
 <div class="nebula-option-card mb-6" id="nebula-shipment-tracking">
-    <div class="nebula-option-card__head">
-        <h3 class="nebula-option-card__title"><?= $escaper->escapeHtml(__('Tracking Information')) ?></h3>
+    <div class="nebula-option-card-head">
+        <h3 class="nebula-option-card-title"><?= $escaper->escapeHtml(__('Tracking Information')) ?></h3>
     </div>
-    <form class="nebula-doc-table__scroll"
+    <form class="nebula-doc-table-scroll"
           data-nebula-tracking-form
           data-submit-url="<?= $escaper->escapeUrl($block->getSubmitUrl()) ?>"
           novalidate>
@@ -42,12 +42,12 @@ $tracks = $block->getShipment()->getAllTracks();
                         <tr>
                             <td><?= $escaper->escapeHtml($block->getCarrierTitle($track->getCarrierCode())) ?></td>
                             <td><?= $escaper->escapeHtml($track->getTitle()) ?></td>
-                            <td class="nebula-mini-table__mono">
+                            <td class="nebula-mini-table-mono">
                                 <?php if ($track->isCustom() || !$shippingHelper) : ?>
                                     <?= $escaper->escapeHtml($track->getNumber()) ?>
                                 <?php else : ?>
                                     <a href="<?= $escaper->escapeUrl($shippingHelper->getTrackingPopupUrlBySalesModel($track)) ?>"
-                                       class="nebula-grid__link"
+                                       class="nebula-grid-link"
                                        target="_blank"
                                        rel="noopener">
                                         <?= $escaper->escapeHtml($track->getNumber()) ?>
@@ -56,7 +56,7 @@ $tracks = $block->getShipment()->getAllTracks();
                             </td>
                             <td>
                                 <button type="button"
-                                        class="nebula-btn nebula-btn--ghost nebula-btn--xs"
+                                        class="nebula-btn nebula-btn-ghost nebula-btn-xs"
                                         data-nebula-track-delete="<?= $escaper->escapeUrl($block->getRemoveUrl($track)) ?>">
                                     <?= $escaper->escapeHtml(__('Delete')) ?>
                                 </button>
@@ -69,7 +69,7 @@ $tracks = $block->getShipment()->getAllTracks();
                 <tr>
                     <td>
                         <select name="carrier"
-                                class="nebula-control nebula-control--sm"
+                                class="nebula-control nebula-control-sm"
                                 aria-label="<?= $escaper->escapeHtmlAttr(__('Carrier')) ?>">
                             <?php foreach ($block->getCarriers() as $code => $name) : ?>
                                 <option value="<?= $escaper->escapeHtmlAttr((string) $code) ?>">
@@ -81,18 +81,18 @@ $tracks = $block->getShipment()->getAllTracks();
                     <td>
                         <input type="text"
                                name="title"
-                               class="nebula-control nebula-control--sm"
+                               class="nebula-control nebula-control-sm"
                                aria-label="<?= $escaper->escapeHtmlAttr(__('Title')) ?>"/>
                     </td>
                     <td>
                         <input type="text"
                                name="number"
                                required
-                               class="nebula-control nebula-control--sm"
+                               class="nebula-control nebula-control-sm"
                                aria-label="<?= $escaper->escapeHtmlAttr(__('Number')) ?>"/>
                     </td>
                     <td>
-                        <button type="submit" class="nebula-btn nebula-btn--primary nebula-btn--xs">
+                        <button type="submit" class="nebula-btn nebula-btn-primary nebula-btn-xs">
                             <?= $escaper->escapeHtml(__('Add')) ?>
                         </button>
                     </td>
