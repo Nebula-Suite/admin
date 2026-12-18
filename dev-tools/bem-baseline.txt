@@ -1336,7 +1336,6 @@ src/module-nebula-theme/view/adminhtml/templates/shipment/view.phtml: nebula-doc
 src/module-nebula-theme/view/adminhtml/templates/shipment/view.phtml: nebula-grid__link
 src/module-nebula-theme/view/adminhtml/templates/shipment/view.phtml: nebula-info__sub
 src/module-nebula-theme/view/adminhtml/templates/shipment/view.phtml: nebula-info__value
-src/module-nebula-theme/view/adminhtml/templates/shipment/view.phtml: nebula-mini-table__mono
 src/module-nebula-theme/view/adminhtml/templates/shipment/view.phtml: nebula-option-card__head
 src/module-nebula-theme/view/adminhtml/templates/shipment/view.phtml: nebula-option-card__title
 src/module-nebula-theme/view/adminhtml/templates/shipment/view.phtml: nebula-timeline__dot
