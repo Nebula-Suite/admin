@@ -15,15 +15,18 @@
         "config-region-reload.spec.ts",
         "config-validate-vat.spec.ts",
         "content-buttons.spec.ts",
+        "customer-create-order.spec.ts",
         "email-editor.spec.ts",
         "form.spec.ts",
         "grid-security.spec.ts",
         "grid.spec.ts",
         "landing-page-create.spec.ts",
         "landing-page-window.spec.ts",
+        "marketing-buttons.spec.ts",
         "media-gallery.spec.ts",
         "media-picker-modal.spec.ts",
         "merchandiser.spec.ts",
+        "order-create-toolbar.spec.ts",
         "passkey-admin-routes.spec.ts",
         "upgrade-catalogue.spec.ts",
         "product-gallery-scope.spec.ts",
@@ -50,10 +53,6 @@
         {
             "spec": "cms-editor.spec.ts",
             "why": "Pro: the Nebula CMS editor ships in module-nebula-cms, which the Free CI shop does not have"
-        },
-        {
-            "spec": "customer-create-order.spec.ts",
-            "why": "Needs a customer the grid can edit; the CI shop has none"
         },
         {
             "spec": "email-builder.spec.ts",
@@ -118,6 +117,10 @@
         {
             "spec": "role-templates.spec.ts",
             "why": "Every test skips on the CI shop (Pro feature or roles project)"
+        },
+        {
+            "spec": "sales-document-actions.spec.ts",
+            "why": "Needs an invoiced, shipped and refunded order; the CI shop has no orders"
         },
         {
             "spec": "sales-documents-requirejs.spec.ts",
