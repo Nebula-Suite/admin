@@ -24,7 +24,12 @@ class SaveActivate extends Save
 {
     private bool $saveFailed = false;
 
-    public function execute(): void
+    /**
+     * Saves through core, then activates.
+     *
+     * @return void
+     */
+    public function execute()
     {
         parent::execute();
         if ($this->saveFailed) {
@@ -86,7 +91,7 @@ class SaveActivate extends Save
      * Core redirects a missing or unreadable integration to the grid, the same target as success.
      *
      * @param int $integrationId
-     * @return array|null
+     * @return IntegrationModel|null
      */
     protected function getIntegration($integrationId)
     {
