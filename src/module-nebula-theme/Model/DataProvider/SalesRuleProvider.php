@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace Nebula\Theme\Model\DataProvider;
 
+use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\SalesRule\Model\ResourceModel\Rule as RuleResource;
 use Magento\SalesRule\Model\RuleFactory;
 use Nebula\Component\Api\V1\DataProviderInterface;
 
 class SalesRuleProvider implements DataProviderInterface
 {
+    private const PERSISTOR_KEY = 'sale_rule';
+
     public function __construct(
         private readonly RuleFactory $ruleFactory,
-        private readonly RuleResource $ruleResource
+        private readonly RuleResource $ruleResource,
+        private readonly DataPersistorInterface $dataPersistor
     ) {
     }
 
@@ -21,7 +25,7 @@ class SalesRuleProvider implements DataProviderInterface
         $entityId = $params['entityId'] ?? null;
 
         if ($entityId === null) {
-            return [];
+            return $this->consumePersistedInput();
         }
 
         // The ActiveRecord model (not the API DTO from RuleRepositoryInterface):
@@ -84,5 +88,18 @@ class SalesRuleProvider implements DataProviderInterface
             'apply_to_shipping' => $rule->getApplyToShipping() ? '1' : '0',
             'store_labels' => $storeLabels,
         ];
+    }
+
+    /**
+     * Returns the input a refused save left in the DataPersistor and clears it.
+     *
+     * @return array<string, mixed>
+     */
+    private function consumePersistedInput(): array
+    {
+        $persisted = $this->dataPersistor->get(self::PERSISTOR_KEY);
+        $this->dataPersistor->clear(self::PERSISTOR_KEY);
+
+        return is_array($persisted) ? $persisted : [];
     }
 }
