@@ -6,6 +6,7 @@
         "admin-real-submit.spec.ts",
         "admin-sync.spec.ts",
         "catalog-product-buttons.spec.ts",
+        "cart-rule-free-shipping.spec.ts",
         "cms-edit-no-nebula-enabled.spec.ts",
         "command-palette-jump.spec.ts",
         "command-palette-limiters.spec.ts",
