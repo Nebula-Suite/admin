@@ -15,6 +15,7 @@
         "compiled-layout.spec.ts",
         "config-region-reload.spec.ts",
         "config-validate-vat.spec.ts",
+        "content-buttons.spec.ts",
         "customer-create-order.spec.ts",
         "email-editor.spec.ts",
         "form.spec.ts",
