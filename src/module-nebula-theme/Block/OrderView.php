@@ -11,6 +11,7 @@ use Magento\Framework\View\Element\Template;
 use Magento\GiftMessage\Helper\Message as GiftMessageHelper;
 use Magento\GiftMessage\Model\MessageFactory;
 use Magento\Framework\View\Element\Template\Context;
+use Magento\InventoryInStorePickupSalesApi\Model\IsStorePickupOrderInterface;
 use Magento\Sales\Api\Data\OrderInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Helper\Reorder as ReorderHelper;
@@ -27,6 +28,7 @@ class OrderView extends Template
         private readonly PriceCurrencyInterface $priceCurrency,
         private readonly AuthorizationInterface $authorization,
         private readonly ReorderHelper $reorderHelper,
+        private readonly IsStorePickupOrderInterface $isStorePickupOrder,
         private readonly GiftMessageHelper $giftMessageHelper,
         private readonly MessageFactory $giftMessageFactory,
         array $data = []
@@ -145,6 +147,28 @@ class OrderView extends Template
     public function getCancelUrl(): string
     {
         return $this->getUrl('sales/*/cancel', ['order_id' => $this->getOrder()?->getEntityId()]);
+    }
+
+    /**
+     * Whether the order is a store pickup order the admin may tell is ready, as core's button does.
+     * Core also drops Ship for these orders: the notify action creates the shipment itself.
+     *
+     * @return bool
+     */
+    public function isPickupOrder(): bool
+    {
+        $order = $this->getOrder();
+
+        return $order !== null
+            && !$order->isCanceled()
+            && $order->getState() !== Order::STATE_CLOSED
+            && $this->authorization->isAllowed('Magento_Sales::emails')
+            && $this->isStorePickupOrder->execute((int) $order->getEntityId());
+    }
+
+    public function getNotifyPickupUrl(): string
+    {
+        return $this->getUrl('sales/*/notifyPickup', ['order_id' => $this->getOrder()?->getEntityId()]);
     }
 
     public function getHoldUrl(): string
