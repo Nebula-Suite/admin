@@ -6,6 +6,20 @@ import { createOrderGiftMessage } from '../components/order-gift-message';
  * post carries core's own field names for the order, and that the status reflects the answer.
  */
 
+/**
+ * A fetch stub: the save answers 200, the page re-read renders the stored values.
+ *
+ * @param stored the values the re-read page carries
+ * @returns the stub
+ */
+function stubSaveAndReread(stored: { sender: string; recipient: string; message: string }): ReturnType<typeof vi.fn> {
+    const xData = `nebulaOrderGiftMessage(${JSON.stringify({ values: stored })})`;
+    const page = `<div id="order-gift-message" x-data='${xData}'></div>`;
+    return vi.fn((url: string) => Promise.resolve(
+        url === '/save' ? { ok: true } : { ok: true, text: () => Promise.resolve(page) },
+    ));
+}
+
 const config = {
     saveUrl: '/save',
     orderId: 7,
@@ -23,7 +37,7 @@ describe('order gift message save', () => {
     });
 
     it('posts the fields under the order id', async () => {
-        vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }));
+        vi.stubGlobal('fetch', stubSaveAndReread({ sender: 'Ruud', recipient: 'Veronica', message: 'Congratulations' }));
         const state = createOrderGiftMessage(config);
         state.message = 'Congratulations';
 
@@ -49,6 +63,16 @@ describe('order gift message save', () => {
         expect(state.failed).toBe(true);
         expect(state.status).toBe('failed');
         expect(state.busy).toBe(false);
+    });
+
+    it('reports a save core answered 200 but did not store', async () => {
+        vi.stubGlobal('fetch', stubSaveAndReread({ sender: '', recipient: '', message: '' }));
+        const state = createOrderGiftMessage(config);
+
+        await state.save();
+
+        expect(state.failed).toBe(true);
+        expect(state.status).toBe('failed');
     });
 
     it('reports a network error', async () => {
