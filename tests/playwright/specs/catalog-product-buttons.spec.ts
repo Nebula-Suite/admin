@@ -97,6 +97,27 @@ test.describe('Product edit rebuilt buttons', () => {
   });
 });
 
+test.describe('Product edit Delete', () => {
+  test('deletes the product the test created and lands on the grid with core\'s message', async ({ page }) => {
+    const name = `Pw delete ${Date.now()}`;
+    await page.goto(adminUrl(NEW_PRODUCT), { waitUntil: 'domcontentloaded' });
+    await fillRequired(page, name);
+    await page.locator('button[data-nebula-save-action]').first().click();
+    await expect(page).toHaveURL(/catalog\/product\/edit\/id\/(\d+)/);
+    const id = page.url().match(/\/id\/(\d+)/)![1];
+
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+
+    await expectMessage(page, 'You deleted the product.');
+    await expect(page).toHaveURL(/catalog\/product\/?(index\/)?(\?|$|key)/);
+
+    const gone = await page.goto(adminUrl(`catalog/product/edit/id/${id}/`), { waitUntil: 'domcontentloaded' });
+    expect(page.url(), 'a deleted product has no edit form to stay on').not.toMatch(new RegExp(`/edit/id/${id}/`));
+    expect(gone?.status()).toBeLessThan(400);
+  });
+});
+
 test.describe('Attribute set edit', () => {
   test('has no Reset button, Back is the way out', async ({ page }) => {
     await page.goto(adminUrl('catalog/product_set/edit/id/4/'), { waitUntil: 'domcontentloaded' });
