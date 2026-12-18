@@ -1066,7 +1066,7 @@ body.dark .nebula-page-actions .text-gray-400,
     border-color: color-mix(in srgb, var(--nebula-color-warning) 35%, transparent);
 }
 
-.nebula-alert--info {
+.nebula-alert-info {
     color: color-mix(in srgb, var(--nebula-ink-info), var(--nebula-text-primary) 30%);
     background: color-mix(in srgb, var(--nebula-color-info) 10%, transparent);
     border-color: color-mix(in srgb, var(--nebula-color-info) 35%, transparent);

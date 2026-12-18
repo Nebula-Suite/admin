@@ -107,7 +107,6 @@ src/module-nebula-currency/view/adminhtml/templates/currency/symbols.phtml: nebu
 src/module-nebula-currency/view/adminhtml/templates/currency/symbols.phtml: nebula-tree__link--sub
 src/module-nebula-currency/view/adminhtml/templates/currency/symbols.phtml: nebula-tree__node
 src/module-nebula-directive/view/adminhtml/templates/scripts.phtml: nebula-alert--error
-src/module-nebula-directive/view/adminhtml/templates/scripts.phtml: nebula-alert--info
 src/module-nebula-directive/view/adminhtml/templates/scripts.phtml: nebula-btn--ghost
 src/module-nebula-directive/view/adminhtml/templates/scripts.phtml: nebula-btn--primary
 src/module-nebula-directive/view/adminhtml/templates/scripts.phtml: nebula-chip--muted
@@ -845,7 +844,6 @@ src/module-nebula-theme/ViewModel/ShopInfo.php: nebula-chip--warning
 src/module-nebula-theme/ViewModel/ShopInfo.php: nebula-edition-badge--free
 src/module-nebula-theme/ViewModel/ShopInfo.php: nebula-edition-badge--pro
 src/module-nebula-theme/view/adminhtml/templates/attribute-set/edit.phtml: nebula-alert--error
-src/module-nebula-theme/view/adminhtml/templates/attribute-set/edit.phtml: nebula-alert--info
 src/module-nebula-theme/view/adminhtml/templates/attribute-set/edit.phtml: nebula-alert--success
 src/module-nebula-theme/view/adminhtml/templates/attribute-set/edit.phtml: nebula-btn--danger
 src/module-nebula-theme/view/adminhtml/templates/attribute-set/edit.phtml: nebula-btn--ghost
