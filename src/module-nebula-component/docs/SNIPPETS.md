@@ -124,7 +124,7 @@ The `Loader` scans ALL modules (in module.xml sequence order) for files matching
     "identifierField": "id",
     "saveUrl": "catalog/product/save",
     "backUrl": "catalog/product/index",
-    "deleteUrl": "catalog/product/delete"
+    "deleteUrl": "nebula/product/delete"
   },
   "layout": [
     {

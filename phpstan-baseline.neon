@@ -276,6 +276,11 @@ parameters:
 			path: src/module-nebula-theme/Controller/Adminhtml/Newsletter/Template/Index.php
 
 		-
+			message: "#^Return type \\(void\\) of method Nebula\\\\Theme\\\\Controller\\\\Adminhtml\\\\Integration\\\\SaveActivate\\:\\:execute\\(\\) should be compatible with return type \\(Magento\\\\Framework\\\\App\\\\ResponseInterface\\|Magento\\\\Framework\\\\Controller\\\\ResultInterface\\) of method Magento\\\\Framework\\\\App\\\\ActionInterface\\:\\:execute\\(\\)$#"
+			count: 2
+			path: src/module-nebula-theme/Controller/Adminhtml/Integration/SaveActivate.php
+
+		-
 			message: "#^Return type \\(void\\) of method Nebula\\\\Theme\\\\Controller\\\\Adminhtml\\\\Newsletter\\\\Template\\\\Index\\:\\:execute\\(\\) should be compatible with return type \\(Magento\\\\Framework\\\\App\\\\ResponseInterface\\|Magento\\\\Framework\\\\Controller\\\\ResultInterface\\) of method Magento\\\\Framework\\\\App\\\\ActionInterface\\:\\:execute\\(\\)$#"
 			count: 3
 			path: src/module-nebula-theme/Controller/Adminhtml/Newsletter/Template/Index.php

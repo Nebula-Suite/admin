@@ -1,0 +1,241 @@
+<?php
+/**
+ * Morning Brief, the "Today" tab of the dashboard.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$brief = $block->getData('view_model');
+if (!$brief instanceof \Nebula\Core\ViewModel\Brief) {
+    return;
+}
+$blocks = $brief->getBlocks();
+$headline = $brief->getHeadline();
+$statusChip = [
+    'ok' => 'nebula-chip-ok',
+    'warn' => 'nebula-chip-warning',
+    'err' => 'nebula-chip-error',
+    'info' => 'nebula-chip-info',
+];
+$statusText = [
+    'ok' => __('OK'),
+    'warn' => __('Attention'),
+    'err' => __('Problem'),
+    'info' => __('Note'),
+];
+$storeOptions = $brief->getStoreOptions();
+$selectedStore = $brief->getSelectedStoreId();
+$selectedPeriod = $brief->getScope()->getPeriodDays();
+$presetOptions = $brief->getPresetOptions();
+$kpis = $brief->getKpis();
+$trendViewBox = sprintf('0 0 %d %d', $brief::TREND_WIDTH, $brief::TREND_HEIGHT);
+$firstTask = $brief->getFirstTask();
+$todoCount = $brief->getTodoCount();
+// Icon (outline path, 24 grid) and tone per known block, Pro blocks included; any other block gets the neutral tile.
+$blockIcons = [
+    'orders' => ['info', 'M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z'],
+    'low_stock' => ['warning', 'm21 7.5-9-5.25L3 7.5m18 0-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9'],
+    'refunds' => ['error', 'M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3'],
+    'reviews' => ['warning', 'M11.48 3.5a.56.56 0 0 1 1.04 0l2.13 5.11a.56.56 0 0 0 .47.35l5.52.44c.5.04.7.66.32.99l-4.2 3.6a.56.56 0 0 0-.18.56l1.28 5.38a.56.56 0 0 1-.84.61l-4.72-2.88a.56.56 0 0 0-.59 0l-4.72 2.88a.56.56 0 0 1-.84-.61l1.28-5.38a.56.56 0 0 0-.18-.56l-4.2-3.6a.56.56 0 0 1 .32-.99l5.52-.44a.56.56 0 0 0 .47-.35Z'],
+    'bestsellers' => ['success', 'M2.25 18 9 11.25l4.31 4.31a11.95 11.95 0 0 1 5.81-5.52l2.74-1.22m0 0-5.94-2.28m5.94 2.28-2.28 5.94'],
+    'failed_search' => ['info', 'm21 21-5.2-5.2m0 0A7.5 7.5 0 1 0 5.2 5.2a7.5 7.5 0 0 0 10.6 10.6Z'],
+    'customers' => ['success', 'M15 19.13a9.38 9.38 0 0 0 6.75-.58 4.13 4.13 0 0 0-7.53-2.49M15 19.13A12.32 12.32 0 0 1 8.62 21a12.3 12.3 0 0 1-6.37-1.77 6.38 6.38 0 0 1 11.96-3.17M12 6.38a3.38 3.38 0 1 1-6.75 0 3.38 3.38 0 0 1 6.75 0Zm8.25 2.25a2.63 2.63 0 1 1-5.25 0 2.63 2.63 0 0 1 5.25 0Z'],
+    'up_next' => ['info', 'M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5'],
+    'store_health' => ['success', 'M21 8.25c0-2.49-2.1-4.5-4.69-4.5-1.93 0-3.6 1.12-4.31 2.73-.72-1.6-2.38-2.73-4.31-2.73C5.1 3.75 3 5.76 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z'],
+    'nft_skin_campaigns' => ['brand', 'M10.34 15.84c-.69-.06-1.39-.09-2.09-.09H7.5a4.5 4.5 0 1 1 0-9h.75c.7 0 1.4-.03 2.09-.09m0 9.18c.25.96.58 1.89.99 2.78.25.55.06 1.21-.47 1.51l-.65.38c-.55.32-1.26.12-1.53-.46a20.85 20.85 0 0 1-1.44-4.28m3.1.07a18.03 18.03 0 0 1-.59-4.59c0-1.59.2-3.12.59-4.59m0 9.18a23.85 23.85 0 0 1 8.84 2.54M10.34 6.66a23.85 23.85 0 0 0 8.84-2.54m0 0a23.9 23.9 0 0 1 1.01 5.4m-1.01 8.85a23.9 23.9 0 0 0 1.01-5.4m0-3.45c.5.41.81 1.03.81 1.73 0 .7-.31 1.32-.81 1.73'],
+    'content_sync_incoming' => ['info', 'M9 3.75H6.91a2.25 2.25 0 0 0-2.15 1.59L2.35 13.18a2.25 2.25 0 0 0-.1.66V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18v-4.16c0-.23-.03-.45-.1-.66l-2.41-7.84a2.25 2.25 0 0 0-2.15-1.59H15M2.25 13.5h3.86a2.25 2.25 0 0 1 2.01 1.24l.26.52a2.25 2.25 0 0 0 2.01 1.24h3.22a2.25 2.25 0 0 0 2.01-1.24l.26-.52a2.25 2.25 0 0 1 2.01-1.24h3.86M12 3v8.25m0 0-3-3m3 3 3-3'],
+    'nebula_cookie_consent_rate' => ['success', 'M9 12.75 11.25 15 15 9.75m-3-7.04A11.96 11.96 0 0 1 3.6 6 11.99 11.99 0 0 0 3 9.75c0 5.59 3.82 10.29 9 11.62 5.18-1.33 9-6.03 9-11.62 0-1.31-.21-2.57-.6-3.75h-.15c-.8 0-1.6-.04-2.4-.12A11.96 11.96 0 0 1 12 2.71Z'],
+];
+$toneClasses = [
+    'info' => 'nebula-brief-tone-info',
+    'success' => 'nebula-brief-tone-success',
+    'warning' => 'nebula-brief-tone-warning',
+    'error' => 'nebula-brief-tone-error',
+    'brand' => 'nebula-brief-tone-brand',
+    'neutral' => '',
+];
+$defaultIcon = ['neutral', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'];
+$selectedPreset = $brief->getPreset()->getId();
+?>
+<section class="nebula-brief" aria-labelledby="nebula-brief-title">
+    <div class="nebula-brief-head">
+        <div>
+            <h2 id="nebula-brief-title" class="nebula-brief-heading"><?= $escaper->escapeHtml(__('Today')) ?></h2>
+            <?php if ($headline !== '') : ?>
+                <p class="nebula-brief-headline"><?= $escaper->escapeHtml($headline) ?></p>
+            <?php endif; ?>
+        </div>
+        <form class="nebula-brief-scope" method="get"
+              action="<?= $escaper->escapeUrl($block->getUrl('adminhtml/dashboard/index')) ?>">
+            <?php if (count($presetOptions) > 1) : ?>
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($brief->getFormKey()) ?>">
+                <label>
+                    <span class="sr-only"><?= $escaper->escapeHtml(__('View for')) ?></span>
+                    <select name="<?= $escaper->escapeHtmlAttr(\Nebula\Core\ViewModel\Brief::PARAM_PRESET) ?>"
+                            onchange="this.form.requestSubmit()">
+                        <?php foreach ($presetOptions as $option) : ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($option['value']) ?>"<?= $option['value'] === $selectedPreset ? ' selected' : '' ?>><?= $escaper->escapeHtml($option['label']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+            <?php endif; ?>
+            <?php if (count($storeOptions) > 2) : ?>
+                <label>
+                    <span class="sr-only"><?= $escaper->escapeHtml(__('Store view')) ?></span>
+                    <select name="<?= $escaper->escapeHtmlAttr(\Nebula\Core\ViewModel\Brief::PARAM_STORE) ?>"
+                            onchange="this.form.requestSubmit()">
+                        <?php foreach ($storeOptions as $option) : ?>
+                            <option value="<?= (int) $option['value'] ?>"<?= $option['value'] === $selectedStore ? ' selected' : '' ?>><?= $escaper->escapeHtml($option['label']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+            <?php endif; ?>
+            <label>
+                <span class="sr-only"><?= $escaper->escapeHtml(__('Period')) ?></span>
+                <select name="<?= $escaper->escapeHtmlAttr(\Nebula\Core\ViewModel\Brief::PARAM_PERIOD) ?>"
+                        onchange="this.form.requestSubmit()">
+                    <?php foreach ($brief->getPeriodOptions() as $option) : ?>
+                        <option value="<?= (int) $option['value'] ?>"<?= $option['value'] === $selectedPeriod ? ' selected' : '' ?>><?= $escaper->escapeHtml($option['label']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <noscript><button type="submit" class="nebula-btn"><?= $escaper->escapeHtml(__('Apply')) ?></button></noscript>
+        </form>
+    </div>
+
+    <?php if ($kpis !== []) : ?>
+        <div class="nebula-brief-kpis">
+            <?php foreach ($kpis as $kpi) : ?>
+                <?php $change = $kpi['change']; ?>
+                <div class="nebula-brief-kpi" data-brief-kpi="<?= $escaper->escapeHtmlAttr($kpi['id']) ?>">
+                    <span class="nebula-brief-kpi-label"><?= $escaper->escapeHtml($kpi['label']) ?></span>
+                    <span class="nebula-brief-kpi-value"><?= $escaper->escapeHtml($kpi['value']) ?></span>
+                    <?php if ($change !== null) : ?>
+                        <span class="nebula-brief-change <?= /* @noEscape */ $change > 0 ? 'is-up' : ($change < 0 ? 'is-down' : 'is-level') ?>">
+                            <span aria-hidden="true"><?= /* @noEscape */ $change > 0 ? '&#8599;' : ($change < 0 ? '&#8600;' : '&#8594;') ?></span>
+                            <?= $escaper->escapeHtml(__('%1% vs the %2 days before', abs($change), $selectedPeriod)) ?>
+                        </span>
+                    <?php else : ?>
+                        <span class="nebula-brief-change is-level"><?= $escaper->escapeHtml(__('nothing to compare with')) ?></span>
+                    <?php endif; ?>
+                    <?php $bars = $brief->getTrendBars($kpi['trend']); ?>
+                    <?php if ($bars !== []) : ?>
+                        <svg class="nebula-brief-trend" viewBox="<?= $escaper->escapeHtmlAttr($trendViewBox) ?>" preserveAspectRatio="none" role="img"
+                             aria-label="<?= $escaper->escapeHtmlAttr(__('%1 per day', $kpi['label'])) ?>">
+                            <?php foreach ($bars as $bar) : ?>
+                                <rect x="<?= $escaper->escapeHtmlAttr((string) $bar['x']) ?>" y="<?= $escaper->escapeHtmlAttr((string) $bar['y']) ?>"
+                                      width="<?= $escaper->escapeHtmlAttr((string) $bar['width']) ?>" height="<?= $escaper->escapeHtmlAttr((string) $bar['height']) ?>" rx="1"></rect>
+                            <?php endforeach; ?>
+                        </svg>
+                    <?php endif; ?>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($firstTask !== null) : ?>
+        <?php $task = $firstTask['row']; ?>
+        <div class="nebula-brief-first">
+            <span class="nebula-brief-first-label"><?= $escaper->escapeHtml(__('Needs you first')) ?></span>
+            <span class="nebula-brief-first-text">
+                <strong><?= $escaper->escapeHtml(trim((string) ($task['value'] ?? '') . ' ' . (string) $task['label'])) ?></strong>
+                <?php if (!empty($task['detail'])) : ?>
+                    <span class="nebula-brief-detail"><?= $escaper->escapeHtml((string) $task['detail']) ?></span>
+                <?php endif; ?>
+            </span>
+            <?php if ($todoCount > 1) : ?>
+                <span class="nebula-brief-first-count"><?= $escaper->escapeHtml(__('%1 things need you today', $todoCount)) ?></span>
+            <?php endif; ?>
+            <?php if (!empty($task['action']['url']) && !empty($task['action']['label'])) : ?>
+                <a class="nebula-btn nebula-btn-primary nebula-brief-action"
+                   href="<?= $escaper->escapeUrl((string) $task['action']['url']) ?>"><?= $escaper->escapeHtml((string) $task['action']['label']) ?></a>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($blocks === []) : ?>
+        <p class="nebula-brief-empty"><?= $escaper->escapeHtml(__('Nothing needs you right now. New orders, stock and reviews will show up here.')) ?></p>
+    <?php else : ?>
+        <div class="nebula-brief-grid">
+            <?php foreach ($blocks as $briefBlock) : ?>
+                <article class="nebula-dashboard-panel nebula-brief-block" data-brief-block="<?= $escaper->escapeHtmlAttr($briefBlock['id']) ?>">
+                    <?php [$tone, $iconPath] = $blockIcons[$briefBlock['id']] ?? $defaultIcon; ?>
+                    <h3 class="nebula-brief-block-title">
+                        <span class="nebula-brief-icon <?= $escaper->escapeHtmlAttr($toneClasses[$tone] ?? '') ?>" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="<?= $escaper->escapeHtmlAttr($iconPath) ?>"/></svg>
+                        </span>
+                        <?= $escaper->escapeHtml($briefBlock['title']) ?>
+                    </h3>
+                    <?php
+                    $rowParts = [
+                        array_slice($briefBlock['rows'], 0, $brief::ROWS_SHOWN),
+                        array_slice($briefBlock['rows'], $brief::ROWS_SHOWN),
+                    ];
+                    ?>
+                    <?php foreach ($rowParts as $part => $partRows) : ?>
+                        <?php if ($partRows === []) : ?>
+                            <?php continue; ?>
+                        <?php endif; ?>
+                        <?php if ($part === 1) : ?>
+                            <details class="nebula-brief-more">
+                                <summary>
+                                    <span class="nebula-brief-more-open"><?= $escaper->escapeHtml(__('Show %1 more', count($partRows))) ?></span>
+                                    <span class="nebula-brief-more-close"><?= $escaper->escapeHtml(__('Show fewer')) ?></span>
+                                </summary>
+                        <?php endif; ?>
+                    <ul class="nebula-brief-rows">
+                        <?php foreach ($partRows as $row) : ?>
+                            <?php
+                            $status = (string) ($row['status'] ?? '');
+                            $label = (string) $row['label'];
+                            $hasChip = isset($statusChip[$status]) && $status !== 'info';
+                            $hasAction = !empty($row['action']['url']) && !empty($row['action']['label']);
+                            // A label without spaces is a code such as a SKU: it must never break at its hyphens.
+                            $labelClass = 'nebula-brief-label' . (preg_match('/\s/u', $label) ? '' : ' nebula-brief-code');
+                            ?>
+                            <li class="nebula-brief-row">
+                                <span class="nebula-brief-value"><?= $escaper->escapeHtml((string) ($row['value'] ?? '')) ?></span>
+                                <span class="nebula-brief-text">
+                                    <?php if (!empty($row['url'])) : ?>
+                                        <a class="<?= $escaper->escapeHtmlAttr($labelClass) ?>" href="<?= $escaper->escapeUrl((string) $row['url']) ?>" title="<?= $escaper->escapeHtmlAttr($label) ?>"><?= $escaper->escapeHtml($label) ?></a>
+                                    <?php else : ?>
+                                        <span class="<?= $escaper->escapeHtmlAttr($labelClass) ?>" title="<?= $escaper->escapeHtmlAttr($label) ?>"><?= $escaper->escapeHtml($label) ?></span>
+                                    <?php endif; ?>
+                                    <?php if (!empty($row['detail'])) : ?>
+                                        <span class="nebula-brief-detail"><?= $escaper->escapeHtml((string) $row['detail']) ?></span>
+                                    <?php endif; ?>
+                                </span>
+                                <?php $bars = $brief->getTrendBars($row['trend'] ?? null); ?>
+                                <?php if ($bars !== []) : ?>
+                                    <svg class="nebula-brief-spark" viewBox="<?= $escaper->escapeHtmlAttr($trendViewBox) ?>" preserveAspectRatio="none" role="img"
+                                         aria-label="<?= $escaper->escapeHtmlAttr(__('%1, per day', $label)) ?>">
+                                        <?php foreach ($bars as $bar) : ?>
+                                            <rect x="<?= $escaper->escapeHtmlAttr((string) $bar['x']) ?>" y="<?= $escaper->escapeHtmlAttr((string) $bar['y']) ?>"
+                                                  width="<?= $escaper->escapeHtmlAttr((string) $bar['width']) ?>" height="<?= $escaper->escapeHtmlAttr((string) $bar['height']) ?>" rx="1"></rect>
+                                        <?php endforeach; ?>
+                                    </svg>
+                                <?php endif; ?>
+                                <?php if ($hasChip || $hasAction) : ?>
+                                    <span class="nebula-brief-meta">
+                                        <?php if ($hasChip) : ?>
+                                            <span class="nebula-chip <?= $escaper->escapeHtmlAttr($statusChip[$status]) ?>"><?= $escaper->escapeHtml($statusText[$status]) ?></span>
+                                        <?php endif; ?>
+                                        <?php if ($hasAction) : ?>
+                                            <a class="nebula-btn nebula-brief-action"
+                                               href="<?= $escaper->escapeUrl((string) $row['action']['url']) ?>"><?= $escaper->escapeHtml((string) $row['action']['label']) ?></a>
+                                        <?php endif; ?>
+                                    </span>
+                                <?php endif; ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                        <?php if ($part === 1) : ?>
+                            </details>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                </article>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+</section>

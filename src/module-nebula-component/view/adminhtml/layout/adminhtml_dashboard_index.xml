@@ -10,6 +10,15 @@
             <arguments>
                 <argument name="view_model" xsi:type="object">Nebula\Core\ViewModel\Dashboard</argument>
             </arguments>
+            <!-- Morning Brief, rendered as the "Today" tab. Pro moves this block into its own tab container. -->
+            <block class="Magento\Framework\View\Element\Template"
+                   name="nebula.morning.brief"
+                   as="morning_brief"
+                   template="Nebula_Component::dashboard/brief.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Nebula\Core\ViewModel\Brief</argument>
+                </arguments>
+            </block>
         </referenceBlock>
         <referenceContainer name="before.body.end">
             <block class="Magento\Framework\View\Element\Template"
