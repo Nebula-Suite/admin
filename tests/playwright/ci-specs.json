@@ -53,14 +53,6 @@
             "why": "Pro: the Nebula CMS editor ships in module-nebula-cms, which the Free CI shop does not have"
         },
         {
-            "spec": "dashboard-sharing.spec.ts",
-            "why": "Every test skips on the CI shop (Pro feature or roles project)"
-        },
-        {
-            "spec": "dashboard.spec.ts",
-            "why": "Pro: Nebula_Dashboard is not on the Free CI shop, and the spec skip guard misses its absence"
-        },
-        {
             "spec": "email-builder.spec.ts",
             "why": "Every test skips on the CI shop (Pro feature or roles project)"
         },
