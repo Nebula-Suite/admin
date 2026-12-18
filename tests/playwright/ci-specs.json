@@ -122,6 +122,10 @@
             "why": "Needs an invoiced, shipped and refunded order; the CI shop has no orders"
         },
         {
+            "spec": "sales-pickup-notify.spec.ts",
+            "why": "Needs a fixture order with a pickup shipping method; the CI shop has no orders"
+        },
+        {
             "spec": "sales-documents-requirejs.spec.ts",
             "why": "Needs orders on the sales order grid; the CI shop has none"
         },
