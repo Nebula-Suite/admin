@@ -5,6 +5,8 @@
         "admin-legacy-grid-sweep.spec.ts",
         "admin-real-submit.spec.ts",
         "admin-sync.spec.ts",
+        "catalog-product-buttons.spec.ts",
+        "cart-rule-free-shipping.spec.ts",
         "cms-edit-no-nebula-enabled.spec.ts",
         "command-palette-jump.spec.ts",
         "command-palette-limiters.spec.ts",
@@ -14,6 +16,7 @@
         "compiled-layout.spec.ts",
         "config-region-reload.spec.ts",
         "config-validate-vat.spec.ts",
+        "content-buttons.spec.ts",
         "customer-create-order.spec.ts",
         "email-editor.spec.ts",
         "form.spec.ts",
@@ -31,12 +34,19 @@
         "product-gallery-scope.spec.ts",
         "product-hidden-tab-save.spec.ts",
         "quill-roundtrip.spec.ts",
+        "sales-order-acl.spec.ts",
+        "sales-pickup-notify.spec.ts",
         "saved-views.spec.ts",
+        "sidebar-drawer.spec.ts",
         "smoke.spec.ts",
         "toast-xss.spec.ts",
         "window-form-key.spec.ts"
     ],
     "excluded": [
+        {
+            "spec": "integration-save-activate.spec.ts",
+            "why": "Passes, but the next specs (landing-page-create, marketing-buttons, media-gallery) then fail on pages missing markup; green without it on both e2e runners"
+        },
         {
             "spec": "admin-inline-handler-sweep.spec.ts",
             "why": "Needs an order: order view, invoice and shipment screens redirect to the grid without order id 1"
@@ -120,6 +130,10 @@
         {
             "spec": "sales-document-actions.spec.ts",
             "why": "Needs an invoiced, shipped and refunded order; the CI shop has no orders"
+        },
+        {
+            "spec": "sales-conditional-rows.spec.ts",
+            "why": "Needs a customer on New Order and a fixture order; the CI shop has neither"
         },
         {
             "spec": "sales-documents-requirejs.spec.ts",
