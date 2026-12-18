@@ -14,6 +14,7 @@ use Magento\Framework\View\Element\Template\Context;
 use Magento\Sales\Api\Data\OrderInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Helper\Reorder as ReorderHelper;
+use Magento\Sales\Model\Order;
 
 class OrderView extends Template
 {
@@ -70,7 +71,7 @@ class OrderView extends Template
     {
         $order = $this->getOrder();
 
-        return $order !== null
+        return $order instanceof Order
             && (bool) $this->giftMessageHelper->isMessagesAllowed('order', $order, $order->getStoreId());
     }
 
