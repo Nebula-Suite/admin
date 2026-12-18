@@ -4,12 +4,14 @@
 
 ### Added
 
+- The order view header has a `nebula.order_view.status` container (Nebula-Suite/admin#6). Its default child, `nebula.order_view.status.chip`, renders the status chip as before, so a module can replace or extend the header status by layout without copying `order/view.phtml`. The rendered HTML is unchanged.
 - `Nebula\Core\Api\V1\MenuPositionResolverInterface` lets a module decide the menu position per request. The body class, layout handle, top menu layout swap and menu template read it; the default implementation returns the `nebula/theme/menu_position` setting. `Nebula\Core\Block\Menu` takes a `positionTemplates` argument for positions beyond the core three, and its constructor receives the resolver instead of `ScopeConfigInterface`.
 - The order view header has a `nebula.order_view.actions` container (Nebula-Suite/admin#13). Every stock button (Send Email, Reorder, Invoice, Ship, Credit Memo, Cancel, Hold, Void, Accept Payment, Deny Payment, Get Payment Update, Unhold) is its own child block `nebula.order_view.actions.*` with its own template and its own `can*()` checks, so a module can add a button, or `remove` or reorder a stock one, by layout without copying `order/view.phtml`. The rendered HTML is unchanged apart from whitespace.
 
 ### Fixed
 
 - Escape in an unrelated input no longer moves focus into the rich text editor (Nebula-Suite/admin#62). The link and table dialogs listened for Escape on the window while closed and refocused the editor each time; they now do so only when one of them was open.
+- The closed mobile menu drawer is `inert` below the sidebar breakpoint (Nebula-Suite/admin#65), so it leaves the tab order and the accessibility tree (axe `button-name` no longer reports its menu buttons). It is reachable again when opened or when the window grows to desktop width. Escape closes an open drawer and returns focus to the sidebar toggle, which now reports `aria-expanded`.
 
 ### Repository
 
