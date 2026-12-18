@@ -95,6 +95,13 @@ def resolve_urn(urn: str, magento_root: Path) -> Path | None:
                 if (workspace_module / 'registration.php').is_file():
                     return workspace_module / path
 
+        # The `src/` layout: a module sits at `<repo>/src/<dir>/` with its registration.php at the
+        # module root, so the directory name says nothing and the registration is the only proof.
+        registered = f"'{vendor}_{name}'"
+        for registration in (magento_root / 'package-source').glob('*/*/src/*/registration.php'):
+            if registered in registration.read_text(errors='replace'):
+                return registration.parent / path
+
         package = magento_root / 'vendor' / vendor.lower() / f'module-{camel_to_kebab(name)}'
 
         # An install can link the package root here (a `nebula-src/` layout), which keeps its

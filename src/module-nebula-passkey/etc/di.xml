@@ -463,6 +463,9 @@
                         <item name="customer-account-navigation-nebula-passkey-link" xsi:type="boolean">true</item>
                         <item name="customer-account-navigation-nebula-totp-link" xsi:type="boolean">true</item>
                     </item>
+                    <item name="default.xml" xsi:type="array">
+                        <item name="nebula.passkey.drawer.login" xsi:type="boolean">true</item>
+                    </item>
                     <item name="customer_account_login.xml" xsi:type="array">
                         <item name="nebula.passkey.customer.login" xsi:type="boolean">true</item>
                     </item>
