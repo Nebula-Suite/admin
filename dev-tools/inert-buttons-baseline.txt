@@ -46,12 +46,12 @@ magento/module-backend/Block/Widget/Form/Container.php :: Delete on every generi
 # The core block still declares the button; the core toolbar it belongs to is not what renders.
 # Each line names the Nebula definition that owns the screen instead.
 
-magento/module-catalog/Block/Adminhtml/Product/Edit.php :: Product edit split button (Save, Save & Edit, Save & New, Save & Duplicate) and a popup Close. Replaced by NebulaTheme catalog_product_edit.json.
+magento/module-catalog/Block/Adminhtml/Product/Edit.php :: Product edit split button (Save, Save & Edit, Save & New, Save & Duplicate) and a popup Close. Save & New and Save & Duplicate are rebuilt as toolbar buttons in NebulaTheme catalog_product_edit.json. Close Window only shows in core's popup mode (popup=1), which Nebula does not use, so it is dropped on purpose.
 magento/module-catalog/Block/Adminhtml/Product/Attribute/Edit.php :: Save in New Attribute Set (saveAttributeInNewSet()). The Save and Continue Edit that was also here is fixed. Screen opened 2026-08-22: Nebula renders its own toolbar from product_attribute_edit.json, so neither core button reaches a browser.
 magento/module-catalog/Block/Adminhtml/Product/Attribute/Button/Save.php :: Product attribute save, UI ButtonProvider. Same screen as above.
 magento/module-catalog/Block/Adminhtml/Category/Edit/SaveButton.php :: Category save, UI ButtonProvider. Replaced by NebulaTheme catalog_category_edit.json.
-magento/module-catalog/Block/Adminhtml/Product/Edit/Button/CreateCategory.php :: The New Category modal inside product edit. Replaced by NebulaTheme catalog_product_edit.json.
-magento/module-catalog/Block/Adminhtml/Product/Helper/Form/Category.php :: The button that opens that same modal, jQuery('#new-category').modal(). Nebula's own category picker replaces it.
+magento/module-catalog/Block/Adminhtml/Product/Edit/Button/CreateCategory.php :: The New Category modal inside product edit. Rebuilt as the nebulaNewCategory dialog on the categories field.
+magento/module-catalog/Block/Adminhtml/Product/Helper/Form/Category.php :: The button that opens that same modal, jQuery('#new-category').modal(). Rebuilt as the New Category button beside Browse Category Tree.
 magento/module-customer/Block/Adminhtml/Edit.php :: Customer edit legacy container Delete. Its Save and Continue Edit is fixed. Screen opened 2026-08-22: Nebula's own toolbar from customer_edit.json is what renders.
 magento/module-customer/Block/Adminhtml/Edit/SaveButton.php :: Customer save, UI ButtonProvider. Same screen.
 magento/module-customer/Block/Adminhtml/Edit/SaveAndContinueButton.php :: Customer Save and Continue Edit, UI ButtonProvider. Same screen. One of the nine saveAndContinueEdit sites, and one of the three that never reach widget/button.phtml.
@@ -150,7 +150,7 @@ magento/module-backend/Block/System/Store/Delete/Group.php :: Delete Store confi
 magento/module-backend/Block/System/Store/Delete/Website.php :: Delete Website confirmation screen, same shape.
 magento/module-backup/Block/Adminhtml/Backup.php :: Backups: System Backup, Database and Media Backup, Database Backup. All three call `backup.backup()`, a global from a module Nebula does not load.
 magento/module-catalog/Block/Adminhtml/Category/Tree.php :: Add Subcategory and Add Root Category, `addNew()`.
-magento/module-catalog/Block/Adminhtml/Product/Attribute/Set/Main.php :: Attribute set edit: Save, Delete, Add Group, Rename, Back. Every one a method on the `editSet` global.
+magento/module-catalog/Block/Adminhtml/Product/Attribute/Set/Main.php :: Attribute set edit: Save, Delete, Add Group, Rename, Back. Every one a method on the `editSet` global. Reset (location.reload) is dropped on purpose, Back covers it.
 magento/module-catalog/Block/Adminhtml/Product/Attribute/Set/Main/Formattribute.php :: Add attribute set popup submit.
 magento/module-catalog/Block/Adminhtml/Product/Attribute/Set/Main/Formgroup.php :: Add group popup submit.
 magento/module-catalog/Block/Adminhtml/Product/Edit/Tab/Price/Tier.php :: Add Tier Price row.
