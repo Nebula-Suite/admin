@@ -170,9 +170,21 @@ A `node`, every key always present:
 | `badge` | `int\|null` | Count from a badge provider, `null` when there is none. |
 | `children` | `list<node>` | Child nodes, an empty list for a leaf. Nests to any depth. |
 
-A section whose children are all filtered away (by ACL, `dependsOnConfig` or `dependsOnModule`) is dropped before this array is built, so a plugin never receives a section with an empty `children`. There are no optional keys. A plugin that adds a key of its own to a node must not rely on any other module keeping it. A plugin may reorder, regroup or drop nodes, but each node it returns must keep every key above with its type, because the templates read them without checks.
+One optional key exists: `pinnable` (`bool`, see Menu pin opt out below). Absent means `true`.
+
+A section whose children are all filtered away (by ACL, `dependsOnConfig` or `dependsOnModule`) is dropped before this array is built, so a plugin never receives a section with an empty `children`. `pinnable` is the only optional key. A plugin that adds a key of its own to a node must not rely on any other module keeping it. A plugin may reorder, regroup or drop nodes, but each node it returns must keep every key above (other than `pinnable`) with its type, because the templates read them without checks.
 
 *Source: `src/module-nebula/Block/Menu.php`, `src/module-nebula/Test/Unit/Block/MenuDataShapeTest.php`.*
+
+## Menu pin opt out
+
+**What it is.** A sidebar menu leaf renders a pin button named "Pin <item>" (or "Unpin <item>" once pinned). A node can opt out of the button.
+
+**Contract.** The optional boolean key `pinnable` on a node of `Nebula\Core\Block\Menu::getNebulaMenuData()['items']`. An absent key means `true`. Set `'pinnable' => false` from an after plugin on `getNebulaMenuData()`, for entries that make no sense pinned (a store scope switch, for example). The key is additive: no existing key changes type, nesting or optionality, and the Menu data section above lists it as the one optional key.
+
+**Status.** Read by `menu.phtml` for leaves. The accessible names are translatable (`Pin %1`, `Unpin %1`).
+
+*Source: `src/theme-adminhtml-nebula/Magento_Backend/templates/menu.phtml`.*
 
 </section>
 

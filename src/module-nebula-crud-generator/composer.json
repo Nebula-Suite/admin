@@ -2,7 +2,7 @@
     "name": "nebula/module-crud-generator",
     "description": "Nebula_CrudGenerator — Part of the Nebula admin theme for Magento Open Source and MageOS.",
     "type": "magento2-module",
-    "version": "1.5.0",
+    "version": "1.6.0",
     "license": ["OSL-3.0", "AFL-3.0"],
     "authors": [
         {
@@ -34,7 +34,7 @@
     },
     "_comment": "The fixture is a require-dev, not a require, and the difference only became real on 2026-08-18. It is generator OUTPUT — committed so Test/Integration/GeneratedCrudRoundTripTest has real classes to assert against — and splits.json calls it the one module deliberately absent from registration.php that must never ship. While the admin was one magento2-component these nested manifests were used only to drive the splits, so a hard require on it was inert. The metapackage conversion made them live, and installing the generator immediately registered a 41st module the estate had spent effort keeping unregistered. Composer does not install the dev dependencies of a package it is installing as a dependency, which is exactly the boundary wanted here.",
     "extra": {
-        "nebula-release": "1.5.0"
+        "nebula-release": "1.6.0"
     },
     "conflict": {
         "qoliber/module-nebula-crud-generator": "*"

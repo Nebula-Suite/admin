@@ -2,26 +2,31 @@
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-18
+
 ### Added
 
+- Menu pin buttons are named "Pin <item>" and "Unpin <item>" with `aria-label` (translatable, nl/de/fr included), and a menu node can opt out of the button with the additive key `pinnable: false` (Nebula-Suite/admin#66).
 - The order view header has a `nebula.order_view.status` container (Nebula-Suite/admin#6). Its default child, `nebula.order_view.status.chip`, renders the status chip as before, so a module can replace or extend the header status by layout without copying `order/view.phtml`. The rendered HTML is unchanged.
 - `Nebula\Core\Api\V1\MenuPositionResolverInterface` lets a module decide the menu position per request. The body class, layout handle, top menu layout swap and menu template read it; the default implementation returns the `nebula/theme/menu_position` setting. `Nebula\Core\Block\Menu` takes a `positionTemplates` argument for positions beyond the core three, and its constructor receives the resolver instead of `ScopeConfigInterface`.
-- The order view header has a `nebula.order_view.actions` container (Nebula-Suite/admin#13). Every stock button (Send Email, Reorder, Invoice, Ship, Credit Memo, Cancel, Hold, Void, Accept Payment, Deny Payment, Get Payment Update, Unhold) is its own child block `nebula.order_view.actions.*` with its own template and its own `can*()` checks, so a module can add a button, or `remove` or reorder a stock one, by layout without copying `order/view.phtml`. The rendered HTML is unchanged apart from whitespace.
+- The Quill toolbar's heading and alignment pickers have translatable accessible names (Nebula-Suite/admin#63), so axe no longer reports `aria-command-name` on them.
 - The cart rule form has the Free Shipping field (No, For matching items only, For shipment with matching items) in the Actions fieldset, and `SalesRuleProvider` returns `simple_free_shipping` (Nebula-Suite/admin#68). Before, saving a rule cleared free shipping set by import, API or an older admin. The field is removed when `Magento_OfflineShipping` is disabled.
+- Morning Brief on the Free dashboard (Nebula-Suite/admin#21). A Today tab shows a headline on revenue and orders against the period before, a store view and 7 or 30 day switch, and nine blocks from core data (orders, bestsellers, low stock, refunds, reviews, failed search, customers, up next, store health). Six role presets (merchant, operations, sales, content, analytics, technical) hide and order blocks on top of the ACL filter; each admin gets the best fit for their ACL and can switch it on the tab. A module adds a block by implementing `Nebula\Core\Api\V1\BriefBlockProviderInterface` (scope: `BriefScopeInterface`) and registering it in `di.xml`.
+- Modules can register read only system views per grid id in `di.xml` (label, filters, sort) through `Nebula\Grid\Api\V1\SystemViewRegistryInterface` (Nebula-Suite/admin#10). They show in the view switcher ahead of the user's own views and cannot be edited, deleted or set as default. An empty registry changes nothing.
+- The alert has an info variant, `nebula-alert-info` (Nebula-Suite/admin#60). Its text is lifted toward the text colour so it passes 4.5:1 in dark mode on every skin.
+- Catalog, Content, Sales and System buttons that Nebula had dropped are back, with click tests (Nebula-Suite/admin#39, #41, #50). The New Order address form has Validate VAT Number, and the order view has a gift message panel that re-reads the order before it says saved, because core answers 200 even when it caught an exception.
+- `Nebula\Core\Block\Menu::getNebulaMenuData()` is declared stable API under the `Api\V1` policy, with a PHPDoc array shape and a unit test pinning keys, types, three menu levels and empty sections (Nebula-Suite/admin#9).
 
 ### Fixed
 
+- Escape in an unrelated input no longer moves focus into the rich text editor (Nebula-Suite/admin#62). The link and table dialogs listened for Escape on the window while closed and refocused the editor each time; they now do so only when one of them was open.
 - The order view header shows Invoice, Ship, Credit Memo, Cancel, Hold and Unhold only to a role that holds the matching Magento_Sales resource, as core does, and the separator above the actions follows the same checks (Nebula-Suite/admin#56). `Nebula\Theme\Block\OrderView` has a `can*Order()` helper for each.
 - The Delete button on the product edit form posted to `catalog/product/delete`, a route core does not have, and answered 404 (Nebula-Suite/admin#57). `Nebula\Theme\Controller\Adminhtml\Product\Delete` (`nebula/product/delete`, POST, `Magento_Catalog::products`) deletes the product through the repository and returns to the grid.
 - The closed mobile menu drawer is `inert` below the sidebar breakpoint (Nebula-Suite/admin#65), so it leaves the tab order and the accessibility tree (axe `button-name` no longer reports its menu buttons). It is reachable again when opened or when the window grows to desktop width. Escape closes an open drawer and returns focus to the sidebar toggle, which now reports `aria-expanded`.
+- Grid URLs with array filter values (`filter[x][]=…`) are ignored by the grid and its export instead of being treated as a filter (Nebula-Suite/admin#12).
+- `html` and `body` take `--nebula-text-primary` as their colour (Nebula-Suite/admin#61). On the high contrast skin with dark mode off, content that inherits its colour computed black on a black page (1:1); it is now yellow on black (16.4:1). The other five skins were already readable and are unchanged.
 
-### Repository
-
-- Development moved from `Nebula-Suite/nebula-admin` to the `Nebula-Suite/admin` monorepo. Every package now lives in `src/<mirror>`: `code/Nebula/<Module>` became `src/module-nebula-*` (and `src/nebula-module-upgrade`, `src/magento2-nebula-theme-switcher`), and `design/adminhtml/Nebula/backend` became `src/theme-adminhtml-nebula`. Each package is still split to the same read-only mirror, with its history; Composer package names, module names, versions and the `nebula/admin` metapackage are unchanged.
-- `nebula/module-admin-skins` and `nebula/module-ui-bridge`, until now standalone repositories, are developed here as `src/nebula-admin-skins` and `src/module-nebula-ui-bridge` and split to their existing repositories, which become read-only mirrors. They remain optional and `nebula/admin` does not require them.
-- `nebula/module-product-label-storefront` moved to the `Nebula-Suite/frontend` repository; it was never part of `nebula/admin`.
-- `Nebula_CrudFixture`, the CRUD generator's test fixture, is at `src/module-nebula-crud-fixture` and is still never split or released.
-- Path repositories for a development install are now `<clone>` and `<clone>/src/*` (see the README).
+- The Morning Brief filter row (preset, store view, period) keeps its own row and the three pickers have one fixed width, wide enough for the longest preset label (Nebula-Suite/admin#86).
 
 ### Changes
 

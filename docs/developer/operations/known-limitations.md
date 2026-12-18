@@ -1,6 +1,6 @@
 ---
 title: "Known limitations"
-description: "This is the list for 1.5.0."
+description: "This is the list for 1.6.0."
 template: reference
 edition: free
 related:
@@ -9,7 +9,7 @@ related:
   - /admin/developer/operations/security/
 ---
 
-This is the list for `1.5.0`. Each entry is verified against the code rather than against an earlier version of the list.
+This is the list for `1.6.0`. Each entry is verified against the code rather than against an earlier version of the list.
 
 ## Where to start
 

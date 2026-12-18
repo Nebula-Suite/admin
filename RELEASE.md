@@ -1,6 +1,6 @@
-# Nebula 1.5.0 release
+# Nebula 1.6.0 release
 
-This release continues the line under the `nebula/*` Composer vendor. Every runtime package carries the OSL 3.0 and AFL 3.0 licences and a changelog. Releases are versioned by immutable Git tags on this repository. Every manifest declares `version` 1.5.0 (the release gate requires all or none, and checks it against the tag). Composer reads the tag. Development path repositories must explicitly map package versions through `options.versions`; changing minimum stability alone cannot satisfy `^1.0`. The release gate validates the intended tag against `extra.nebula-release` and any explicit version. `extra.nebula-release` provides the development footer fallback.
+This release continues the line under the `nebula/*` Composer vendor. Every runtime package carries the OSL 3.0 and AFL 3.0 licences and a changelog. Releases are versioned by immutable Git tags on this repository. Every manifest declares `version` 1.6.0 (the release gate requires all or none, and checks it against the tag). Composer reads the tag. Development path repositories must explicitly map package versions through `options.versions`; changing minimum stability alone cannot satisfy `^1.0`. The release gate validates the intended tag against `extra.nebula-release` and any explicit version. `extra.nebula-release` provides the development footer fallback.
 
 ## Package inventory
 
@@ -64,7 +64,7 @@ Run `composer validate --strict --no-check-lock` for every manifest. Run this re
 Public installs use this repository with Composer path repositories (see the README). Per-module packages are not published to any public index.
 
 1. Review and merge the release branch after the package and application checks pass.
-2. Tag this repository `1.5.0` only after the release files and compiled assets are present. Keep existing release tags immutable.
+2. Tag this repository `1.6.0` only after the release files and compiled assets are present. Keep existing release tags immutable.
 3. Run a fresh installation from the tag with stable dependency constraints, then setup upgrade, DI compilation and static deployment.
 
 Tagging and registry publication are separate steps.

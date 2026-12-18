@@ -179,6 +179,8 @@ class Translations implements ArgumentInterface
             // --- WYSIWYG ---
             __('Insert Variable'),
             __('Insert Widget'),
+            __('Heading'),
+            __('Text alignment'),
             __('Nothing to translate yet.'),
             __('Translation failed.'),
             __('Field translated.'),

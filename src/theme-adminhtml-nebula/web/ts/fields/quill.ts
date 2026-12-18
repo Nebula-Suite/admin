@@ -724,6 +724,26 @@ function buildTranslateButton(translate: TranslateConfig): HTMLButtonElement {
     return button;
 }
 
+/**
+ * Name the picker labels Quill builds from the toolbar selects. Quill gives the
+ * label `role="button"` but no name, which axe reports as aria-command-name.
+ *
+ * @param {HTMLElement} toolbar the toolbar the pickers live in
+ * @returns {void}
+ */
+function namePickers(toolbar: HTMLElement): void {
+    const names: Record<string, string> = {
+        'ql-header': t('Heading'),
+        'ql-align': t('Text alignment'),
+    };
+
+    Object.entries(names).forEach(([className, name]) => {
+        toolbar.querySelectorAll('.ql-picker.' + className + ' .ql-picker-label').forEach((label) => {
+            label.setAttribute('aria-label', name);
+        });
+    });
+}
+
 function buildToolbar(translate?: TranslateConfig | null): HTMLDivElement {
     const toolbar = document.createElement('div');
 
@@ -961,6 +981,7 @@ export function registerQuillField(): void {
                         });
 
                         this.editor = editor;
+                        namePickers(toolbar);
                         guardQuillSelection(editor);
 
                         swapEditorHtml(editor, renderVisualHtml(initialValue));
@@ -1421,6 +1442,10 @@ export function registerQuillField(): void {
                 },
 
                 closeLinkDialog(this: QuillState): void {
+                    // The dialog listens for Escape on the window while closed too; only refocus for a real close.
+                    if (!this.linkDialogOpen) {
+                        return;
+                    }
                     this.linkDialogOpen = false;
                     focusEditorRoot(window.Alpine.raw(this.editor), this.$nextTick);
                 },
@@ -1483,6 +1508,9 @@ export function registerQuillField(): void {
                 },
 
                 closeTableDialog(this: QuillState): void {
+                    if (!this.tableDialogOpen) {
+                        return;
+                    }
                     this.tableDialogOpen = false;
                     focusEditorRoot(window.Alpine.raw(this.editor), this.$nextTick);
                 },

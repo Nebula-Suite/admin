@@ -18,7 +18,6 @@
 # working tree and must not be edited from here.
 nebula-account-fields
 nebula-address-lines
-nebula-alert--info
 nebula-backup-actions
 nebula-backup-disabled
 nebula-billing-agreement-view

@@ -2,7 +2,7 @@
     "name": "nebula/admin",
     "description": "Modern Magento Open Source and MageOS admin theme, powered by Alpine.js and Tailwind CSS. Requires PHP 8.3–8.5 and the Magento 2.4.9 framework line or compatible MageOS.",
     "type": "metapackage",
-    "version": "1.5.0",
+    "version": "1.6.0",
     "license": ["OSL-3.0", "AFL-3.0"],
     "keywords": [
         "magento2",
@@ -72,7 +72,7 @@
         "cs-fixer:dry": "dev-tools/vendor/bin/php-cs-fixer fix --dry-run --diff --config=.php-cs-fixer.dist.php"
     },
     "extra": {
-        "nebula-release": "1.5.0"
+        "nebula-release": "1.6.0"
     },
     "conflict": {
         "qoliber/nebula-admin-theme": "*"
