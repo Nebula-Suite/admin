@@ -5,6 +5,7 @@
 ### Added
 
 - `Nebula\Core\Api\V1\MenuPositionResolverInterface` lets a module decide the menu position per request. The body class, layout handle, top menu layout swap and menu template read it; the default implementation returns the `nebula/theme/menu_position` setting. `Nebula\Core\Block\Menu` takes a `positionTemplates` argument for positions beyond the core three, and its constructor receives the resolver instead of `ScopeConfigInterface`.
+- The order view header has a `nebula.order_view.actions` container (Nebula-Suite/admin#13). Every stock button (Send Email, Reorder, Invoice, Ship, Credit Memo, Cancel, Hold, Void, Accept Payment, Deny Payment, Get Payment Update, Unhold) is its own child block `nebula.order_view.actions.*` with its own template and its own `can*()` checks, so a module can add a button, or `remove` or reorder a stock one, by layout without copying `order/view.phtml`. The rendered HTML is unchanged apart from whitespace.
 
 ### Repository
 
@@ -13,6 +14,10 @@
 - `nebula/module-product-label-storefront` moved to the `Nebula-Suite/frontend` repository; it was never part of `nebula/admin`.
 - `Nebula_CrudFixture`, the CRUD generator's test fixture, is at `src/module-nebula-crud-fixture` and is still never split or released.
 - Path repositories for a development install are now `<clone>` and `<clone>/src/*` (see the README).
+
+### Changes
+
+- `--nebula-ink-success`, `--nebula-ink-error` and `--nebula-ink-info` now pass 4.5:1 as text in light mode on every admin skin, also on their own 14% tint. They lean 60% toward the skin's text color, as warning already did. Dark mode is unchanged.
 
 ## [1.5.0] - 2026-12-13
 
