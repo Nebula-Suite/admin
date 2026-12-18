@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- The passkey button also renders in the storefront My Account drawer, in the `nft.account.panel.login` slot of Nebula Storefront, under Sign In. The sign-in script binds every passkey root on the page, so the drawer and the login form both work.
 - The storefront stylesheets ship minified (`module.css` 17.8 KB to 8.1 KB, `nft.css` 12.7 KB to 6.6 KB). The readable sources are `dev/css/module.css` and `dev/css/nft.css`; rebuild with `npm --prefix dev run build`.
 - Layout strip: the Hyvä login layout is kept in the strip rules, so `nebula:layout-strip:lint` no longer reports a lost swap for `nebula.passkey.customer.login`.
 - REST and GraphQL customer tokens are refused (403) for a customer who must still enrol past grace, and for a customer with a confirmed authenticator app, since a token never proves the code. The error points to the storefront page to use.
