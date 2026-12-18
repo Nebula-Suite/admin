@@ -126,6 +126,90 @@ class OrderView extends Template
             && $this->authorization->isAllowed('Magento_Sales::email');
     }
 
+    /**
+     * Whether the order allows it and the role holds Magento_Sales::invoice, as core's order view checks.
+     *
+     * @return bool
+     */
+    public function canInvoiceOrder(): bool
+    {
+        $order = $this->getOrder();
+
+        return $order !== null
+            && $this->authorization->isAllowed('Magento_Sales::invoice')
+            && $order->canInvoice();
+    }
+
+    /**
+     * Whether the order allows it and the role holds Magento_Sales::ship, as core's order view checks.
+     *
+     * @return bool
+     */
+    public function canShipOrder(): bool
+    {
+        $order = $this->getOrder();
+
+        return $order !== null
+            && $this->authorization->isAllowed('Magento_Sales::ship')
+            && $order->canShip() && !$this->isPickupOrder();
+    }
+
+    /**
+     * Whether the order allows it and the role holds Magento_Sales::creditmemo, as core's order view checks.
+     *
+     * @return bool
+     */
+    public function canCreditmemoOrder(): bool
+    {
+        $order = $this->getOrder();
+
+        return $order !== null
+            && $this->authorization->isAllowed('Magento_Sales::creditmemo')
+            && $order->canCreditmemo();
+    }
+
+    /**
+     * Whether the order allows it and the role holds Magento_Sales::cancel, as core's order view checks.
+     *
+     * @return bool
+     */
+    public function canCancelOrder(): bool
+    {
+        $order = $this->getOrder();
+
+        return $order !== null
+            && $this->authorization->isAllowed('Magento_Sales::cancel')
+            && $order->canCancel();
+    }
+
+    /**
+     * Whether the order allows it and the role holds Magento_Sales::hold, as core's order view checks.
+     *
+     * @return bool
+     */
+    public function canHoldOrder(): bool
+    {
+        $order = $this->getOrder();
+
+        return $order !== null
+            && $this->authorization->isAllowed('Magento_Sales::hold')
+            && $order->canHold();
+    }
+
+    /**
+     * Whether the order allows it and the role holds Magento_Sales::unhold, as core's order view checks.
+     *
+     * @return bool
+     */
+    public function canUnholdOrder(): bool
+    {
+        $order = $this->getOrder();
+
+        return $order !== null
+            && $this->authorization->isAllowed('Magento_Sales::unhold')
+            && $order->canUnhold();
+    }
+
     public function getEmailUrl(): string
     {
         return $this->getUrl('sales/order/email', ['order_id' => $this->getOrder()?->getEntityId()]);
