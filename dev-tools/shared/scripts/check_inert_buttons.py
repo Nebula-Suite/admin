@@ -80,10 +80,15 @@ Exit 1 and name every offender, with the file, the line and the shape that was d
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from nebula_packages import theme_dir  # noqa: E402  (needs the scripts dir on the path first)
 
 ROOT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path.cwd().resolve()
 BASELINE = ROOT / "dev-tools/inert-buttons-baseline.txt"
@@ -93,7 +98,8 @@ BASELINE = ROOT / "dev-tools/inert-buttons-baseline.txt"
 # reported "this repository does not override widget/button.phtml" — a confident PASS built on
 # a false statement, since the override is 234 lines and does exactly what this check is about
 # (#54).
-TEMPLATE = ROOT / "design/adminhtml/Nebula/backend/Magento_Backend/templates/widget/button.phtml"
+THEME = theme_dir(ROOT)
+TEMPLATE = ROOT / THEME / "Magento_Backend/templates/widget/button.phtml"
 
 # What a dynamic PHP sub-expression becomes in a shape: "some string, we cannot know which".
 DYN = "<>"
@@ -455,7 +461,22 @@ def read_baseline() -> tuple[dict[str, str], int | None, list[str]]:
     return entries, baseline, unreasoned
 
 
+def declares_theme_dir() -> bool:
+    """Whether `dev-tools/layout.json` names a theme, so a missing template is a wrong path, not no override."""
+    try:
+        declared = json.loads((ROOT / "dev-tools" / "layout.json").read_text()).get("theme_dir")
+    except (OSError, ValueError, AttributeError):
+        return False
+    return isinstance(declared, str) and bool(declared.strip("/"))
+
+
 def main() -> int:
+    if not TEMPLATE.exists() and declares_theme_dir():
+        print(f"inert button check FAILED: dev-tools/layout.json declares theme_dir {THEME}, but "
+              f"{TEMPLATE.relative_to(ROOT)} does not exist.\nFix theme_dir, or add the override.",
+              file=sys.stderr)
+        return 1
+
     if not TEMPLATE.exists():
         print("skip: this repository does not override widget/button.phtml, so nothing here "
               "decides what a core button keeps")
@@ -528,7 +549,7 @@ def main() -> int:
             for hit in unlisted[path]:
                 print(f"      line {hit['line']}: {hit['asked']}  {hit['shape']}", file=sys.stderr)
         print(
-            "\nEither teach design/adminhtml/Nebula/backend/Magento_Backend/templates/widget/"
+            f"\nEither teach {THEME}/Magento_Backend/templates/widget/"
             "button.phtml\nthe shape, or add 'path :: reason' to dev-tools/inert-buttons-baseline"
             ".txt with the reason\nthis button being dead is acceptable — usually that Nebula has "
             "replaced the screen.",

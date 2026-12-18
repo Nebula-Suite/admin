@@ -54,6 +54,8 @@ $PRODUCT_SKU = 'nebula-pw-product';
 $PRODUCT_NAME = 'Nebula Playwright Product';
 $PRODUCT_PRICE = 19.99;
 
+$CUSTOMER_EMAIL = 'nebula-playwright-customer@example.com';
+
 /**
  * Create an active super-admin if it is not already there, and make sure it has a role and the
  * password this fixture says it has.
@@ -211,6 +213,34 @@ try {
         ]);
     $product = $productRepository->save($product);
     echo "Created simple product: sku={$PRODUCT_SKU} id={$product->getId()} price={$PRODUCT_PRICE}\n";
+}
+
+// --- A customer with a default address, so Create Order has someone to order for and an address
+// to bill and ship to.
+$customerRepository = $om->get(\Magento\Customer\Api\CustomerRepositoryInterface::class);
+try {
+    $customer = $customerRepository->get($CUSTOMER_EMAIL, 1);
+    echo "Customer already exists: {$CUSTOMER_EMAIL} id={$customer->getId()}\n";
+} catch (\Magento\Framework\Exception\NoSuchEntityException $e) {
+    $address = $om->get(\Magento\Customer\Api\Data\AddressInterfaceFactory::class)->create()
+        ->setFirstname('Nebula')
+        ->setLastname('Playwright')
+        ->setStreet(['Teststraat 1'])
+        ->setCity('Amsterdam')
+        ->setPostcode('1011 AA')
+        ->setCountryId('NL')
+        ->setTelephone('0201234567')
+        ->setIsDefaultBilling(true)
+        ->setIsDefaultShipping(true);
+    $customer = $om->get(\Magento\Customer\Api\Data\CustomerInterfaceFactory::class)->create()
+        ->setEmail($CUSTOMER_EMAIL)
+        ->setFirstname('Nebula')
+        ->setLastname('Playwright')
+        ->setWebsiteId(1)
+        ->setGroupId(1)
+        ->setAddresses([$address]);
+    $customer = $customerRepository->save($customer);
+    echo "Created customer: {$CUSTOMER_EMAIL} id={$customer->getId()}\n";
 }
 
 /*
@@ -459,5 +489,32 @@ $placeOrder = static function (string $email, array $skus, ?string $coupon) use 
 $placeOrder('pw-order-guest@example.com', [$ORDER_SKU_ONE], null);
 $placeOrder('pw-order-discount@example.com', [$ORDER_SKU_ONE], $ORDER_COUPON);
 $placeOrder('pw-order-items@example.com', [$ORDER_SKU_ONE, $ORDER_SKU_TWO], null);
+
+// A newsletter template and a queue built from it, so the queue edit screen has a record to open.
+$NEWSLETTER_CODE = 'nebula-pw-newsletter';
+$newsletterTemplate = $om->create(\Magento\Newsletter\Model\Template::class)->load($NEWSLETTER_CODE, 'template_code');
+if (!$newsletterTemplate->getId()) {
+    $newsletterTemplate->setTemplateCode($NEWSLETTER_CODE)
+        ->setTemplateSubject('Nebula Playwright newsletter')
+        ->setTemplateSenderName('Nebula Playwright')
+        ->setTemplateSenderEmail('nebula-playwright@example.com')
+        ->setTemplateType(\Magento\Newsletter\Model\Template::TYPE_HTML)
+        ->setTemplateText('<p>Seeded newsletter body for the preview test.</p>')
+        ->setTemplateStyles('')
+        ->save();
+}
+$newsletterQueue = $om->create(\Magento\Newsletter\Model\Queue::class)->load($newsletterTemplate->getId(), 'template_id');
+if (!$newsletterQueue->getId()) {
+    $newsletterQueue->setTemplateId($newsletterTemplate->getId())
+        ->setNewsletterType(\Magento\Newsletter\Model\Template::TYPE_HTML)
+        ->setNewsletterSubject('Nebula Playwright newsletter')
+        ->setNewsletterSenderName('Nebula Playwright')
+        ->setNewsletterSenderEmail('nebula-playwright@example.com')
+        ->setNewsletterText('<p>Seeded newsletter body for the preview test.</p>')
+        ->setNewsletterStyles('')
+        ->setQueueStatus(\Magento\Newsletter\Model\Queue::STATUS_NEVER)
+        ->save();
+}
+echo 'NEWSLETTER_QUEUE_ID=' . (int) $newsletterQueue->getId() . "\n";
 
 echo "Nebula Playwright seed complete.\n";
