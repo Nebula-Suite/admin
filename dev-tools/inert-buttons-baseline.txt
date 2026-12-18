@@ -115,8 +115,8 @@ magento/module-sales/Block/Adminhtml/Order/Creditmemo/View.php :: Credit memo vi
 magento/module-sales/Block/Adminhtml/Order/Invoice/View.php :: Invoice view, Send Email behind a confirmSetLocation().
 magento/module-sales/Block/Adminhtml/Order/View.php :: Order view: Cancel, Hold, Unhold, Void, Send Email, Edit — every one a confirmSetLocation() or the orderEditDialog. Nebula's order view rebuilds the toolbar.
 magento/module-sales/Block/Adminhtml/Order/View/History.php :: Order comment Submit Comment (submitAndReloadArea).
-magento/module-sales/Block/Adminhtml/Order/Create/Sidebar.php :: Create Order sidebar Update Changes.
-magento/module-sales/Block/Adminhtml/Order/Create/Sidebar/Cart.php :: Create Order sidebar Clear Shopping Cart.
+magento/module-sales/Block/Adminhtml/Order/Create/Sidebar.php :: removed on purpose (admin#26 verdict): Create Order sidebar Update Changes, the hidden customer activity sidebar is dropped.
+magento/module-sales/Block/Adminhtml/Order/Create/Sidebar/Cart.php :: removed on purpose (admin#26 verdict): Create Order sidebar Clear Shopping Cart, the hidden customer activity sidebar is dropped.
 magento/module-shipping/Block/Adminhtml/Create/Items.php :: New Shipment, Submit Shipment. Nebula's shipment template rebuilds it.
 magento/module-shipping/Block/Adminhtml/Order/Tracking.php :: Add Tracking Number on a new shipment.
 magento/module-shipping/Block/Adminhtml/Order/Tracking/View.php :: Save Tracking Information on an existing shipment.

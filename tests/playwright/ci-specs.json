@@ -14,6 +14,7 @@
         "compiled-layout.spec.ts",
         "config-region-reload.spec.ts",
         "config-validate-vat.spec.ts",
+        "customer-create-order.spec.ts",
         "email-editor.spec.ts",
         "form.spec.ts",
         "grid-security.spec.ts",
@@ -23,6 +24,7 @@
         "media-gallery.spec.ts",
         "media-picker-modal.spec.ts",
         "merchandiser.spec.ts",
+        "order-create-toolbar.spec.ts",
         "passkey-admin-routes.spec.ts",
         "upgrade-catalogue.spec.ts",
         "product-gallery-scope.spec.ts",
@@ -49,10 +51,6 @@
         {
             "spec": "cms-editor.spec.ts",
             "why": "Pro: the Nebula CMS editor ships in module-nebula-cms, which the Free CI shop does not have"
-        },
-        {
-            "spec": "customer-create-order.spec.ts",
-            "why": "Needs a customer the grid can edit; the CI shop has none"
         },
         {
             "spec": "email-builder.spec.ts",
