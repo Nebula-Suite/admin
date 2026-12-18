@@ -138,13 +138,13 @@ $treeConfig = json_encode([
                         <h2 id="nebula-new-category-title" class="nebula-modal__title"><?= $escaper->escapeHtml((string) __('New Category')) ?></h2>
                     </div>
                     <div class="px-6 py-4 flex flex-col gap-4">
-                        <p x-show="error" x-text="error" role="alert" class="nebula-alert nebula-alert--error"></p>
+                        <p x-show="error" x-text="error" role="alert" class="nebula-alert nebula-alert-error"></p>
                         <div>
-                            <label for="nebula-new-category-name" class="nebula-label"><?= $escaper->escapeHtml((string) __('Category Name')) ?></label>
+                            <label for="nebula-new-category-name" class="nebula-stack-label"><?= $escaper->escapeHtml((string) __('Category Name')) ?></label>
                             <input type="text" id="nebula-new-category-name" x-ref="name" x-model="name" required class="nebula-control">
                         </div>
                         <div>
-                            <label for="nebula-new-category-parent" class="nebula-label"><?= $escaper->escapeHtml((string) __('Parent Category')) ?></label>
+                            <label for="nebula-new-category-parent" class="nebula-stack-label"><?= $escaper->escapeHtml((string) __('Parent Category')) ?></label>
                             <select id="nebula-new-category-parent" x-model="parent" class="nebula-control">
                                 <template x-for="option in parents" :key="option.value">
                                     <option :value="option.value" x-text="option.path"></option>
@@ -153,7 +153,7 @@ $treeConfig = json_encode([
                         </div>
                     </div>
                     <div class="flex justify-end gap-2 px-6 py-4">
-                        <button type="button" @click="close()" class="nebula-btn nebula-btn--ghost"><?= $escaper->escapeHtml((string) __('Cancel')) ?></button>
+                        <button type="button" @click="close()" class="nebula-btn nebula-btn-ghost"><?= $escaper->escapeHtml((string) __('Cancel')) ?></button>
                         <button type="submit" :disabled="saving" class="nebula-btn nebula-btn--primary"><?= $escaper->escapeHtml((string) __('Create Category')) ?></button>
                     </div>
                 </form>
