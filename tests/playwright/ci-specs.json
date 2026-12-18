@@ -30,6 +30,7 @@
         "upgrade-catalogue.spec.ts",
         "product-gallery-scope.spec.ts",
         "product-hidden-tab-save.spec.ts",
+        "quill-escape.spec.ts",
         "quill-roundtrip.spec.ts",
         "saved-views.spec.ts",
         "smoke.spec.ts",
