@@ -1,0 +1,123 @@
+import { test, expect, Browser, Page } from '@playwright/test';
+import { execFileSync } from 'child_process';
+import { randomBytes } from 'crypto';
+import path from 'path';
+import { adminUrl, env } from '../support/env';
+import { completeTwoStepIfChallenged } from '../support/totp';
+import { ownUrl } from '../support/journey';
+
+/**
+ * Order view header buttons follow the role (admin#56). Invoice, Ship, Credit Memo, Cancel, Hold and
+ * Unhold used to show on the order state alone, so a role without the right saw a button that led
+ * to "Sorry, you need permissions". A role that may only view and ship must see Ship and none of the
+ * others.
+ *
+ * Every absence is paired with a presence: the shared admin must see the same button on the same
+ * order first, otherwise "not there" could mean the order never offered it. The restricted user
+ * signs in on its own context and account, so the shared admin session other specs reuse is never
+ * signed out (Magento ends a user's other sessions when that user signs in again).
+ */
+
+const FIXTURE = path.resolve(__dirname, '../fixtures/order-acl.php');
+const USERNAME = 'pw_order_acl';
+const PASSWORD = `Acl-${randomBytes(6).toString('hex')}-Aa1!`;
+const TOTP_SECRET = Array.from(randomBytes(32), (byte) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[byte % 32]).join('');
+
+type Orders = { open: number; held: number; paid: number };
+
+/**
+ * Runs the order ACL fixture and returns its last output line.
+ *
+ * @param {string[]} args The fixture mode and its arguments.
+ * @returns {string}
+ */
+function runFixture(args: string[]): string {
+    const out = execFileSync('php', [FIXTURE, ...args], {
+        encoding: 'utf8',
+        env: { ...process.env, NEBULA_ACL_PASSWORD: PASSWORD, NEBULA_ACL_TOTP_SECRET: TOTP_SECRET },
+        stdio: ['ignore', 'pipe', 'pipe'],
+    });
+
+    return out.trim().split('\n').pop() ?? '';
+}
+
+/**
+ * Opens a page signed in as the restricted user, on a context of its own.
+ *
+ * @param {Browser} browser
+ * @returns {Promise<Page>}
+ */
+async function restrictedPage(browser: Browser): Promise<Page> {
+    const context = await browser.newContext({ storageState: { cookies: [], origins: [] }, ignoreHTTPSErrors: true });
+    const page = await context.newPage();
+    await page.goto(env.adminUrl, { waitUntil: 'domcontentloaded' });
+    await page.fill('#username', USERNAME);
+    await page.fill('#login', PASSWORD);
+    await page.locator('button.action-login, button[type="submit"]').first().click();
+    await completeTwoStepIfChallenged(page, TOTP_SECRET);
+    await expect(page.locator('#username'), 'the restricted user could not sign in').toBeHidden({ timeout: 15_000 });
+
+    return page;
+}
+
+const buttons = {
+    invoice: (page: Page) => page.getByRole('link', { name: 'Invoice', exact: true }),
+    ship: (page: Page) => page.getByRole('link', { name: 'Ship', exact: true }),
+    creditMemo: (page: Page) => page.getByRole('link', { name: 'Credit Memo', exact: true }),
+    cancel: (page: Page) => page.getByRole('button', { name: 'Cancel', exact: true }),
+    hold: (page: Page) => page.getByRole('button', { name: 'Hold', exact: true }),
+    unhold: (page: Page) => page.getByRole('button', { name: 'Unhold', exact: true }),
+};
+
+test.describe('Order view actions follow the role', () => {
+    test.describe.configure({ mode: 'serial' });
+
+    let snapshot = '';
+    let orders: Orders;
+
+    test.beforeAll(() => {
+        snapshot = runFixture(['setup']);
+        orders = JSON.parse(snapshot) as Orders;
+    });
+
+    test.afterAll(() => {
+        if (snapshot !== '') {
+            runFixture(['teardown', snapshot]);
+        }
+    });
+
+    test('the shared admin is offered every action the orders allow', async ({ page }) => {
+        await page.goto(adminUrl(`sales/order/view/order_id/${orders.open}/`), { waitUntil: 'domcontentloaded' });
+        for (const name of ['invoice', 'ship', 'cancel', 'hold'] as const) {
+            await expect(buttons[name](page), `${name} on the open order`).toBeVisible();
+        }
+
+        await page.goto(adminUrl(`sales/order/view/order_id/${orders.held}/`), { waitUntil: 'domcontentloaded' });
+        await expect(buttons.unhold(page)).toBeVisible();
+
+        await page.goto(adminUrl(`sales/order/view/order_id/${orders.paid}/`), { waitUntil: 'domcontentloaded' });
+        await expect(buttons.creditMemo(page)).toBeVisible();
+    });
+
+    test('a role that may only view and ship sees Ship and no other action', async ({ browser }) => {
+        const page = await restrictedPage(browser);
+        try {
+            await page.goto(await ownUrl(page, `sales/order/view/order_id/${orders.open}/`), { waitUntil: 'domcontentloaded' });
+            await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+            await expect(buttons.ship(page)).toBeVisible();
+            for (const name of ['invoice', 'cancel', 'hold'] as const) {
+                await expect(buttons[name](page), `${name} shown to a role without its right`).toHaveCount(0);
+            }
+
+            await page.goto(await ownUrl(page, `sales/order/view/order_id/${orders.held}/`), { waitUntil: 'domcontentloaded' });
+            await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+            await expect(buttons.unhold(page), 'Unhold shown to a role without its right').toHaveCount(0);
+
+            await page.goto(await ownUrl(page, `sales/order/view/order_id/${orders.paid}/`), { waitUntil: 'domcontentloaded' });
+            await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+            await expect(buttons.creditMemo(page), 'Credit Memo shown to a role without its right').toHaveCount(0);
+        } finally {
+            await page.context().close();
+        }
+    });
+});

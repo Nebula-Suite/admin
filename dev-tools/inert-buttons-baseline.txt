@@ -46,12 +46,12 @@ magento/module-backend/Block/Widget/Form/Container.php :: Delete on every generi
 # The core block still declares the button; the core toolbar it belongs to is not what renders.
 # Each line names the Nebula definition that owns the screen instead.
 
-magento/module-catalog/Block/Adminhtml/Product/Edit.php :: Product edit split button (Save, Save & Edit, Save & New, Save & Duplicate) and a popup Close. Replaced by NebulaTheme catalog_product_edit.json.
+magento/module-catalog/Block/Adminhtml/Product/Edit.php :: Product edit split button (Save, Save & Edit, Save & New, Save & Duplicate) and a popup Close. Save & New and Save & Duplicate are rebuilt as toolbar buttons in NebulaTheme catalog_product_edit.json. Close Window only shows in core's popup mode (popup=1), which Nebula does not use, so it is dropped on purpose.
 magento/module-catalog/Block/Adminhtml/Product/Attribute/Edit.php :: Save in New Attribute Set (saveAttributeInNewSet()). The Save and Continue Edit that was also here is fixed. Screen opened 2026-08-22: Nebula renders its own toolbar from product_attribute_edit.json, so neither core button reaches a browser.
 magento/module-catalog/Block/Adminhtml/Product/Attribute/Button/Save.php :: Product attribute save, UI ButtonProvider. Same screen as above.
 magento/module-catalog/Block/Adminhtml/Category/Edit/SaveButton.php :: Category save, UI ButtonProvider. Replaced by NebulaTheme catalog_category_edit.json.
-magento/module-catalog/Block/Adminhtml/Product/Edit/Button/CreateCategory.php :: The New Category modal inside product edit. Replaced by NebulaTheme catalog_product_edit.json.
-magento/module-catalog/Block/Adminhtml/Product/Helper/Form/Category.php :: The button that opens that same modal, jQuery('#new-category').modal(). Nebula's own category picker replaces it.
+magento/module-catalog/Block/Adminhtml/Product/Edit/Button/CreateCategory.php :: The New Category modal inside product edit. Rebuilt as the nebulaNewCategory dialog on the categories field.
+magento/module-catalog/Block/Adminhtml/Product/Helper/Form/Category.php :: The button that opens that same modal, jQuery('#new-category').modal(). Rebuilt as the New Category button beside Browse Category Tree.
 magento/module-customer/Block/Adminhtml/Edit.php :: Customer edit legacy container Delete. Its Save and Continue Edit is fixed. Screen opened 2026-08-22: Nebula's own toolbar from customer_edit.json is what renders.
 magento/module-customer/Block/Adminhtml/Edit/SaveButton.php :: Customer save, UI ButtonProvider. Same screen.
 magento/module-customer/Block/Adminhtml/Edit/SaveAndContinueButton.php :: Customer Save and Continue Edit, UI ButtonProvider. Same screen. One of the nine saveAndContinueEdit sites, and one of the three that never reach widget/button.phtml.
@@ -72,13 +72,13 @@ magento/module-newsletter/Block/Adminhtml/Template/Edit.php :: Newsletter templa
 magento/module-newsletter/Block/Adminhtml/Queue/Edit.php :: Newsletter queue edit: Back, Reset, Preview. Reset removed on purpose (admin#26 verdict): a reload is redundant. Preview Template rebuilt as a form button in newsletter_queue_edit.json (admin#34).
 magento/module-newsletter/Block/Adminhtml/Problem.php :: Newsletter problem grid, Delete Selected and Unsubscribe. Nebula's grid mass actions replace them.
 magento/module-integration/Block/Adminhtml/Integration/Edit.php :: Integration edit Save and Activate. Replaced by NebulaTheme integration_edit.json.
-magento/module-widget/Block/Adminhtml/Widget/Instance/Edit/Tab/Main/Layout.php :: Add Layout Update on the same form, WidgetInstance.addPageGroup().
+magento/module-widget/Block/Adminhtml/Widget/Instance/Edit/Tab/Main/Layout.php :: Add Layout Update. Core tab never renders; Nebula wizard has its own button (wizard.ts addPageGroup), clicked in content-buttons.spec.ts once type and theme are chosen.
 magento/module-widget/Block/Adminhtml/Widget/Instance/Edit/Tab/Settings.php :: Continue on the widget instance settings step, setSettings().
-magento/module-theme/Block/Adminhtml/System/Design/Theme/Edit.php :: Design theme edit Delete, built from a $onClick assigned in two branches so no shape can be known — counted as dropped because that is the safe direction. Its Save and Continue Edit is fixed. Screen opened 2026-08-22 on a non-editable theme, which renders Back only.
+magento/module-theme/Block/Adminhtml/System/Design/Theme/Edit.php :: removed on purpose (admin#26 verdict): theme edit is a read-only summary with only Back, core only deletes virtual themes anyway, and theme removal belongs to the CLI.
 magento/module-catalog-rule/Block/Adminhtml/Promo/Catalog.php :: Catalog price rule grid, Apply Rules. Rebuilt as a settings.buttons entry in catalog_rule_listing.json (admin#34); core's PHP still asks for the dropped onclick, so the site stays counted.
-magento/module-user/Block/Buttons.php :: Admin user edit toolbar: Back, Reset, Delete. Replaced by NebulaUser admin_user_edit.json.
+magento/module-user/Block/Buttons.php :: Admin user edit toolbar: Back, Reset, Delete. Back and Delete replaced by NebulaUser admin_user_edit.json. Reset: removed on purpose (admin#26 verdict): a reload is redundant.
 magento/module-user/Block/User/Edit.php :: Delete User on the same screen.
-magento/module-page-builder/Block/Adminhtml/ContentType/Edit/SaveButton.php :: Page Builder content type save, UI ButtonProvider. Nebula ships its own page builder.
+magento/module-page-builder/Block/Adminhtml/ContentType/Edit/SaveButton.php :: Page Builder content type save, UI ButtonProvider. Verdict (admin#26): cannot appear, the Page Builder stage never loads in Nebula (own rich text editor). Revisit only if Page Builder comes back.
 magento/module-asynchronous-operations/Block/Adminhtml/Bulk/Details/RetryButton.php :: Bulk operation Retry, UI ButtonProvider. Bulk actions screen is Nebula-owned.
 magento/module-currency-symbol/Block/Adminhtml/System/Currency.php :: Reset on the Currency Rates screen, document.location.reload(). Nebula renders the rates matrix itself.
 
@@ -121,8 +121,8 @@ magento/module-shipping/Block/Adminhtml/Create/Items.php :: New Shipment, Submit
 magento/module-shipping/Block/Adminhtml/Order/Tracking.php :: Add Tracking Number on a new shipment.
 magento/module-shipping/Block/Adminhtml/Order/Tracking/View.php :: Save Tracking Information on an existing shipment.
 magento/module-shipping/Block/Adminhtml/View/Form.php :: The shipping-label packaging dialog, which is the one screen still allowlisted for RequireJS. Same exception, same reason.
-magento/module-customer/Block/Adminhtml/Sales/Order/Address/Form/Renderer/Vat.php :: Validate VAT Number inside Create Order's address form.
-magento/module-inventory-in-store-pickup-sales-admin-ui/Block/Adminhtml/Order/View/ReadyForPickup.php :: Notify Order is Ready for Pickup on order view, built with sprintf() so the shape is opaque.
+magento/module-customer/Block/Adminhtml/Sales/Order/Address/Form/Renderer/Vat.php :: Validate VAT Number inside Create Order's address form. Rebuilt: Nebula's address-fields partial renders its own button (specs/sales-conditional-rows.spec.ts); this renderer is no longer used.
+magento/module-inventory-in-store-pickup-sales-admin-ui/Block/Adminhtml/Order/View/ReadyForPickup.php :: Notify Order is Ready for Pickup on order view, built with sprintf() so the shape is opaque. Rebuilt: Nebula's order view renders its own button for store pickup orders (specs/sales-pickup-notify.spec.ts); this block is not rendered.
 magento/module-paypal/Block/Adminhtml/Order/View.php :: PayPal review-payment Accept and Deny on order view.
 magento/module-paypal/Block/Adminhtml/Billing/Agreement/View.php :: Billing agreement Cancel.
 magento/module-paypal/Block/Adminhtml/Settlement/Report.php :: removed on purpose (admin#26 verdict): PayPal settlement Fetch Updates needs PayPal SFTP credentials and the cron job does the same; the grid is replaced by NebulaReports paypal_settlement_report.json without the button.
@@ -133,8 +133,8 @@ paypal/module-braintree-core/Block/Adminhtml/Virtual/Form.php :: Braintree virtu
 # (`MediabrowserInstance`, `MediabrowserUtility`, `catalogWysiwygEditor`). Nebula has its own media
 # gallery and its own Quill editor; these dialogs are the ones it replaced.
 
-magento/module-theme/Block/Adminhtml/Wysiwyg/Files/Content.php :: Media storage dialog: Create Folder, Delete Folder, Delete File, Insert File.
-magento/module-theme/Block/Adminhtml/System/Design/Theme/Edit/Tab/Css.php :: Theme CSS tab, two Upload buttons opening the media dialog.
+magento/module-theme/Block/Adminhtml/Wysiwyg/Files/Content.php :: removed on purpose (admin#26 verdict): the theme file browser (Create Folder, Delete Folder, Delete File, Insert File) opens only from the theme CSS tab Manage button, which the read-only theme screen does not have.
+magento/module-theme/Block/Adminhtml/System/Design/Theme/Edit/Tab/Css.php :: removed on purpose (admin#26 verdict): per theme custom CSS upload (two Manage buttons) is a legacy feature that goes with the read-only theme screen.
 magento/module-cms/Block/Adminhtml/Wysiwyg/Images/Content.php :: Media images dialog Cancel.
 magento/module-catalog/Block/Adminhtml/Helper/Form/Wysiwyg.php :: The WYSIWYG toggle on a catalog attribute field.
 magento/module-backend/Block/Widget/Form/Element/Gallery.php :: The legacy form gallery element, Add New Image and Delete.
@@ -145,12 +145,12 @@ magento/module-backend/Block/Widget/Form/Element/Gallery.php :: The legacy form 
 
 magento/module-backend/Block/Cache.php :: Cache Management, Flush Magento Cache behind a confirmSetLocation().
 magento/module-backend/Block/Page/System/Config/Robots/Reset.php :: Reset to Default on the robots.txt config field, `javascript:` scheme and all.
-magento/module-backend/Block/System/Design/Edit.php :: Design schedule Delete.
+magento/module-backend/Block/System/Design/Edit.php :: Design schedule Delete. Core button never renders; Nebula design_schedule_edit.json has its own Delete, clicked and confirmed in content-buttons.spec.ts.
 magento/module-backend/Block/System/Store/Delete/Group.php :: Delete Store confirmation screen, deleteForm.submit().
 magento/module-backend/Block/System/Store/Delete/Website.php :: Delete Website confirmation screen, same shape.
-magento/module-backup/Block/Adminhtml/Backup.php :: Backups: System Backup, Database and Media Backup, Database Backup. All three call `backup.backup()`, a global from a module Nebula does not load.
+magento/module-backup/Block/Adminhtml/Backup.php :: Backups: System Backup, Database and Media Backup, Database Backup. removed on purpose (admin#26 verdict): core backup is off by default and deprecated, no menu entry, System > Backups returns 404.
 magento/module-catalog/Block/Adminhtml/Category/Tree.php :: Add Subcategory and Add Root Category, `addNew()`.
-magento/module-catalog/Block/Adminhtml/Product/Attribute/Set/Main.php :: Attribute set edit: Save, Delete, Add Group, Rename, Back. Every one a method on the `editSet` global.
+magento/module-catalog/Block/Adminhtml/Product/Attribute/Set/Main.php :: Attribute set edit: Save, Delete, Add Group, Rename, Back. Every one a method on the `editSet` global. Reset (location.reload) is dropped on purpose, Back covers it.
 magento/module-catalog/Block/Adminhtml/Product/Attribute/Set/Main/Formattribute.php :: Add attribute set popup submit.
 magento/module-catalog/Block/Adminhtml/Product/Attribute/Set/Main/Formgroup.php :: Add group popup submit.
 magento/module-catalog/Block/Adminhtml/Product/Edit/Tab/Price/Tier.php :: Add Tier Price row.
