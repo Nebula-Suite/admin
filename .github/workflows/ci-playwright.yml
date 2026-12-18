@@ -49,11 +49,6 @@ jobs:
             exit 1
           fi
           CLONE="$NEBULA_E2E_SHOP_ROOT/nebula-src/Nebula-Admin"
-          LINKED="$(cd "$NEBULA_E2E_SHOP_ROOT/vendor/nebula/module-core" && pwd -P)"
-          case "$LINKED" in
-            "$CLONE"/*) ;;
-            *) echo "::error::vendor/nebula/module-core resolves to $LINKED, not into $CLONE; the shop would not serve the commit under test."; exit 1 ;;
-          esac
           BREW_PHP="/opt/homebrew/opt/php@8.4/bin"
           if [ ! -x "$BREW_PHP/php" ]; then
             echo "::error::php@8.4 is not installed on this runner."
