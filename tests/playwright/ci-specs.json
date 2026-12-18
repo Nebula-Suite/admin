@@ -33,6 +33,7 @@
         "product-gallery-scope.spec.ts",
         "product-hidden-tab-save.spec.ts",
         "quill-roundtrip.spec.ts",
+        "sales-order-acl.spec.ts",
         "sales-pickup-notify.spec.ts",
         "saved-views.spec.ts",
         "smoke.spec.ts",
