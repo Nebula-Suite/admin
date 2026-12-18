@@ -412,7 +412,7 @@ class Brief implements ArgumentInterface
             $amount,
             false,
             0,
-            $store,
+            $store->getId(),
             $store->getBaseCurrencyCode()
         );
     }
