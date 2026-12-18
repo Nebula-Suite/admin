@@ -136,7 +136,7 @@ The skin itself stays pure JSON.
 
 `SkinLoader` finds every `view/adminhtml/nebula/skin/*.json` in every enabled module, up to 256 KiB each. The active id comes from `nebula/theme/skin`, default `slate`. The loader concatenates the sections `colors`, `density`, `shadows`, `transitions`, `accessibility`, `custom` into one `:root { }` rule and the `dark` section into one `.dark { }` rule, and the root template prints them in a `<style>` tag after the theme stylesheet. A later declaration on the same selector wins, so a skin value overrides the default without any specificity games.
 
-One token is computed for you: `--nebula-on-primary`, the text colour on primary buttons, is derived from `--nebula-button-primary-bg` by contrast, so a light primary colour gets dark text without you thinking about it.
+One token is computed for you: `--nebula-on-primary`, the text colour on primary buttons, is derived from `--nebula-button-primary-bg` by contrast, so a light primary colour gets dark text without you thinking about it. Two more follow the same rule: `--nebula-on-warning` from `--nebula-color-warning`, and `--nebula-on-error` from `--nebula-color-error-solid`.
 
 If two modules ship the same skin id, the one that loads later wins. That is what the `sequence` entry in step 2 settles.
 

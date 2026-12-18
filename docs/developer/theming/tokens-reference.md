@@ -117,7 +117,7 @@ A skin picks the colour it fills a primary button with,
 each block, the loader looks for that property (across the six light sections
 in order, and separately in `dark`), and if the value is a `#rgb` or `#rrggbb`
 hex it appends `--nebula-on-primary` set to whichever of `#ffffff` and `#111827`
-has the higher WCAG contrast ratio against the fill. A value the loader cannot
+has the higher WCAG contrast ratio against the fill. The same is done for `--nebula-color-warning` (appends `--nebula-on-warning`) and `--nebula-color-error-solid` (appends `--nebula-on-error`), because a skin's warning and error fills are chosen for their own job and the primary foreground says nothing about them. A value the loader cannot
 reason about (`var()`, `oklch()`, a gradient) gets no foreground, and the
 stylesheet default `#ffffff` stands. So one property in the JSON yields a
 readable pair, and a skin cannot ship a white label on an amber button.
@@ -325,6 +325,8 @@ of its own.
 | `--nebula-primary` *derived* | `var(--nebula-button-primary-bg, var(--color-nebula-600))` | same | Nebula-native primary buttons and accents in `components/buttons.css`, media manager, product options, order create, forms, sales documents (89). One skin (`magento-classic`, in `nebula/module-admin-skins`) sets it directly to keep an accent that is not on its ramp |
 | `--nebula-primary-hover` | `var(--color-nebula-500)` | same | Hover of the native primary button (7). No fallback through the button token; a skin whose 500 is not a hover colour should set it |
 | `--nebula-on-primary` *computed* | `#ffffff` | same | The label on the primary fill (`components/buttons.css`, `order-create`, `forms`, `product-options`, `media-manager`, `sales-doc`; 13). Emitted by the loader from `--nebula-button-primary-bg`; do not set it in a skin |
+| `--nebula-on-warning` *computed* | `#111827` | same | The text on the warning fill (`.nebula-attention-card__count`, the warning toast card). Emitted by the loader from `--nebula-color-warning`; do not set it in a skin |
+| `--nebula-on-error` *computed* | `#ffffff` | same | The text on the solid error fill (`.nebula-btn--danger-solid`, the error toast card, the sales tab error count). Emitted by the loader from `--nebula-color-error-solid`; do not set it in a skin |
 
 The legacy `.action-primary` and `.action-secondary` labels in `vendor/buttons.css`
 use CSS `contrast-color()` on their surface instead, so they need no token.
@@ -372,7 +374,7 @@ background, 18% for a `-100` background, 35% for a `-200` border or ring, and
 | `--nebula-color-warning-light` | `#fffbeb` | same | Reserved, as above |
 | `--nebula-color-error` | `#ef4444` | same | Error chips, the danger button in `components/buttons.css`, validation, dialogs, media manager; the bridged `red-*`/`rose-*` utilities (29) |
 | `--nebula-color-error-light` | `#fef2f2` | same | Invalid-row backgrounds in order create and product options (3) |
-| `--nebula-color-error-solid` | `#dc2626` | same | Solid error fills carrying `--nebula-on-primary` text: the error toast card and `.nebula-btn--danger-solid`. Dark skins lighten `--nebula-color-error` for text, so fills use this token |
+| `--nebula-color-error-solid` | `#dc2626` | same | Solid error fills carrying `--nebula-on-error` text: the error toast card, the sales tab error count and `.nebula-btn--danger-solid`. Dark skins lighten `--nebula-color-error` for text, so fills use this token |
 | `--nebula-color-info` | `#3b82f6` | same | Info notifications and metric tiles; the bridged `blue-*`/`sky-*` utilities (12) |
 | `--nebula-color-info-light` | `#eff6ff` | same | Reserved, as above |
 
