@@ -47,7 +47,7 @@ test.describe('Notify Order is Ready for Pickup', () => {
         await page.getByRole('dialog').getByRole('button', { name: 'Notify customer' }).click();
 
         await page.waitForURL(new RegExp(`sales/order/view/order_id/${orderId}/`));
-        await expect(page.getByText('The customer has been notified and shipment created.')).toBeVisible();
+        await expect(page.getByLabel('Notifications').getByText('The customer has been notified and shipment created.')).toBeVisible();
         await expect(page.getByRole('button', { name: 'Notify Order is Ready for Pickup' })).toBeVisible();
     });
 });
