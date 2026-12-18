@@ -123,7 +123,7 @@ jobs:
           for MANIFEST in "$CLONE"/src/*/composer.json; do
             PACKAGE="$(php -r 'echo json_decode(file_get_contents($argv[1]), true)["name"] ?? "";' "$MANIFEST")"
             [ -n "$PACKAGE" ] || continue
-            TARGET="$(cd "vendor/$PACKAGE" 2>/dev/null && pwd -P)"
+            TARGET="$(cd "vendor/$PACKAGE" 2>/dev/null && pwd -P || true)"
             case "$TARGET" in
               "$NEBULA_E2E_SHOP_ROOT"/nebula-src/*) ;;
               *) echo "::error::vendor/$PACKAGE is not a link into nebula-src (resolves to '${TARGET:-nothing}')."; UNLINKED=1 ;;
