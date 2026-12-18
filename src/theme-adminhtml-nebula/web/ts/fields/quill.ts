@@ -1442,6 +1442,10 @@ export function registerQuillField(): void {
                 },
 
                 closeLinkDialog(this: QuillState): void {
+                    // The dialog listens for Escape on the window while closed too; only refocus for a real close.
+                    if (!this.linkDialogOpen) {
+                        return;
+                    }
                     this.linkDialogOpen = false;
                     focusEditorRoot(window.Alpine.raw(this.editor), this.$nextTick);
                 },
@@ -1504,6 +1508,9 @@ export function registerQuillField(): void {
                 },
 
                 closeTableDialog(this: QuillState): void {
+                    if (!this.tableDialogOpen) {
+                        return;
+                    }
                     this.tableDialogOpen = false;
                     focusEditorRoot(window.Alpine.raw(this.editor), this.$nextTick);
                 },
