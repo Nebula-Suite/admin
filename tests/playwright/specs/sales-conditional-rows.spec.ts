@@ -18,7 +18,7 @@ import { adminUrl } from '../support/env';
 async function openNewOrderAddress(page: Page): Promise<void> {
     await page.goto(adminUrl('sales/order_create/start/'), { waitUntil: 'domcontentloaded' });
     const customer = page.locator('tbody tr').filter({ hasText: '@' }).first();
-    test.skip(await customer.count() === 0, 'New Order offers no customer to start from.');
+    await expect(customer, 'New Order offered no customer to start from.').toBeVisible();
 
     await customer.click();
     await page.waitForURL(/order_create\/index/);
