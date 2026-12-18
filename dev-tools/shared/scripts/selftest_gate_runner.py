@@ -57,6 +57,7 @@ REPO = Path(__file__).resolve().parent.parent
 # SWEEPS, `templates` is not, and that is the only difference the runner should show.
 SWEEP = "form-labels"
 PER_PACKAGE = "templates"
+WHOLE_REPO = "utilities"
 
 ANSI = re.compile(r"\033\[[0-9;]*m")
 
@@ -92,7 +93,7 @@ def probe_checkout(where: Path) -> Path:
         "log.write_text(json.dumps(entries))\n"
         "print('probe answered')\n"
     )
-    for gate in (SWEEP, PER_PACKAGE):
+    for gate in (SWEEP, PER_PACKAGE, WHOLE_REPO):
         script = where / "scripts" / gate_script(gate)
         script.write_text(probe)
     return where / "bin" / "nebula-gates"
@@ -205,6 +206,13 @@ def main() -> int:
         tree = repository(work / "not-a-monorepo", [], module_at_root=True)
         _, recorded = run(runner, tree, SWEEP)
         expect("a repository that is not a monorepo is asked at its root",
+               asked(recorded, tree), ["."])
+
+        # Reads layout.json and the theme from the repository root, so a package is the wrong place to ask.
+        tree = repository(work / "whole-repo-gate",
+                          [("aaa-module", True), ("zzz-module", True)])
+        _, recorded = run(runner, tree, WHOLE_REPO)
+        expect("utilities is asked once at the repository root, not per package",
                asked(recorded, tree), ["."])
 
         tree = repository(work / "local-only", [("aaa-module", True)])

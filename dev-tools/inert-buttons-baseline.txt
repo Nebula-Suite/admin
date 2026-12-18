@@ -62,20 +62,20 @@ magento/module-tax/Block/Adminhtml/Rate/Toolbar/Save.php :: Tax rate edit toolba
 magento/module-tax/Block/Adminhtml/Rate/Toolbar/Add.php :: Tax rate add toolbar Back. Same screen.
 magento/module-theme/Block/Adminhtml/Design/Config/Edit/SaveButton.php :: Design configuration save, UI ButtonProvider. Nebula owns the design config form.
 magento/module-theme/Block/Adminhtml/Design/Config/Edit/SaveAndContinueButton.php :: Design configuration Save and Continue. `saveAndContinue`, note the different event name from the other eight.
-magento/module-url-rewrite/Block/Edit.php :: URL rewrite edit: Delete, and a Reset that calls location.reload(). Replaced by NebulaTheme url_rewrite_edit.json.
-magento/module-url-rewrite/Block/Catalog/Product/Edit.php :: The product-mode variant of the same screen.
+magento/module-url-rewrite/Block/Edit.php :: URL rewrite edit: Delete, and a Reset that calls location.reload(). Reset removed on purpose (admin#26 verdict): the form is Nebula's url_rewrite_edit.json and a reload of an edit page is what the browser already does. Delete is the form's own Delete button.
+magento/module-url-rewrite/Block/Catalog/Product/Edit.php :: The product-mode variant of the same screen. OPENED 2026-12-18 on a fresh 2.4.9 install: with a product id Nebula shows the rewrite form straight away (Back, Save), so Skip Category Selection has nothing to skip. The category choice and the product chooser step are not built: edit/product/ without an id redirects to the dashboard (admin#34 report).
 magento/module-email/Block/Adminhtml/Template.php :: Transactional email template grid, Add New Template. OPENED 2026-08-22, and the reason this line used to give was WRONG: it said the screen is replaced by NebulaTheme email_template_edit.json and its grid, and the core toolbar rendered anyway, right next to Nebula's grid. Two buttons reading Add New Template, one above the other; the core one was clicked and does nothing, the Nebula one goes to /new/. Found by the phase 3.2 marker, which is the first thing that could see it. FIXED 2026-08-23: adminhtml_email_template_index.xml now removes `adminhtml.system.email.template.container`, the name core actually declares — it had been removing `admin.system.email.template`, which nothing declares, so it removed nothing and said nothing. The screen carries one Add New Template, Nebula's, and no dropped-handler marker. The declaration below stays inert by construction because core's block no longer renders at all.
 magento/module-email/Block/Adminhtml/Template/Edit.php :: Transactional email template edit: Back, Reset. Same screen.
 magento/module-email/Block/Adminhtml/Template/Edit/Form.php :: Insert Variable on the same form. Nebula's directive picker replaces it.
 magento/module-newsletter/Block/Adminhtml/Template.php :: Newsletter template grid, Add New Template. Replaced by NebulaTheme newsletter_template_edit.json and its grid.
-magento/module-newsletter/Block/Adminhtml/Template/Edit.php :: Newsletter template edit: Back, Reset. Same screen.
-magento/module-newsletter/Block/Adminhtml/Queue/Edit.php :: Newsletter queue edit: Back, Reset, Preview. Replaced by NebulaTheme newsletter_queue_edit.json.
+magento/module-newsletter/Block/Adminhtml/Template/Edit.php :: Newsletter template edit: Back, Reset. Reset removed on purpose (admin#26 verdict): newsletter_template_edit.json no longer declares it, a reload is redundant. Preview Template is a form button there.
+magento/module-newsletter/Block/Adminhtml/Queue/Edit.php :: Newsletter queue edit: Back, Reset, Preview. Reset removed on purpose (admin#26 verdict): a reload is redundant. Preview Template rebuilt as a form button in newsletter_queue_edit.json (admin#34).
 magento/module-newsletter/Block/Adminhtml/Problem.php :: Newsletter problem grid, Delete Selected and Unsubscribe. Nebula's grid mass actions replace them.
 magento/module-integration/Block/Adminhtml/Integration/Edit.php :: Integration edit Save and Activate. Replaced by NebulaTheme integration_edit.json.
 magento/module-widget/Block/Adminhtml/Widget/Instance/Edit/Tab/Main/Layout.php :: Add Layout Update on the same form, WidgetInstance.addPageGroup().
 magento/module-widget/Block/Adminhtml/Widget/Instance/Edit/Tab/Settings.php :: Continue on the widget instance settings step, setSettings().
 magento/module-theme/Block/Adminhtml/System/Design/Theme/Edit.php :: Design theme edit Delete, built from a $onClick assigned in two branches so no shape can be known — counted as dropped because that is the safe direction. Its Save and Continue Edit is fixed. Screen opened 2026-08-22 on a non-editable theme, which renders Back only.
-magento/module-catalog-rule/Block/Adminhtml/Promo/Catalog.php :: Catalog price rule grid, Apply Rules. Replaced by NebulaTheme catalog_rule_edit.json and its grid.
+magento/module-catalog-rule/Block/Adminhtml/Promo/Catalog.php :: Catalog price rule grid, Apply Rules. Rebuilt as a settings.buttons entry in catalog_rule_listing.json (admin#34); core's PHP still asks for the dropped onclick, so the site stays counted.
 magento/module-user/Block/Buttons.php :: Admin user edit toolbar: Back, Reset, Delete. Replaced by NebulaUser admin_user_edit.json.
 magento/module-user/Block/User/Edit.php :: Delete User on the same screen.
 magento/module-page-builder/Block/Adminhtml/ContentType/Edit/SaveButton.php :: Page Builder content type save, UI ButtonProvider. Nebula ships its own page builder.
@@ -115,8 +115,8 @@ magento/module-sales/Block/Adminhtml/Order/Creditmemo/View.php :: Credit memo vi
 magento/module-sales/Block/Adminhtml/Order/Invoice/View.php :: Invoice view, Send Email behind a confirmSetLocation().
 magento/module-sales/Block/Adminhtml/Order/View.php :: Order view: Cancel, Hold, Unhold, Void, Send Email, Edit — every one a confirmSetLocation() or the orderEditDialog. Nebula's order view rebuilds the toolbar.
 magento/module-sales/Block/Adminhtml/Order/View/History.php :: Order comment Submit Comment (submitAndReloadArea).
-magento/module-sales/Block/Adminhtml/Order/Create/Sidebar.php :: Create Order sidebar Update Changes.
-magento/module-sales/Block/Adminhtml/Order/Create/Sidebar/Cart.php :: Create Order sidebar Clear Shopping Cart.
+magento/module-sales/Block/Adminhtml/Order/Create/Sidebar.php :: removed on purpose (admin#26 verdict): Create Order sidebar Update Changes, the hidden customer activity sidebar is dropped.
+magento/module-sales/Block/Adminhtml/Order/Create/Sidebar/Cart.php :: removed on purpose (admin#26 verdict): Create Order sidebar Clear Shopping Cart, the hidden customer activity sidebar is dropped.
 magento/module-shipping/Block/Adminhtml/Create/Items.php :: New Shipment, Submit Shipment. Nebula's shipment template rebuilds it.
 magento/module-shipping/Block/Adminhtml/Order/Tracking.php :: Add Tracking Number on a new shipment.
 magento/module-shipping/Block/Adminhtml/Order/Tracking/View.php :: Save Tracking Information on an existing shipment.
@@ -125,7 +125,7 @@ magento/module-customer/Block/Adminhtml/Sales/Order/Address/Form/Renderer/Vat.ph
 magento/module-inventory-in-store-pickup-sales-admin-ui/Block/Adminhtml/Order/View/ReadyForPickup.php :: Notify Order is Ready for Pickup on order view, built with sprintf() so the shape is opaque.
 magento/module-paypal/Block/Adminhtml/Order/View.php :: PayPal review-payment Accept and Deny on order view.
 magento/module-paypal/Block/Adminhtml/Billing/Agreement/View.php :: Billing agreement Cancel.
-magento/module-paypal/Block/Adminhtml/Settlement/Report.php :: Settlement report Fetch. Grid replaced by NebulaReports paypal_settlement_report.json.
+magento/module-paypal/Block/Adminhtml/Settlement/Report.php :: removed on purpose (admin#26 verdict): PayPal settlement Fetch Updates needs PayPal SFTP credentials and the cron job does the same; the grid is replaced by NebulaReports paypal_settlement_report.json without the button.
 paypal/module-braintree-core/Block/Adminhtml/Virtual/Form.php :: Braintree virtual terminal Take Payment, `button.event = takePayment`. Third party. OPENED 2026-08-22 by the phase 3.2 marker: braintree/virtual/ answers 200 without gateway credentials and the button renders, so the second half of this reason was wrong. It is a `data-mage-init` event this template does not convert, and nothing reads it.
 
 # --- Media browser and WYSIWYG dialogs ---
