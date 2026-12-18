@@ -13,6 +13,7 @@ import { adminUrl } from '../support/env';
  */
 
 const QUEUE_SUBJECT = 'Nebula Playwright newsletter';
+const RULE_PREFIX = 'Nebula Playwright rule';
 const QUEUE_BODY = 'Seeded newsletter body for the preview test.';
 
 /**
@@ -30,10 +31,31 @@ async function fillNewRule(page: Page, name: string): Promise<void> {
     await page.locator('#nebula-field-discount_amount').fill('10');
 }
 
+/**
+ * Deletes every price rule the Save and Apply test created, also after a failed assertion.
+ *
+ * @param {Page} page The admin page.
+ * @returns {Promise<void>}
+ */
+async function removeProbeRules(page: Page): Promise<void> {
+    await page.goto(adminUrl('catalog_rule/promo_catalog/'), { waitUntil: 'domcontentloaded' });
+    const hrefs = await page.locator('tr', { hasText: RULE_PREFIX }).locator('a[href*="/id/"]')
+        .evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href));
+    const ids = new Set(hrefs.map((href) => (href.match(/\/id\/(\d+)/) ?? [])[1]).filter(Boolean));
+    const formKey = await page.locator('input[name="form_key"]').first().inputValue();
+    for (const id of ids) {
+        await page.request.post(adminUrl('catalog_rule/promo_catalog/delete/'), { form: { id, form_key: formKey } });
+    }
+}
+
 // Serial: the flash messages these tests read live in the one admin session, so a second test
 // loading a page would take the messages the first is waiting for.
 test.describe('Marketing buttons', () => {
     test.describe.configure({ mode: 'serial' });
+
+    test.afterEach(async ({ page }) => {
+        await removeProbeRules(page);
+    });
 
     test('Apply Rules on the Catalog Price Rule grid applies the rules', async ({ page }) => {
         await page.goto(adminUrl('catalog_rule/promo_catalog/'), { waitUntil: 'domcontentloaded' });
@@ -50,7 +72,7 @@ test.describe('Marketing buttons', () => {
 
     test('Save and Apply on the rule form saves the rule and applies the rules', async ({ page }) => {
         await page.goto(adminUrl('catalog_rule/promo_catalog/new/'), { waitUntil: 'domcontentloaded' });
-        await fillNewRule(page, `Nebula Playwright rule ${Date.now()}`);
+        await fillNewRule(page, `${RULE_PREFIX} ${Date.now()}`);
 
         const posted = page.waitForRequest((request) => request.method() === 'POST'
             && /promo_catalog\/save\/auto_apply\/1/.test(request.url()));
