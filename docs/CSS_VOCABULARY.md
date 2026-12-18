@@ -226,7 +226,7 @@ CSS against these rather than against literal colours, and it follows every skin
 | `--nebula-chart-tooltip-text` | `#111827` |
 | `--nebula-chart-point-border` | `#1f2937` |
 
-## Component classes, `.nebula-*` (1027 in the shipped stylesheet)
+## Component classes, `.nebula-*` (1066 in the shipped stylesheet)
 
 Grouped by the source file under `css/source/` that defines them, which is where to read
 what a class does before overriding it in a child theme or a module stylesheet.
@@ -242,6 +242,10 @@ what a class does before overriding it in a child theme or a module stylesheet.
 ### `base/tailwind-bridge-hues.css`
 
 `.nebula-chip`
+
+### `components/brief.css`
+
+`.nebula-brief`, `.nebula-brief-action`, `.nebula-brief-block`, `.nebula-brief-block-title`, `.nebula-brief-change`, `.nebula-brief-code`, `.nebula-brief-detail`, `.nebula-brief-empty`, `.nebula-brief-first`, `.nebula-brief-first-count`, `.nebula-brief-first-label`, `.nebula-brief-first-text`, `.nebula-brief-grid`, `.nebula-brief-head`, `.nebula-brief-heading`, `.nebula-brief-headline`, `.nebula-brief-icon`, `.nebula-brief-kpi`, `.nebula-brief-kpi-label`, `.nebula-brief-kpi-value`, `.nebula-brief-kpis`, `.nebula-brief-label`, `.nebula-brief-meta`, `.nebula-brief-more`, `.nebula-brief-more-close`, `.nebula-brief-more-open`, `.nebula-brief-row`, `.nebula-brief-rows`, `.nebula-brief-scope`, `.nebula-brief-spark`, `.nebula-brief-text`, `.nebula-brief-tone-brand`, `.nebula-brief-tone-error`, `.nebula-brief-tone-info`, `.nebula-brief-tone-success`, `.nebula-brief-tone-warning`, `.nebula-brief-trend`, `.nebula-brief-value`, `.nebula-dashboard-sections`
 
 ### `components/bundle-builder.css`
 
