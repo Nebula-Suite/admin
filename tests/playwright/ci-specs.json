@@ -124,6 +124,10 @@
             "why": "Needs an invoiced, shipped and refunded order; the CI shop has no orders"
         },
         {
+            "spec": "sales-conditional-rows.spec.ts",
+            "why": "Needs a customer on New Order and a fixture order; the CI shop has neither"
+        },
+        {
             "spec": "sales-documents-requirejs.spec.ts",
             "why": "Needs orders on the sales order grid; the CI shop has none"
         },
