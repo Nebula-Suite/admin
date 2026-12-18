@@ -13,7 +13,7 @@
     "title": "Product",
     "saveUrl": "catalog/product/save",
     "backUrl": "catalog/product/index",
-    "deleteUrl": "catalog/product/delete",
+    "deleteUrl": "nebula/product/delete",
     "identifierField": "id",
     "identifierParam": "id",
     "fieldPrefix": "product",

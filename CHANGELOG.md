@@ -9,6 +9,7 @@
 ### Fixed
 
 - The order view header shows Invoice, Ship, Credit Memo, Cancel, Hold and Unhold only to a role that holds the matching Magento_Sales resource, as core does, and the separator above the actions follows the same checks (Nebula-Suite/admin#56). `Nebula\Theme\Block\OrderView` has a `can*Order()` helper for each.
+- The Delete button on the product edit form posted to `catalog/product/delete`, a route core does not have, and answered 404 (Nebula-Suite/admin#57). `Nebula\Theme\Controller\Adminhtml\Product\Delete` (`nebula/product/delete`, POST, `Magento_Catalog::products`) deletes the product through the repository and returns to the grid.
 
 ### Repository
 
