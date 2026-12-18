@@ -6,6 +6,10 @@
 
 - The order view header has a `nebula.order_view.actions` container (Nebula-Suite/admin#13). Every stock button (Send Email, Reorder, Invoice, Ship, Credit Memo, Cancel, Hold, Void, Accept Payment, Deny Payment, Get Payment Update, Unhold) is its own child block `nebula.order_view.actions.*` with its own template and its own `can*()` checks, so a module can add a button, or `remove` or reorder a stock one, by layout without copying `order/view.phtml`. The rendered HTML is unchanged apart from whitespace.
 
+### Fixed
+
+- `html` and `body` take `--nebula-text-primary` as their colour (Nebula-Suite/admin#61). On the high contrast skin with dark mode off, content that inherits its colour computed black on a black page (1:1); it is now yellow on black (16.4:1). The other five skins were already readable and are unchanged.
+
 ### Repository
 
 - Development moved from `Nebula-Suite/nebula-admin` to the `Nebula-Suite/admin` monorepo. Every package now lives in `src/<mirror>`: `code/Nebula/<Module>` became `src/module-nebula-*` (and `src/nebula-module-upgrade`, `src/magento2-nebula-theme-switcher`), and `design/adminhtml/Nebula/backend` became `src/theme-adminhtml-nebula`. Each package is still split to the same read-only mirror, with its history; Composer package names, module names, versions and the `nebula/admin` metapackage are unchanged.
