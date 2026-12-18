@@ -9,7 +9,7 @@ declare(strict_types=1);
  *   php fixtures/order-acl.php teardown '<that JSON>'
  *
  * setup creates a role that may view orders and ship, and nothing else, with one user holding an
- * activated two-step secret. It then picks three open orders without a shipment: one stays as it
+ * activated two-step secret. It then picks three open orders without a shipment or invoice (placing the missing ones through the quote API when other specs have used them up): one stays as it
  * is (Invoice, Ship, Cancel, Hold), one is put on hold (Unhold) and one is marked paid (Credit
  * Memo). Only order columns change, and teardown writes the snapshot back and removes the user
  * and role, so the install is as it was and the shared admins keep their sessions.
@@ -33,6 +33,7 @@ const RESOURCES = [
     'Magento_Sales::ship',
     'Magento_TwoFactorAuth::tfa',
 ];
+const ORDER_SKU = 'nebula-pw-product';
 const ORDER_COLUMNS = [
     'state', 'status', 'hold_before_state', 'hold_before_status',
     'total_paid', 'base_total_paid', 'total_invoiced', 'base_total_invoiced',
@@ -124,16 +125,47 @@ if ($secret !== '' && interface_exists(\Magento\TwoFactorAuth\Api\UserConfigMana
     $configManager->setDefaultProvider((int) $user->getId(), \Magento\TwoFactorAuth\Model\Provider\Engine\Google::CODE);
 }
 
-$ids = $db->fetchCol(
+$openOrderIds = static fn (): array => $db->fetchCol(
     'SELECT o.entity_id FROM ' . $table('sales_order') . ' o'
     . " WHERE o.state IN ('new', 'processing') AND o.is_virtual = 0"
     . ' AND NOT EXISTS (SELECT 1 FROM ' . $table('sales_shipment') . ' s WHERE s.order_id = o.entity_id)'
     . ' AND NOT EXISTS (SELECT 1 FROM ' . $table('sales_invoice') . ' i WHERE i.order_id = o.entity_id)'
     . ' ORDER BY o.entity_id LIMIT 3'
 );
+
+$ids = $openOrderIds();
+if (count($ids) < 3) {
+    // Other specs ship and invoice orders, so an install that has run them has none left. Place the
+    // missing ones through the quote API (as seed.php does) and leave them: they are open orders,
+    // so the next run finds them.
+    $om->get(\Magento\Store\Model\StoreManagerInterface::class)->setCurrentStore(1);
+    $guestCarts = $om->get(\Magento\Quote\Api\GuestCartManagementInterface::class);
+    $guestItems = $om->get(\Magento\Quote\Api\GuestCartItemRepositoryInterface::class);
+    $guestShipping = $om->get(\Magento\Checkout\Api\GuestShippingInformationManagementInterface::class);
+    $guestPayment = $om->get(\Magento\Checkout\Api\GuestPaymentInformationManagementInterface::class);
+    for ($n = count($ids); $n < 3; $n++) {
+        $email = 'pw-order-acl-' . bin2hex(random_bytes(4)) . '@example.invalid';
+        $cartId = $guestCarts->createEmptyCart();
+        $item = $om->get(\Magento\Quote\Api\Data\CartItemInterfaceFactory::class)->create();
+        $item->setQuoteId($cartId)->setSku(ORDER_SKU)->setQty(1);
+        $guestItems->save($item);
+        $address = $om->get(\Magento\Quote\Api\Data\AddressInterfaceFactory::class)->create();
+        $address->setFirstname('Nebula')->setLastname('Playwright')->setEmail($email)
+            ->setStreet(['1 Test Street'])->setCity('Amsterdam')->setPostcode('1011AA')
+            ->setCountryId('NL')->setTelephone('0201234567');
+        $info = $om->get(\Magento\Checkout\Api\Data\ShippingInformationInterfaceFactory::class)->create();
+        $info->setShippingAddress($address)->setBillingAddress($address)
+            ->setShippingCarrierCode('flatrate')->setShippingMethodCode('flatrate');
+        $guestShipping->saveAddressInformation($cartId, $info);
+        $payment = $om->get(\Magento\Quote\Api\Data\PaymentInterfaceFactory::class)->create();
+        $payment->setMethod('checkmo');
+        $guestPayment->savePaymentInformationAndPlaceOrder($cartId, $email, $payment, $address);
+    }
+    $ids = $openOrderIds();
+}
 if (count($ids) < 3) {
     $removeAccount();
-    fwrite(STDERR, "The install needs three open orders without a shipment or invoice.\n");
+    fwrite(STDERR, "The install has no open orders and placing them failed (is " . ORDER_SKU . " seeded and salable?).\n");
     exit(1);
 }
 [$open, $held, $paid] = array_map('intval', $ids);
