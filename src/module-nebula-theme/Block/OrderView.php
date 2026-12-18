@@ -161,7 +161,7 @@ class OrderView extends Template
 
         return $order !== null
             && !$order->isCanceled()
-            && $order->getState() !== $order::STATE_CLOSED
+            && $order->getState() !== Order::STATE_CLOSED
             && $this->authorization->isAllowed('Magento_Sales::emails')
             && $this->isStorePickupOrder->execute((int) $order->getEntityId());
     }
