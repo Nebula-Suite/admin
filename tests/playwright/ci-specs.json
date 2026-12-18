@@ -32,6 +32,7 @@
         "product-hidden-tab-save.spec.ts",
         "quill-roundtrip.spec.ts",
         "saved-views.spec.ts",
+        "sidebar-drawer.spec.ts",
         "smoke.spec.ts",
         "toast-xss.spec.ts",
         "window-form-key.spec.ts"
