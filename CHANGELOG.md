@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- The order view header has a `nebula.order_view.actions` container (Nebula-Suite/admin#13). Every stock button (Send Email, Reorder, Invoice, Ship, Credit Memo, Cancel, Hold, Void, Accept Payment, Deny Payment, Get Payment Update, Unhold) is its own child block `nebula.order_view.actions.*` with its own template and its own `can*()` checks, so a module can add a button, or `remove` or reorder a stock one, by layout without copying `order/view.phtml`. The rendered HTML is unchanged apart from whitespace.
+
 ### Repository
 
 - Development moved from `Nebula-Suite/nebula-admin` to the `Nebula-Suite/admin` monorepo. Every package now lives in `src/<mirror>`: `code/Nebula/<Module>` became `src/module-nebula-*` (and `src/nebula-module-upgrade`, `src/magento2-nebula-theme-switcher`), and `design/adminhtml/Nebula/backend` became `src/theme-adminhtml-nebula`. Each package is still split to the same read-only mirror, with its history; Composer package names, module names, versions and the `nebula/admin` metapackage are unchanged.
@@ -9,6 +13,10 @@
 - `nebula/module-product-label-storefront` moved to the `Nebula-Suite/frontend` repository; it was never part of `nebula/admin`.
 - `Nebula_CrudFixture`, the CRUD generator's test fixture, is at `src/module-nebula-crud-fixture` and is still never split or released.
 - Path repositories for a development install are now `<clone>` and `<clone>/src/*` (see the README).
+
+### Changes
+
+- `--nebula-ink-success`, `--nebula-ink-error` and `--nebula-ink-info` now pass 4.5:1 as text in light mode on every admin skin, also on their own 14% tint. They lean 60% toward the skin's text color, as warning already did. Dark mode is unchanged.
 
 ## [1.5.0] - 2026-12-13
 
