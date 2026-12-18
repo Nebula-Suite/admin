@@ -34,12 +34,17 @@
         });
     }
 
-    ready(function () {
-        var root = document.querySelector('[data-nebula-passkey-login]');
-
-        if (!root || !window.PasskeyCore || !window.PasskeyCore.isAvailable()) {
+    /**
+     * Wires one passkey sign-in root. A page can hold several (the login form and a header
+     * account drawer), and the script can load once per block, so a root binds only once.
+     *
+     * @param {HTMLElement} root
+     */
+    function bind(root) {
+        if (root.hasAttribute('data-passkey-bound')) {
             return;
         }
+        root.setAttribute('data-passkey-bound', '');
 
         var optionsUrl = root.getAttribute('data-options-url');
         var verifyUrl = root.getAttribute('data-verify-url');
@@ -124,5 +129,13 @@
                 fail((err && err.message) || root.getAttribute('data-generic-error'));
             });
         });
+    }
+
+    ready(function () {
+        if (!window.PasskeyCore || !window.PasskeyCore.isAvailable()) {
+            return;
+        }
+
+        document.querySelectorAll('[data-nebula-passkey-login]').forEach(bind);
     });
 })();

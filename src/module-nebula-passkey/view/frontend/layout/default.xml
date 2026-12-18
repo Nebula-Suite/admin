@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="Nebula_Passkey::css/module.css"/>
+    </head>
+    <body>
+        <!--
+            The My Account drawer of Nebula Storefront, under its Sign In button. Without that
+            storefront the container does not exist and this is a no-op.
+        -->
+        <referenceContainer name="nft.account.panel.login">
+            <block class="Nebula\Passkey\Block\Customer\LoginButton"
+                   name="nebula.passkey.drawer.login"
+                   ifconfig="nebula_passkey/frontend/enabled"
+                   template="Nebula_Passkey::customer/login-button.phtml"/>
+        </referenceContainer>
+    </body>
+</page>
