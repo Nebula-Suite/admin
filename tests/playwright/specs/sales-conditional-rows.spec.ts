@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
+import { execFileSync } from 'child_process';
+import path from 'path';
 import { adminUrl } from '../support/env';
 
 /**
@@ -39,9 +41,62 @@ test('Validate VAT Number on New Order posts the country and number and prints t
     await billing.locator('[name="order[billing_address][vat_id]"]').fill('NL123456789B01');
     await billing.getByRole('button', { name: 'Validate VAT Number' }).click();
 
-    await expect(billing.locator('.nebula-vat-result')).toHaveText('The VAT ID is valid.');
+    await expect(billing.locator('.nebula-inline-result')).toHaveText('The VAT ID is valid.');
     const params = new URLSearchParams(body);
     expect(params.get('country')).toBe('NL');
     expect(params.get('vat')).toBe('NL123456789B01');
     expect(params.get('form_key')).toBeTruthy();
+});
+
+const GIFT_FIXTURE = path.resolve(__dirname, '../fixtures/order-gift-message.php');
+
+/**
+ * Runs the gift message fixture and returns its output.
+ *
+ * @param {string[]} args The fixture mode and its arguments.
+ * @returns {string}
+ */
+function runGiftFixture(args: string[]): string {
+    return execFileSync('php', [GIFT_FIXTURE, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+}
+
+test.describe('gift message on the order view', () => {
+    test.describe.configure({ mode: 'serial' });
+
+    let orderId = 0;
+    let previous = '-';
+
+    test.beforeAll(() => {
+        const seeded = JSON.parse(runGiftFixture(['setup']).trim().split('\n').pop() ?? '') as {
+            orderId: number;
+            previous: string;
+        };
+        orderId = seeded.orderId;
+        previous = seeded.previous;
+    });
+
+    test.afterAll(() => {
+        runGiftFixture(['teardown', String(orderId), previous]);
+    });
+
+    test('Save Gift Message stores the message through core and it is there after a reload', async ({ page }) => {
+        const view = adminUrl(`sales/order/view/order_id/${orderId}/`);
+        await page.goto(view, { waitUntil: 'domcontentloaded' });
+
+        const panel = page.locator('#order-gift-message');
+        await expect(panel).toBeVisible();
+        await panel.getByLabel('From Name').fill('Ruud');
+        await panel.getByLabel('To Name').fill('Veronica');
+        await panel.getByLabel('Message').fill('Happy birthday');
+
+        const posted = page.waitForResponse((response) => response.request().method() === 'POST'
+            && /order_view_giftmessage\/save/.test(response.url()));
+        await panel.getByRole('button', { name: 'Save Gift Message' }).click();
+        expect((await posted).status()).toBe(200);
+        await expect(panel.getByRole('status')).toHaveText('You saved the gift card message.');
+
+        await page.goto(view, { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('#order-gift-message').getByLabel('To Name')).toHaveValue('Veronica');
+        await expect(page.locator('#order-gift-message').getByLabel('Message')).toHaveValue('Happy birthday');
+    });
 });

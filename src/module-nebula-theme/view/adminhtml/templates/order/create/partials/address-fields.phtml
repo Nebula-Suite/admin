@@ -175,7 +175,7 @@ $field = static function (array $data) use ($block, $nameless): string {
                 data-invalid-message="<?= $block->escapeHtmlAttr(__('The VAT ID entered (%s) is not a valid VAT ID.')) ?>"
                 data-failed-message="<?= $block->escapeHtmlAttr(__('Something went wrong while validating the VAT ID.')) ?>"
                 @click="validateVat($el)"><?= $block->escapeHtml(__('Validate VAT Number')) ?></button>
-        <p class="nebula-vat-result" role="status" x-show="vatMessage" x-cloak
+        <p class="nebula-inline-result" role="status" x-show="vatMessage" x-cloak
            :class="vatValid ? 'is-valid' : 'is-invalid'" x-text="vatMessage"></p>
     </div>
     <?php endif; ?>

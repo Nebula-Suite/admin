@@ -8,6 +8,8 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Data\Form\FormKey;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Framework\View\Element\Template;
+use Magento\GiftMessage\Helper\Message as GiftMessageHelper;
+use Magento\GiftMessage\Model\MessageFactory;
 use Magento\Framework\View\Element\Template\Context;
 use Magento\Sales\Api\Data\OrderInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
@@ -24,6 +26,8 @@ class OrderView extends Template
         private readonly PriceCurrencyInterface $priceCurrency,
         private readonly AuthorizationInterface $authorization,
         private readonly ReorderHelper $reorderHelper,
+        private readonly GiftMessageHelper $giftMessageHelper,
+        private readonly MessageFactory $giftMessageFactory,
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -55,6 +59,49 @@ class OrderView extends Template
     public function formatPrice(float|string|null $price): string
     {
         return $this->priceCurrency->format((float) $price, false, 2);
+    }
+
+    /**
+     * Does the store config allow a gift message on this order?
+     *
+     * @return bool
+     */
+    public function canShowGiftMessage(): bool
+    {
+        $order = $this->getOrder();
+
+        return $order !== null
+            && (bool) $this->giftMessageHelper->isMessagesAllowed('order', $order, $order->getStoreId());
+    }
+
+    /**
+     * The order's gift message, empty strings when it has none.
+     *
+     * @return array{sender:string,recipient:string,message:string}
+     */
+    public function getGiftMessage(): array
+    {
+        $id = (int) $this->getOrder()?->getGiftMessageId();
+        $message = $id ? $this->giftMessageFactory->create()->load($id) : null;
+
+        return [
+            'sender' => (string) $message?->getSender(),
+            'recipient' => (string) $message?->getRecipient(),
+            'message' => (string) $message?->getMessage(),
+        ];
+    }
+
+    /**
+     * Core's gift message save, the controller behind the order view's Save Gift Message.
+     *
+     * @return string
+     */
+    public function getGiftMessageSaveUrl(): string
+    {
+        return $this->getUrl(
+            'sales/order_view_giftmessage/save',
+            ['entity' => $this->getOrder()?->getEntityId(), 'type' => 'order']
+        );
     }
 
     public function getBackUrl(): string

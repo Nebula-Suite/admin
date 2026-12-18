@@ -811,16 +811,16 @@
     grid-column: 1 / -1;
 }
 
-.nebula-vat-result {
+.nebula-inline-result {
     margin: 6px 0 0;
     font-size: 13px;
 }
 
-.nebula-vat-result.is-valid {
+.nebula-inline-result.is-valid {
     color: var(--nebula-ink-success);
 }
 
-.nebula-vat-result.is-invalid {
+.nebula-inline-result.is-invalid {
     color: var(--nebula-ink-error);
 }
 
