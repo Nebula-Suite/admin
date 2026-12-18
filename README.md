@@ -43,7 +43,7 @@ Each directory under `src/` is named after its mirror repository. Every package 
 
 ## Install
 
-Nebula Admin 1.5.0 is a Composer metapackage (`nebula/admin`) for Magento Open Source 2.4.9 and MageOS. It needs PHP 8.3, 8.4 or 8.5 and `magento/framework ~103.0.9`. PHP 8.1 and 8.2 cannot install the full theme; see the [PHP compatibility matrix](docs/developer/getting-started/php-compatibility.md).
+Nebula Admin 1.6.0 is a Composer metapackage (`nebula/admin`) for Magento Open Source 2.4.9 and MageOS. It needs PHP 8.3, 8.4 or 8.5 and `magento/framework ~103.0.9`. PHP 8.1 and 8.2 cannot install the full theme; see the [PHP compatibility matrix](docs/developer/getting-started/php-compatibility.md).
 
 ### Quick install
 
@@ -56,7 +56,7 @@ composer require nebula/suite
 Or install only the admin theme:
 
 ```sh
-composer require nebula/admin:^1.5
+composer require nebula/admin:^1.6
 ```
 
 Then:
@@ -117,10 +117,10 @@ git clone git@github.com:Nebula-Suite/admin.git ~/nebula-admin
 cd /path/to/magento
 composer config repositories.nebula-admin path ~/nebula-admin
 composer config repositories.nebula-packages path "~/nebula-admin/src/*"
-composer require nebula/admin:^1.5
+composer require nebula/admin:^1.6
 ```
 
-Every package of the `nebula/admin` set declares version 1.5.0, so `^1.5` resolves from these paths without a tag. Add `nebula/module-ui-bridge` or `nebula/module-admin-skins` with `composer require` when you work on them. Then run the same `setup:upgrade`, compile, static deploy and cache clean steps as above.
+Every package of the `nebula/admin` set declares version 1.6.0, so `^1.6` resolves from these paths without a tag. Add `nebula/module-ui-bridge` or `nebula/module-admin-skins` with `composer require` when you work on them. Then run the same `setup:upgrade`, compile, static deploy and cache clean steps as above.
 
 The root `registration.php` is a development loader for the `nebula/admin` modules and the theme switcher. It deliberately leaves out the CRUD fixture and the two separately installed packages (UI Bridge, admin skins), so an environment built from it matches a `nebula/admin` install; `RegistrationParityTest` in `src/module-nebula` enforces the list.
 

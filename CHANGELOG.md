@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-18
+
 ### Added
 
 - Menu pin buttons are named "Pin <item>" and "Unpin <item>" with `aria-label` (translatable, nl/de/fr included), and a menu node can opt out of the button with the additive key `pinnable: false` (Nebula-Suite/admin#66).
@@ -11,15 +13,19 @@
 - The Quill toolbar's heading and alignment pickers have translatable accessible names (Nebula-Suite/admin#63), so axe no longer reports `aria-command-name` on them.
 - The cart rule form has the Free Shipping field (No, For matching items only, For shipment with matching items) in the Actions fieldset, and `SalesRuleProvider` returns `simple_free_shipping` (Nebula-Suite/admin#68). Before, saving a rule cleared free shipping set by import, API or an older admin. The field is removed when `Magento_OfflineShipping` is disabled.
 
+- Morning Brief on the Free dashboard (Nebula-Suite/admin#21). A Today tab shows a headline on revenue and orders against the period before, a store view and 7 or 30 day switch, and nine blocks from core data (orders, bestsellers, low stock, refunds, reviews, failed search, customers, up next, store health). Six role presets (merchant, operations, sales, content, analytics, technical) hide and order blocks on top of the ACL filter; each admin gets the best fit for their ACL and can switch it on the tab. A module adds a block by implementing `Nebula\Core\Api\V1\BriefBlockProviderInterface` (scope: `BriefScopeInterface`) and registering it in `di.xml`.
+- Modules can register read only system views per grid id in `di.xml` (label, filters, sort) through `Nebula\Grid\Api\V1\SystemViewRegistryInterface` (Nebula-Suite/admin#10). They show in the view switcher ahead of the user's own views and cannot be edited, deleted or set as default. An empty registry changes nothing.
+- The alert has an info variant, `nebula-alert-info` (Nebula-Suite/admin#60). Its text is lifted toward the text colour so it passes 4.5:1 in dark mode on every skin.
+- Catalog, Content, Sales and System buttons that Nebula had dropped are back, with click tests (Nebula-Suite/admin#39, #41, #50). The New Order address form has Validate VAT Number, and the order view has a gift message panel that re-reads the order before it says saved, because core answers 200 even when it caught an exception.
+- `Nebula\Core\Block\Menu::getNebulaMenuData()` is declared stable API under the `Api\V1` policy, with a PHPDoc array shape and a unit test pinning keys, types, three menu levels and empty sections (Nebula-Suite/admin#9).
+
 ### Fixed
 
 - Escape in an unrelated input no longer moves focus into the rich text editor (Nebula-Suite/admin#62). The link and table dialogs listened for Escape on the window while closed and refocused the editor each time; they now do so only when one of them was open.
 - The order view header shows Invoice, Ship, Credit Memo, Cancel, Hold and Unhold only to a role that holds the matching Magento_Sales resource, as core does, and the separator above the actions follows the same checks (Nebula-Suite/admin#56). `Nebula\Theme\Block\OrderView` has a `can*Order()` helper for each.
 - The Delete button on the product edit form posted to `catalog/product/delete`, a route core does not have, and answered 404 (Nebula-Suite/admin#57). `Nebula\Theme\Controller\Adminhtml\Product\Delete` (`nebula/product/delete`, POST, `Magento_Catalog::products`) deletes the product through the repository and returns to the grid.
 - The closed mobile menu drawer is `inert` below the sidebar breakpoint (Nebula-Suite/admin#65), so it leaves the tab order and the accessibility tree (axe `button-name` no longer reports its menu buttons). It is reachable again when opened or when the window grows to desktop width. Escape closes an open drawer and returns focus to the sidebar toggle, which now reports `aria-expanded`.
-
-### Fixed
-
+- Grid URLs with array filter values (`filter[x][]=…`) are ignored by the grid and its export instead of being treated as a filter (Nebula-Suite/admin#12).
 - `html` and `body` take `--nebula-text-primary` as their colour (Nebula-Suite/admin#61). On the high contrast skin with dark mode off, content that inherits its colour computed black on a black page (1:1); it is now yellow on black (16.4:1). The other five skins were already readable and are unchanged.
 
 ### Repository
