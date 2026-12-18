@@ -121,13 +121,20 @@ jobs:
           composer config --unset repositories.nebula-admin-modules
           composer config --unset repositories.nebula-admin-themes
           composer config repositories.nebula-admin-src path 'nebula-src/*/src/*'
+          COMPOSER_VERSION="$(composer --version --no-ansi 2>/dev/null | sed -nE 's/^Composer version ([0-9]+\.[0-9]+).*/\1/p' | head -n1)"
+          if [ "$(printf '%s\n2.6\n' "$COMPOSER_VERSION" | sort -V | head -n1)" != "2.6" ]; then
+            echo "::error::composer $COMPOSER_VERSION is too old: repository exclude filters need 2.6 or newer."; exit 1
+          fi
           composer config --unset repositories.nebula-packages
           composer config repositories.packagist.org --json '{"type":"composer","url":"https://repo.packagist.org","exclude":["nebula/*"]}'
           composer update 'nebula/*' --no-scripts --no-interaction --no-progress
           UNLINKED=0
+          # Only packages the shop requires are linked; the rest of src/ (fixtures, optional modules) is not.
+          INSTALLED="$(php -r 'foreach (json_decode(file_get_contents("vendor/composer/installed.json"), true)["packages"] as $p) { echo $p["name"], "\n"; }')"
           for MANIFEST in "$CLONE"/src/*/composer.json; do
             PACKAGE="$(php -r 'echo json_decode(file_get_contents($argv[1]), true)["name"] ?? "";' "$MANIFEST")"
             [ -n "$PACKAGE" ] || continue
+            printf '%s\n' "$INSTALLED" | grep -qxF "$PACKAGE" || continue
             TARGET="$(cd "vendor/$PACKAGE" 2>/dev/null && pwd -P || true)"
             case "$TARGET" in
               "$NEBULA_E2E_SHOP_ROOT"/nebula-src/*) ;;
