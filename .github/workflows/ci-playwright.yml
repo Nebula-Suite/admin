@@ -112,11 +112,24 @@ jobs:
           cd "$NEBULA_E2E_SHOP_ROOT"
           # nebula/admin no longer requires the switcher, but it is a dev tool this suite tests.
           composer require nebula/module-theme-switcher:@dev --no-update --no-interaction
-          # The packages are path repositories, so this relinks added and removed ones.
-          # TODO(consolidation): the shop's own composer.json must list this clone's packages as
-          # nebula-src/Nebula-Admin/src/* (they were code/Nebula/* and design/adminhtml/Nebula/backend
-          # in nebula-admin). That file is on the runner, not in this repository (owner action).
+          # The packages are path repositories, so this relinks added and removed ones. The shop's
+          # own composer.json must map this clone's layout (nebula-src/Nebula-Admin/src/*), and a
+          # layout change in the clone would otherwise unlink every admin module on the next update.
+          composer config --unset repositories.nebula-admin-modules
+          composer config --unset repositories.nebula-admin-themes
+          composer config repositories.nebula-admin-src path 'nebula-src/*/src/*'
           composer update 'nebula/*' --no-scripts --no-interaction --no-progress
+          UNLINKED=0
+          for MANIFEST in "$CLONE"/src/*/composer.json; do
+            PACKAGE="$(php -r 'echo json_decode(file_get_contents($argv[1]), true)["name"] ?? "";' "$MANIFEST")"
+            [ -n "$PACKAGE" ] || continue
+            TARGET="$(cd "vendor/$PACKAGE" 2>/dev/null && pwd -P)"
+            case "$TARGET" in
+              "$NEBULA_E2E_SHOP_ROOT"/nebula-src/*) ;;
+              *) echo "::error::vendor/$PACKAGE is not a link into nebula-src (resolves to '${TARGET:-nothing}')."; UNLINKED=1 ;;
+            esac
+          done
+          [ "$UNLINKED" = 0 ] || exit 1
           # A shop baseline taken before a module rename still lists the old name. Only the
           # renames below are carried over; any other undeclared module still fails the check.
           for CONFIG in app/etc/config.php var/ci-baseline/config.php; do
