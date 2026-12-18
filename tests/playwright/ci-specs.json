@@ -21,6 +21,7 @@
         "grid.spec.ts",
         "landing-page-create.spec.ts",
         "landing-page-window.spec.ts",
+        "marketing-buttons.spec.ts",
         "media-gallery.spec.ts",
         "media-picker-modal.spec.ts",
         "merchandiser.spec.ts",

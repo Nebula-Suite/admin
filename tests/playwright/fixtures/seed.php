@@ -490,4 +490,31 @@ $placeOrder('pw-order-guest@example.com', [$ORDER_SKU_ONE], null);
 $placeOrder('pw-order-discount@example.com', [$ORDER_SKU_ONE], $ORDER_COUPON);
 $placeOrder('pw-order-items@example.com', [$ORDER_SKU_ONE, $ORDER_SKU_TWO], null);
 
+// A newsletter template and a queue built from it, so the queue edit screen has a record to open.
+$NEWSLETTER_CODE = 'nebula-pw-newsletter';
+$newsletterTemplate = $om->create(\Magento\Newsletter\Model\Template::class)->load($NEWSLETTER_CODE, 'template_code');
+if (!$newsletterTemplate->getId()) {
+    $newsletterTemplate->setTemplateCode($NEWSLETTER_CODE)
+        ->setTemplateSubject('Nebula Playwright newsletter')
+        ->setTemplateSenderName('Nebula Playwright')
+        ->setTemplateSenderEmail('nebula-playwright@example.com')
+        ->setTemplateType(\Magento\Newsletter\Model\Template::TYPE_HTML)
+        ->setTemplateText('<p>Seeded newsletter body for the preview test.</p>')
+        ->setTemplateStyles('')
+        ->save();
+}
+$newsletterQueue = $om->create(\Magento\Newsletter\Model\Queue::class)->load($newsletterTemplate->getId(), 'template_id');
+if (!$newsletterQueue->getId()) {
+    $newsletterQueue->setTemplateId($newsletterTemplate->getId())
+        ->setNewsletterType(\Magento\Newsletter\Model\Template::TYPE_HTML)
+        ->setNewsletterSubject('Nebula Playwright newsletter')
+        ->setNewsletterSenderName('Nebula Playwright')
+        ->setNewsletterSenderEmail('nebula-playwright@example.com')
+        ->setNewsletterText('<p>Seeded newsletter body for the preview test.</p>')
+        ->setNewsletterStyles('')
+        ->setQueueStatus(\Magento\Newsletter\Model\Queue::STATUS_NEVER)
+        ->save();
+}
+echo 'NEWSLETTER_QUEUE_ID=' . (int) $newsletterQueue->getId() . "\n";
+
 echo "Nebula Playwright seed complete.\n";
