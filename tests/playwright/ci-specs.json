@@ -5,6 +5,7 @@
         "admin-legacy-grid-sweep.spec.ts",
         "admin-real-submit.spec.ts",
         "admin-sync.spec.ts",
+        "catalog-product-buttons.spec.ts",
         "cms-edit-no-nebula-enabled.spec.ts",
         "command-palette-jump.spec.ts",
         "command-palette-limiters.spec.ts",
@@ -14,6 +15,7 @@
         "compiled-layout.spec.ts",
         "config-region-reload.spec.ts",
         "config-validate-vat.spec.ts",
+        "content-buttons.spec.ts",
         "customer-create-order.spec.ts",
         "email-editor.spec.ts",
         "form.spec.ts",
@@ -31,6 +33,7 @@
         "product-gallery-scope.spec.ts",
         "product-hidden-tab-save.spec.ts",
         "quill-roundtrip.spec.ts",
+        "sales-pickup-notify.spec.ts",
         "saved-views.spec.ts",
         "smoke.spec.ts",
         "toast-xss.spec.ts",
@@ -122,8 +125,8 @@
             "why": "Needs an invoiced, shipped and refunded order; the CI shop has no orders"
         },
         {
-            "spec": "sales-pickup-notify.spec.ts",
-            "why": "Needs a fixture order with a pickup shipping method; the CI shop has no orders"
+            "spec": "sales-conditional-rows.spec.ts",
+            "why": "Needs a customer on New Order and a fixture order; the CI shop has neither"
         },
         {
             "spec": "sales-documents-requirejs.spec.ts",
