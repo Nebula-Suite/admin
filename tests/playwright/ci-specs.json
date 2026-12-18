@@ -118,6 +118,10 @@
             "why": "Every test skips on the CI shop (Pro feature or roles project)"
         },
         {
+            "spec": "sales-document-actions.spec.ts",
+            "why": "Needs an invoiced, shipped and refunded order; the CI shop has no orders"
+        },
+        {
             "spec": "sales-documents-requirejs.spec.ts",
             "why": "Needs orders on the sales order grid; the CI shop has none"
         },
