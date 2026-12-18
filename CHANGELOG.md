@@ -4,9 +4,18 @@
 
 ### Added
 
+- The order view header has a `nebula.order_view.status` container (Nebula-Suite/admin#6). Its default child, `nebula.order_view.status.chip`, renders the status chip as before, so a module can replace or extend the header status by layout without copying `order/view.phtml`. The rendered HTML is unchanged.
 - `Nebula\Core\Api\V1\MenuPositionResolverInterface` lets a module decide the menu position per request. The body class, layout handle, top menu layout swap and menu template read it; the default implementation returns the `nebula/theme/menu_position` setting. `Nebula\Core\Block\Menu` takes a `positionTemplates` argument for positions beyond the core three, and its constructor receives the resolver instead of `ScopeConfigInterface`.
 - The order view header has a `nebula.order_view.actions` container (Nebula-Suite/admin#13). Every stock button (Send Email, Reorder, Invoice, Ship, Credit Memo, Cancel, Hold, Void, Accept Payment, Deny Payment, Get Payment Update, Unhold) is its own child block `nebula.order_view.actions.*` with its own template and its own `can*()` checks, so a module can add a button, or `remove` or reorder a stock one, by layout without copying `order/view.phtml`. The rendered HTML is unchanged apart from whitespace.
 - The Quill toolbar's heading and alignment pickers have translatable accessible names (Nebula-Suite/admin#63), so axe no longer reports `aria-command-name` on them.
+- The cart rule form has the Free Shipping field (No, For matching items only, For shipment with matching items) in the Actions fieldset, and `SalesRuleProvider` returns `simple_free_shipping` (Nebula-Suite/admin#68). Before, saving a rule cleared free shipping set by import, API or an older admin. The field is removed when `Magento_OfflineShipping` is disabled.
+
+### Fixed
+
+- The order view header shows Invoice, Ship, Credit Memo, Cancel, Hold and Unhold only to a role that holds the matching Magento_Sales resource, as core does, and the separator above the actions follows the same checks (Nebula-Suite/admin#56). `Nebula\Theme\Block\OrderView` has a `can*Order()` helper for each.
+- The Delete button on the product edit form posted to `catalog/product/delete`, a route core does not have, and answered 404 (Nebula-Suite/admin#57). `Nebula\Theme\Controller\Adminhtml\Product\Delete` (`nebula/product/delete`, POST, `Magento_Catalog::products`) deletes the product through the repository and returns to the grid.
+- The closed mobile menu drawer is `inert` below the sidebar breakpoint (Nebula-Suite/admin#65), so it leaves the tab order and the accessibility tree (axe `button-name` no longer reports its menu buttons). It is reachable again when opened or when the window grows to desktop width. Escape closes an open drawer and returns focus to the sidebar toggle, which now reports `aria-expanded`.
+
 ### Repository
 
 - Development moved from `Nebula-Suite/nebula-admin` to the `Nebula-Suite/admin` monorepo. Every package now lives in `src/<mirror>`: `code/Nebula/<Module>` became `src/module-nebula-*` (and `src/nebula-module-upgrade`, `src/magento2-nebula-theme-switcher`), and `design/adminhtml/Nebula/backend` became `src/theme-adminhtml-nebula`. Each package is still split to the same read-only mirror, with its history; Composer package names, module names, versions and the `nebula/admin` metapackage are unchanged.

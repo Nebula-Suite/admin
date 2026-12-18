@@ -25,8 +25,18 @@ The seams that change the admin chrome and the surfaces around grids and forms.
 <p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
 </article>
 <article class="card">
+<h3 class="card-title"><a class="stretched-link" href="#menu-data">Menu data</a></h3>
+<p class="card-body">The array shape behind the sidebar.</p>
+<p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
+</article>
+<article class="card">
 <h3 class="card-title"><a class="stretched-link" href="#dashboard-action-cards">Dashboard action cards</a></h3>
 <p class="card-body">Add cards to the dashboard.</p>
+<p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
+</article>
+<article class="card">
+<h3 class="card-title"><a class="stretched-link" href="#morning-brief-blocks">Morning Brief blocks</a></h3>
+<p class="card-body">Add a block to the dashboard's Today tab.</p>
 <p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
 </article>
 <article class="card">
@@ -130,6 +140,44 @@ keyed by menu resource id. Bound on the `badgeProviders` argument of `Nebula\Cor
 
 <section class="panel">
 
+## Menu data
+
+**What it is.** The array `Nebula\Core\Block\Menu::getNebulaMenuData()` hands to the menu templates. It is public so an after plugin can remap the tree, for example regroup entries or move nodes it does not know under a "More" entry.
+
+**Contract.** The shape below is stable under the `Api\V1` policy above. A change to a key, a type, the nesting or whether a key is optional is a breaking change. A repository test pins it.
+
+Top level, every key always present:
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `items` | `list<node>` | The menu tree the current admin may see. |
+| `activeParents` | `list<string>` | Ids of the active item's ancestors, plus the active item itself when it has children. |
+| `activeId` | `string` | Id of the active item, empty when none matched. |
+| `pinnedItems` | `list<node>` | Leaf nodes copied from `items`, in pin order. |
+| `pinnedIds` | `list<string>` | Ids of the current user's pinned items. |
+| `pinUrl` | `string` | Endpoint that toggles a pin. |
+
+A `node`, every key always present:
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `id` | `string` | Menu item id, such as `Magento_Sales::sales`. |
+| `title` | `string` | Translated title. |
+| `url` | `string` | Link target. |
+| `hasChildren` | `bool` | True for a section. |
+| `isActive` | `bool` | True for the active item. |
+| `isActiveParent` | `bool` | True when the node is in `activeParents`. |
+| `badge` | `int\|null` | Count from a badge provider, `null` when there is none. |
+| `children` | `list<node>` | Child nodes, an empty list for a leaf. Nests to any depth. |
+
+A section whose children are all filtered away (by ACL, `dependsOnConfig` or `dependsOnModule`) is dropped before this array is built, so a plugin never receives a section with an empty `children`. There are no optional keys. A plugin that adds a key of its own to a node must not rely on any other module keeping it. A plugin may reorder, regroup or drop nodes, but each node it returns must keep every key above with its type, because the templates read them without checks.
+
+*Source: `src/module-nebula/Block/Menu.php`, `src/module-nebula/Test/Unit/Block/MenuDataShapeTest.php`.*
+
+</section>
+
+<section class="panel">
+
 ## Menu position
 
 **What it is.** Where the admin menu renders for the current request: the body class, the layout
@@ -182,6 +230,76 @@ Bound on the `actionProviders` argument of `Nebula\Core\ViewModel\Dashboard`.
 **Status.** Wired and used in-tree, `NebulaTheme` registers `pending_reviews`.
 
 *Source: `Nebula/backendTheme/etc/adminhtml/di.xml`, `Nebula/backend/Api/V1/MenuBadgeProviderInterface.php`, `Nebula/backend/Api/V1/DashboardActionProviderInterface.php`.*
+
+</section>
+
+<section class="panel">
+
+## Morning Brief blocks
+
+**What it is.** A block on the Today tab of the dashboard (the Morning Brief): a title and a
+few rows, each a figure with an optional detail line, status chip, link and one action.
+Blocks the admin's role cannot read are never queried, and a block with no rows is left out.
+
+**Contract.** `Nebula\Core\Api\V1\BriefBlockProviderInterface`: `getId()`, `getTitle()`,
+`getAclResource()` (null means any admin), `getSortOrder()` and `getRows(BriefScopeInterface $scope)`.
+The scope gives the store view ids and the period (7 or 30 days) with its comparison period,
+as UTC boundaries already taken from the admin's timezone. Bind providers on the `providers`
+argument of `Nebula\Core\Model\Brief\BlockPool`, keyed by block id. Use a `\Proxy` so the
+provider is only built when the tab renders.
+
+```xml
+<type name="Nebula\Core\Model\Brief\BlockPool">
+    <arguments>
+        <argument name="providers" xsi:type="array">
+            <item name="draft_posts" xsi:type="object">Acme\Blog\Model\Brief\DraftPostsProvider\Proxy</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+A provider that throws is logged and skipped, so one failing source does not take the tab
+down. The tab caches its output for five minutes per admin session.
+
+**Trends.** A row may carry `trend`, a list of numbers with one value per day of the period,
+oldest first. The tab draws it as a small bar chart beside the row when it has two or more
+values and one above 0. `Nebula\Core\Model\Brief\DailySeries` cuts days on the store's clock:
+group your query on `dayExpression('created_at', $scope)` and pass the result to `fill()`.
+
+**Role presets.** A preset decides which blocks show and in what order; ACL still decides
+which blocks an admin may see at all. `Nebula\Core\Model\Brief\PresetPool` takes them on its
+`presets` argument, keyed by preset id: a `label`, `positions` (block id to a number on the
+same scale as `getSortOrder()`) and `hidden` (block ids left out). The headline counts as a
+block with id `headline` and needs `Magento_Sales::sales_order`. A block a preset neither places nor hides keeps its own sort order
+and shows, so a new block appears in every preset until one hides it. To place yours in a
+preset `Nebula_Theme` declares (your module sequenced after `Nebula_Theme`, so the arrays merge):
+
+```xml
+<type name="Nebula\Core\Model\Brief\PresetPool">
+    <arguments>
+        <argument name="presets" xsi:type="array">
+            <item name="content" xsi:type="array">
+                <item name="positions" xsi:type="array">
+                    <item name="draft_posts" xsi:type="number">25</item>
+                </item>
+            </item>
+        </argument>
+    </arguments>
+</type>
+```
+
+Each admin reads one preset. Without a choice of their own it is the best fit for their ACL:
+the preset with the largest share of its blocks they may see, then the most blocks, then
+declared order, so a full admin gets the first one. When two or more presets would show
+them something, a switch on the tab lets them pick, and the pick is kept in their user extra
+data under `nebulaBriefPreset`.
+
+**Status.** Wired and used in-tree. `Nebula_Theme` registers `orders`, `bestsellers`,
+`low_stock`, `refunds`, `reviews`, `failed_search`, `customers`, `up_next` and
+`store_health`, and the presets `merchant`, `operations`, `sales`, `content`, `analytics`
+and `technical`. The tab is the layout block `nebula.morning.brief`, a child of `dashboard`.
+
+*Source: `src/module-nebula/Api/V1/BriefBlockProviderInterface.php`, `src/module-nebula/Model/Brief/BlockPool.php`, `src/module-nebula/Model/Brief/DailySeries.php`, `src/module-nebula/Model/Brief/PresetPool.php`, `src/module-nebula-theme/etc/adminhtml/di.xml`.*
 
 </section>
 
