@@ -28,7 +28,7 @@ class DropFreeShippingWithoutOfflineShipping implements ObserverInterface
      */
     public function execute(Observer $observer): void
     {
-        $event = $observer->getEvent();
+        $event = $observer->getData('event');
         if (
             !$event instanceof DefinitionResolveEvent
             || $event->getType() !== 'form'
