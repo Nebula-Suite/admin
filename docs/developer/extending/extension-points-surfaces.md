@@ -130,6 +130,20 @@ keyed by menu resource id. Bound on the `badgeProviders` argument of `Nebula\Cor
 
 <section class="panel">
 
+## Menu pin opt out
+
+**What it is.** A sidebar menu leaf renders a pin button named "Pin <item>" (or "Unpin <item>" once pinned). A node can opt out of the button.
+
+**Contract.** The optional boolean key `pinnable` on a node of `Nebula\Core\Block\Menu::getNebulaMenuData()['items']`. An absent key means `true`. Set `'pinnable' => false` from an after plugin on `getNebulaMenuData()`, for entries that make no sense pinned (a store scope switch, for example). The key is additive: no existing key changes type, nesting or optionality, so the data shape stays stable.
+
+**Status.** Read by `menu.phtml` for leaves. The accessible names are translatable (`Pin %1`, `Unpin %1`).
+
+*Source: `src/theme-adminhtml-nebula/Magento_Backend/templates/menu.phtml`.*
+
+</section>
+
+<section class="panel">
+
 ## Menu position
 
 **What it is.** Where the admin menu renders for the current request: the body class, the layout
