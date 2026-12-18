@@ -188,7 +188,7 @@ $statusHistories = $order->getStatusHistoryCollection();
         </div>
     </div>
 
-    <?php if ($block->canShowGiftMessage()):
+    <?php if ($block->canShowGiftMessage()) :
         $giftMessage = $block->getGiftMessage();
         $giftId = (int) $order->getEntityId();
         $giftConfig = json_encode([

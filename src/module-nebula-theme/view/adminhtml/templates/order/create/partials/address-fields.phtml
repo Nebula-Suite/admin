@@ -165,7 +165,7 @@ $field = static function (array $data) use ($block, $nameless): string {
     'name' => $name('vat_id'),
     'attrs' => 'x-model="vatId"',
 ]) ?>
-    <?php if (!$nameless): ?>
+    <?php if (!$nameless) : ?>
     <div class="nebula-field nebula-field--full nebula-vat-check">
         <button type="button" class="nebula-btn nebula-btn--secondary"
                 :disabled="vatBusy || !vatId || !countryId"
