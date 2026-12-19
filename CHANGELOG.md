@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- The Nebula product form lists the tabs other modules add to core's product form, with "Not shown by Nebula: <label> (<module>)" above the form (Nebula-Suite/admin#58, phase 1). It reads top level fieldsets in each module's `product_form.xml` and the `modifyMeta` output of every modifier in the product form pool. Magento, Nebula and MageOS modules are left out. Converting those tabs into form sections is not part of this change.
+
 ## [1.6.0] - 2026-12-18
 
 ### Added
