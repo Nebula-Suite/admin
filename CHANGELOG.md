@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- A form fragment `#section-<id>` opens the tab, attribute group or collapsed panel carrying that id on EAV forms such as the product form, and switching a tab writes its fragment with `history.replaceState` (Nebula-Suite/admin#59). Tabs, attribute groups and panels carry `data-nebula-section`; attribute groups left over by the layout now also have button and panel ids and `data-nebula-tab-panel`, so the validator marks them like any tab.
+
 ### Fixed
 
 - The new cart rule form keeps what the merchant typed after a refused save, such as an end date before the start date (Nebula-Suite/admin#67). `SalesRuleProvider` reads the `sale_rule` DataPersistor key for a new rule, returns it and clears it, as core's form provider does.
