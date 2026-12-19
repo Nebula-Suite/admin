@@ -41,7 +41,7 @@
     }
 
     .nebula-quill-toggle:hover {
-        background: color-mix(in srgb, var(--nebula-primary) 88%, #000);
+        background: var(--nebula-primary-fill-hover);
     }
 
     /*

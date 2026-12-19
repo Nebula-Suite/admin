@@ -46,7 +46,7 @@
     width: 2rem;
     height: 2rem;
     border-radius: var(--nebula-radius-full);
-    background: color-mix(in srgb, var(--nebula-button-primary-bg) 18%, var(--nebula-bg-primary));
+    background: color-mix(in srgb, var(--color-nebula-500) 18%, var(--nebula-bg-primary));
     font-size: var(--nebula-font-size-xs);
     font-weight: 600;
     color: var(--nebula-text-primary);
