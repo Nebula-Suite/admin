@@ -4,7 +4,7 @@
 
 ### Added
 
-- Grid row click mode `select` (Nebula-Suite/admin#69). The row is keyboard operable (`tabindex`, Enter and Space, `aria-selected`) and dispatches a cancelable `nebula:grid-row-select` on the grid root with `detail: { gridId, id, row }`. Every row and card now carries `data-row-id`, from `settings.rowIdField` or `massActionIdField`, whatever the click mode. `edit` and `none` are unchanged.
+- Grid row click mode `select` (Nebula-Suite/admin#69). The row is keyboard operable (`tabindex`, Enter and Space, `aria-current`) and dispatches a cancelable `nebula:grid-row-select` on the grid root with `detail: { gridId, id, row }`. Every row and card now carries `data-row-id`, from `settings.rowIdField` or `massActionIdField`, whatever the click mode. `edit` and `none` are unchanged.
 
 ### Fixed
 

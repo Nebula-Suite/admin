@@ -29,15 +29,16 @@ $colCount = count($columns) + ($hasMassActions ? 1 : 0);
             : '';
 
         $rowId = $block->getRowId($item);
-        $rowClass .= $rowClickMode === \Nebula\Grid\Block\Grid::ROW_CLICK_SELECT
+        $selectable = $rowClickMode === \Nebula\Grid\Block\Grid::ROW_CLICK_SELECT && $rowId !== '';
+        $rowClass .= $selectable
             ? ' nebula-grid__row--link'
             : '';
 
         if ($rowClickMode === \Nebula\Grid\Block\Grid::ROW_CLICK_EDIT) {
             $rowClick = ' @click="navigateRow($event, \'' . $escaper->escapeJs($rowUrl) . '\')"';
-        } elseif ($rowClickMode === \Nebula\Grid\Block\Grid::ROW_CLICK_SELECT) {
+        } elseif ($selectable) {
             $rowJs = $escaper->escapeHtmlAttr('selectRow($event, \'' . $escaper->escapeJs($rowId) . '\')');
-            $rowClick = ' tabindex="0" :aria-selected="selectedRowId === \'' . $escaper->escapeJs($rowId)
+            $rowClick = ' tabindex="0" :aria-current="selectedRowId === \'' . $escaper->escapeJs($rowId)
                 . '\'" @click="' . $rowJs . '" @keydown.enter="' . $rowJs . '" @keydown.space="' . $rowJs . '"';
         } else {
             $rowClick = '';

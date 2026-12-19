@@ -313,7 +313,7 @@
         },
         "rowClick": {
           "title": "What a row click does",
-          "description": "`edit` opens the row's edit page (using `rowUrl`, or the row's own opening action when `rowUrl` is unset), `select` keeps the row on the page, marks it `aria-selected` and dispatches `nebula:grid-row-select` on the grid root with `detail: { gridId, id, row }` (cancelable), for a module that shows the record in a side panel. `none` makes the row inert. Unset opens the edit page. `edit` on a grid with nothing to open degrades to `none` rather than rendering a click that does nothing.",
+          "description": "`edit` opens the row's edit page (using `rowUrl`, or the row's own opening action when `rowUrl` is unset), `select` keeps the row on the page, marks it `aria-current` and dispatches `nebula:grid-row-select` on the grid root with `detail: { gridId, id, row }` (cancelable), for a module that shows the record in a side panel. `none` makes the row inert. Unset opens the edit page. `edit` on a grid with nothing to open degrades to `none` rather than rendering a click that does nothing.",
           "type": "string",
           "enum": [
             "edit",

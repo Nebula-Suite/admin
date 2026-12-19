@@ -170,7 +170,7 @@ URL, and such grids state `rowUrl` themselves or go without.
 ### Selecting rows
 
 `rowClick: "select"` keeps the row on the page, for a list that shows the record in a side
-panel. The row gets `tabindex="0"` and `aria-selected`, and a click, Enter or Space on it
+panel. The row gets `tabindex="0"` and `aria-current`, and a click, Enter or Space on it
 dispatches a bubbling, cancelable `nebula:grid-row-select` event on the grid root
 (`#nebula-grid-<gridId>`):
 
@@ -178,7 +178,7 @@ dispatches a bubbling, cancelable `nebula:grid-row-select` event on the grid roo
 document.getElementById('nebula-grid-customer_listing')
     .addEventListener('nebula:grid-row-select', (event) => {
         const { gridId, id, row } = event.detail;
-        // event.preventDefault() leaves aria-selected where it was
+        // event.preventDefault() leaves the selection where it was
     });
 ```
 
@@ -186,7 +186,8 @@ document.getElementById('nebula-grid-customer_listing')
 mode, so a module can find a record without reading the mass action checkbox. Modifier
 clicks (Ctrl, Cmd, Shift, Alt) and clicks on links, buttons and form controls do not select,
 and a key press only selects when the row itself has focus. The selected row has
-`aria-selected="true"` for styling. `edit` and `none` are unchanged. Set the mode per user
+`aria-current="true"` (not `aria-selected`, which only fits `role="grid"` rows) and a token
+based highlight. A row without an id is not selectable. `edit` and `none` are unchanged. Set the mode per user
 with a definition overlay or a `nebula_definition_resolved_after` observer, so the full
 admin keeps `edit`.
 
