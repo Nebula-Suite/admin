@@ -47,7 +47,7 @@
 
 .nebula-btn--primary:hover,
 .nebula-btn-primary:hover {
-    background: var(--nebula-primary-hover, var(--nebula-primary));
+    background: color-mix(in srgb, var(--nebula-primary) 88%, #000);
 }
 
 .nebula-btn--ghost,
