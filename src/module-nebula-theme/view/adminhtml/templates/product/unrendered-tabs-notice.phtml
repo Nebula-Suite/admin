@@ -12,7 +12,7 @@ if ($fieldsets === []) {
     return;
 }
 ?>
-<div class="nebula-alert nebula-alert--warning mb-6" role="status" data-nebula-unrendered-tabs>
+<div class="nebula-alert nebula-alert-warning mb-6" role="status" data-nebula-unrendered-tabs>
     <p>
         <strong><?= $escaper->escapeHtml(__('Not shown by Nebula:')) ?></strong>
         <?= $escaper->escapeHtml(implode(', ', array_map([$block, 'describe'], $fieldsets))) ?>
