@@ -140,6 +140,30 @@ keyed by menu resource id. Bound on the `badgeProviders` argument of `Nebula\Cor
 
 <section class="panel">
 
+## Sidebar cache key
+
+**What it is.** The admin sidebar is cached for 86400 seconds. The stock key covers the active item, user and locale, and Nebula adds pinned items, menu position and the resolved active URL. A module whose sidebar output depends on anything else (a count, a per user state) adds a part to the key, so the entry changes when that value does.
+
+**Contract.** `Nebula\Core\Api\V1\MenuCacheKeyPartProviderInterface`, `getCacheKeyPart(): string`. Bound on the `cacheKeyProviders` argument of `Nebula\Core\Block\Menu`. The part is appended as `<argument name>:<part>`, in argument name order. An empty string adds nothing. The provider runs on every sidebar render, so read from memory and return the same string for the same state. The lifetime stays 86400, a provider only makes the entry change sooner.
+
+```xml
+<type name="Nebula\Core\Block\Menu">
+    <arguments>
+        <argument name="cacheKeyProviders" xsi:type="array">
+            <item name="draft_posts" xsi:type="object">Acme\Blog\Model\Menu\DraftPostsKeyPart</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+Use this instead of an `afterGetCacheKeyInfo` plugin, which costs a plugin interceptor on every request. A di.xml change needs `cache:clean compiled_config`.
+
+**Status.** Wired, no in-tree provider yet.
+
+</section>
+
+<section class="panel">
+
 ## Menu data
 
 **What it is.** The array `Nebula\Core\Block\Menu::getNebulaMenuData()` hands to the menu templates. It is public so an after plugin can remap the tree, for example regroup entries or move nodes it does not know under a "More" entry.
