@@ -79,6 +79,15 @@ describe('bootFormSectionLink', () => {
         expect(shown('t-tab-1-panel')).toBe(false);
     });
 
+    it('ignores a malformed escape in the fragment', () => {
+        render();
+        window.location.hash = '#section-%E0%A4%A';
+
+        expect(() => bootFormSectionLink()).not.toThrow();
+        expect(() => window.dispatchEvent(new HashChangeEvent('hashchange'))).not.toThrow();
+        expect(shown('t-tab-1-panel')).toBe(false);
+    });
+
     it('writes the fragment of a switched tab without adding a history entry', () => {
         render();
         bootFormSectionLink();

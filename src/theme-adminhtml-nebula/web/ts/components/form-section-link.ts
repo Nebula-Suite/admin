@@ -58,8 +58,15 @@ function openTarget(): void {
     const hash = window.location.hash;
     if (!hash.startsWith(PREFIX)) return;
 
+    let id: string;
+    try {
+        id = decodeURIComponent(hash.slice(PREFIX.length));
+    } catch {
+        return;
+    }
+
     // Looked up by attribute, not by element id: a group code can hold characters a selector would need escaped.
-    const target = findSection(decodeURIComponent(hash.slice(PREFIX.length)));
+    const target = findSection(id);
     if (!target) return;
 
     reveal(target);
