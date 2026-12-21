@@ -408,6 +408,43 @@ when a second grid asks for it, and will be better for having two cases to answe
 
 <section class="panel">
 
+## The product grid filter
+
+**What it is.** Owning a filter on the admin product grid, for a condition the product row does not carry, such as stock status for every product type.
+
+**Contract.** `Nebula\Theme\Api\V1\ProductGridFilterInterface`, two methods, both required. `Collection` is `Magento\Catalog\Model\ResourceModel\Product\Collection`.
+
+| Method | When it runs |
+|---|---|
+| `handlesFilter(string $field): bool` | Per request filter field, handlers in binding order, before the provider's own handling. The field is the key as sent, so a range arrives as `<column>_from` and `<column>_to`. The first handler to claim a field wins. |
+| `applyFilter(Collection $collection, string $field, mixed $value): void` | Only for a claimed field and a non empty value. Everything unclaimed keeps the existing attribute and field filters. |
+
+The column still has to be declared in the grid definition (see the grid overlays), because the provider only reads filters for declared columns. A handler cannot filter on a field the grid does not declare.
+
+Bound on the `filterHandlers` argument of `Nebula\Theme\Model\DataProvider\ProductProvider`.
+
+```xml
+<type name="Nebula\Theme\Model\DataProvider\ProductProvider">
+    <arguments>
+        <argument name="filterHandlers" xsi:type="array">
+            <item name="acme_stock_status" xsi:type="object">Acme\Stock\Model\Grid\StockStatusFilter</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+A field handler beats a collection event here because it is tied to one field name: two modules cannot change each other's filters by accident, and the handler only runs for a filter the request carries. A badge that counts "out of stock" can reuse the same handler on its own collection, so the count equals the grid rows by construction.
+
+With no handler bound the product grid behaves as before.
+
+**Status.** Wired, no in-tree handler.
+
+*Source: `Nebula/backendTheme/Api/V1/ProductGridFilterInterface.php`, `Nebula/backendTheme/Model/DataProvider/ProductProvider.php`.*
+
+</section>
+
+<section class="panel">
+
 ## Widget choosers
 
 **What it is.** The **Pick…** button beside a widget parameter in the widget instance wizard, and
