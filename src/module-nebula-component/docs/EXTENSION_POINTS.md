@@ -202,6 +202,10 @@ document.addEventListener('alpine:init', () => {
   `postAction()`, `showSaveLoader()`, `t()`; typed in the theme's `web/types/nebula.d.ts`.
 - Translations: implement `Api\V1\JsPhrasesProviderInterface` (return `__()` calls) and bind it into
   `ViewModel\Translations`'s `providers`; then `window.Nebula.t('Your string')`.
+- Command palette: dispatch `window.dispatchEvent(new CustomEvent('nebula:command-palette:open'))`
+  to open the Cmd-K palette with focus in its search input, and `nebula:command-palette:close` to
+  close it. Use this instead of simulating the keyboard shortcut. Both are no-ops when the palette
+  is already in that state.
 - A custom field type pairs the Alpine component above with the `RendererPool` registration in
   `extension-seams.md` §1. Column renderers are §3 of this document.
 - CSS for the module: `view/adminhtml/web/css/module.css` is linked on every admin page by
@@ -320,3 +324,39 @@ If you build on Nebula, **pin to a minor version** in your module's
 - `app/code/Nebula/Component/Api/V1/FormSaveHandlerInterface.php`
 - `app/code/Nebula/Component/Model/Condition/ConditionEvaluator.php`
 - `app/code/Nebula/Component/Model/Event/*.php`
+
+---
+
+## Command palette: filter the page entries per admin
+
+The Cmd-K palette lists every page the role may open. A module that hides pages from its own
+menu (a reduced admin mode, for example) can narrow the palette the same way, without touching
+ACL. Implement `Nebula\Core\Api\V1\PaletteItemFilterInterface` and register it:
+
+```xml
+<type name="Nebula\Core\ViewModel\CommandPalette">
+    <arguments>
+        <argument name="itemFilters" xsi:type="array">
+            <item name="acme_hide_full_admin" xsi:type="object">Acme\Simple\Model\HideFullAdminPages</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+```php
+public function filter(array $items, int $adminUserId): array
+{
+    return array_filter($items, fn (array $i): bool => !str_contains($i['url'], '/system_config/'));
+}
+```
+
+Rules:
+
+- Filters run after the ACL pass, once per request, per logged in admin (`0` when none). They
+  can only remove or replace entries the role may already open.
+- Each entry is `{label, path, url}`. The result is re-indexed, so returning a filtered array
+  without `array_values` is fine.
+- Order is the alphabetical order of the argument keys, never module load order. Each filter
+  receives the previous one's result, so prefix keys when order matters.
+- With no filters registered the list is unchanged.
+- Scope: page and config entries only. Record sources have their own `recordSources` argument.
