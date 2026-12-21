@@ -14,6 +14,8 @@
 
 ### Fixed
 
+- Link text reaches 4.5:1 against the page on dracula and magento-classic in light mode (Nebula-Suite/admin#104). It was 3.34:1 and 3.66:1. Both skins now set `--nebula-link` (dark mode keeps its colour), and `SkinContrastTest` checks the link against the page for every skin and mode.
+
 - Nostalgia no longer puts a gradient into `--nebula-button-primary-bg` (Nebula-Suite/admin#102). `--nebula-primary` and `--nebula-link` took that value, so on Nostalgia the 68 link and 112 primary colour, border and outline declarations were invalid and fell back to the inherited colour. The token is now a solid, and a skin states a button gradient in the new optional `--nebula-button-primary-gradient` and `--nebula-button-primary-gradient-hover`, which only the primary button surfaces read. The skin unit tests reject a gradient in any token other than the surface tokens. The other 18 skins compute the same primary and link values as before.
 - The selected grid row bar reaches 3:1 against neighbouring rows on all 19 skins, light and dark (Nebula-Suite/admin#100). It was 2.89:1 on dracula light, and the nostalgia skin drew no bar at all because its primary colour is a gradient. The bar and tint now come from the solid colour ramp (`--nebula-grid-selected`) instead of `--nebula-link`.
 

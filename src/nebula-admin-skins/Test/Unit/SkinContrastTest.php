@@ -16,6 +16,7 @@ use PHPUnit\Framework\TestCase;
 class SkinContrastTest extends TestCase
 {
     private const PRIMARY_VAR = '--nebula-button-primary-bg';
+    private const HEX = '/^#([0-9a-f]{3}|[0-9a-f]{6})$/i';
     private const GRADIENT_VAR = '--nebula-button-primary-gradient';
 
     /** Tokens that paint a surface only, so a gradient is a valid value for them. */
@@ -91,9 +92,23 @@ class SkinContrastTest extends TestCase
         );
     }
 
+    /**
+     * Links draw `--nebula-link`, which falls back to the primary in light mode and to the lightest brand hue in dark.
+     */
+    #[DataProvider('skinLinks')]
+    public function testLinkClearsAaOnThePage(string $skin, string $mode, string $link, string $page): void
+    {
+        $this->assertGreaterThanOrEqual(
+            Contrast::AA,
+            (new Contrast())->ratio($link, $page),
+            sprintf('%s/%s link %s on %s', $skin, $mode, $link, $page)
+        );
+    }
+
     public function testEverySkinIsCovered(): void
     {
         $this->assertCount(26, self::skinModes());
+        $this->assertCount(26, self::skinLinks());
         // Nostalgia fills with a gradient in both modes, which the hex check skips.
         $this->assertGreaterThanOrEqual(24, count(self::skinPrimaries()));
     }
@@ -123,6 +138,32 @@ class SkinContrastTest extends TestCase
                 $primary = $skin[$mode][self::PRIMARY_VAR] ?? null;
                 if (is_string($primary) && preg_match('/^#([0-9a-f]{3}|[0-9a-f]{6})$/i', $primary)) {
                     $cases[$skin['id'] . '/' . $mode] = [$skin['id'], $mode, $primary];
+                }
+            }
+        }
+
+        return $cases;
+    }
+
+    /**
+     * @return array<string, array{string, string, string, string}>
+     */
+    public static function skinLinks(): array
+    {
+        $cases = [];
+        foreach (self::skins() as $skin) {
+            foreach (['light' => ['custom'], 'dark' => ['custom', 'dark']] as $mode => $sections) {
+                $variables = [];
+                foreach ($sections as $section) {
+                    $variables = array_merge($variables, $skin[$section]);
+                }
+                $link = $variables['--nebula-link'] ?? ($mode === 'light'
+                    ? ($variables['--nebula-primary']
+                        ?? $variables['--nebula-button-primary-bg']
+                        ?? $skin['colors']['--color-nebula-600'])
+                    : $skin['colors']['--color-nebula-300']);
+                if (preg_match(self::HEX, $link) === 1) {
+                    $cases[$skin['id'] . '/' . $mode] = [$skin['id'], $mode, $link, $variables['--nebula-bg-primary']];
                 }
             }
         }
