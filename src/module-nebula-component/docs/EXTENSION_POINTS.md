@@ -202,6 +202,10 @@ document.addEventListener('alpine:init', () => {
   `postAction()`, `showSaveLoader()`, `t()`; typed in the theme's `web/types/nebula.d.ts`.
 - Translations: implement `Api\V1\JsPhrasesProviderInterface` (return `__()` calls) and bind it into
   `ViewModel\Translations`'s `providers`; then `window.Nebula.t('Your string')`.
+- Command palette: dispatch `window.dispatchEvent(new CustomEvent('nebula:command-palette:open'))`
+  to open the Cmd-K palette with focus in its search input, and `nebula:command-palette:close` to
+  close it. Use this instead of simulating the keyboard shortcut. Both are no-ops when the palette
+  is already in that state.
 - A custom field type pairs the Alpine component above with the `RendererPool` registration in
   `extension-seams.md` §1. Column renderers are §3 of this document.
 - CSS for the module: `view/adminhtml/web/css/module.css` is linked on every admin page by
