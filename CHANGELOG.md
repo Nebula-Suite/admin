@@ -14,6 +14,8 @@
 
 ### Fixed
 
+- Link text reaches 4.5:1 against the page on dracula and magento-classic in light mode (Nebula-Suite/admin#104). It was 3.34:1 and 3.66:1. Both skins now set `--nebula-link` (dark mode keeps its colour), and `SkinContrastTest` checks the link against the page for every skin and mode.
+
 - The selected grid row bar reaches 3:1 against neighbouring rows on all 19 skins, light and dark (Nebula-Suite/admin#100). It was 2.89:1 on dracula light, and the nostalgia skin drew no bar at all because its primary colour is a gradient. The bar and tint now come from the solid colour ramp (`--nebula-grid-selected`) instead of `--nebula-link`.
 
 - Rendered contrast on all 19 skins, light and dark, now clears 4.5:1 for the active menu item, header avatar, Quill source toggle and primary button hover (Nebula-Suite/admin#64). The active menu text is black on the High Contrast orange and light green on Siteation. The avatar sits on a tint of the skin's ramp with the skin's primary text colour. `SkinLoader` emits `--nebula-primary-fill-hover` beside `--nebula-on-primary`, pushed away from the label colour, and the primary button and Quill toggle use it. A skin with a gradient primary states its own hover (Nostalgia does).

@@ -36,6 +36,7 @@
     "--nebula-primary-hover": "#ba4000",
     "--nebula-page-bg": "#f5f5f5",
     "--nebula-bg-primary": "#ffffff",
+    "--nebula-link": "#c04300",
     "--nebula-bg-secondary": "#f8f8f8",
     "--nebula-bg-tertiary": "#f1f1f1",
     "--nebula-bg-hover": "#e0f6fe",
@@ -84,6 +85,7 @@
   "dark": {
     "--nebula-page-bg": "#1f1f1f",
     "--nebula-bg-primary": "#303030",
+    "--nebula-link": "#4dc3f7",
     "--nebula-bg-secondary": "#262626",
     "--nebula-bg-tertiary": "#373330",
     "--nebula-bg-hover": "#403934",
