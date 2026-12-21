@@ -74,7 +74,7 @@ The file format, the sections and dark mode are documented on the Create your ow
 
 ## Tests
 
-`Test/Unit/SkinContrastTest.php` holds these skins to the same 4.5:1 checks Nebula runs on its own: grid row text, the Yes and No badge labels, and the label on the primary fill, in light and dark mode. Run it from a Magento install that has this package:
+`Test/Unit/SkinContrastTest.php` holds these skins, and the skins of `Nebula_Skin`, to the same 4.5:1 checks Nebula runs on its own, plus the gradient and link checks: grid row text, the Yes and No badge labels, and the label on the primary fill, in light and dark mode. Run it from a Magento install that has this package:
 
 ```sh
 vendor/bin/phpunit -c vendor/nebula/module-admin-skins/phpunit.xml.dist

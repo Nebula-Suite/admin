@@ -9,9 +9,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The checks Nebula_Skin runs on its own skins, run on these thirteen.
+ * The checks Nebula_Skin runs on its own skins, run on these thirteen and on Nebula_Skin's six.
  *
- * Nebula's tests read only Nebula_Skin's skin directory, so without this a skin here is never measured.
+ * Nebula's tests do not apply the gradient and link checks, so without this a skin is never measured on them.
  */
 class SkinContrastTest extends TestCase
 {
@@ -107,10 +107,10 @@ class SkinContrastTest extends TestCase
 
     public function testEverySkinIsCovered(): void
     {
-        $this->assertCount(26, self::skinModes());
-        $this->assertCount(26, self::skinLinks());
+        $this->assertCount(38, self::skinModes());
+        $this->assertCount(38, self::skinLinks());
         // Nostalgia fills with a gradient in both modes, which the hex check skips.
-        $this->assertGreaterThanOrEqual(24, count(self::skinPrimaries()));
+        $this->assertGreaterThanOrEqual(36, count(self::skinPrimaries()));
     }
 
     /**
@@ -199,7 +199,12 @@ class SkinContrastTest extends TestCase
     private static function skins(): array
     {
         $skins = [];
-        foreach (glob(dirname(__DIR__, 2) . '/view/adminhtml/nebula/skin/*.json') ?: [] as $file) {
+        $coreDir = dirname((string) (new \ReflectionClass(Contrast::class))->getFileName(), 2);
+        $files = array_merge(
+            glob(dirname(__DIR__, 2) . '/view/adminhtml/nebula/skin/*.json') ?: [],
+            glob($coreDir . '/view/adminhtml/nebula/skin/*.json') ?: []
+        );
+        foreach ($files as $file) {
             $skins[] = json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
         }
 
