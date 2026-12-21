@@ -14,6 +14,8 @@
 
 ### Fixed
 
+- The selected grid row bar reaches 3:1 against neighbouring rows on all 19 skins, light and dark (Nebula-Suite/admin#100). It was 2.89:1 on dracula light, and the nostalgia skin drew no bar at all because its primary colour is a gradient. The bar and tint now come from the solid colour ramp (`--nebula-grid-selected`) instead of `--nebula-link`.
+
 - Rendered contrast on all 19 skins, light and dark, now clears 4.5:1 for the active menu item, header avatar, Quill source toggle and primary button hover (Nebula-Suite/admin#64). The active menu text is black on the High Contrast orange and light green on Siteation. The avatar sits on a tint of the skin's ramp with the skin's primary text colour. `SkinLoader` emits `--nebula-primary-fill-hover` beside `--nebula-on-primary`, pushed away from the label colour, and the primary button and Quill toggle use it. A skin with a gradient primary states its own hover (Nostalgia does).
 - The new cart rule form keeps what the merchant typed after a refused save, such as an end date before the start date (Nebula-Suite/admin#67). `SalesRuleProvider` reads the `sale_rule` DataPersistor key for a new rule, returns it and clears it, as core's form provider does.
 
