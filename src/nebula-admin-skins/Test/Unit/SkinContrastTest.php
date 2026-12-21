@@ -17,6 +17,16 @@ class SkinContrastTest extends TestCase
 {
     private const PRIMARY_VAR = '--nebula-button-primary-bg';
     private const HEX = '/^#([0-9a-f]{3}|[0-9a-f]{6})$/i';
+    private const GRADIENT_VAR = '--nebula-button-primary-gradient';
+
+    /** Tokens that paint a surface only, so a gradient is a valid value for them. */
+    private const SURFACE_ONLY = [
+        '--nebula-header-bg',
+        '--nebula-fieldset-header-bg',
+        '--nebula-button-bg',
+        '--nebula-button-primary-gradient',
+        '--nebula-button-primary-gradient-hover',
+    ];
 
     /**
      * @param array<string, string> $variables
@@ -52,6 +62,23 @@ class SkinContrastTest extends TestCase
     }
 
     /**
+     * A gradient is not a colour: in a token that stylesheets use as `color`, `border-color` or
+     * `outline` it makes every such declaration invalid (#102).
+     *
+     * @param array<string, string> $variables
+     */
+    #[DataProvider('skinModes')]
+    public function testOnlySurfaceTokensHoldAGradient(array $variables): void
+    {
+        foreach ($variables as $name => $value) {
+            if (in_array($name, self::SURFACE_ONLY, true) || !is_string($value)) {
+                continue;
+            }
+            $this->assertStringNotContainsString('gradient(', $value, $name . ' is used as a colour');
+        }
+    }
+
+    /**
      * The loader computes a foreground only for a flat fill, so a gradient keeps the stylesheet's
      * white label and every stop has to carry it.
      */
@@ -81,8 +108,7 @@ class SkinContrastTest extends TestCase
     public function testEverySkinIsCovered(): void
     {
         $this->assertCount(26, self::skinModes());
-        // Nostalgia's light primary is a gradient, which a link colour cannot resolve to.
-        $this->assertCount(25, self::skinLinks());
+        $this->assertCount(26, self::skinLinks());
         // Nostalgia fills with a gradient in both modes, which the hex check skips.
         $this->assertGreaterThanOrEqual(24, count(self::skinPrimaries()));
     }
@@ -153,7 +179,7 @@ class SkinContrastTest extends TestCase
         $cases = [];
         foreach (self::skins() as $skin) {
             foreach (['custom', 'dark'] as $mode) {
-                $primary = $skin[$mode][self::PRIMARY_VAR] ?? null;
+                $primary = $skin[$mode][self::GRADIENT_VAR] ?? null;
                 if (!is_string($primary) || !str_contains($primary, 'gradient(')) {
                     continue;
                 }
