@@ -4,6 +4,8 @@
 
 ### Added
 
+- Grid row click mode `select` (Nebula-Suite/admin#69). The row is keyboard operable (`tabindex`, Enter and Space, `aria-current`) and dispatches a cancelable `nebula:grid-row-select` on the grid root with `detail: { gridId, id, row }`. Every row and card now carries `data-row-id`, from `settings.rowIdField` or `massActionIdField`, whatever the click mode. `edit` and `none` are unchanged.
+
 - `Nebula\Core\Api\V1\MenuCacheKeyPartProviderInterface` and a `cacheKeyProviders` argument on `Nebula\Core\Block\Menu` let a module add parts to the sidebar cache key from `di.xml`, without a plugin (Nebula-Suite/admin#54). The 86400 second lifetime is unchanged.
 
 - The Nebula product form lists the tabs other modules add to core's product form, with "Not shown by Nebula: <label> (<module>)" above the form (Nebula-Suite/admin#58, phase 1). It reads top level fieldsets in each module's `product_form.xml` and the `modifyMeta` output of every modifier in the product form pool. Magento, Nebula and MageOS modules are left out. Converting those tabs into form sections is not part of this change.

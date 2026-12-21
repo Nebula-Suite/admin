@@ -131,7 +131,8 @@ are what the shipped providers read.
 | `massActions` | `false` \| array | `[]` | Presence of at least one action adds the row checkboxes and the mass-action bar. `false` disables them. See [Mass actions](#mass-actions). |
 | `massActionIdField` | string | `id` | Row field whose value each checkbox submits (`review_id`, `indexer_id`, …). |
 | `rowUrl` | string \| boolean | *derived* | Route template for a whole-row click, with `{{field}}` placeholders taken from the row. `true` (or absent) means "borrow the row's own opening action"; `false` opts out. |
-| `rowClick` | `edit` \| `none` | *see below* | What clicking a data row does. |
+| `rowClick` | `edit` \| `none` \| `select` | *see below* | What clicking a data row does. |
+| `rowIdField` | string | `massActionIdField` | Row field rendered as `data-row-id` on every row and card, and sent as `detail.id` by `nebula:grid-row-select`. |
 | `addButton` | object | None | The primary "add" button. See [Add button](#add-button). |
 | `buttons` | array | `[]` | Extra toolbar buttons: `{label, url, variant: primary\|secondary\|danger, confirm}`. |
 | `cardView.breakpoint` | `sm`/`md`/`lg` | `sm` | Below this width the table is swapped for stacked cards. |
@@ -165,6 +166,30 @@ URL, and such grids state `rowUrl` themselves or go without.
   }
 }
 ```
+
+### Selecting rows
+
+`rowClick: "select"` keeps the row on the page, for a list that shows the record in a side
+panel. The row gets `tabindex="0"` and `aria-current`, and a click, Enter or Space on it
+dispatches a bubbling, cancelable `nebula:grid-row-select` event on the grid root
+(`#nebula-grid-<gridId>`):
+
+```js
+document.getElementById('nebula-grid-customer_listing')
+    .addEventListener('nebula:grid-row-select', (event) => {
+        const { gridId, id, row } = event.detail;
+        // event.preventDefault() leaves the selection where it was
+    });
+```
+
+`detail.id` is the row's `data-row-id`, which every row and card carries whatever the click
+mode, so a module can find a record without reading the mass action checkbox. Modifier
+clicks (Ctrl, Cmd, Shift, Alt) and clicks on links, buttons and form controls do not select,
+and a key press only selects when the row itself has focus. The selected row has
+`aria-current="true"` (not `aria-selected`, which only fits `role="grid"` rows) and a token
+based highlight. A row without an id is not selectable. `edit` and `none` are unchanged. Set the mode per user
+with a definition overlay or a `nebula_definition_resolved_after` observer, so the full
+admin keeps `edit`.
 
 ### Add button
 
