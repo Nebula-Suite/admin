@@ -6,6 +6,7 @@
 
 - `Nebula\Core\Api\V1\MenuCacheKeyPartProviderInterface` and a `cacheKeyProviders` argument on `Nebula\Core\Block\Menu` let a module add parts to the sidebar cache key from `di.xml`, without a plugin (Nebula-Suite/admin#54). The 86400 second lifetime is unchanged.
 
+- The Nebula product form lists the tabs other modules add to core's product form, with "Not shown by Nebula: <label> (<module>)" above the form (Nebula-Suite/admin#58, phase 1). It reads top level fieldsets in each module's `product_form.xml` and the `modifyMeta` output of every modifier in the product form pool. Magento, Nebula and MageOS modules are left out. Converting those tabs into form sections is not part of this change.
 - A form fragment `#section-<id>` opens the tab, attribute group or collapsed panel carrying that id on EAV forms such as the product form, and switching a tab writes its fragment with `history.replaceState` (Nebula-Suite/admin#59). Tabs, attribute groups and panels carry `data-nebula-section`; attribute groups left over by the layout now also have button and panel ids and `data-nebula-tab-panel`, so the validator marks them like any tab.
 - `Nebula\Theme\Api\V1\ProductGridFilterInterface` lets a module own a filter on the product grid (Nebula-Suite/admin#53). Bind handlers on the `filterHandlers` argument of `ProductProvider`; a handler claims a request filter field and applies it to the product collection, for example stock status across all product types. With none bound the grid is unchanged.
 
