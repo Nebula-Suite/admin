@@ -193,7 +193,7 @@ function createNebulaMenuMagento() {
 }
 
 /**
- * Publishes the rendered top bar height, which other sticky bars offset by.
+ * Publishes the rendered top and action bar heights, which other sticky elements offset by.
  * @returns The Alpine component for the horizontal menu.
  */
 export function createNebulaMenuTop(): { init(this: { $el: HTMLElement }): void } {
@@ -202,9 +202,19 @@ export function createNebulaMenuTop(): { init(this: { $el: HTMLElement }): void 
             const bar = this.$el.closest<HTMLElement>('.nebula-topbar');
             const layout = bar?.closest<HTMLElement>('.nebula-admin-layout-top');
             if (!bar || !layout) return;
-            new ResizeObserver(() => {
+            const actions = Array.from(
+                layout.querySelectorAll<HTMLElement>(
+                    '.nebula-page-actions, .nebula-form-actions-bar',
+                ),
+            );
+            const observer = new ResizeObserver(() => {
+                const height = Math.max(0, ...actions.map((element) => element.offsetHeight));
                 layout.style.setProperty('--nebula-topbar-height', `${bar.offsetHeight}px`);
-            }).observe(bar, { box: 'border-box' });
+                layout.style.setProperty('--nebula-actions-height', `${height}px`);
+            });
+            [bar, ...actions].forEach((element) =>
+                observer.observe(element, { box: 'border-box' }),
+            );
         },
     };
 }
