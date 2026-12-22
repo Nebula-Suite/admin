@@ -4,26 +4,13 @@
   min-width: 0;
   max-width: 100%;
   overflow-x: clip;
-  --nebula-topbar-height: 4.3125rem;
-}
-/* The top bar is sticky, so every other sticky bar in this layout parks below it.
-   !important because the templates' top-0 utility sits in a later layer. */
-.nebula-admin-layout-top .nebula-page-actions,
-.nebula-admin-layout-top .nebula-form-actions-bar {
-  top: var(--nebula-topbar-height) !important;
-}
-.nebula-admin-layout-top .nebula-2col-left {
-  top: calc(var(--nebula-topbar-height) + var(--nebula-spacing-lg));
-  max-height: calc(100vh - var(--nebula-topbar-height) - 2 * var(--nebula-spacing-lg));
-}
-.nebula-admin-layout-top .nebula-order-rail,
-.nebula-admin-layout-top .nebula-doc-rail,
-.nebula-admin-layout-top .nebula-bundle-builder__rail {
-  top: calc(var(--nebula-topbar-height) + var(--nebula-spacing-lg));
+  --nebula-topbar-min-height: 4.3125rem;
+  /* The top menu script replaces this with the rendered bar height. */
+  --nebula-topbar-height: var(--nebula-topbar-min-height);
 }
 .nebula-topbar {
   @apply flex items-center sticky top-0 z-40 py-2 border-b border-nebula-800;
-  min-height: var(--nebula-topbar-height);
+  min-height: var(--nebula-topbar-min-height);
   background: linear-gradient(
     to right,
     var(--color-nebula-950),

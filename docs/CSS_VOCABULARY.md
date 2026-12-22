@@ -456,6 +456,10 @@ what a class does before overriding it in a child theme or a module stylesheet.
 
 `.nebula-admin-layout`, `.nebula-logo-star`, `.nebula-main`, `.nebula-menu-branch`, `.nebula-menu-item`, `.nebula-menu-item-active`, `.nebula-menu-item-muted`, `.nebula-menu-text`, `.nebula-menu-tree`, `.nebula-menu-unpin`, `.nebula-pinned-section`, `.nebula-sidebar`, `.nebula-sidebar-footer`, `.nebula-sidebar-footer-ink`, `.nebula-sidebar-footer-text`, `.nebula-sidebar-label`, `.nebula-sidebar-logo`, `.nebula-sidebar-nav`
 
+### `layout/topbar-sticky.css`
+
+`.nebula-2col-left`, `.nebula-admin-layout-top`, `.nebula-doc-rail`, `.nebula-form-actions-bar`, `.nebula-order-rail`, `.nebula-page-actions`
+
 ### `layout/topbar.css`
 
 `.nebula-admin-layout-top`, `.nebula-header`, `.nebula-header-sidebar-toggle`, `.nebula-menu-item`, `.nebula-menu-top`, `.nebula-topbar`, `.nebula-topbar-actions`, `.nebula-topbar-item`, `.nebula-topbar-logo`, `.nebula-topbar-menu`, `.nebula-topbar-nav`, `.nebula-topbar-tooltip`

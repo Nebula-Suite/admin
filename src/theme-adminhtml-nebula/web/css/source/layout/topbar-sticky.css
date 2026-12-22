@@ -1,0 +1,16 @@
+/* The top bar is sticky, so the other sticky bars in this layout park below it.
+   In `utilities` because the templates set their offset with `top-0`. */
+@layer utilities {
+  .nebula-admin-layout-top .nebula-page-actions,
+  .nebula-admin-layout-top .nebula-form-actions-bar {
+    top: var(--nebula-topbar-height);
+  }
+  .nebula-admin-layout-top .nebula-2col-left {
+    top: calc(var(--nebula-topbar-height) + var(--nebula-spacing-lg));
+    max-height: calc(100vh - var(--nebula-topbar-height) - 2 * var(--nebula-spacing-lg));
+  }
+  .nebula-admin-layout-top .nebula-order-rail,
+  .nebula-admin-layout-top .nebula-doc-rail {
+    top: calc(var(--nebula-topbar-height) + var(--nebula-spacing-lg));
+  }
+}
