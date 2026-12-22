@@ -14,6 +14,7 @@
 
 ### Fixed
 
+- With the menu position set to top, the top bar and every sticky bar below it (page actions, form action bars, the two column menu, order, document and bundle rails) now stay in view while scrolling (Nebula-Suite/admin#109). The layout wrapper clips instead of hiding horizontal overflow, which had made it the scroll container, and the bars read one `--nebula-topbar-height` property. The side menu layout is unchanged.
 - The gradient gate and the link contrast check in `SkinContrastTest` now run over all 19 admin skins, including the 6 shipped in `Nebula_Skin`, not just the 13 in `nebula-admin-skins` (Nebula-Suite/admin#106).
 - Link text reaches 4.5:1 against the page on dracula and magento-classic in light mode (Nebula-Suite/admin#104). It was 3.34:1 and 3.66:1. Both skins now set `--nebula-link` (dark mode keeps its colour), and `SkinContrastTest` checks the link against the page for every skin and mode.
 
