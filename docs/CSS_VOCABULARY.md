@@ -458,7 +458,7 @@ what a class does before overriding it in a child theme or a module stylesheet.
 
 ### `layout/topbar.css`
 
-`.nebula-admin-layout-top`, `.nebula-header`, `.nebula-header-sidebar-toggle`, `.nebula-menu`, `.nebula-menu-item`, `.nebula-menu-top`, `.nebula-topbar`, `.nebula-topbar-actions`, `.nebula-topbar-entry`, `.nebula-topbar-item`, `.nebula-topbar-label`, `.nebula-topbar-logo`, `.nebula-topbar-menu`, `.nebula-topbar-nav`, `.nebula-topbar-toggle`, `.nebula-topbar-tooltip`
+`.nebula-admin-layout-top`, `.nebula-header`, `.nebula-header-sidebar-toggle`, `.nebula-menu`, `.nebula-menu-item`, `.nebula-menu-top`, `.nebula-topbar`, `.nebula-topbar-actions`, `.nebula-topbar-entry`, `.nebula-topbar-item`, `.nebula-topbar-label`, `.nebula-topbar-logo`, `.nebula-topbar-menu`, `.nebula-topbar-nav`, `.nebula-topbar-toggle`, `.nebula-topbar-tooltip`, `.nebula-user-trigger`
 
 ### `layout/two-col.css`
 

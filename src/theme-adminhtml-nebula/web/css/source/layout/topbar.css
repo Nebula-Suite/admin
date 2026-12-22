@@ -66,6 +66,10 @@
   .nebula-topbar-toggle {
     @apply flex ml-2;
   }
+  /* Its template carries a flex utility, which outranks this layer. */
+  .nebula-topbar .nebula-header-sidebar-toggle {
+    @apply !hidden;
+  }
   .nebula-topbar-menu {
     @apply absolute inset-x-0 top-full hidden grid-cols-2 border-b border-nebula-800;
     min-width: 0;
@@ -90,6 +94,11 @@
   .nebula-topbar-menu .nebula-menu {
     @apply inset-x-2 top-full w-auto overflow-y-auto;
     max-height: 60vh;
+  }
+}
+@media (max-width: 479px) {
+  .nebula-topbar .nebula-user-trigger > span {
+    @apply sr-only;
   }
 }
 .nebula-topbar .nebula-header {
