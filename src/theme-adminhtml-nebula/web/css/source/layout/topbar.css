@@ -25,7 +25,10 @@
   @apply flex items-center gap-2 px-4 shrink-0;
 }
 .nebula-topbar-menu {
-  @apply flex items-center gap-1 min-w-max;
+  @apply flex items-center gap-1 min-w-max px-3 py-2;
+}
+.nebula-topbar-entry {
+  @apply relative shrink-0;
 }
 /* A section icon in the horizontal menu. The sidebar's equivalent is
    .nebula-menu-item in layout/sidebar.css; both sit on the dark rail, so the
@@ -51,6 +54,43 @@
   color: var(--color-nebula-50);
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
   letter-spacing: 0.01em;
+}
+.nebula-topbar-label,
+.nebula-topbar-toggle {
+  @apply hidden;
+}
+/* The section icons do not fit beside the header controls here. A scrolling
+   row would clip the dropdowns, and a wrapping one would change the bar height
+   that sticky bars offset by. */
+@media (max-width: 767px) {
+  .nebula-topbar-toggle {
+    @apply flex ml-2;
+  }
+  .nebula-topbar-menu {
+    @apply absolute inset-x-0 top-full hidden grid-cols-2 border-b border-nebula-800;
+    min-width: 0;
+    background: var(--color-nebula-900);
+  }
+  .nebula-topbar-menu.is-open {
+    @apply grid;
+  }
+  /* Dropdowns span the panel, not the icon that opens them. */
+  .nebula-topbar-entry {
+    @apply static min-w-0;
+  }
+  .nebula-topbar-entry .nebula-topbar-item {
+    @apply w-full justify-start gap-3 px-3;
+  }
+  .nebula-topbar-label {
+    @apply block truncate text-sm;
+  }
+  .nebula-topbar-tooltip {
+    @apply hidden;
+  }
+  .nebula-topbar-menu .nebula-menu {
+    @apply inset-x-2 top-full w-auto overflow-y-auto;
+    max-height: 60vh;
+  }
 }
 .nebula-topbar .nebula-header {
   @apply bg-transparent border-0 p-0;

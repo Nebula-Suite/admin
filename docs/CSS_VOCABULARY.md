@@ -227,7 +227,7 @@ CSS against these rather than against literal colours, and it follows every skin
 | `--nebula-chart-tooltip-text` | `#111827` |
 | `--nebula-chart-point-border` | `#1f2937` |
 
-## Component classes, `.nebula-*` (1070 in the shipped stylesheet)
+## Component classes, `.nebula-*` (1073 in the shipped stylesheet)
 
 Grouped by the source file under `css/source/` that defines them, which is where to read
 what a class does before overriding it in a child theme or a module stylesheet.
@@ -458,7 +458,7 @@ what a class does before overriding it in a child theme or a module stylesheet.
 
 ### `layout/topbar.css`
 
-`.nebula-admin-layout-top`, `.nebula-header`, `.nebula-header-sidebar-toggle`, `.nebula-menu-item`, `.nebula-menu-top`, `.nebula-topbar`, `.nebula-topbar-actions`, `.nebula-topbar-item`, `.nebula-topbar-logo`, `.nebula-topbar-menu`, `.nebula-topbar-nav`, `.nebula-topbar-tooltip`
+`.nebula-admin-layout-top`, `.nebula-header`, `.nebula-header-sidebar-toggle`, `.nebula-menu`, `.nebula-menu-item`, `.nebula-menu-top`, `.nebula-topbar`, `.nebula-topbar-actions`, `.nebula-topbar-entry`, `.nebula-topbar-item`, `.nebula-topbar-label`, `.nebula-topbar-logo`, `.nebula-topbar-menu`, `.nebula-topbar-nav`, `.nebula-topbar-toggle`, `.nebula-topbar-tooltip`
 
 ### `layout/two-col.css`
 
