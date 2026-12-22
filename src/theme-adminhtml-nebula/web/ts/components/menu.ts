@@ -194,25 +194,31 @@ function createNebulaMenuMagento() {
 
 /**
  * Publishes the rendered top and action bar heights, which other sticky elements offset by.
+ * Does nothing with the side menu.
+ * @returns The bars that were measured.
+ */
+export function publishBarHeights(): HTMLElement[] {
+    const layout = document.querySelector<HTMLElement>('.nebula-admin-layout-top');
+    const bar = layout?.querySelector<HTMLElement>('.nebula-topbar');
+    if (!layout || !bar) return [];
+    const actions = Array.from(
+        layout.querySelectorAll<HTMLElement>('.nebula-page-actions, .nebula-form-actions-bar'),
+    );
+    const height = Math.max(0, ...actions.map((element) => element.offsetHeight));
+    layout.style.setProperty('--nebula-topbar-height', `${bar.offsetHeight}px`);
+    layout.style.setProperty('--nebula-actions-height', `${height}px`);
+    return [bar, ...actions];
+}
+
+/**
+ * Keeps the published bar heights current.
  * @returns The Alpine component for the horizontal menu.
  */
-export function createNebulaMenuTop(): { init(this: { $el: HTMLElement }): void } {
+export function createNebulaMenuTop(): { init(): void } {
     return {
         init() {
-            const bar = this.$el.closest<HTMLElement>('.nebula-topbar');
-            const layout = bar?.closest<HTMLElement>('.nebula-admin-layout-top');
-            if (!bar || !layout) return;
-            const actions = Array.from(
-                layout.querySelectorAll<HTMLElement>(
-                    '.nebula-page-actions, .nebula-form-actions-bar',
-                ),
-            );
-            const observer = new ResizeObserver(() => {
-                const height = Math.max(0, ...actions.map((element) => element.offsetHeight));
-                layout.style.setProperty('--nebula-topbar-height', `${bar.offsetHeight}px`);
-                layout.style.setProperty('--nebula-actions-height', `${height}px`);
-            });
-            [bar, ...actions].forEach((element) =>
+            const observer = new ResizeObserver(() => publishBarHeights());
+            publishBarHeights().forEach((element) =>
                 observer.observe(element, { box: 'border-box' }),
             );
         },
