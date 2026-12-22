@@ -71,16 +71,19 @@
     @apply !hidden;
   }
   .nebula-topbar-menu {
-    @apply absolute inset-x-0 top-full hidden grid-cols-2 border-b border-nebula-800;
+    @apply absolute inset-x-0 top-full hidden grid-cols-2 overflow-y-auto border-b border-nebula-800;
+    max-height: calc(100dvh - 5rem);
     min-width: 0;
     background: var(--color-nebula-900);
   }
   .nebula-topbar-menu.is-open {
     @apply grid;
   }
-  /* Dropdowns cover the panel, so they still fit a landscape phone. */
   .nebula-topbar-entry {
     @apply static min-w-0;
+  }
+  .nebula-topbar-entry:has(> [aria-expanded="true"]) {
+    @apply col-span-2;
   }
   .nebula-topbar-entry .nebula-topbar-item {
     @apply w-full justify-start gap-3 px-3;
@@ -92,8 +95,7 @@
     @apply hidden;
   }
   .nebula-topbar-menu .nebula-menu {
-    @apply inset-x-2 top-0 w-auto overflow-y-auto;
-    max-height: calc(100dvh - 6rem);
+    @apply static w-full;
   }
 }
 @media (max-width: 479px) {
