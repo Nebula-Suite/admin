@@ -78,7 +78,7 @@
   .nebula-topbar-menu.is-open {
     @apply grid;
   }
-  /* Dropdowns span the panel, not the icon that opens them. */
+  /* Dropdowns cover the panel, so they still fit a landscape phone. */
   .nebula-topbar-entry {
     @apply static min-w-0;
   }
@@ -92,8 +92,8 @@
     @apply hidden;
   }
   .nebula-topbar-menu .nebula-menu {
-    @apply inset-x-2 top-full w-auto overflow-y-auto;
-    max-height: 60vh;
+    @apply inset-x-2 top-0 w-auto overflow-y-auto;
+    max-height: calc(100dvh - 6rem);
   }
 }
 @media (max-width: 479px) {
