@@ -392,8 +392,9 @@ can inject them in a provider of your own, so its figures match.
   an order row.
 - `MoneyFormatter`: store views with the same base currency are shown in it. Every store view, or
   store views with different base currencies, are converted to the main currency at the rate stored
-  on each order. An order without a rate counts in full when it is in the main currency, and as zero
-  otherwise. Use `amountExpression()` in your own query to follow this rule.
+  on each order. An order without a rate counts in full when it is in the main currency or has no
+  currency code, and as zero otherwise. Use `amountExpression()` in your own query to follow this
+  rule.
 - `DailyFigures`: runs one query per day over a period and the period before it, and fills the days
   without rows.
 

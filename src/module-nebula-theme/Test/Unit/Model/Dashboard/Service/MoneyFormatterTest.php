@@ -39,6 +39,14 @@ class MoneyFormatterTest extends TestCase
         }
     }
 
+    public function testAnOrderWithoutARateIsComparedWithTheMainCurrencyItself(): void
+    {
+        $expression = $this->moneyFormatter('EUR')->amountExpression('o.x', 'o', null);
+
+        $this->assertStringEndsWith("IF(COALESCE(o.base_currency_code, 'EUR') = 'EUR', 1, 0))", $expression);
+        $this->assertStringNotContainsString('global_currency_code', $expression);
+    }
+
     public function testAnEmptyBaseCurrencyFallsBackToUsd(): void
     {
         $this->assertSame('USD', $this->moneyFormatter('')->currencyCode());

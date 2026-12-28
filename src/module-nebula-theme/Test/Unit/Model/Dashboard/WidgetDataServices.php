@@ -100,7 +100,18 @@ trait WidgetDataServices
                 => $code . ' ' . number_format($amount, $precision)
         );
 
-        return new MoneyFormatter($scopeConfig, $priceCurrency, $this->storeScope(), $this->storeManager());
+        $connection = $this->createStub(AdapterInterface::class);
+        $connection->method('quote')->willReturnCallback(static fn (string $value): string => "'" . $value . "'");
+        $resource = $this->createStub(ResourceConnection::class);
+        $resource->method('getConnection')->willReturn($connection);
+
+        return new MoneyFormatter(
+            $scopeConfig,
+            $priceCurrency,
+            $this->storeScope(),
+            $this->storeManager(),
+            $resource
+        );
     }
 
     private function dailyFigures(ResourceConnection $resource): DailyFigures

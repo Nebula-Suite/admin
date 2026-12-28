@@ -6,6 +6,7 @@ namespace Nebula\Theme\Model\Dashboard\Service;
 
 use Magento\Directory\Model\Currency;
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Store\Model\StoreManagerInterface;
 
@@ -25,6 +26,7 @@ class MoneyFormatter
         private readonly PriceCurrencyInterface $priceCurrency,
         private readonly StoreScope $storeScope,
         private readonly StoreManagerInterface $storeManager,
+        private readonly ResourceConnection $resource,
     ) {
     }
 
@@ -57,12 +59,14 @@ class MoneyFormatter
         }
 
         // Imported orders often lack the rate. Without one, an order in the main currency counts in
-        // full and any other order counts as zero, because its value is unknown.
+        // full and any other order counts as zero, because its value is unknown. They can lack the
+        // global currency code too, so the main currency comes from the configuration.
         return sprintf(
             '(%1$s) * IF(COALESCE(%2$s.base_to_global_rate, 0) > 0, %2$s.base_to_global_rate,'
-            . ' IF(%2$s.base_currency_code <=> %2$s.global_currency_code, 1, 0))',
+            . ' IF(COALESCE(%2$s.base_currency_code, %3$s) = %3$s, 1, 0))',
             $amount,
-            $orderAlias
+            $orderAlias,
+            $this->resource->getConnection()->quote($this->currencyCode($storeIds))
         );
     }
 
