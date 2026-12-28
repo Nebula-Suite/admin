@@ -17,23 +17,24 @@ if (!$formBlock || $viewModel === null || !$viewModel->isAllowed()) {
 
 $note = $viewModel->getNote((int) $formBlock->getEntityId());
 $fieldName = $viewModel->getFieldName();
+// escapeHtml leaves an existing entity alone, so a note holding a literal "&amp;" would open as "&" and
+// count as edited.
+$noteForField = str_replace('&', '&amp;', $note);
 ?>
-<div class="nebula-form-row nebula-form-row--full">
-    <label for="nebula-customer-note" class="nebula-form-row__label">
+<div class="py-4">
+    <label for="nebula-customer-note" class="mb-2 block text-sm font-medium text-gray-700">
         <?= $escaper->escapeHtml((string) __('Note for colleagues')) ?>
     </label>
-    <div class="nebula-form-row__body">
-        <input type="hidden"
-               name="<?= $escaper->escapeHtmlAttr($fieldName) ?>[original]"
-               value="<?= $escaper->escapeHtmlAttr($viewModel->getFingerprint($note)) ?>">
-        <textarea id="nebula-customer-note"
-                  name="<?= $escaper->escapeHtmlAttr($fieldName) ?>[text]"
-                  class="nebula-control"
-                  rows="5"
-                  maxlength="<?= (int) $viewModel->getMaxLength() ?>"
-                  aria-describedby="nebula-customer-note-hint"><?= $escaper->escapeHtml($note) ?></textarea>
-        <p id="nebula-customer-note-hint" class="nebula-form-row__note">
-            <?= $escaper->escapeHtml((string) __('Only staff see this, in the admin. It is never shown or sent to the customer.')) ?>
-        </p>
-    </div>
+    <input type="hidden"
+           name="<?= $escaper->escapeHtmlAttr($fieldName) ?>[original]"
+           value="<?= $escaper->escapeHtmlAttr($viewModel->getFingerprint($note)) ?>">
+    <textarea id="nebula-customer-note"
+              name="<?= $escaper->escapeHtmlAttr($fieldName) ?>[text]"
+              class="nebula-control"
+              rows="5"
+              maxlength="<?= (int) $viewModel->getMaxLength() ?>"
+              aria-describedby="nebula-customer-note-hint"><?= $escaper->escapeHtml($noteForField) ?></textarea>
+    <p id="nebula-customer-note-hint" class="mt-2 text-xs text-gray-500">
+        <?= $escaper->escapeHtml((string) __('Only staff see this, in the admin. It is never shown or sent to the customer.')) ?>
+    </p>
 </div>
