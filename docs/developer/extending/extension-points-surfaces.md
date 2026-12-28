@@ -40,6 +40,11 @@ The seams that change the admin chrome and the surfaces around grids and forms.
 <p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
 </article>
 <article class="card">
+<h3 class="card-title"><a class="stretched-link" href="#dashboard-figures">Dashboard figures</a></h3>
+<p class="card-body">Sales, bestseller and customer figures for your own card.</p>
+<p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
+</article>
+<article class="card">
 <h3 class="card-title"><a class="stretched-link" href="#menu-icons">Menu icons</a></h3>
 <p class="card-body">Override or add menu icons.</p>
 <p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
@@ -336,6 +341,55 @@ data under `nebulaBriefPreset`.
 and `technical`. The tab is the layout block `nebula.morning.brief`, a child of `dashboard`.
 
 *Source: `src/module-nebula/Api/V1/BriefBlockProviderInterface.php`, `src/module-nebula/Model/Brief/BlockPool.php`, `src/module-nebula/Model/Brief/DailySeries.php`, `src/module-nebula/Model/Brief/PresetPool.php`, `src/module-nebula-theme/etc/adminhtml/di.xml`.*
+
+</section>
+
+<section class="panel">
+
+## Dashboard figures
+
+**What it is.** Four data providers with the common shop figures, for a module that draws its own
+dashboard card or widget. They return arrays and render nothing, so nothing on the stock
+dashboard changes when you use them.
+
+| Class in `Nebula\Theme\Model\Dashboard` | `getData()` arguments | Returns |
+|---|---|---|
+| `KpiCardsProvider` | `$metric`, `$periodDays`, `$storeId` | `sales_cards` (lifetime sales, average order) for the metric `sales`, or `totals_cards` (revenue, tax, shipping, quantity) for `totals` |
+| `SalesOverviewProvider` | `$periodDays`, `$storeId` | `summary` with the change against the period before, and `trend` with one row per day |
+| `BestsellersStatsProvider` | `$limit`, `$periodDays`, `$storeId` | `summary` and `rows`, ranked on quantity sold |
+| `NewCustomersProvider` | `$periodDays`, `$storeId` | `value`, `label`, `delta_pct` (null when the period before had none) and `footnote` |
+
+Inject the provider you need:
+
+```php
+use Nebula\Theme\Model\Dashboard\SalesOverviewProvider;
+
+public function __construct(private readonly SalesOverviewProvider $salesOverview)
+{
+}
+
+public function getFigures(): array
+{
+    return $this->salesOverview->getData(30, 2);
+}
+```
+
+**Rules they share.** The classes in `Nebula\Theme\Model\Dashboard\Service` hold these, and you
+can inject them in a provider of your own, so its figures match.
+
+- `PeriodResolver`: the last N days are whole days on the store's clock and include today. The
+  Today tab ends its period yesterday, so the two can differ.
+- `StoreScope`: `$storeId` is a store view id. An empty string or 0 means every store view.
+- `OrderStatePolicy`: cancelled orders do not count.
+- `MoneyFormatter`: amounts are in the base currency. With every store view selected they are
+  added up without conversion.
+
+**Access and caching are yours.** The providers do not check ACL and do not cache. Check the
+resource before you call one, and cache the result: `SalesOverviewProvider`
+and the `totals` metric load every order in the period, the `sales` metric every order the shop
+has.
+
+*Source: `src/module-nebula-theme/Model/Dashboard/`.*
 
 </section>
 
