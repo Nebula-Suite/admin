@@ -89,11 +89,22 @@ class SendTest extends Action implements HttpPostActionInterface, CsrfAwareActio
 
             // HARD SAFETY RULE: sample data + overrides ONLY — never a real record,
             // regardless of varsMode/recordId in the body.
-            [$vars] = $this->previewVarsResolver->resolve($body, allowRecord: false);
+            [$vars, $entityType] = $this->previewVarsResolver->resolve($body, allowRecord: false);
 
             $renderRequest = $body;
             $renderRequest['vars'] = $vars;
             $rendered = $this->renderer->render($renderRequest);
+
+            if ($rendered['error'] !== null && $entityType !== '') {
+                // Core templates call methods on real records, which sample values do not have.
+                return $result->setData([
+                    'ok' => false,
+                    'error' => (string) __(
+                        'The test email was not sent. Test emails always use sample data, and this template '
+                        . 'needs a real record. Check it in the preview with a real record instead.'
+                    ),
+                ]);
+            }
 
             if ($rendered['error'] !== null) {
                 // A broken render must not be sent — surface the (already-safe,
@@ -107,7 +118,7 @@ class SendTest extends Action implements HttpPostActionInterface, CsrfAwareActio
 
             return $result->setData([
                 'ok' => true,
-                'message' => (string) __('Test email sent to %1', $toEmail),
+                'message' => (string) __('Test email sent to %1 (sample data)', $toEmail),
             ]);
         } catch (Throwable $e) {
             $this->logger->error(
