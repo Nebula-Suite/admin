@@ -3,7 +3,7 @@ import '../styles/quill.css';
 import { createStandaloneQuill, registerQuillField } from '../fields/quill';
 import type { NebulaQuillController } from '../fields/quill';
 import { createEmailQuill } from '../fields/emailTokenBlots';
-import type { EmailQuillOptions } from '../fields/emailTokenBlots';
+import type { EmailQuillController, EmailQuillOptions } from '../fields/emailTokenBlots';
 
 declare global {
     interface Window {
@@ -18,7 +18,7 @@ declare global {
                 value: string,
                 onChange: (src: string) => void,
                 options?: EmailQuillOptions,
-            ): NebulaQuillController;
+            ): EmailQuillController;
         };
     }
 }

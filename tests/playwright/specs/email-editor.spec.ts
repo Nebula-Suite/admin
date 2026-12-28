@@ -617,7 +617,7 @@ test.describe('Nebula email editor', () => {
             await editor.delete();
         });
 
-        test('warns that Visual editing reformats a table-based template', async ({ editor, page }) => {
+        test('a template Visual cannot rebuild exactly opens read only and keeps its source', async ({ editor, page }) => {
             const id = await createTemplate(editor, page, {
                 code: `pw-visual-table-${Date.now()}`,
                 subject: 'Table',
@@ -626,6 +626,34 @@ test.describe('Nebula email editor', () => {
             await editor.goto(id);
             await editor.openVisual();
             await expect(editor.visualWarning).toBeVisible();
+            await expect(editor.quillEditor()).toHaveAttribute('contenteditable', 'false');
+            await expect(editor.visualPane.locator('.ql-toolbar')).toBeHidden();
+
+            await editor.typeInVisual('X');
+            await expect(editor.dirtyIndicator).toBeHidden();
+            await editor.openTab('code');
+            await expect(editor.sourceContent).toContainText('<table><tr><td>hi {{var name}}</td></tr></table>');
+            await editor.delete();
+        });
+
+        test('one edit leaves the link directive and the list alone', async ({ editor, page }) => {
+            const link = '<a href="{{var this.getUrl($store,\'customer/account/\',[_nosid:1])}}">account</a>';
+            const id = await createTemplate(editor, page, {
+                code: `pw-visual-exact-${Date.now()}`,
+                subject: 'Exact',
+                text: `${HEADER}<p>Your ${link}</p><ul><li>one</li></ul><p>end</p>${FOOTER}`,
+            });
+            await editor.goto(id);
+            await editor.openVisual();
+            await expect(editor.visualWarning).toBeHidden();
+            await editor.quillEditor().getByText('end', { exact: true }).click();
+            await page.keyboard.press('End');
+            await page.keyboard.type('X');
+            await expect(editor.dirtyIndicator).toBeVisible();
+            await editor.openTab('code');
+            await expect(editor.sourceContent).toContainText(
+                `${HEADER}<p>Your ${link}</p><ul><li>one</li></ul><p>endX</p>${FOOTER}`,
+            );
             await editor.delete();
         });
 
@@ -849,7 +877,7 @@ test.describe('Nebula email editor', () => {
             const id = await createTemplate(editor, page, {
                 code: `pw-tok-if-${Date.now()}`,
                 subject: 'If region',
-                text: `${HEADER}{{if customer.name}}<p>hi</p>{{else}}<p>hello</p>{{/if}}${FOOTER}`,
+                text: `${HEADER}<p>{{if customer.name}}hi{{else}}hello{{/if}} there</p>${FOOTER}`,
             });
             await editor.goto(id);
             await editor.openVisual();

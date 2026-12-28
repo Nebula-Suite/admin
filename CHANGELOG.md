@@ -14,6 +14,7 @@
 
 ### Fixed
 
+- Editing an email template in the Visual tab no longer rewrites markup nobody touched. A template opens for editing there only when the untouched editor rebuilds its source byte for byte. Any other template, such as one with tables, opens read only with a pointer to the Source tab. Directives inside attributes (`href="{{var ...}}"`) stay intact, bullet lists stay `<ul>`, an unedited `{{trans}}` keeps its own quoting, and a header template no longer makes the tab fail. Inserting a variable or image while Visual is open reloads the tab, so the next edit there keeps it.
 - With the menu on top, the section icons no longer sit under the header controls below 768px (Nebula-Suite/admin#111). They move into a panel with their names, opened by a menu button in the top bar.
 - Menu labels in the high contrast skin on hover, and in the Siteation skin in light mode, are readable again, in the narrow screen panel and in the side menu (Nebula-Suite/admin#111).
 - With the menu on top, the header date is hidden below 1280px, where it covered the section icons, and the sidebar toggle no longer shows at any width (Nebula-Suite/admin#111).

@@ -148,10 +148,59 @@ export function renderTransInner(text: string): string {
   };
   return Array.from(root.childNodes).map(render).join('');
 }
+type MarkupState = 'text' | 'tag' | 'double' | 'single' | 'comment';
+
+/**
+ * Follow markup through a run of source, so a directive after it can be told apart as
+ * content, part of a tag, or part of a comment.
+ *
+ * @param text Source without directives.
+ * @param from Where the previous run ended.
+ * @returns Where this run ends.
+ */
+function advanceMarkup(text: string, from: MarkupState): MarkupState {
+  let state = from;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (state === 'text') {
+      if (text.startsWith('<!--', i)) {
+        state = 'comment';
+        i += 3;
+      } else if (c === '<' && /[a-z/!]/i.test(text[i + 1] ?? '')) {
+        state = 'tag';
+      }
+    } else if (state === 'comment') {
+      if (text.startsWith('-->', i)) {
+        state = 'text';
+        i += 2;
+      }
+    } else if (state === 'tag') {
+      if (c === '>') state = 'text';
+      else if (c === '"') state = 'double';
+      else if (c === "'") state = 'single';
+    } else if (c === (state === 'double' ? '"' : "'")) {
+      state = 'tag';
+    }
+  }
+  return state;
+}
+
+/**
+ * Render source as editor HTML, each content directive as its typed token. A directive inside
+ * a tag or a comment stays text: a token there would put markup inside an attribute value.
+ */
 export function tokenizeEmailBody(source: string): string {
+  let state: MarkupState = 'text';
   return parseEmailBody(source).map((s) => {
+    if (s.kind !== 'text' && state !== 'text') {
+      if (state === 'double') return s.raw.replace(/"/g, '&quot;');
+      if (state === 'single') return s.raw.replace(/'/g, '&#39;');
+      return s.raw;
+    }
     switch (s.kind) {
-      case 'text': return s.value;
+      case 'text':
+        state = advanceMarkup(s.value, state);
+        return s.value;
       case 'trans':
         return `<span class="${EMAIL_TOKEN_CLASS.trans}" data-token="trans" data-src="${escapeAttr(s.raw)}"`
           + ` data-bindings="${escapeAttr(s.bindings)}" data-text="${escapeAttr(s.text)}">`
@@ -197,12 +246,33 @@ export function transText(el: HTMLElement): string {
 function escapeText(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
-function serializeNode(n: Node): string {
+/** How {@link serializeEmailBody} writes tokens back. */
+export interface SerializeOptions {
+  /**
+   * Write a `{{trans}}` nobody edited exactly as it was authored. Without it every trans is
+   * normalized (double quotes, `|raw` added for inline HTML), which the block builder relies on.
+   */
+  verbatimTrans?: boolean;
+}
+
+/** The authored directive of a trans box, or null once its text or bindings were edited. */
+function untouchedTrans(n: HTMLElement): string | null {
+  const raw = n.dataset.src;
+  if (!raw) return null;
+  const [segment] = parseEmailBody(raw);
+  return segment?.kind === 'trans'
+    && segment.text === n.dataset.text
+    && segment.bindings === (n.dataset.bindings ?? '') ? raw : null;
+}
+
+function serializeNode(n: Node, options: SerializeOptions): string {
   if (n.nodeType === Node.TEXT_NODE) return escapeText(n.textContent ?? '');
   if (n.nodeType === Node.COMMENT_NODE) return `<!--${n.textContent ?? ''}-->`;
   if (!(n instanceof HTMLElement)) return '';
   const token = n.dataset.token;
   if (token === 'trans') {
+    const untouched = options.verbatimTrans ? untouchedTrans(n) : null;
+    if (untouched !== null) return untouched;
     const b = n.dataset.bindings ?? '';
     // `data-text` is the clean editable string (the popup writes it). Prefer it over
     // walking childNodes: Quill wraps an atomic embed's content in guard nodes (U+FEFF),
@@ -219,7 +289,7 @@ function serializeNode(n: Node): string {
   }
   if (token && token !== 'ph') return n.dataset.src ?? ''; // token/block/region-* → verbatim
   // ordinary element: reserialize with its children walked (so nested tokens survive)
-  const inner = Array.from(n.childNodes).map(serializeNode).join('');
+  const inner = Array.from(n.childNodes).map((child) => serializeNode(child, options)).join('');
   const tag = n.tagName.toLowerCase();
   const attrs = Array.from(n.attributes)
     .filter((a) => a.name !== 'contenteditable' && !a.name.startsWith('data-token'))
@@ -227,6 +297,6 @@ function serializeNode(n: Node): string {
   const VOID = new Set(['area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr']);
   return VOID.has(tag) ? `<${tag}${attrs}>` : `<${tag}${attrs}>${inner}</${tag}>`;
 }
-export function serializeEmailBody(root: HTMLElement): string {
-  return Array.from(root.childNodes).map(serializeNode).join('');
+export function serializeEmailBody(root: HTMLElement, options: SerializeOptions = {}): string {
+  return Array.from(root.childNodes).map((child) => serializeNode(child, options)).join('');
 }

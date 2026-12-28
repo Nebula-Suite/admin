@@ -31,7 +31,7 @@ import { adminUrl, emailEditorEditRoute, env } from '../support/env';
  *   [data-testid="email-tab-code|styles|css|visual"]    left-pane tabs
  *   [data-testid="email-visual"]         Visual (Quill) pane
  *   [data-testid="email-visual-host"]    Quill mount point (holds .ql-editor once opened)
- *   [data-testid="email-visual-warning"] "editing reformats the table layout" strip
+ *   [data-testid="email-visual-warning"] "this template is read only here" strip
  *   [data-testid="email-nav-template|header|footer"]    sidebar mode nav
  *   [data-testid="email-reset-default"]  reset header/footer to the theme default
  *   [data-testid="email-save"]           save button
