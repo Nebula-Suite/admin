@@ -101,7 +101,7 @@ class SendTest extends Action implements HttpPostActionInterface, CsrfAwareActio
                     'ok' => false,
                     'error' => (string) __(
                         'The test email was not sent. Test emails always use sample data, and this template '
-                        . 'needs a real record. Check it in the preview with a real record instead.'
+                        . 'could not be rendered with it.'
                     ),
                 ]);
             }

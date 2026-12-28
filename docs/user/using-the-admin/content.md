@@ -104,6 +104,7 @@ Marketing, Email Header and Footer edits the pieces shared by every transactiona
 | Store view | The header and footer are stored per store view. Choose it before you start typing. Switching asks first if you have unsaved changes |
 | Force theme, Base CSS | Which theme and styles the preview uses (*Theme email.css* or *Theme + Custom*) |
 | Preview data | Sample data, or a real record you choose |
+| Send test | Emails the current draft to an address you type. A test email always uses sample data, also when the preview shows a real record |
 | Desktop, Mobile | The preview width |
 | Save | Writes your changes |
 

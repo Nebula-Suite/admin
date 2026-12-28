@@ -14,6 +14,8 @@
 
 ### Fixed
 
+- The Type column of the email template list names the type, and its filter no longer swaps HTML and Text.
+- The email template editor calls the preview choice "Preview data" with "Sample" and "Real record", the same words its guidance message uses. Sending a test email says that it used sample data, a hint shows this while a real record is chosen, and a template that cannot be rendered with sample data gets a message that says so.
 - With the menu on top, the section icons no longer sit under the header controls below 768px (Nebula-Suite/admin#111). They move into a panel with their names, opened by a menu button in the top bar.
 - Menu labels in the high contrast skin on hover, and in the Siteation skin in light mode, are readable again, in the narrow screen panel and in the side menu (Nebula-Suite/admin#111).
 - With the menu on top, the header date is hidden below 1280px, where it covered the section icons, and the sidebar toggle no longer shows at any width (Nebula-Suite/admin#111).

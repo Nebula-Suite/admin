@@ -1,0 +1,5 @@
+"Preview data","Gegevens voor voorbeeld"
+"Real record","Echt record"
+"Test emails always use sample data, not the chosen record.","Testmails gebruiken altijd voorbeeldgegevens, niet het gekozen record."
+"Test email sent to %1 (sample data)","Testmail verzonden naar %1 (voorbeeldgegevens)"
+"The test email was not sent. Test emails always use sample data, and this template could not be rendered with it.","De testmail is niet verzonden. Testmails gebruiken altijd voorbeeldgegevens en dit sjabloon kon daarmee niet worden weergegeven."
