@@ -136,13 +136,13 @@ select.nebula-grid-input:not(.nebula-grid-input--toolbar) {
 }
 
 /* A percentage-wide select adds nothing to its column's minimum width, so auto
-   table layout can shrink the column until the chosen value is cut off. */
+   table layout can shrink the column until the chosen value is cut off. Sized to
+   its value it holds the column open, and min-width still fills a wider one. */
 @supports (field-sizing: content) {
     .nebula-grid__filter-cell select.nebula-grid-input {
         width: auto;
-        max-width: calc(var(--nebula-spacing-unit) * 48);
+        min-width: 100%;
         field-sizing: content;
-        text-overflow: ellipsis;
     }
 }
 
