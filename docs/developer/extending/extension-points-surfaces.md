@@ -45,6 +45,11 @@ The seams that change the admin chrome and the surfaces around grids and forms.
 <p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
 </article>
 <article class="card">
+<h3 class="card-title"><a class="stretched-link" href="#dashboard-widgets">Dashboard widgets</a></h3>
+<p class="card-body">Add, place or remove the widgets of the Dashboard tab.</p>
+<p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
+</article>
+<article class="card">
 <h3 class="card-title"><a class="stretched-link" href="#menu-icons">Menu icons</a></h3>
 <p class="card-body">Override or add menu icons.</p>
 <p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
@@ -349,8 +354,8 @@ and `technical`. The tab is the layout block `nebula.morning.brief`, a child of 
 ## Dashboard figures
 
 **What it is.** Six data providers with the common shop figures, for a module that draws its own
-dashboard card or widget. They return arrays and render nothing, so nothing on the stock
-dashboard changes when you use them.
+dashboard card or widget. They return arrays and render nothing. The stock dashboard uses them for
+its own [widgets](#dashboard-widgets).
 
 | Class in `Nebula\Theme\Model\Dashboard` | `getData()` arguments | Returns |
 |---|---|---|
@@ -402,11 +407,69 @@ can inject them in a provider of your own, so its figures match.
 email address, so guests are included. It counts from any store view, also when you select one.
 
 **Access and caching are yours.** The providers do not check ACL and do not cache. Check the
-resource before you call one, and cache the result. The database does the adding up, but on a very
+resource before you call one, and cache the result, for example with `Service\WidgetCache`. The database does the adding up, but on a very
 large shop some figures still take seconds. With a million orders, returning customers took
 about 1 second for 30 days and 2.4 seconds for 365 days, and bestsellers up to 6 seconds for 365 days.
 
 *Source: `src/module-nebula-theme/Model/Dashboard/`.*
+
+</section>
+
+<section class="panel">
+
+## Dashboard widgets
+
+**What it is.** The blocks at the top of the Dashboard tab, which share one period and one store
+selection. All of them sit in the layout container `nebula.dashboard.widgets`, a child of the
+`dashboard` block, so removing `dashboard` removes them too.
+
+| Layout name | Shows | ACL |
+|---|---|---|
+| `nebula.dashboard.scope` | The scope bar: the period, and Magento's store switcher | none |
+| `nebula.dashboard.kpi` | Tiles for total sales, orders, average order value, new customers and returning customer rate, each with the change and a line per day (per week when the period is over 90 days) | `Magento_Sales::sales`, and `Magento_Customer::customer` for new customers |
+
+An admin only sees the tiles their role allows, and no widget when it allows none. The theme's
+layout moves the block `store_switcher` into the scope bar.
+
+**Add a widget.** Put a block in the container from your own `adminhtml_dashboard_index.xml`:
+
+```xml
+<referenceContainer name="nebula.dashboard.widgets">
+    <block name="acme.dashboard.returns" template="Acme_Returns::dashboard/returns.phtml"
+           after="nebula.dashboard.kpi">
+        <arguments>
+            <argument name="view_model" xsi:type="object">Acme\Returns\ViewModel\DashboardReturns</argument>
+        </arguments>
+    </block>
+</referenceContainer>
+```
+
+**Follow the scope.** Inject `Nebula\Theme\Model\Dashboard\Service\WidgetScope` and call
+`forBlock($block)`. It returns a `Nebula\Theme\Api\V1\DashboardScopeInterface`: `getPeriodDays()`,
+and `getStoreIds()`, which is null for every store view. `Service\WidgetCache` keeps the figures for
+five minutes. Admins share the entry, so check the ACL before you read it and store figures only.
+
+**Place a widget elsewhere.** The tiles work without the scope bar, on any admin page with the
+Nebula theme. Two layout arguments, each optional, win over the page's scope:
+
+```xml
+<block name="acme.home.kpi" template="Nebula_Theme::dashboard/kpi.phtml">
+    <arguments>
+        <argument name="view_model" xsi:type="object">Nebula\Theme\ViewModel\Dashboard\KpiTiles</argument>
+        <argument name="period_days" xsi:type="number">7</argument>
+        <argument name="store_ids" xsi:type="array">
+            <item name="main" xsi:type="number">1</item>
+        </argument>
+    </arguments>
+</block>
+```
+
+**Take the scope from somewhere else.** By default the scope comes from the page URL:
+`dashboard_period` (7, 30, 90 or 365, otherwise 30) and the `store`, `website` or `group` of
+Magento's store switcher. To read it from the admin session, for example, bind your own class with a
+`preference` for `DashboardScopeInterface` in `etc/adminhtml/di.xml`.
+
+*Source: `src/module-nebula-theme/view/adminhtml/layout/adminhtml_dashboard_index.xml`, `src/module-nebula-theme/Api/V1/DashboardScopeInterface.php`, `src/module-nebula-theme/ViewModel/Dashboard/`.*
 
 </section>
 
