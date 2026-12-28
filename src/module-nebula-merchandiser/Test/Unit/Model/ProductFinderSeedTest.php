@@ -9,6 +9,7 @@ use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
 use PHPUnit\Framework\TestCase;
 use Nebula\Merchandiser\Model\Search\ProductFinder;
 use Nebula\Merchandiser\Model\Search\SeedCandidates;
+use Nebula\Merchandiser\Model\Stock\StockColumns;
 use Nebula\Theme\ViewModel\ProductThumbnailResolver;
 
 /**
@@ -39,7 +40,8 @@ class ProductFinderSeedTest extends TestCase
         $this->finder = new ProductFinder(
             $factory,
             $this->createStub(ProductThumbnailResolver::class),
-            $this->candidates
+            $this->candidates,
+            new StockColumns()
         );
     }
 
