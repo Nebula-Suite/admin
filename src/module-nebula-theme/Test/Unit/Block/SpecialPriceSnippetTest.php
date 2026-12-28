@@ -48,6 +48,14 @@ class SpecialPriceSnippetTest extends TestCase
         self::assertStringNotContainsString('Use Default Value', $html);
     }
 
+    public function testSwitchingOffAndOnAgainBringsTheBoxBack(): void
+    {
+        $html = $this->render(array_fill_keys(self::CODES, true));
+
+        self::assertStringContainsString('otherUseDefault: false', $html);
+        self::assertSame(1, substr_count($html, '[value, otherUseDefault] = [otherUseDefault, value]'));
+    }
+
     /**
      * @param array<string, bool|null> $inherits
      * @return string

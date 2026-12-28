@@ -25,7 +25,7 @@ $scopeAttr = static function (string $code) use ($inherits, $escaper): string {
     $config = (string) json_encode(['fieldName' => 'use_default[' . $code . ']', 'value' => $value], JSON_UNESCAPED_SLASHES);
 
     return ' x-data="nebulaField_checkbox(' . $escaper->escapeHtmlAttr($config) . ')"'
-        . ($code === 'special_price' ? ' @nebula-special-price-toggle.window="value = false"' : '');
+        . ($code === 'special_price' ? ' @nebula-special-price-toggle.window="[value, otherUseDefault] = [otherUseDefault, value]"' : '');
 };
 $inertAttr = static fn (string $code): string => $inherits($code) === null
     ? ''
@@ -44,7 +44,8 @@ $useDefault = static function (string $code, string $label) use ($inherits, $esc
 
 ?>
 
-<div x-data="{ enabled: <?= $hasSpecialPrice ? 'true' : 'false' ?> }" class="nebula-divider-t w-full pt-4 mt-4">
+<?php /* The price box has one state for on and one for off, so switching off and on again keeps the default. */ ?>
+<div x-data="{ enabled: <?= $hasSpecialPrice ? 'true' : 'false' ?>, otherUseDefault: false }" class="nebula-divider-t w-full pt-4 mt-4">
     <div class="flex items-center gap-3 mb-4">
         <input type="checkbox"
                x-model="enabled"
