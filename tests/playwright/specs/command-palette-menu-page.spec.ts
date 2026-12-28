@@ -15,8 +15,8 @@ test('a menu page picked in the palette opens that page', async ({ page }) => {
     await expect(dialog).toBeVisible();
     await dialog.locator('input').first().fill('blocks');
     await dialog
-        .locator('.nebula-palette__item')
-        .filter({ has: page.locator('.nebula-picker-row__title', { hasText: /^\s*Blocks\s*$/ }) })
+        .getByRole('button')
+        .filter({ has: page.getByText('Blocks', { exact: true }) })
         .first()
         .click();
 
