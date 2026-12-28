@@ -39,7 +39,11 @@ class RendererPurifyTest extends TestCase
             }
         };
 
-        $this->template = $this->createMock(Template::class);
+        // Setters stay real: platform patches turn some magic ones into declared methods.
+        $this->template = $this->createPartialMock(
+            Template::class,
+            ['emulateDesign', 'revertDesign', 'setVars', 'isPlain', 'getProcessedTemplate']
+        );
         $templateFactory = $this->createMock(TemplateFactory::class);
         $templateFactory->method('create')->willReturn($this->template);
 
@@ -60,22 +64,12 @@ class RendererPurifyTest extends TestCase
     public function testDirectivesInSrcAndHrefReachTheTemplateEngineUntouched(): void
     {
         $text = '<a href="{{store url=""}}"><img src="{{var logo_url}}"/></a>';
-        $setText = [];
-        $this->template->method('__call')->willReturnCallback(
-            function (string $method, array $args) use (&$setText) {
-                if ($method === 'setTemplateText') {
-                    $setText[] = $args[0];
-                }
-
-                return $this->template;
-            }
-        );
         $this->template->method('isPlain')->willReturn(false);
         $this->template->method('getProcessedTemplate')->willReturn('<p>ok</p>');
 
         $this->renderer->render(['type' => 'html', 'text' => $text, 'storeId' => 1, 'vars' => []]);
 
-        self::assertSame([$text], $setText);
+        self::assertSame($text, $this->template->getData('template_text'));
     }
 
     public function testRenderedOutputStillLosesScriptAndEventHandlers(): void
