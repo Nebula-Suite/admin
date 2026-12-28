@@ -62,9 +62,8 @@ $selectedPreset = $brief->getPreset()->getId();
     <div class="nebula-brief-head">
         <div>
             <h2 id="nebula-brief-title" class="nebula-brief-heading"><?= $escaper->escapeHtml(__('Today')) ?></h2>
-            <?php if ($headline !== '') : ?>
-                <p class="nebula-brief-headline"><?= $escaper->escapeHtml($headline) ?></p>
-            <?php endif; ?>
+            <?php // Rendered when empty too, so the filters sit in the same spot in every preset. ?>
+            <p class="nebula-brief-headline"<?= $headline === '' ? ' aria-hidden="true"' : '' ?>><?= $escaper->escapeHtml($headline) ?></p>
         </div>
         <form class="nebula-brief-scope" method="get"
               action="<?= $escaper->escapeUrl($block->getUrl('adminhtml/dashboard/index')) ?>">

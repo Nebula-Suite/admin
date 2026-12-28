@@ -458,7 +458,7 @@ what a class does before overriding it in a child theme or a module stylesheet.
 
 ### `layout/topbar-sticky.css`
 
-`.nebula-2col-left`, `.nebula-admin-layout-top`, `.nebula-doc-rail`, `.nebula-form-actions-bar`, `.nebula-order-rail`, `.nebula-page-actions`
+`.nebula-2col-left`, `.nebula-admin-layout`, `.nebula-admin-layout-top`, `.nebula-doc-rail`, `.nebula-form-actions-bar`, `.nebula-order-rail`, `.nebula-page-actions`
 
 ### `layout/topbar.css`
 
