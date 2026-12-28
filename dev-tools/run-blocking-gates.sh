@@ -28,7 +28,7 @@ work="$(mktemp -d "${TMPDIR:-/tmp}/nebula-gates.XXXXXX")" || exit 2
 trap 'rm -rf "$work"' EXIT
 
 composer install --working-dir="$root/dev-tools" --no-interaction --no-progress --quiet || exit 2
-npm --prefix "$web" ci --no-audit --no-fund --silent || exit 2
+npm --prefix "$web" ci --no-audit --no-fund --loglevel=error || exit 2
 
 # The structural gates read the sibling repositories and resolve XML schemas from a Magento tree
 # above the checkout, so they run on a copy laid out as CI lays it out.
