@@ -22,7 +22,9 @@ import type {
     PreviewTransport,
     VarsMode,
 } from '../email/types';
+import { escapeAttr } from '../fields/emailTokenModel';
 import type { EmailQuillController } from '../fields/emailTokenBlots';
+import { placeInsertion } from '../email/placeInsertion';
 import { splitTemplateContent, joinTemplateContent } from '../email/templateContent';
 import type { TemplateParts } from '../email/templateContent';
 import { scopeCss } from '../email/scopeCss';
@@ -564,9 +566,17 @@ export function registerEmailEditor(): void {
             },
 
             // ── Insert helpers (bridge Nebula's existing pickers) ────────────
-            /** Insert at the source cursor, and reload an open Visual tab so its next edit keeps it. */
+            /** Insert at the caret of the open tab. A read only Visual tab inserts in the source. */
             insertIntoSource(text: string): void {
-                this.core?.insertIntoSource(text);
+                if (this.activeTab === 'visual' && this.visualController && !this.visualReadOnly) {
+                    this.visualController.insert(text);
+                    return;
+                }
+                const rebuild = window.NebulaQuill?.rebuildEmailSource;
+                this.core?.insertIntoSource(
+                    text,
+                    rebuild && ((source, change) => placeInsertion(source, change, rebuild)),
+                );
                 if (this.activeTab === 'visual') {
                     this.openVisual();
                 }
@@ -581,7 +591,7 @@ export function registerEmailEditor(): void {
                 const media = (window as unknown as { NebulaMedia?: MediaApi }).NebulaMedia;
                 const selection = await media?.open?.();
                 if (selection?.src) {
-                    this.insertIntoSource(`<img src="${selection.src}" alt="" />`);
+                    this.insertIntoSource(`<img src="${escapeAttr(selection.src)}" alt="">`);
                 }
             },
 

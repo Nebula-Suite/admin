@@ -657,6 +657,47 @@ test.describe('Nebula email editor', () => {
             await editor.delete();
         });
 
+        test('what is typed and inserted in Visual can be edited again after a save', async ({ editor, page }) => {
+            const id = await createTemplate(editor, page, {
+                code: `pw-visual-reopen-${Date.now()}`,
+                subject: 'Reopen',
+                text: '<p>1 &lt; 2 &amp;amp; end</p>',
+            });
+            await editor.goto(id);
+            await expect(editor.sourceContent).toContainText('<p>1 &lt; 2 &amp;amp; end</p>');
+
+            await editor.openVisual();
+            await expect(editor.visualWarning).toBeHidden();
+            await editor.quillEditor().getByText('end').click();
+            await page.keyboard.press('End');
+            await page.keyboard.press('Enter');
+            await page.keyboard.type('Dear  ');
+            await page.evaluate(() => {
+                const pickers = window as unknown as {
+                    NebulaDirective: { openVariable: () => Promise<string> };
+                    NebulaMedia: { open: () => Promise<{ src: string }> };
+                };
+                pickers.NebulaDirective.openVariable = () => Promise.resolve('{{var customer.name}}');
+                pickers.NebulaMedia.open = () => Promise.resolve({ src: '/media/a.png?a=1&b=2' });
+            });
+            await editor.insertVariable.click();
+            await expect(editor.visualToken('var')).toBeVisible();
+            await editor.insertImage.click();
+            await expect(editor.quillEditor().locator('img')).toHaveCount(1);
+            await page.keyboard.press('Enter');
+
+            const written = '<p>1 &lt; 2 &amp;amp; end</p><p>Dear &nbsp;{{var customer.name}}'
+                + '<img src="/media/a.png?a=1&amp;b=2" alt=""></p><p><br></p>';
+            await editor.save();
+            await expect(page.getByText('Email template saved.')).toBeVisible();
+            await editor.goto(id);
+            await expect(editor.sourceContent).toContainText(written);
+            await editor.openVisual();
+            await expect(editor.visualWarning).toBeHidden();
+            await expect(editor.dirtyIndicator).toBeHidden();
+            await editor.delete();
+        });
+
         test('does not warn for simple (non-table) content', async ({ editor, page }) => {
             const id = await createTemplate(editor, page, {
                 code: `pw-visual-simple-${Date.now()}`,

@@ -14,18 +14,33 @@
 // so registering these on the shared Quill class does not disturb the CMS editor.
 import Quill from 'quill';
 import type Embed from 'quill/blots/embed';
+import type Image from 'quill/formats/image';
 
 import type { NebulaQuillController } from './quill';
 import { buildSimpleToolbar, guardQuillSelection, swapEditorHtml } from './quill';
 import {
     tokenizeEmailBody,
     renderTransInner,
+    transRawModifier,
     EMAIL_TOKEN_CLASS,
 } from './emailTokenModel';
 import { frameSource, rebuildSource } from './emailVisualDocument';
+import type { FramedSource } from './emailVisualDocument';
 
 const EmbedBlot = Quill.import('blots/embed') as typeof Embed;
 const BlockEmbedBlot = Quill.import('blots/block/embed') as typeof Embed;
+const ImageBlot = Quill.import('formats/image') as typeof Image;
+
+/** Quill's image drops an empty `alt`, which tells a screen reader to skip a decorative image. */
+class EmptyAltImage extends ImageBlot {
+    override format(name: string, value: string): void {
+        if (name === 'alt' && value === '') {
+            this.domNode.setAttribute('alt', '');
+            return;
+        }
+        super.format(name, value);
+    }
+}
 
 let registered = false;
 
@@ -106,6 +121,8 @@ export function registerEmailTokenBlots(): void {
         n.textContent = 'end';
     });
 
+    Quill.register(EmptyAltImage, true);
+
     registered = true;
 }
 
@@ -120,7 +137,7 @@ function buildTransDirective(text: string, bindings: string): string {
     // var chip + `"}}` and ship corrupt source.
     const safe = text.replace(/\{\{|\}\}/g, '').replace(/\s*\r?\n\s*/g, ' ');
     const escaped = safe.replace(/([\\"])/g, '\\$1');
-    return `{{trans "${escaped}"${bindings ? ' ' + bindings : ''}}}`;
+    return `{{trans "${escaped}"${bindings ? ' ' + bindings : ''}${transRawModifier(safe, bindings)}}}`;
 }
 
 /** UI callbacks the shell supplies so the Quill layer stays free of Alpine/pickers. */
@@ -137,6 +154,50 @@ export interface EmailQuillOptions {
 export interface EmailQuillController extends NebulaQuillController {
     /** True when the loaded source cannot be rebuilt exactly, so the editor refuses edits. */
     isReadOnly(): boolean;
+    /** Insert source at the caret, as an edit of the user. Does nothing when read only. */
+    insert(source: string): void;
+}
+
+interface LoadedSource {
+    framed: FramedSource;
+    /** True when the untouched editor rebuilds the source byte for byte. */
+    isExact: boolean;
+}
+
+/**
+ * Load template source into an editor.
+ *
+ * @param editor The editor.
+ * @param source The template body.
+ * @returns What {@link rebuildSource} needs, and whether it gives the source back.
+ */
+function loadSource(editor: Quill, source: string): LoadedSource {
+    const framed = frameSource(source);
+    try {
+        swapEditorHtml(editor, tokenizeEmailBody(source, { keepBlocksInLines: true }), { keepLastLine: true });
+
+        return { framed, isExact: rebuildSource(editor.root, framed) === source };
+    } catch {
+        return { framed, isExact: false };
+    }
+}
+
+let detachedEditor: Quill | null = null;
+
+/**
+ * Rebuild source the way the Visual tab would write it after an edit, without showing it.
+ *
+ * @param source The template body.
+ * @returns The rebuilt source, equal to the input when the Visual tab can edit it.
+ */
+export function rebuildEmailSource(source: string): string {
+    if (!detachedEditor) {
+        registerEmailTokenBlots();
+        detachedEditor = new Quill(document.createElement('div'), { modules: { toolbar: false } });
+        guardQuillSelection(detachedEditor);
+    }
+
+    return rebuildSource(detachedEditor.root, loadSource(detachedEditor, source).framed);
 }
 
 /**
@@ -177,13 +238,9 @@ export function createEmailQuill(
     let readOnly = false;
     const load = (src: string): void => {
         source = src;
-        framed = frameSource(source);
-        try {
-            swapEditorHtml(editor, tokenizeEmailBody(source));
-            readOnly = rebuildSource(editor.root, framed) !== source;
-        } catch {
-            readOnly = true;
-        }
+        const loaded = loadSource(editor, source);
+        framed = loaded.framed;
+        readOnly = !loaded.isExact;
         editor.enable(!readOnly);
         toolbar.hidden = readOnly;
     };
@@ -254,6 +311,14 @@ export function createEmailQuill(
             load(src ?? '');
         },
         isReadOnly: (): boolean => readOnly,
+        insert: (inserted: string): void => {
+            if (readOnly) {
+                return;
+            }
+            const range = editor.getSelection(true);
+            const index = range ? range.index + range.length : editor.getLength() - 1;
+            editor.clipboard.dangerouslyPasteHTML(index, tokenizeEmailBody(inserted), 'user');
+        },
         destroy: (): void => {
             toolbar.remove();
         },

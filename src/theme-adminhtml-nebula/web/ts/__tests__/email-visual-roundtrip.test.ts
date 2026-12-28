@@ -4,8 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import Quill from 'quill';
 
 import { joinTemplateContent, splitTemplateContent } from '../email/templateContent';
-import { createEmailQuill } from '../fields/emailTokenBlots';
-import type { EmailQuillController } from '../fields/emailTokenBlots';
+import { placeInsertion } from '../email/placeInsertion';
+import { createEmailQuill, rebuildEmailSource } from '../fields/emailTokenBlots';
+import type { EmailQuillController, EmailQuillOptions } from '../fields/emailTokenBlots';
 import { tokenizeEmailBody } from '../fields/emailTokenModel';
 
 const FIXTURES = resolve(__dirname, 'fixtures/magento-email');
@@ -16,11 +17,11 @@ interface Mounted {
     onChange: ReturnType<typeof vi.fn>;
 }
 
-function mount(source: string): Mounted {
+function mount(source: string, options: EmailQuillOptions = {}): Mounted {
     const host = document.createElement('div');
     document.body.append(host);
     const onChange = vi.fn();
-    const controller = createEmailQuill(host, source, onChange);
+    const controller = createEmailQuill(host, source, onChange, options);
 
     return { controller, quill: Quill.find(host) as Quill, onChange };
 }
@@ -141,6 +142,131 @@ describe('directives inside markup', () => {
     it('keeps the tokens after the tag', () => {
         expect(tokenizeEmailBody('<a title="1 > 0" href="{{var url}}">{{var name}}</a>')).toContain('data-src="{{var name}}"');
         expect(tokenizeEmailBody('1 < 2 {{var name}}')).toContain('data-src="{{var name}}"');
+    });
+});
+
+/** The source after an edit, once a new editor opened it for editing and gave it back unchanged. */
+function reopened({ controller, onChange }: Mounted): string {
+    const saved = controller.getHtml();
+    expect(onChange).toHaveBeenLastCalledWith(saved);
+
+    const next = mount(saved).controller;
+    expect(next.isReadOnly()).toBe(false);
+    expect(next.getHtml()).toBe(saved);
+
+    return saved;
+}
+
+const VARIABLE = '{{var customer.name}}';
+const IMAGE = '<img src="{{media url=a.png}}" alt="">';
+
+describe('what the Visual tab writes itself', () => {
+    it.each([
+        ['Enter at the end', 2, '\n', '<p>a.</p><p><br></p>'],
+        ['two empty lines at the end', 2, '\n\n', '<p>a.</p><p><br></p><p><br></p>'],
+        ['two spaces', 1, '  ', '<p>a &nbsp;.</p>'],
+        ['a trailing space', 2, ' ', '<p>a.&nbsp;</p>'],
+        ['a leading space', 0, ' ', '<p>&nbsp;a.</p>'],
+        ['a non breaking space', 1, '\u00a0', '<p>a .</p>'],
+        ['a tab', 1, '\t', '<p>a .</p>'],
+        ['a typed layout directive', 2, '{{layout handle="x"}}', '<p>a.{{layout handle="x"}}</p>'],
+    ])('%s can be edited again', (_name, index, text, expected) => {
+        const editor = mount('<p>a.</p>');
+        editor.quill.insertText(index, text, 'user');
+
+        expect(reopened(editor)).toBe(expected);
+    });
+
+    it('spaces next to formatted text can be edited again', () => {
+        const editor = mount('<p>a<strong>b</strong></p>');
+        editor.quill.insertText(1, '  ', { bold: false }, 'user');
+        editor.quill.insertText(4, ' ', { bold: true }, 'user');
+
+        expect(reopened(editor)).toBe('<p>a &nbsp;<strong>b </strong></p>');
+    });
+
+    it('typing, a variable and an image can be edited again', () => {
+        const editor = mount('<p>a.</p>');
+        editor.quill.insertText(2, '\nDear ', 'user');
+        editor.quill.setSelection(8, 0, 'silent');
+        editor.controller.insert(VARIABLE);
+        editor.controller.insert(IMAGE);
+
+        expect(reopened(editor)).toBe(`<p>a.</p><p>Dear ${VARIABLE}${IMAGE}</p>`);
+    });
+
+    it.each([
+        ['in text', '<p>ab</p>', 1, 'X', '<p>aXb</p>'],
+        ['in an empty paragraph', '<p>a</p><p><br></p>', 2, '', '<p>a</p><p><br></p>'],
+    ])('the caret after switching bold on is not written, %s', (_name, source, caret, text, expected) => {
+        const { controller, quill } = mount(source);
+        quill.insertText(caret, text, 'user');
+        quill.setSelection(caret, 0, 'silent');
+        quill.format('bold', true, 'user');
+        expect(quill.root.querySelector('.ql-cursor')).not.toBeNull();
+
+        expect(controller.getHtml()).toBe(expected);
+        expect(rebuildEmailSource(controller.getHtml())).toBe(expected);
+    });
+
+    it('inserts nothing in a read only editor', () => {
+        const { controller, onChange } = mount('<p class="b">a</p>');
+        controller.insert(VARIABLE);
+
+        expect(onChange).not.toHaveBeenCalled();
+        expect(controller.getHtml()).toBe('<p class="b">a</p>');
+    });
+
+    it.each([
+        ['Hi <b>there</b>', '', '{{trans "Hi <b>there</b>" |raw}}'],
+        ['Hi <b>%n</b>', 'n=$name', '{{trans "Hi <b>%n</b>" n=$name |raw}}'],
+        ['Hi <b>there</b>', '|escape', '{{trans "Hi <b>there</b>" |escape}}'],
+        ['Hi there', '', '{{trans "Hi there"}}'],
+    ])('the trans popup writes %s with bindings "%s"', async (text, bindings, directive) => {
+        const editor = mount('<p>{{trans "Hi"}}</p>', { onEditTrans: () => Promise.resolve({ text, bindings }) });
+        editor.quill.root.querySelector('[data-token="trans"]')
+            ?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+        await vi.waitFor(() => expect(editor.onChange).toHaveBeenCalled());
+
+        expect(reopened(editor)).toBe(`<p>${directive}</p>`);
+    });
+});
+
+describe('inserting in the Source tab', () => {
+    const insert = (marked: string, text: string): string => {
+        const from = marked.indexOf('|');
+        const source = marked.replace('|', '');
+        const change = placeInsertion(source, { from, to: from, text }, rebuildEmailSource);
+
+        return source.slice(0, change.from) + change.text + '|' + source.slice(change.to);
+    };
+
+    describe.each([['a variable', VARIABLE], ['an image', IMAGE]])('%s', (_name, text) => {
+        it.each([
+            ['an empty template', '|', `<p>${text}</p>|`],
+            ['before the content', '|<p>a</p>', `<p>${text}</p>|<p>a</p>`],
+            ['between paragraphs', '<p>a</p>|<p>b</p>', `<p>a</p><p>${text}</p>|<p>b</p>`],
+            ['after the last newline', '<p>a</p>\n|', `<p>a</p><p>${text}</p>|\n`],
+            ['between list items', '<ul><li>a</li>|<li>b</li></ul>', `<ul><li>a</li><li>${text}</li>|<li>b</li></ul>`],
+            ['inside a paragraph', '<p>a|b</p>', `<p>a${text}|b</p>`],
+            ['in an empty paragraph', '<p>a</p><p>|<br></p>', `<p>a</p><p>${text}|</p>`],
+            ['after a trailing space', '<p>Dear&nbsp;|</p>', `<p>Dear ${text}|</p>`],
+        ])('%s', (_position, marked, expected) => {
+            const result = insert(marked, text);
+            expect(result).toBe(expected);
+
+            const { controller } = mount(result.replace('|', ''));
+            expect(controller.isReadOnly()).toBe(false);
+        });
+
+        it.each([
+            '<table><tr><td>a|</td></tr></table>',
+            '<p class="b">a</p>|\n<p>b</p>',
+            '|{{template config_path="design/email/header_template"}}<p>a</p>',
+            '<p title="|">a</p>',
+        ])('stays at the caret in %s', (marked) => {
+            expect(insert(marked, text)).toBe(marked.replace('|', `${text}|`));
+        });
     });
 });
 

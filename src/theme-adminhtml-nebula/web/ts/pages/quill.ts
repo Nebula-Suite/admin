@@ -2,7 +2,7 @@ import '../styles/quill.css';
 
 import { createStandaloneQuill, registerQuillField } from '../fields/quill';
 import type { NebulaQuillController } from '../fields/quill';
-import { createEmailQuill } from '../fields/emailTokenBlots';
+import { createEmailQuill, rebuildEmailSource } from '../fields/emailTokenBlots';
 import type { EmailQuillController, EmailQuillOptions } from '../fields/emailTokenBlots';
 
 declare global {
@@ -19,6 +19,7 @@ declare global {
                 onChange: (src: string) => void,
                 options?: EmailQuillOptions,
             ): EmailQuillController;
+            rebuildEmailSource(source: string): string;
         };
     }
 }
@@ -34,4 +35,5 @@ registerQuillField();
 window.NebulaQuill = {
     create: (host, value, onChange) => createStandaloneQuill(host, value, onChange),
     createEmail: (host, value, onChange, options) => createEmailQuill(host, value, onChange, options),
+    rebuildEmailSource,
 };

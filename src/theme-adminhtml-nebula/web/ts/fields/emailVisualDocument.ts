@@ -5,10 +5,13 @@
  * wrappers, classes on paragraphs, line breaks between blocks. So a template is only editable
  * when the untouched editor rebuilds its source byte for byte.
  */
-import { serializeEmailBody } from './emailTokenModel';
+import { escapeText, parseEmailBody, serializeEmailBody } from './emailTokenModel';
 
 const EMPTY_DOCUMENT = '<p><br></p>';
 const QUILL_LINK_ATTRIBUTES = 'rel="noopener noreferrer" target="_blank"';
+
+/** The tags Quill treats as one line of text. */
+const LINES = new Set(['P', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'DIV', 'TD']);
 
 /** A template body without the whitespace around it, which Quill never keeps. */
 export interface FramedSource {
@@ -28,6 +31,22 @@ export function frameSource(source: string): FramedSource {
     const start = body === '' ? source.length : source.indexOf(body);
 
     return { lead: source.slice(0, start), body, trail: source.slice(start + body.length) };
+}
+
+/** Quill marks the caret with an element of its own after a format is switched on or off. */
+function removeCaretMarks(root: HTMLElement): void {
+    root.querySelectorAll('.ql-cursor').forEach((mark) => {
+        let parent = mark.parentElement;
+        mark.replaceWith((mark.textContent ?? '').replace(/\uFEFF/g, ''));
+        while (parent && parent !== root && !LINES.has(parent.tagName) && parent.children.length === 0 && parent.textContent === '') {
+            const empty: HTMLElement = parent;
+            parent = empty.parentElement;
+            empty.remove();
+        }
+        if (parent && parent !== root && parent.children.length === 0 && parent.textContent === '') {
+            parent.append(document.createElement('br'));
+        }
+    });
 }
 
 /** Quill stores every list as `<ol>` with the kind on each item. Mail clients need the real tag. */
@@ -54,6 +73,38 @@ function restoreLists(root: HTMLElement): void {
     });
 }
 
+
+/**
+ * Write a text node so that Quill reads the same text back. It drops spaces at the edges of a
+ * line and every space after the first in a row, unless they are `&nbsp;`.
+ *
+ * @param node A text node outside the tokens.
+ * @returns The text as template source.
+ */
+function writeText(node: Node): string {
+    const text = (node.textContent ?? '').replace(/\uFEFF/g, '').replace(/\s/g, ' ');
+    const isInLine = LINES.has(node.parentElement?.tagName ?? '');
+    const opensLine = isInLine && node.previousSibling === null;
+    const closesLine = isInLine && node.nextSibling === null;
+    const segments = parseEmailBody(text);
+
+    return segments.map((segment, index) => {
+        if (segment.kind !== 'text') {
+            return escapeText(segment.raw);
+        }
+        const { value } = segment;
+
+        return escapeText(value).replace(/ +/g, (run, offset: number, whole: string) => {
+            const isAtStart = opensLine && index === 0 && offset === 0;
+            const isAtEnd = closesLine && index === segments.length - 1 && offset + run.length === whole.length;
+
+            return isAtStart || isAtEnd
+                ? '&nbsp;'.repeat(run.length)
+                : ` ${'&nbsp;'.repeat(run.length - 1)}`;
+        });
+    }).join('');
+}
+
 /**
  * Write Quill's document as template source.
  *
@@ -64,6 +115,8 @@ function restoreLists(root: HTMLElement): void {
 export function rebuildSource(root: HTMLElement, framed: FramedSource): string {
     const copy = root.cloneNode(true) as HTMLElement;
     copy.querySelectorAll('.ql-ui').forEach((element) => element.remove());
+    removeCaretMarks(copy);
+    copy.normalize();
     restoreLists(copy);
     if (!framed.body.includes(QUILL_LINK_ATTRIBUTES)) {
         copy.querySelectorAll('a[href]').forEach((link) => {
@@ -72,7 +125,7 @@ export function rebuildSource(root: HTMLElement, framed: FramedSource): string {
         });
     }
 
-    const body = serializeEmailBody(copy, { verbatimTrans: true });
+    const body = serializeEmailBody(copy, { verbatimTrans: true, writeText });
     const isEmpty = body === EMPTY_DOCUMENT && framed.body !== EMPTY_DOCUMENT;
 
     return framed.lead + (isEmpty ? '' : body) + framed.trail;
