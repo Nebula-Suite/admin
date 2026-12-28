@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Nebula\Theme\Model\Dashboard\Service;
 
 use Magento\Framework\App\RequestInterface;
-use Magento\Framework\Exception\LocalizedException;
+use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Nebula\Theme\Api\V1\DashboardScopeInterface;
 
@@ -40,22 +40,36 @@ class RequestScope implements DashboardScopeInterface
      */
     public function getStoreIds(): ?array
     {
+        $stores = $this->storeManager->getStores();
         $storeId = $this->id('store');
         if ($storeId > 0) {
-            return isset($this->storeManager->getStores()[$storeId]) ? [$storeId] : null;
+            return isset($stores[$storeId]) ? [$storeId] : null;
         }
 
-        try {
-            $owner = match (true) {
-                $this->id('website') > 0 => $this->storeManager->getWebsite($this->id('website')),
-                $this->id('group') > 0 => $this->storeManager->getGroup($this->id('group')),
-                default => null,
-            };
-        } catch (LocalizedException) {
-            return null;
+        $websiteId = $this->id('website');
+        if ($websiteId > 0) {
+            return isset($this->storeManager->getWebsites()[$websiteId])
+                ? $this->idsWhere($stores, static fn (StoreInterface $store): bool
+                    => (int) $store->getWebsiteId() === $websiteId)
+                : null;
         }
 
-        return $owner === null ? null : array_values(array_map('intval', $owner->getStoreIds()));
+        $groupId = $this->id('group');
+
+        return isset($this->storeManager->getGroups()[$groupId])
+            ? $this->idsWhere($stores, static fn (StoreInterface $store): bool
+                => (int) $store->getStoreGroupId() === $groupId)
+            : null;
+    }
+
+    /**
+     * @param array<int, StoreInterface> $stores
+     * @param callable(StoreInterface): bool $matches
+     * @return list<int>
+     */
+    private function idsWhere(array $stores, callable $matches): array
+    {
+        return array_map('intval', array_keys(array_filter($stores, $matches)));
     }
 
     private function id(string $param): int
