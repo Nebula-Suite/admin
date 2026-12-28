@@ -110,7 +110,7 @@ Clear **Force providers** under Stores > Configuration > Security > 2FA. The Use
 
 ## The customer half
 
-Installing `Nebula_Passkey` changes the storefront at once. It overrides core's `customer_form_login` template and adds a **Sign in with a passkey** button to the login form, with its own button template for Luma and for Hyvä. It adds a security prompt card at the top of every customer account page for customers who have neither a passkey nor a confirmed two-step secret. It adds **My Passkeys** and **Two-step verification** to the account navigation. Each customer decides whether to enrol, unless **Require a second factor** is Yes.
+Installing `Nebula_Passkey` changes the storefront at once. It overrides core's `customer_form_login` template and adds a **Sign in with a passkey** button to the login form, with its own button template for Luma and for Hyvä. It adds a security prompt card at the top of every customer account page for customers who have neither a passkey nor a confirmed two-step secret. It adds **My Passkeys** and **Two-step verification** to the account navigation. Each customer decides whether to enrol, unless **Require a second factor** is Yes and their customer group is not exempt.
 
 **Show the passkey sign-in button** (`nebula_passkey/frontend/enabled`, Yes by default) is set per store view under Stores > Configuration > Security > Nebula Passkey > Storefront. No hides the button on the login page and in the Nebula Storefront account drawer. The login form override, the prompt card and the two navigation links stay.
 

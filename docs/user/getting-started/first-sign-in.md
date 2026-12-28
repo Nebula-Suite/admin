@@ -119,8 +119,8 @@ An administrator who reaches a screen their role does not permit sees a **You ca
 
 ## Customers
 
-The same module offers passkeys and two-step verification to customers on the storefront. Customers get a **Sign in with a passkey** button on the login form, a security prompt card at the top of their account pages until they have a passkey or two-step verification, and **My Passkeys** and **Two-step verification** in the account navigation. Each customer decides whether to enrol, unless **Require a second factor** is Yes.
+The same module offers passkeys and two-step verification to customers on the storefront. Customers get a **Sign in with a passkey** button on the login form, a security prompt card at the top of their account pages until they have a passkey or two-step verification, and **My Passkeys** and **Two-step verification** in the account navigation. Each customer decides whether to enrol, unless **Require a second factor** is Yes and their customer group is not exempt.
 
-The storefront settings are under Stores > Configuration > Security > Nebula Passkey > Storefront. **Show the passkey sign-in button** hides the button per store view. The others are Relying Party ID, Relying Party Name, **A passkey satisfies two-step verification**, **Require a second factor** and **Grace period (days)**.
+The storefront settings are under Stores > Configuration > Security > Nebula Passkey > Storefront. **Show the passkey sign-in button** hides the button per store view. The others are Relying Party ID, Relying Party Name, **A passkey satisfies two-step verification**, **Require a second factor**, **Grace period (days)** and **Exempt customer groups**.
 
 </section>
