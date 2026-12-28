@@ -139,8 +139,10 @@ select.nebula-grid-input:not(.nebula-grid-input--toolbar) {
    table layout can shrink the column until the chosen value is cut off. */
 @supports (field-sizing: content) {
     .nebula-grid__filter-cell select.nebula-grid-input {
-        min-width: max-content;
+        width: auto;
+        max-width: calc(var(--nebula-spacing-unit) * 48);
         field-sizing: content;
+        text-overflow: ellipsis;
     }
 }
 
