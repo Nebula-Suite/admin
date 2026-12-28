@@ -395,8 +395,8 @@ can inject them in a provider of your own, so its figures match.
   on each order. An order without a rate counts in full when it is in the main currency or has no
   currency code, and as zero otherwise. Use `amountExpression()` in your own query to follow this
   rule.
-- `DailyFigures`: runs one query per day over a period and the period before it, and fills the days
-  without rows.
+- `DailyFigures`: runs one query, grouped by day, over a period and the period before it, and fills
+  the days without rows.
 
 **Returning customers.** An earlier order counts when it has the same customer account or the same
 email address, so guests are included. It counts from any store view, also when you select one.

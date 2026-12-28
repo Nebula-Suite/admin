@@ -8,8 +8,8 @@ use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\DB\Select;
 
 /**
- * Runs one aggregate query per store-local day over a period and the period before it, and fills
- * the days without rows. Without them a chart would draw a line straight across a quiet day.
+ * Runs one aggregate query, grouped by store-local day, over a period and the period before it, and
+ * fills the days without rows. Without them a chart would draw a line straight across a quiet day.
  */
 class DailyFigures
 {
