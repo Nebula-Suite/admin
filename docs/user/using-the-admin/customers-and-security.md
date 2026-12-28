@@ -27,6 +27,11 @@ Pick the card for what you want to do.
 <p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
 </article>
 <article class="card">
+<h3 class="card-title"><a class="stretched-link" href="#the-internal-note">The internal note</a></h3>
+<p class="card-body">A note for colleagues that the customer never sees.</p>
+<p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
+</article>
+<article class="card">
 <h3 class="card-title"><a class="stretched-link" href="#signing-in-as-a-customer">Signing in as a customer</a></h3>
 <p class="card-body">See the storefront the way they do.</p>
 <p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
@@ -89,6 +94,18 @@ The customer is signed out everywhere. The next time they sign in, the storefron
 :::caution[A reset link does not end the prompt]
 The `nebula_must_change_password` flag comes off only when the customer changes their password from inside their account, supplying the current one. A customer who uses **Forgot your password** and follows the reset link ends up with a password of their own but keeps the flag, so the next sign-in sends them to the change-password form again and they have to change it a second time. Tell them the way out is Account Information, Change Password.
 :::
+
+</section>
+
+<section class="panel">
+
+## The internal note
+
+The **Internal Note** panel on a customer holds a short note for colleagues, such as "prefers pickup" or "VAT exempt, check papers". Type it and save the customer. Empty the field and save to remove it. A note holds up to 2000 characters.
+
+Only staff see the note, in the admin. It is not shown on the storefront or in the customer's account, and not sent in emails. Deleting the customer deletes the note.
+
+The permission is **View And Edit The Internal Customer Note**, under Customers. Without it the panel is not there. A role with an explicit list of permissions needs the box ticked first.
 
 </section>
 

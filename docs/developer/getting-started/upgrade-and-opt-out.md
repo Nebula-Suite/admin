@@ -107,7 +107,7 @@ A rollback rewrites the manifest at that same path, and `cache:flush` does not t
 With no lock file to go back to, name every package at the old version on one `composer require` line. `composer require` takes no wildcards, so that means the metapackage, every module listed in [The modules](/admin/developer/how-it-works/modules/), `nebula/module-theme-switcher` and `nebula/theme-adminhtml-backend`.
 
 :::caution[Take a database dump first]
-Six modules ship declarative schema: `Nebula_EmailTemplateEditor`, `Nebula_Grid`, `Nebula_LandingPage`, `Nebula_Media`, `Nebula_Merchandiser` and `Nebula_Passkey`. `setup:upgrade` reconciles the database down to what the installed version declares, so a downgrade drops the columns and tables the older `db_schema.xml` no longer names.
+Eight modules ship declarative schema: `Nebula_EmailTemplateEditor`, `Nebula_Grid`, `Nebula_LandingPage`, `Nebula_Media`, `Nebula_Merchandiser`, `Nebula_Passkey`, `Nebula_ProductLabel` and `Nebula_Theme`. `setup:upgrade` reconciles the database down to what the installed version declares, so a downgrade drops the columns and tables the older `db_schema.xml` no longer names.
 :::
 
 A rollback does not revert the configuration written on install. The data patch that set `cms/wysiwyg/enabled`, `cms/wysiwyg/editor` and `cms/pagebuilder/enabled` has no revert step, and it is already recorded in `patch_list`, so those three values survive the rollback and the patch will not run again. Set them by hand if the older version needs different ones.
