@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Nebula\Theme\Test\Unit\Model\Dashboard\Service;
 
 use Magento\Framework\App\RequestInterface;
-use Magento\Framework\Exception\LocalizedException;
-use Magento\Framework\Phrase;
 use Magento\Store\Model\Group;
 use Magento\Store\Model\Store;
 use Magento\Store\Model\StoreManagerInterface;
@@ -26,19 +24,25 @@ class RequestScopeTest extends TestCase
         $request = $this->createStub(RequestInterface::class);
         $request->method('getParam')->willReturnCallback(static fn (string $name): mixed => $params[$name] ?? null);
 
-        $website = $this->createStub(Website::class);
-        $website->method('getStoreIds')->willReturn([1 => '1', 3 => '3']);
-        $group = $this->createStub(Group::class);
-        $group->method('getStoreIds')->willReturn([]);
-
         $stores = $this->createStub(StoreManagerInterface::class);
-        $stores->method('getStores')->willReturn(array_fill_keys([1, 2, 3], $this->createStub(Store::class)));
-        $stores->method('getWebsite')->willReturnCallback(
-            static fn (int $id): Website => $id === 1 ? $website : throw new LocalizedException(new Phrase('Unknown'))
-        );
-        $stores->method('getGroup')->willReturn($group);
+        $stores->method('getStores')->willReturn([1 => $this->store(1), 2 => $this->store(2), 3 => $this->store(1)]);
+        $stores->method('getWebsites')->willReturn(array_fill_keys([1, 2], $this->createStub(Website::class)));
+        $stores->method('getGroups')->willReturn(array_fill_keys([1, 2, 4], $this->createStub(Group::class)));
 
         return new RequestScope($request, $stores);
+    }
+
+    /**
+     * @param int $ownerId The website and the group of the store view.
+     * @return Store
+     */
+    private function store(int $ownerId): Store
+    {
+        $store = $this->createStub(Store::class);
+        $store->method('getWebsiteId')->willReturn($ownerId);
+        $store->method('getStoreGroupId')->willReturn($ownerId);
+
+        return $store;
     }
 
     /**
@@ -74,6 +78,8 @@ class RequestScopeTest extends TestCase
             'an array' => [['store' => ['2']], null],
             'website' => [['website' => '1'], [1, 3]],
             'unknown website' => [['website' => '9'], null],
+            'store' => [['group' => '2'], [2]],
+            'unknown store' => [['group' => '9'], null],
             'store without store views' => [['group' => '4'], []],
             'store view wins over website' => [['store' => '2', 'website' => '1'], [2]],
         ];
