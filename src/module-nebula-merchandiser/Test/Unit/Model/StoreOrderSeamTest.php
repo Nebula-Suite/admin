@@ -13,6 +13,7 @@ use Nebula\Merchandiser\Api\V1\StoreOrderInterface;
 use Nebula\Merchandiser\Model\Assignment\GlobalOrderOnly;
 use Nebula\Merchandiser\Model\Assignment\Reader;
 use Nebula\Merchandiser\Model\Card\CardBadgePool;
+use Nebula\Merchandiser\Model\Stock\StockColumns;
 use Nebula\Theme\ViewModel\ProductThumbnailResolver;
 use PHPUnit\Framework\TestCase;
 
@@ -108,7 +109,8 @@ class StoreOrderSeamTest extends TestCase
             $this->createStub(CollectionFactory::class),
             $this->createStub(ProductThumbnailResolver::class),
             $this->createStub(CardBadgePool::class),
-            $storeOrder
+            $storeOrder,
+            new StockColumns()
         );
     }
 }
