@@ -11,9 +11,32 @@ class MoneyFormatterTest extends TestCase
 {
     use WidgetDataServices;
 
-    public function testTheConfiguredBaseCurrencyIsUsed(): void
+    protected function setUp(): void
     {
-        $this->assertSame('EUR', $this->moneyFormatter('EUR')->currencyCode(2));
+        $this->currencies = [1 => 'EUR', 2 => 'EUR', 3 => 'PLN'];
+    }
+
+    public function testStoreViewsWithOneBaseCurrencyKeepItUnconverted(): void
+    {
+        $formatter = $this->moneyFormatter('EUR');
+
+        $this->assertSame('PLN', $formatter->currencyCode(3));
+        $this->assertSame('o.x', $formatter->amountExpression('o.x', 'o', 3));
+        $this->assertSame('EUR', $formatter->currencyCode([1, 2]));
+        $this->assertSame('o.x', $formatter->amountExpression('o.x', 'o', [1, 2]));
+    }
+
+    public function testMixedOrAllStoreViewsAreConvertedToTheMainCurrency(): void
+    {
+        $formatter = $this->moneyFormatter('USD');
+
+        foreach ([null, [1, 3]] as $scope) {
+            $this->assertSame('USD', $formatter->currencyCode($scope));
+            $this->assertStringStartsWith(
+                '(o.x) * IF(COALESCE(o.base_to_global_rate, 0) > 0, o.base_to_global_rate,',
+                $formatter->amountExpression('o.x', 'o', $scope)
+            );
+        }
     }
 
     public function testAnEmptyBaseCurrencyFallsBackToUsd(): void
@@ -22,8 +45,9 @@ class MoneyFormatterTest extends TestCase
         $this->assertSame('USD', $this->moneyFormatter(null)->currencyCode());
     }
 
-    public function testAmountsAreFormattedInTheStoreCurrency(): void
+    public function testAmountsAreFormattedInTheCurrencyOfTheScope(): void
     {
-        $this->assertSame('EUR 1,234.50', $this->moneyFormatter('EUR')->format(1234.5, 2));
+        $this->assertSame('PLN 1,234.50', $this->moneyFormatter('EUR')->format(1234.5, 3));
+        $this->assertSame('EUR 1,234.50', $this->moneyFormatter('EUR')->format(1234.5));
     }
 }
