@@ -9,6 +9,7 @@ use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\DB\Select;
 use Nebula\Merchandiser\Api\V1\StoreOrderInterface;
 use Nebula\Merchandiser\Model\Card\CardBadgePool;
+use Nebula\Merchandiser\Model\Stock\StockColumns;
 use Nebula\Theme\ViewModel\ProductThumbnailResolver;
 
 /**
@@ -40,7 +41,8 @@ class Reader
         private readonly ProductCollectionFactory $productCollectionFactory,
         private readonly ProductThumbnailResolver $thumbnailResolver,
         private readonly CardBadgePool $badgePool,
-        private readonly StoreOrderInterface $storeOrder
+        private readonly StoreOrderInterface $storeOrder,
+        private readonly StockColumns $stock
     ) {
     }
 
@@ -376,27 +378,12 @@ class Reader
         $collection->setStoreId($storeId);
         $collection->addAttributeToSelect(['name', 'sku', 'price', 'thumbnail', 'status', 'visibility']);
         $collection->addIdFilter($ids);
-        $collection->joinField(
-            'qty',
-            'cataloginventory_stock_item',
-            'qty',
-            'product_id=entity_id',
-            '{{table}}.stock_id=1',
-            'left'
-        );
-        $collection->joinField(
-            'is_in_stock',
-            'cataloginventory_stock_item',
-            'is_in_stock',
-            'product_id=entity_id',
-            '{{table}}.stock_id=1',
-            'left'
-        );
+        $this->stock->join($collection);
 
         $byId = [];
         foreach ($collection as $product) {
             $id = (int) $product->getId();
-            $qty = $product->getData('qty');
+            $stock = $this->stock->read($product);
             $byId[$id] = [
                 'id' => $id,
                 'sku' => (string) $product->getSku(),
@@ -415,8 +402,8 @@ class Reader
                 'rank' => $ranks[$id] ?? 0,
                 'status' => (int) $product->getData('status'),
                 'visibility' => (int) $product->getData('visibility'),
-                'qty' => $qty !== null ? (float) $qty : null,
-                'in_stock' => (bool) $product->getData('is_in_stock'),
+                'qty' => $stock['qty'],
+                'in_stock' => $stock['in_stock'],
             ];
         }
 

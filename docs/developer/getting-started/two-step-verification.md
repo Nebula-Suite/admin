@@ -110,9 +110,11 @@ Clear **Force providers** under Stores > Configuration > Security > 2FA. The Use
 
 ## The customer half
 
-There is no on and off setting for the storefront half. Installing `Nebula_Passkey` changes the storefront at once. It overrides core's `customer_form_login` template and adds a **Sign in with a passkey** button to the login form, with its own button template for Luma and for Hyvä. It adds a security prompt card at the top of every customer account page for customers who have neither a passkey nor a confirmed two-step secret. It adds **My Passkeys** and **Two-step verification** to the account navigation. What is opt in is the customer's own enrolment, not the feature.
+Installing `Nebula_Passkey` changes the storefront at once. It overrides core's `customer_form_login` template and adds a **Sign in with a passkey** button to the login form, with its own button template for Luma and for Hyvä. It adds a security prompt card at the top of every customer account page for customers who have neither a passkey nor a confirmed two-step secret. It adds **My Passkeys** and **Two-step verification** to the account navigation. Each customer decides whether to enrol, unless **Require a second factor** is Yes and their customer group is not exempt.
 
-:::caution[Turning it off means disabling the module]
+**Show the passkey sign-in button** (`nebula_passkey/frontend/enabled`, Yes by default) is set per store view under Stores > Configuration > Security > Nebula Passkey > Storefront. No hides the button on the login page and in the Nebula Storefront account drawer. The login form override, the prompt card and the two navigation links stay.
+
+:::caution[Turning all of it off means disabling the module]
 `bin/magento module:disable Nebula_Passkey` also removes the admin passkey provider. Clear any saved `twofactorauth/general/force_providers` value naming `nebula_passkey` first. Magento drops a provider code it can no longer resolve, so the passkey leaves the forced list silently, and an administrator whose only second factor was a passkey has to enrol an authenticator app through Magento's emailed link before the admin opens again. The login form template override will also collide with a theme that overrides `customer_form_login` itself.
 :::
 
