@@ -22,9 +22,18 @@ function wrapForCaret(body: string, at: number, text: string): string {
     return parent?.matches('ul, ol') ? `<li>${text}</li>` : text;
 }
 
-/** How often `part` occurs in `whole`. */
-function count(whole: string, part: string): number {
-    return whole.split(part).length - 1;
+/** What the Visual tab may write differently beside an insertion: spaces and the break of an empty line. */
+const BLANK_START = /^(?:\s|&nbsp;|<br>)+/;
+const BLANK_END = /(?:\s|&nbsp;|<br>)+$/;
+
+/** True when `content` is `head`, the insertion and `tail`, apart from the blanks beside the insertion. */
+function holdsOnlyInsertion(content: string, head: string, inserted: string, tail: string): boolean {
+    const kept = head.replace(BLANK_END, '');
+    const rest = content.slice(kept.length).replace(BLANK_START, '');
+
+    return content.startsWith(kept)
+        && rest.startsWith(inserted)
+        && rest.slice(inserted.length).replace(BLANK_START, '') === tail.replace(BLANK_START, '');
 }
 
 /**
@@ -48,7 +57,8 @@ function difference(before: string, after: string, caret: number, inserted: stri
 
 /**
  * Keep an insertion in the form the Visual tab writes itself. A template it cannot edit, and
- * text outside the content between the header and footer, get the insertion as it is.
+ * text outside the content between the header and footer, get the insertion as it is. So does
+ * a caret inside a tag, where rebuilding would change the markup around it.
  *
  * @param source The whole template.
  * @param change The insertion at the caret.
@@ -70,9 +80,11 @@ export function placeInsertion(
     const { lead, body, trail } = frameSource(parts.content);
     const at = Math.min(Math.max(change.from - start - lead.length, 0), body.length);
     const text = wrapForCaret(body, at, change.text);
-    const content = rebuild(lead + body.slice(0, at) + text + body.slice(at) + trail);
+    const head = lead + body.slice(0, at);
+    const tail = body.slice(at) + trail;
+    const content = rebuild(head + text + tail);
 
-    return count(content, change.text) > count(parts.content, change.text) && rebuild(content) === content
-        ? difference(source, joinTemplateContent(parts, content), start + lead.length + at, change.text)
+    return holdsOnlyInsertion(content, head, text, tail) && rebuild(content) === content
+        ? difference(source, joinTemplateContent(parts, content), start + head.length, change.text)
         : change;
 }

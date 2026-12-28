@@ -264,8 +264,26 @@ describe('inserting in the Source tab', () => {
             '<p class="b">a</p>|\n<p>b</p>',
             '|{{template config_path="design/email/header_template"}}<p>a</p>',
             '<p title="|">a</p>',
+            '<p>Dear,</p><p|>Body text</p>',
+            '<|ul><li>a</li><li>b</li></ul>',
         ])('stays at the caret in %s', (marked) => {
             expect(insert(marked, text)).toBe(marked.replace('|', `${text}|`));
+        });
+
+        it.each([
+            '<h1>Hi</h1><p>a <strong>b</strong> <a href="https://example.com">c</a></p><blockquote>d</blockquote>',
+            '<ul><li>a</li><li>b</li></ul><p><br></p><ol><li>c</li></ol><p>{{var y}}&nbsp;</p>\n',
+            '<p class="b">a</p><table><tr><td>b</td></tr></table>',
+        ])('changes nothing but the caret position in %s', (source) => {
+            const withoutBlanks = (value: string): string => value.replace(/\s|&nbsp;|<br>/g, '');
+            for (let at = 0; at <= source.length; at++) {
+                const result = insert(`${source.slice(0, at)}|${source.slice(at)}`, text).replace('|', '');
+                const isKept = [text, `<p>${text}</p>`, `<li>${text}</li>`].some((inserted) =>
+                    withoutBlanks(source.slice(0, at)) + withoutBlanks(inserted) + withoutBlanks(source.slice(at))
+                        === withoutBlanks(result)
+                    || source.slice(0, at) + inserted + source.slice(at) === result);
+                expect(isKept, `caret at ${at}: ${result}`).toBe(true);
+            }
         });
     });
 });
