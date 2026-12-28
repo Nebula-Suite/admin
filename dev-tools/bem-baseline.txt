@@ -1565,13 +1565,6 @@ src/theme-adminhtml-nebula/Magento_Backend/templates/dashboard/index.phtml: nebu
 src/theme-adminhtml-nebula/Magento_Backend/templates/dashboard/index.phtml: nebula-dashboard-quicklink__desc
 src/theme-adminhtml-nebula/Magento_Backend/templates/dashboard/index.phtml: nebula-dashboard-quicklink__icon
 src/theme-adminhtml-nebula/Magento_Backend/templates/dashboard/index.phtml: nebula-dashboard-quicklink__title
-src/theme-adminhtml-nebula/Magento_Backend/templates/dashboard/index.phtml: nebula-dashboard-summary-card__content
-src/theme-adminhtml-nebula/Magento_Backend/templates/dashboard/index.phtml: nebula-dashboard-summary-card__decimals
-src/theme-adminhtml-nebula/Magento_Backend/templates/dashboard/index.phtml: nebula-dashboard-summary-card__icon
-src/theme-adminhtml-nebula/Magento_Backend/templates/dashboard/index.phtml: nebula-dashboard-summary-card__icon--orders
-src/theme-adminhtml-nebula/Magento_Backend/templates/dashboard/index.phtml: nebula-dashboard-summary-card__icon-svg
-src/theme-adminhtml-nebula/Magento_Backend/templates/dashboard/index.phtml: nebula-dashboard-summary-card__label
-src/theme-adminhtml-nebula/Magento_Backend/templates/dashboard/index.phtml: nebula-dashboard-summary-card__value
 src/theme-adminhtml-nebula/Magento_Backend/templates/dashboard/index.phtml: nebula-dashboard-welcome__greeting
 src/theme-adminhtml-nebula/Magento_Backend/templates/dashboard/index.phtml: nebula-dashboard-welcome__intro
 src/theme-adminhtml-nebula/Magento_Backend/templates/dashboard/index.phtml: nebula-dashboard-welcome__sub
