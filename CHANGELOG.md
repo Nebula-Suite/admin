@@ -4,6 +4,8 @@
 
 ### Added
 
+- Dashboard figures for any module: `KpiCardsProvider`, `SalesOverviewProvider`, `BestsellersStatsProvider` and `NewCustomersProvider` in `Nebula\Theme\Model\Dashboard`, with the period, store view, order state and currency rules they share in `Service` (Nebula-Suite/admin#108). They come from the Nebula Pro dashboard. No screen uses them yet, so the dashboard looks the same.
+
 - Grid row click mode `select` (Nebula-Suite/admin#69). The row is keyboard operable (`tabindex`, Enter and Space, `aria-current`) and dispatches a cancelable `nebula:grid-row-select` on the grid root with `detail: { gridId, id, row }`. Every row and card now carries `data-row-id`, from `settings.rowIdField` or `massActionIdField`, whatever the click mode. `edit` and `none` are unchanged.
 
 - `Nebula\Core\Api\V1\MenuCacheKeyPartProviderInterface` and a `cacheKeyProviders` argument on `Nebula\Core\Block\Menu` let a module add parts to the sidebar cache key from `di.xml`, without a plugin (Nebula-Suite/admin#54). The 86400 second lifetime is unchanged.
