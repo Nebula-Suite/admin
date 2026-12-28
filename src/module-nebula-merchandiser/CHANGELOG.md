@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Fix the "Out of stock" badge on every product added with Add products. The picker now sends each product's stock and quantity, read the same way as the cards already in the category.
+
 ## [1.2.0] - 2026-10-13
 
 - Render product cards from the shared `Nebula_Merchandiser::partials/cards.phtml` partial, with slots for the card head, meta, tags and controls, so other admin pages show the same card. The partial links the merchandiser stylesheet.
