@@ -14,6 +14,8 @@
 
 ### Fixed
 
+- Product form: saving a product no longer clears the start and end date of its special price. At a store view the special price and both dates have a "Use Default Value" box, so an untouched save no longer writes them as store view values.
+
 - With the menu on top, the section icons no longer sit under the header controls below 768px (Nebula-Suite/admin#111). They move into a panel with their names, opened by a menu button in the top bar.
 - Menu labels in the high contrast skin on hover, and in the Siteation skin in light mode, are readable again, in the narrow screen panel and in the side menu (Nebula-Suite/admin#111).
 - With the menu on top, the header date is hidden below 1280px, where it covered the section icons, and the sidebar toggle no longer shows at any width (Nebula-Suite/admin#111).
