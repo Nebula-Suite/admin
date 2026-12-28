@@ -7,6 +7,7 @@ namespace Nebula\Merchandiser\Model\Search;
 use Magento\Catalog\Model\Product\Attribute\Source\Status;
 use Magento\Catalog\Model\Product\Visibility;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory as ProductCollectionFactory;
+use Nebula\Merchandiser\Model\Stock\StockColumns;
 use Nebula\Theme\ViewModel\ProductThumbnailResolver;
 
 /**
@@ -40,7 +41,8 @@ class ProductFinder
     public function __construct(
         private readonly ProductCollectionFactory $collectionFactory,
         private readonly ProductThumbnailResolver $thumbnailResolver,
-        private readonly SeedCandidates $candidates
+        private readonly SeedCandidates $candidates,
+        private readonly StockColumns $stock
     ) {
     }
 
@@ -49,7 +51,8 @@ class ProductFinder
      * @return array{
      *     items: list<array{
      *         id: int, sku: string, name: string, price: float|null, thumbnail: string,
-     *         type_id: string, status: int, visibility: int, assigned: bool
+     *         type_id: string, status: int, visibility: int, assigned: bool,
+     *         qty: float|null, in_stock: bool
      *     }>,
      *     total: int, page: int, pageSize: int
      * }
@@ -95,7 +98,8 @@ class ProductFinder
      * @return array{
      *     items: list<array{
      *         id: int, sku: string, name: string, price: float|null, thumbnail: string,
-     *         type_id: string, status: int, visibility: int, assigned: bool
+     *         type_id: string, status: int, visibility: int, assigned: bool,
+     *         qty: float|null, in_stock: bool
      *     }>,
      *     total: int, page: int, pageSize: int, seedScope: string
      * }
@@ -155,7 +159,8 @@ class ProductFinder
      * @return array{
      *     items: list<array{
      *         id: int, sku: string, name: string, price: float|null, thumbnail: string,
-     *         type_id: string, status: int, visibility: int, assigned: bool
+     *         type_id: string, status: int, visibility: int, assigned: bool,
+     *         qty: float|null, in_stock: bool
      *     }>,
      *     total: int, page: int, pageSize: int
      * }
@@ -210,6 +215,7 @@ class ProductFinder
         // Count before paging. A search that says "24 of 24" when there are 900
         // matches is how a merchandiser concludes a product does not exist.
         $total = $collection->getSize();
+        $this->stock->join($collection);
 
         $collection->setPageSize($pageSize);
         $collection->setCurPage($page);
@@ -220,6 +226,7 @@ class ProductFinder
         $items = [];
         foreach ($collection as $product) {
             $id = (int) $product->getId();
+            $stock = $this->stock->read($product);
             $items[] = [
                 'id' => $id,
                 'sku' => (string) $product->getSku(),
@@ -234,6 +241,8 @@ class ProductFinder
                 'status' => (int) $product->getData('status'),
                 'visibility' => (int) $product->getData('visibility'),
                 'assigned' => isset($assigned[$id]),
+                'qty' => $stock['qty'],
+                'in_stock' => $stock['in_stock'],
             ];
         }
 
