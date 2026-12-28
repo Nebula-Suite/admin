@@ -38,24 +38,19 @@ class ReturningCustomersProvider
     public function getData(int $periodDays = 30, int|string|array|null $storeIds = null): array
     {
         $period = $this->periodResolver->lastDays($periodDays, $storeIds);
-        $since = $this->periodResolver->previous($period)->fromUtc;
 
         $select = $this->resourceConnection->getConnection()->select();
         $select
             ->from(['o' => $this->resourceConnection->getTableName('sales_order')], [
                 'orders' => new \Zend_Db_Expr('COUNT(*)'),
-                'returning_orders' => new \Zend_Db_Expr(
-                    'SUM(IF(by_email.first_at < o.created_at OR by_account.first_at < o.created_at, 1, 0))'
-                ),
+                'returning_orders' => new \Zend_Db_Expr(sprintf(
+                    'SUM(IF(by_email.first_at < o.created_at OR EXISTS (%s), 1, 0))',
+                    $this->earlierAccountOrder()
+                )),
             ])
             ->joinLeft(
-                ['by_email' => $this->firstOrders('customer_email', $since, $storeIds)],
-                'by_email.customer_email = o.customer_email',
-                []
-            )
-            ->joinLeft(
-                ['by_account' => $this->firstOrders('customer_id', $since, $storeIds)],
-                'by_account.customer_id = o.customer_id',
+                ['by_email' => $this->firstOrderByEmail()],
+                'by_email.email_key = ' . $this->emailKey('o'),
                 []
             );
         $this->orderStatePolicy->filterSelect($select, 'o');
@@ -90,34 +85,55 @@ class ReturningCustomersProvider
     }
 
     /**
-     * The first order ever of each buyer who ordered since $since.
+     * The first order ever of each email address.
      *
-     * @param string $buyer The `sales_order` column that identifies the buyer.
-     * @param string $since UTC timestamp.
-     * @param int|string|array<int|string>|null $storeIds
      * @return Select
      */
-    private function firstOrders(string $buyer, string $since, int|string|array|null $storeIds): Select
+    private function firstOrderByEmail(): Select
     {
-        $connection = $this->resourceConnection->getConnection();
-        $table = $this->resourceConnection->getTableName('sales_order');
-
-        $buyers = $connection->select();
-        $buyers
-            ->from(['recent' => $table], [$buyer])
-            ->where('recent.created_at >= ?', $since)
+        $select = $this->resourceConnection->getConnection()->select();
+        $select
+            ->from(['f' => $this->resourceConnection->getTableName('sales_order')], [
+                'email_key' => new \Zend_Db_Expr($this->emailKey('f')),
+                'first_at' => new \Zend_Db_Expr('MIN(f.created_at)'),
+            ])
             // Also leaves out '', which would make every order without an address one buyer.
-            ->where('LENGTH(recent.' . $buyer . ') > 0');
-        $this->storeScope->filterSelect($buyers, 'recent.store_id', $storeIds);
+            ->where('LENGTH(f.customer_email) > 0')
+            ->group('email_key');
+        $this->orderStatePolicy->filterSelect($select, 'f');
 
-        $first = $connection->select();
-        $first
-            ->from(['f' => $table], [$buyer, 'first_at' => new \Zend_Db_Expr('MIN(f.created_at)')])
-            ->where('f.' . $buyer . ' IN (?)', $buyers)
-            ->group('f.' . $buyer);
-        $this->orderStatePolicy->filterSelect($first, 'f');
+        return $select;
+    }
 
-        return $first;
+    /**
+     * An earlier order of the same customer account as order `o`.
+     *
+     * @return Select
+     */
+    private function earlierAccountOrder(): Select
+    {
+        $select = $this->resourceConnection->getConnection()->select();
+        $select
+            ->from(['e' => $this->resourceConnection->getTableName('sales_order')], [new \Zend_Db_Expr('1')])
+            ->where('e.customer_id = o.customer_id')
+            ->where('e.created_at < o.created_at');
+        $this->orderStatePolicy->filterSelect($select, 'e');
+
+        return $select;
+    }
+
+    /**
+     * SQL for a 60 bit number that stands for the email address.
+     *
+     * `customer_email` has no index, and grouping or joining a large order table on the text itself
+     * takes several times longer than on a number.
+     *
+     * @param string $alias
+     * @return string
+     */
+    private function emailKey(string $alias): string
+    {
+        return sprintf('CAST(CONV(LEFT(MD5(LOWER(%s.customer_email)), 15), 16, 10) AS UNSIGNED)', $alias);
     }
 
     /**
