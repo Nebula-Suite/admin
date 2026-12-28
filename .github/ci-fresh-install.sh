@@ -15,7 +15,8 @@ composer create-project --repository-url=https://mirror.mage-os.org/ \
     --no-install --no-interaction --no-progress --ignore-platform-reqs
 # Magento 2.4.9 requires predis ^2.0, whose every release is blocked by these two advisories
 # and which has no fixed 2.x. Ignored by ID so block-insecure stays on for everything else.
-composer config -d "$SHOP" --json policy.advisories.ignore-id '["PKSA-f9j7-4qg7-xnh7","PKSA-b567-hr8h-6y87","PKSA-xn7j-m1zk-v6f1"]'
+# Drop the predis ids once Magento 2.4.10 is out.
+composer config -d "$SHOP" --json policy.advisories.ignore-id '["PKSA-f9j7-4qg7-xnh7","PKSA-b567-hr8h-6y87","PKSA-xn7j-m1zk-v6f1","PKSA-hqv4-17sz-1xjt","PKSA-9dc3-9gw5-3ypy"]'
 composer install -d "$SHOP" --no-dev --no-interaction --no-progress --ignore-platform-reqs --prefer-dist
 cd "$SHOP"
 
