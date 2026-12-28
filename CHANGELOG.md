@@ -26,6 +26,7 @@
 - The side menu's "Free" badge, "Help & Support" and version line reach 4.5:1 in all 19 admin skins, light and dark, at rest, hover and focus. In high-contrast the badge was black on black. The fix is a lightness floor on the skin's own sidebar colours, so no skin file changes; the text is lighter than before in most skins.
 - Menu pages picked in the command palette (Cmd K) open that page instead of the dashboard when admin URL secret keys are on, which is the default. The palette now fills in the session's secret key, as the sidebar does.
 - With the menu position set to side, a deep link to a configuration group now lands below the sticky page action bar instead of behind it, on page load and from the command palette.
+- Product form: saving no longer rounds the price of a downloadable link or a configurable variation to two decimals. A stored 12.3456 stays 12.3456.
 - The gradient gate and the link contrast check in `SkinContrastTest` now run over all 19 admin skins, including the 6 shipped in `Nebula_Skin`, not just the 13 in `nebula-admin-skins` (Nebula-Suite/admin#106).
 - Link text reaches 4.5:1 against the page on dracula and magento-classic in light mode (Nebula-Suite/admin#104). It was 3.34:1 and 3.66:1. Both skins now set `--nebula-link` (dark mode keeps its colour), and `SkinContrastTest` checks the link against the page for every skin and mode.
 
