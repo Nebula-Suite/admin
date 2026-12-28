@@ -428,7 +428,8 @@ selection. All of them sit in the layout container `nebula.dashboard.widgets`, a
 | `nebula.dashboard.scope` | The scope bar: the period, and Magento's store switcher | none |
 | `nebula.dashboard.kpi` | Tiles for total sales, orders, average order value, new customers and returning customer rate, each with the change and a line per day (per week when the period is over 90 days) | `Magento_Sales::sales`, and `Magento_Customer::customer` for new customers |
 
-An admin only sees the tiles their role allows, and no widget when it allows none. The theme's
+An admin only sees the tiles their role allows, and no tiles block when it allows none. The Lifetime Sales
+card above the widgets asks for `Magento_Sales::sales` too, which stock Magento does not. The theme's
 layout moves the block `store_switcher` into the scope bar.
 
 **Add a widget.** Put a block in the container from your own `adminhtml_dashboard_index.xml`:

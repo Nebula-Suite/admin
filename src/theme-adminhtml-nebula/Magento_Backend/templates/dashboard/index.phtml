@@ -24,17 +24,7 @@ if ($hour < 12) {
     $greeting = __('Good evening');
 }
 ?>
-<?php
-/*
- * Lifetime Sales is the first total of the Sales child block. Its Average Order is left out:
- * the `widgets` container shows that for the selected period.
- */
-$salesBlock    = $block->getChildBlock('sales');
-$salesTotals   = $salesBlock instanceof \Magento\Backend\Block\Dashboard\Bar
-    ? $salesBlock->getTotals()
-    : [];
-$lifetimeSales = $salesTotals[0] ?? null;
-?>
+<?php $lifetimeSales = $block->getData('lifetime_sales')->getTotal($block->getChildBlock('sales')); ?>
 <div class="nebula-dashboard-page">
     <!-- Welcome row: greeting (left ~40%) + Lifetime Sales feature card (right ~60%) -->
     <div class="nebula-dashboard-welcome">

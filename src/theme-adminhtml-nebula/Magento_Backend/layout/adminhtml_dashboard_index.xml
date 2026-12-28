@@ -4,6 +4,7 @@
         <referenceBlock name="dashboard">
             <arguments>
                 <argument name="header_date" xsi:type="object">Nebula\Theme\ViewModel\HeaderDate</argument>
+                <argument name="lifetime_sales" xsi:type="object">Nebula\Theme\ViewModel\Dashboard\LifetimeSales</argument>
             </arguments>
         </referenceBlock>
         <!-- The scope bar holds the one store selection of the page, and the key figures replace the totals. -->

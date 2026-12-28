@@ -8,6 +8,8 @@
 
 - The Dashboard tab has a scope bar and key figure tiles (Nebula-Suite/admin#108). One period (7, 30, 90 or 365 days) and Magento's store switcher in the bar set the scope of total sales, orders, average order value, new customers and returning customer rate, each with its change from the period before and a line of its course. The tiles follow the role's sales and customer rights and are cached for five minutes. They replace the average order, revenue, tax, shipping and quantity cards. The theme's layout removes the block `dashboard.totals` and moves `store_switcher` into the bar. New widgets go in the layout container `nebula.dashboard.widgets`, and `Nebula\Theme\Api\V1\DashboardScopeInterface` lets a module supply the period and store views.
 
+- The Lifetime Sales card on the dashboard only shows to a role with the sales right (`Magento_Sales::sales`), the same right the sales tiles ask for (Nebula-Suite/admin#108). This differs from stock Magento, which shows Lifetime Sales and Average Order to every role that can open the dashboard.
+
 - Grid row click mode `select` (Nebula-Suite/admin#69). The row is keyboard operable (`tabindex`, Enter and Space, `aria-current`) and dispatches a cancelable `nebula:grid-row-select` on the grid root with `detail: { gridId, id, row }`. Every row and card now carries `data-row-id`, from `settings.rowIdField` or `massActionIdField`, whatever the click mode. `edit` and `none` are unchanged.
 
 - `Nebula\Core\Api\V1\MenuCacheKeyPartProviderInterface` and a `cacheKeyProviders` argument on `Nebula\Core\Block\Menu` let a module add parts to the sidebar cache key from `di.xml`, without a plugin (Nebula-Suite/admin#54). The 86400 second lifetime is unchanged.
