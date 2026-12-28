@@ -225,12 +225,47 @@ export function createNebulaMenuTop(): { init(): void } {
     };
 }
 
+/**
+ * The panel that holds the horizontal menu on narrow screens.
+ * @returns The Alpine component for the menu button and its panel.
+ */
+export function createNebulaTopbarPanel() {
+    return {
+        open: false,
+
+        close(): void {
+            this.open = false;
+        },
+
+        /**
+         * Closes once focus moves elsewhere, so the panel never covers the focused control.
+         * @param event The focusout event, listened for on the panel's wrapper.
+         */
+        closeOnFocusLeave(event: FocusEvent): void {
+            const wrapper = event.currentTarget as HTMLElement;
+            const next = event.relatedTarget as Node | null;
+            if (next && !wrapper.contains(next)) this.close();
+        },
+
+        /**
+         * Closes and returns focus to the menu button.
+         * @param toggle The menu button.
+         */
+        dismiss(toggle: HTMLElement): void {
+            if (!this.open) return;
+            this.close();
+            toggle.focus();
+        },
+    };
+}
+
 export function registerNebulaMenu(): void {
     document.addEventListener('alpine:init', () => {
         window.Alpine.data('nebulaMenuSidebar', (config: MenuConfig) =>
             createNebulaMenuSidebar(config),
         );
         window.Alpine.data('nebulaMenuTop', () => createNebulaMenuTop());
+        window.Alpine.data('nebulaTopbarPanel', () => createNebulaTopbarPanel());
         window.Alpine.data('nebulaMenuMagento', () => createNebulaMenuMagento());
     });
 }

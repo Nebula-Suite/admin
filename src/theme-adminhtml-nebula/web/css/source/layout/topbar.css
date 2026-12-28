@@ -71,10 +71,12 @@
     @apply flex ml-2;
   }
   .nebula-topbar-menu {
-    @apply absolute inset-x-0 top-full hidden grid-cols-2 overflow-y-auto border-b border-nebula-800;
+    @apply absolute inset-x-0 top-full hidden grid-cols-2 overflow-y-auto border-b;
     max-height: calc(100dvh - 5rem);
     min-width: 0;
-    background: var(--color-nebula-900);
+    /* The side menu colours, which each skin keeps readable as text. */
+    border-color: var(--nebula-sidebar-border);
+    background: var(--nebula-sidebar-via);
   }
   .nebula-topbar-menu.is-open {
     @apply grid;
@@ -87,6 +89,15 @@
   }
   .nebula-topbar-entry .nebula-topbar-item {
     @apply w-full justify-start gap-3 px-3;
+    color: var(--nebula-sidebar-text);
+  }
+  .nebula-topbar-entry .nebula-topbar-item:hover {
+    background: var(--nebula-sidebar-hover-bg);
+    color: var(--nebula-sidebar-text-active);
+  }
+  .nebula-topbar-entry .nebula-topbar-item.is-active {
+    background: var(--nebula-sidebar-active-bg);
+    color: var(--nebula-sidebar-text-active);
   }
   .nebula-topbar-label {
     @apply block truncate text-sm;

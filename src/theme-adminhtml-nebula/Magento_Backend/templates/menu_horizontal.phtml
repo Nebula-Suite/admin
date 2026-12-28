@@ -10,8 +10,9 @@ $data = $block->getNebulaMenuData();
 $items = $data['items'];
 $activeParents = $data['activeParents'];
 ?>
-<div x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
-<button type="button" @click="open = !open" :aria-expanded="open" aria-controls="nebula-topbar-menu"
+<div x-data="nebulaTopbarPanel()" @click.outside="close()" @focusout="closeOnFocusLeave($event)"
+     @keydown.escape="dismiss($refs.toggle)">
+<button type="button" x-ref="toggle" @click="open = !open" :aria-expanded="open" aria-controls="nebula-topbar-menu"
         aria-label="<?= htmlspecialchars((string) __('Menu'), ENT_QUOTES) ?>"
         class="nebula-topbar-item nebula-topbar-toggle">
     <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
