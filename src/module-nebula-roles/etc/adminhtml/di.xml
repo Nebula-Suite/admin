@@ -33,6 +33,12 @@
         <plugin name="nebula_roles_protect_product_attributes_form"
                 type="Nebula\Roles\Plugin\ProtectProductAttributes"
                 sortOrder="10"/>
+        <plugin name="nebula_roles_protect_variation_attributes"
+                type="Nebula\Roles\Plugin\ProtectVariationAttributes"
+                sortOrder="10"/>
+        <plugin name="nebula_roles_protect_variation_prices"
+                type="Nebula\Roles\Plugin\ProtectVariationPrices"
+                sortOrder="10"/>
     </type>
 
     <!-- Still covers anything in adminhtml that does go through the repository. -->

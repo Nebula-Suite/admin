@@ -115,6 +115,7 @@ class ConfigurableOptions implements ArgumentInterface
             'parentName' => (string) $entity->getName(),
             'parentPrice' => PriceValue::format($entity->getData('price')),
             'parentWeight' => $this->decimal($entity->getData('weight')),
+            'canEditPrice' => $this->fieldAclGuard->isEditable('price'),
         ];
     }
 
