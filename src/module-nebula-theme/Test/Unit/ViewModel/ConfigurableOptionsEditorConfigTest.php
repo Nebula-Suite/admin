@@ -129,7 +129,8 @@ class ConfigurableOptionsEditorConfigTest extends TestCase
             $type ?? $this->createStub(Configurable::class),
             $factory,
             $this->createStub(ProductThumbnailResolver::class),
-            $this->storeLabels ?? $this->createStub(SuperAttributeStoreLabels::class)
+            $this->storeLabels ?? $this->createStub(SuperAttributeStoreLabels::class),
+            $this->createStub(\Nebula\Form\Model\Field\FieldAclGuard::class)
         );
     }
 

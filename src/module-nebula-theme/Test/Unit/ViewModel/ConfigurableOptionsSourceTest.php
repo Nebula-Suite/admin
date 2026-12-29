@@ -37,7 +37,8 @@ class ConfigurableOptionsSourceTest extends TestCase
             $this->createStub(Configurable::class),
             $this->collectionFactory,
             $this->createStub(ProductThumbnailResolver::class),
-            $this->storeLabels ?? $this->createStub(SuperAttributeStoreLabels::class)
+            $this->storeLabels ?? $this->createStub(SuperAttributeStoreLabels::class),
+            $this->createStub(\Nebula\Form\Model\Field\FieldAclGuard::class)
         );
     }
 
