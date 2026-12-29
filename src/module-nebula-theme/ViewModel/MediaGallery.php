@@ -72,7 +72,10 @@ class MediaGallery implements ArgumentInterface
         $imagesData = [];
         foreach ($existingImages as $img) {
             $filePath = (string) ($img['file'] ?? '');
-            $thumbUrl = $this->resolveThumbUrl($entity, $filePath);
+            $isUpload = str_ends_with($filePath, '.tmp');
+            $thumbUrl = $isUpload
+                ? $this->mediaConfig->getTmpMediaUrl(substr($filePath, 0, -4))
+                : $this->resolveThumbUrl($entity, $filePath);
             $imagesData[] = [
                 'value_id' => $img['value_id'] ?? null,
                 'file' => $filePath,
@@ -85,7 +88,7 @@ class MediaGallery implements ArgumentInterface
                 'video' => ($img['media_type'] ?? 'image') === 'image'
                     ? []
                     : array_intersect_key($img, array_flip(self::VIDEO_FIELDS)),
-                'new' => false,
+                'new' => $isUpload,
                 // One shape at every scope: a missing key reads as undefined in a binding, and Alpine
                 // turns that into a present boolean attribute.
                 'use_default' => [

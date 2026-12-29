@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Nebula\Theme\Model\Product\RefusedNewProduct;
+
 /** @var \Magento\Framework\View\Element\Template $block */
 /** @var \Nebula\Theme\ViewModel\StockFields $viewModel */
 
@@ -16,13 +18,15 @@ if (!$viewModel instanceof \Nebula\Theme\ViewModel\StockFields) {
 $entity = $block->getData('entity');
 $formBlock = $block->getData('form_block');
 
-$stockItem = $viewModel->getStockItem(($entity && $entity->getId()) ? (int) $entity->getId() : null);
+$stockItem = $viewModel->getStockItem(($entity && $entity->getId()) ? (int) $entity->getId() : null)
+    ?? $entity?->getData(RefusedNewProduct::STOCK_ITEM);
 
 $qty = $stockItem ? (float) $stockItem->getQty() : 0;
 $isInStock = $stockItem ? (int) $stockItem->getIsInStock() : 1;
 $isQtyProduct = $formBlock ? $formBlock->isQtyProduct() : true;
 $typeId = (string) (($formBlock ? $formBlock->getFieldValue('type_id') : null) ?? 'simple');
-$sourceRows = $viewModel->getSourceRows($typeId, ($entity && $entity->getId()) ? (string) $entity->getSku() : null);
+$sourceRows = $entity?->getData(RefusedNewProduct::SOURCE_ROWS)
+    ?? $viewModel->getSourceRows($typeId, ($entity && $entity->getId()) ? (string) $entity->getSku() : null);
 
 // Advanced inventory config — values come from the stock item; config defaults
 // from the StockFields ViewModel. Each entry: current value, useConfig flag,
