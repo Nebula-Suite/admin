@@ -5,7 +5,10 @@
  * added again, so a saved image keeps its record and posts the new file beside it.
  */
 
-import { describe, expect, it } from 'vitest';
+import Alpine from 'alpinejs';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
 import { createMediaGallery, serializeReplacements, type GalleryImage } from '../components/catalog/media-gallery';
 
 const EDITED = { file: '/a/edited.png.tmp', url: 'https://shop.test/media/tmp/a/edited.png' };
@@ -69,5 +72,38 @@ describe('replacing a picture uploaded in this session', () => {
         expect([gallery.baseImage, gallery.smallImage, gallery.thumbnailImage, gallery.swatchImage])
             .toEqual([EDITED.file, '/m/a.jpg', '', EDITED.file]);
         expect(serializeReplacements(gallery)).toEqual([]);
+    });
+});
+
+describe('the role radios of a replaced upload', () => {
+    const TEMPLATE = resolve(__dirname, '../../../../module-nebula-theme/view/adminhtml/templates/eav/snippet/media_gallery.phtml');
+
+    afterEach(() => {
+        Alpine.destroyTree(document.body);
+        document.body.innerHTML = '';
+    });
+
+    it('post the new file, not the one that is gone', async () => {
+        const radios = readFileSync(TEMPLATE, 'utf8').match(/<input type="radio"[^>]*>/g) ?? [];
+        expect(radios).toHaveLength(4);
+
+        const upload = '/n/new.jpg.tmp';
+        const gallery = Alpine.reactive(createMediaGallery({
+            images: [image(null, upload)],
+            baseImage: upload, smallImage: upload, thumbnailImage: upload, swatchImage: upload,
+        }));
+        document.body.innerHTML = `<form><template x-for="img in images" :key="img.position"><div>${radios.join('')}</div></template></form>`;
+        const form = document.querySelector('form')!;
+        Alpine.addScopeToNode(form, gallery);
+        Alpine.initTree(form);
+        await Alpine.nextTick();
+        const values = (): string[] => [...form.querySelectorAll('input')].map((radio) => radio.value);
+        expect(values()).toEqual([upload, upload, upload, upload]);
+
+        gallery.replaceImage(gallery.images[0]!, EDITED);
+        await Alpine.nextTick();
+
+        expect(values()).toEqual([EDITED.file, EDITED.file, EDITED.file, EDITED.file]);
+        expect([...form.querySelectorAll('input')].every((radio) => radio.checked)).toBe(true);
     });
 });
