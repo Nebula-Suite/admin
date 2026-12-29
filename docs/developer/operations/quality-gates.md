@@ -22,30 +22,22 @@ That is the exact step CI runs. It links the shared gates package from `dev-tool
 
 The harness belongs to the source repository alone. It is in none of the 27 split packages the metapackage installs, so on a store there is nothing to run beyond the two commands at the end of this page.
 
-About three minutes, no browser, no live Magento, same answer on every machine:
+No browser is needed. From the repository root:
 
 ```bash
-dev-tools/vendor/bin/nebula-gates              # structural checks over the tree
-dev-tools/vendor/bin/phpunit --testsuite unit  # PHP unit tests
-dev-tools/vendor/bin/phpcs                     # PSR-12 and the Magento standard
-cd src/theme-adminhtml-nebula/web
-npm run typecheck                              # tsc --noEmit
-npm test                                       # vitest
+NEBULA_MAGENTO_ROOT=/path/to/magento dev-tools/run-blocking-gates.sh
 ```
 
-Or all of it at once, from the repository root:
+`NEBULA_MAGENTO_ROOT` points to an installed Magento and has no default. The command also needs network and git access, because it installs dependencies and checks out the sibling repositories that CI uses.
 
-```bash
-dev-tools/run-blocking-gates.sh
-```
+It runs the checks that block a pull request in CI, including `phpstan`. CI alone covers the fresh install, the Composer resolution without UI Bridge, the PHP version matrix and the Playwright workflow.
 
 A red here is your change. The structural gates check things a test suite cannot: no new RequireJS outside the allowlist, every definition has an `acl`, the split map matches the tree, the knowledge docs validate, and more.
 
-Two further checks are deterministic and expected green, but need a bootstrapped Magento install:
+One further check is deterministic and expected green, but needs a bootstrapped Magento install:
 
 ```bash
-dev-tools/vendor/bin/phpstan analyse           # at the level the harness configures, PHP 8.3 floor
-bin/magento nebula:lint                        # every definition against its schema
+bin/magento nebula:lint        # every definition against its schema
 ```
 
 Two of the PHP tools have shorter forms defined in the root `composer.json`. `composer phpcs` is identical to `dev-tools/vendor/bin/phpcs`, and `composer phpstan` runs the analysis with `--memory-limit=2G`. Both still need the harness installed first.
