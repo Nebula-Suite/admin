@@ -134,7 +134,8 @@ class ProtectProductAttributes
                 continue;
             }
 
-            if (!ValueComparator::same($new, $stored[$code] ?? null)
+            if (
+                !ValueComparator::same($new, $stored[$code] ?? null)
                 && !$this->followsConfig($product, $stored, $code)
             ) {
                 return $code;
