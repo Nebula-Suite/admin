@@ -78,7 +78,10 @@ class MediaUsagePool
                 $found = $source->findUsages($paths);
             } catch (Throwable $exception) {
                 $complete = false;
-                $problems[] = (string) __('The "%1" source could not be read.', $source->getLabel());
+                $problems[] = (string) __(
+                    'The usage check failed: the "%1" source could not be read.',
+                    $source->getLabel()
+                );
                 $this->logger->warning(sprintf(
                     'Nebula media usage source %s failed: %s',
                     $source::class,
@@ -90,28 +93,17 @@ class MediaUsagePool
 
             foreach ($found as $path => $entries) {
                 foreach ($entries as $entry) {
-                    $usages[(string) $path][] = $entry;
-                }
-            }
+                    // Two sources can know the same reference; keep the one that can name it.
+                    $key = $entry->entityType . '|' . $entry->entityId . '|' . $entry->field;
 
-            // Core's tracking only covers files its gallery synchronisation has seen. A path it has
-            // no asset row for is unknown rather than unused, and saying so is the whole reason a
-            // merchant can trust the times this reports zero.
-            if ($source instanceof CoreContentUsageSource) {
-                $unknown = $source->findUnknownPaths($paths);
-
-                if ($unknown !== []) {
-                    $complete = false;
-                    $problems[] = (string) __(
-                        '%1 file(s) are not in Magento\'s media gallery index, so their usage is unknown. '
-                        . 'Run media gallery synchronisation and try again.',
-                        count($unknown)
-                    );
+                    if (!isset($usages[(string) $path][$key]) || $entry->title !== null) {
+                        $usages[(string) $path][$key] = $entry;
+                    }
                 }
             }
         }
 
-        return new UsageReport($usages, $complete, $problems);
+        return new UsageReport(array_map('array_values', $usages), $complete, $problems);
     }
 
     /**
