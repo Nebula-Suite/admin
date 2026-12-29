@@ -75,6 +75,11 @@ The seams that change the admin chrome and the surfaces around grids and forms.
 <p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
 </article>
 <article class="card">
+<h3 class="card-title"><a class="stretched-link" href="#product-picture-actions">Product picture actions</a></h3>
+<p class="card-body">Add a button to each picture on the product form.</p>
+<p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
+</article>
+<article class="card">
 <h3 class="card-title"><a class="stretched-link" href="#category-merchandising-strategies">Category merchandising strategies</a></h3>
 <p class="card-body">Add a merchandising strategy.</p>
 <p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
@@ -823,6 +828,35 @@ so a caller has to build those two routes itself.
 :::
 
 *Source: `Nebula/backendMedia/etc/di.xml`, `Nebula/backendMedia/etc/adminhtml/di.xml`, `Nebula/backendMedia/etc/adminhtml/routes.xml`, `Nebula/backendMedia/Block/Adminhtml/Assets.php`, `Nebula/backendMedia/Controller/Adminhtml/Browser/AbstractJson.php`, `Nebula/backendMedia/Api/V1/*.php`.*
+
+</section>
+
+<section class="panel">
+
+## Product picture actions
+
+**What it is.** A slot under the roles of each picture on the product form. It is empty in this package. Video rows do not show it.
+
+**Contract.** Add a child block with the alias `gallery_image_actions` to the product form block. Use the `catalog_product_form` handle, so a new product gets it too.
+
+```xml
+<!-- view/adminhtml/layout/catalog_product_form.xml -->
+<referenceBlock name="nebula.catalog_product_edit">
+    <block class="Magento\Framework\View\Element\Template"
+           name="acme.gallery_image_actions"
+           as="gallery_image_actions"
+           template="Acme_Images::gallery-image-actions.phtml"/>
+</referenceBlock>
+```
+
+The markup is repeated for every picture, so give it no `id`. Two names are in scope for Alpine:
+
+* `img`, the picture. `img.source_url` is the full size file, `img.url` is a thumbnail.
+* `replaceImage(img, { file, url })`, which shows another picture on that row. Pass the `file` and `url` that Magento's `catalog/product_gallery/upload` answers, so the file is in the product tmp folder.
+
+**What is saved.** A picture uploaded since the page was opened takes the new file. A saved picture keeps its `file` and `value_id`, and the new file is posted as `product[media_gallery][images][v<value_id>][replacement]`. Magento ignores that key. The module that calls `replaceImage()` must handle it when the product is saved, and must check the path and the `value_id`, because a request can hold any value.
+
+*Source: `Nebula/Theme/view/adminhtml/templates/eav/snippet/media_gallery.phtml`, `web/ts/components/catalog/media-gallery.ts`.*
 
 </section>
 

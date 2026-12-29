@@ -27,6 +27,9 @@ $smallImage = $entity ? $entity->getData('small_image') : null;
 $thumbnail = $entity ? $entity->getData('thumbnail') : null;
 $swatchImage = $entity ? $entity->getData('swatch_image') : null;
 
+// Rendered inside each picture's row, where `img` and `replaceImage(img, { file, url })` are in scope.
+$imageActions = trim((string) $formBlock->getChildHtml('gallery_image_actions'));
+
 $imagesData = $viewModel->buildImagesData($entity, $existingImages);
 
 $configJson = json_encode([
@@ -111,7 +114,7 @@ $configJson = json_encode([
 
     <!-- Image list (drag to reorder) -->
     <div class="space-y-4" x-ref="imageList" :style="dragIndex !== null ? 'min-height:' + $refs.imageList.offsetHeight + 'px' : ''">
-        <template x-for="(img, index) in visibleImages" :key="img.file + '_' + index">
+        <template x-for="(img, index) in visibleImages" :key="postKey(img) + '_' + index">
             <div class="nebula-media-row"
                  :class="{
                     'is-dragging': dragIndex === getRealIndex(img),
@@ -195,6 +198,12 @@ $configJson = json_encode([
                             <?= $escaper->escapeHtml((string) __('Swatch')) ?>
                         </label>
                     </div>
+
+                    <?php if ($imageActions !== '') : ?>
+                        <template x-if="(img.media_type || 'image') === 'image'">
+                            <div class="flex items-center gap-2 flex-wrap"><?= /* @noEscape */ $imageActions ?></div>
+                        </template>
+                    <?php endif; ?>
 
                     <!-- Hidden fields -->
                     <input type="hidden" :name="'product[media_gallery][images][' + postKey(img) + '][file]'" :value="img.file">
