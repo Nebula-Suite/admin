@@ -9,6 +9,7 @@ use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\DB\Select;
 use Nebula\Merchandiser\Api\V1\StoreOrderInterface;
 use Nebula\Merchandiser\Model\Card\CardBadgePool;
+use Nebula\Merchandiser\Model\Stock\Salability;
 use Nebula\Merchandiser\Model\Stock\StockColumns;
 use Nebula\Theme\ViewModel\ProductThumbnailResolver;
 
@@ -42,7 +43,8 @@ class Reader
         private readonly ProductThumbnailResolver $thumbnailResolver,
         private readonly CardBadgePool $badgePool,
         private readonly StoreOrderInterface $storeOrder,
-        private readonly StockColumns $stock
+        private readonly StockColumns $stock,
+        private readonly Salability $salability
     ) {
     }
 
@@ -256,6 +258,7 @@ class Reader
     ): array {
         $pageIds = array_keys($positions);
         $items = $pageIds === [] ? [] : $this->hydrate($pageIds, $positions, $ranks, $storeId);
+        $items = $this->salability->mark($items, $storeId);
         $badges = $this->badgePool->forPage(array_column($items, 'id'), $categoryId, $storeId);
         $items = array_map(
             static fn (array $item): array => $item + ['badges' => $badges[$item['id']] ?? []],
