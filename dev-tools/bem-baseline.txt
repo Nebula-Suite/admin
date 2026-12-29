@@ -833,7 +833,6 @@ src/module-nebula-theme/Test/Unit/Block/DocumentStateLabelTest.php: nebula-chip-
 src/module-nebula-theme/Test/Unit/Block/DocumentStateLabelTest.php: nebula-chip--warning
 src/module-nebula-theme/Test/Unit/Renderer/Column/OrderStatusRendererTest.php: nebula-chip--error
 src/module-nebula-theme/Test/Unit/Renderer/Column/OrderStatusRendererTest.php: nebula-chip--info
-src/module-nebula-theme/Test/Unit/View/SeoPreviewRatingTest.php: nebula-serp__star
 src/module-nebula-theme/Test/Unit/ViewModel/ShopInfoEditionTest.php: nebula-edition-badge--free
 src/module-nebula-theme/Test/Unit/ViewModel/ShopInfoEditionTest.php: nebula-edition-badge--pro
 src/module-nebula-theme/Test/Unit/ViewModel/ShopInfoSessionStorageTest.php: nebula-chip--muted
@@ -1130,9 +1129,6 @@ src/module-nebula-theme/view/adminhtml/templates/eav/snippet/new_dates.phtml: ne
 src/module-nebula-theme/view/adminhtml/templates/eav/snippet/new_dates.phtml: nebula-inline-control__label
 src/module-nebula-theme/view/adminhtml/templates/eav/snippet/new_dates.phtml: nebula-option-card__meta
 src/module-nebula-theme/view/adminhtml/templates/eav/snippet/seo_preview.phtml: nebula-serp__desc
-src/module-nebula-theme/view/adminhtml/templates/eav/snippet/seo_preview.phtml: nebula-serp__meta
-src/module-nebula-theme/view/adminhtml/templates/eav/snippet/seo_preview.phtml: nebula-serp__star
-src/module-nebula-theme/view/adminhtml/templates/eav/snippet/seo_preview.phtml: nebula-serp__star--empty
 src/module-nebula-theme/view/adminhtml/templates/eav/snippet/seo_preview.phtml: nebula-serp__title
 src/module-nebula-theme/view/adminhtml/templates/eav/snippet/seo_preview.phtml: nebula-serp__url
 src/module-nebula-theme/view/adminhtml/templates/eav/snippet/special_price.phtml: nebula-form-row__label
@@ -1909,9 +1905,6 @@ src/theme-adminhtml-nebula/web/css/source/components/forms.css: nebula-save-over
 src/theme-adminhtml-nebula/web/css/source/components/forms.css: nebula-save-overlay__spinner
 src/theme-adminhtml-nebula/web/css/source/components/forms.css: nebula-save-overlay__track
 src/theme-adminhtml-nebula/web/css/source/components/forms.css: nebula-serp__desc
-src/theme-adminhtml-nebula/web/css/source/components/forms.css: nebula-serp__meta
-src/theme-adminhtml-nebula/web/css/source/components/forms.css: nebula-serp__star
-src/theme-adminhtml-nebula/web/css/source/components/forms.css: nebula-serp__star--empty
 src/theme-adminhtml-nebula/web/css/source/components/forms.css: nebula-serp__title
 src/theme-adminhtml-nebula/web/css/source/components/forms.css: nebula-serp__url
 src/theme-adminhtml-nebula/web/css/source/components/forms.css: nebula-switch-label--on
