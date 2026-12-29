@@ -40,6 +40,11 @@ The seams that change the admin chrome and the surfaces around grids and forms.
 <p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
 </article>
 <article class="card">
+<h3 class="card-title"><a class="stretched-link" href="#dashboard-figures">Dashboard figures</a></h3>
+<p class="card-body">Sales, bestseller and customer figures for your own card.</p>
+<p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
+</article>
+<article class="card">
 <h3 class="card-title"><a class="stretched-link" href="#menu-icons">Menu icons</a></h3>
 <p class="card-body">Override or add menu icons.</p>
 <p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
@@ -336,6 +341,72 @@ data under `nebulaBriefPreset`.
 and `technical`. The tab is the layout block `nebula.morning.brief`, a child of `dashboard`.
 
 *Source: `src/module-nebula/Api/V1/BriefBlockProviderInterface.php`, `src/module-nebula/Model/Brief/BlockPool.php`, `src/module-nebula/Model/Brief/DailySeries.php`, `src/module-nebula/Model/Brief/PresetPool.php`, `src/module-nebula-theme/etc/adminhtml/di.xml`.*
+
+</section>
+
+<section class="panel">
+
+## Dashboard figures
+
+**What it is.** Six data providers with the common shop figures, for a module that draws its own
+dashboard card or widget. They return arrays and render nothing, so nothing on the stock
+dashboard changes when you use them.
+
+| Class in `Nebula\Theme\Model\Dashboard` | `getData()` arguments | Returns |
+|---|---|---|
+| `KpiCardsProvider` | `$metric`, `$periodDays`, `$storeIds` | `sales_cards` (lifetime sales, average order) for the metric `sales`, or `totals_cards` (revenue, tax, shipping, quantity) for `totals` |
+| `SalesOverviewProvider` | `$periodDays`, `$storeIds` | `summary` with revenue, orders and average order value, the same for the period before and the change. `trend` and `previous_trend` with one row per day |
+| `BestsellersStatsProvider` | `$limit`, `$periodDays`, `$storeIds` | `summary` and `rows`, ranked on quantity sold |
+| `NewCustomersProvider` | `$periodDays`, `$storeIds` | `value`, `label`, `delta_pct` (null when the period before had none), `footnote`, `customers`, `previous_customers`, `trend` and `previous_trend` |
+| `ReturningCustomersProvider` | `$periodDays`, `$storeIds` | `summary` with the share of orders from buyers who ordered before (`rate_pct`, null without orders), the same for the period before and the difference in points. `trend` and `previous_trend` |
+| `SalesByStoreProvider` | `$periodDays`, `$storeIds` | `total_revenue` and `rows` with revenue, orders and share per store view, highest first |
+
+`$storeIds` is a store view id, a list of ids, or null for every store view. For a website or a store,
+pass the ids of its store views.
+
+Inject the provider you need:
+
+```php
+use Nebula\Theme\Model\Dashboard\SalesOverviewProvider;
+
+public function __construct(private readonly SalesOverviewProvider $salesOverview)
+{
+}
+
+public function getFigures(): array
+{
+    return $this->salesOverview->getData(30, 2);
+}
+```
+
+**Rules they share.** The classes in `Nebula\Theme\Model\Dashboard\Service` hold these, and you
+can inject them in a provider of your own, so its figures match.
+
+- `PeriodResolver`: the last N days are whole days and include today. The clock is that of the
+  selected store views when they share a timezone, otherwise that of the default configuration. The
+  period before stops at the same time of day, so a running day is compared with the same part of a
+  day. The Today tab ends its period yesterday, so the two can differ.
+- `StoreScope`: null, an empty string and 0 mean every store view. An empty list matches nothing. An
+  id that is not a store view throws `NoSuchEntityException`.
+- `OrderStatePolicy`: cancelled orders do not count. Bestsellers also leave out the cancelled part of
+  an order row.
+- `MoneyFormatter`: store views with the same base currency are shown in it. Every store view, or
+  store views with different base currencies, are converted to the main currency at the rate stored
+  on each order. An order without a rate counts in full when it is in the main currency or has no
+  currency code, and as zero otherwise. Use `amountExpression()` in your own query to follow this
+  rule.
+- `DailyFigures`: runs one query, grouped by day, over a period and the period before it, and fills
+  the days without rows.
+
+**Returning customers.** An earlier order counts when it has the same customer account or the same
+email address, so guests are included. It counts from any store view, also when you select one.
+
+**Access and caching are yours.** The providers do not check ACL and do not cache. Check the
+resource before you call one, and cache the result. The database does the adding up, but on a very
+large shop some figures still take seconds. With a million orders, returning customers took
+about 1 second for 30 days and 2.4 seconds for 365 days, and bestsellers up to 6 seconds for 365 days.
+
+*Source: `src/module-nebula-theme/Model/Dashboard/`.*
 
 </section>
 

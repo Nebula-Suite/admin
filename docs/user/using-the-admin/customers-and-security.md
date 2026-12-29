@@ -149,7 +149,7 @@ The customer list can show the same information. Two columns, **Passkeys** and *
 ![The My Passkeys page](../images/using-the-admin/admin-passkeys-light.png)
 ![The My Passkeys page](../images/using-the-admin/admin-passkeys-dark.png)
 
-System > Permissions > My Passkeys manages the passkeys you use to sign in to the admin. **Add Passkey** follows your browser's prompt, then asks for a name to tell your passkeys apart. The table shows created and last used dates (**Never** if unused), with **Rename** in place and **Delete**, which asks first.
+System > Permissions > My Passkeys manages the passkeys you use to sign in to the admin. **Add Passkey** asks for a name to tell your passkeys apart, then follows your browser's prompt. The table shows created and last used dates (**Never** if unused), with **Rename** in place and **Delete**, which asks first.
 
 A passkey can only be created by the person who will use it, on their own device. An administrator editing another user can remove that user's passkeys so they can start again, but cannot create one for them.
 

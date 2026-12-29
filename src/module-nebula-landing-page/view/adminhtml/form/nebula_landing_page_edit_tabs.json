@@ -422,7 +422,6 @@
                       "url_field": "url_key",
                       "url_placeholder": "black-friday",
                       "entity_noun": "landing page",
-                      "show_rating": false,
                       "title_placeholder": "Landing Page Title"
                     }
                   ]
