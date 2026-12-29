@@ -134,12 +134,29 @@ class ProtectProductAttributes
                 continue;
             }
 
-            if (!ValueComparator::same($new, $stored[$code] ?? null)) {
+            if (!ValueComparator::same($new, $stored[$code] ?? null)
+                && !$this->followsConfig($product, $stored, $code)
+            ) {
                 return $code;
             }
         }
 
         return null;
+    }
+
+    /**
+     * A "Use Config" field stays one. A REST read answers it with the configured value rather than
+     * the stored one, so sending that back is not a change.
+     *
+     * @param array<string, mixed> $stored
+     */
+    private function followsConfig(ProductInterface $product, array $stored, string $code): bool
+    {
+        $flag = $code === 'enable_qty_increments' ? 'use_config_enable_qty_inc' : 'use_config_' . $code;
+
+        return in_array($flag, StockValues::USE_CONFIG, true)
+            && !empty($stored[$flag])
+            && !empty($this->stockValue($product, $flag));
     }
 
     /**
