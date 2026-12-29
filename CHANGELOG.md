@@ -8,6 +8,8 @@
 
 - Grid row click mode `select` (Nebula-Suite/admin#69). The row is keyboard operable (`tabindex`, Enter and Space, `aria-current`) and dispatches a cancelable `nebula:grid-row-select` on the grid root with `detail: { gridId, id, row }`. Every row and card now carries `data-row-id`, from `settings.rowIdField` or `massActionIdField`, whatever the click mode. `edit` and `none` are unchanged.
 
+- An internal note on a customer (Nebula-Suite/admin#71): a text field on the customer form, up to 2000 characters, behind its own permission `Nebula_Theme::customer_note`. A module in the admin reads and writes it through `Nebula\Theme\Api\V1\CustomerNoteManagerInterface`, which is bound in the adminhtml area only. The note is stored in the new table `nebula_customer_note` and is not a customer attribute, so it does not reach the storefront, REST, GraphQL, emails or exports. Needs `setup:upgrade`. Roles with an explicit resource list do not get the field until the permission is ticked.
+
 - `Nebula\Core\Api\V1\MenuCacheKeyPartProviderInterface` and a `cacheKeyProviders` argument on `Nebula\Core\Block\Menu` let a module add parts to the sidebar cache key from `di.xml`, without a plugin (Nebula-Suite/admin#54). The 86400 second lifetime is unchanged.
 
 - The Nebula product form lists the tabs other modules add to core's product form, with "Not shown by Nebula: <label> (<module>)" above the form (Nebula-Suite/admin#58, phase 1). It reads top level fieldsets in each module's `product_form.xml` and the `modifyMeta` output of every modifier in the product form pool. Magento, Nebula and MageOS modules are left out. Converting those tabs into form sections is not part of this change.

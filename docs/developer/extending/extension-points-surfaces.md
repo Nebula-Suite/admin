@@ -540,6 +540,37 @@ With no handler bound the product grid behaves as before.
 
 <section class="panel">
 
+## The internal customer note
+
+**What it is.** Reading and writing the internal note staff keep on a customer, for example to show it in a panel of your own.
+
+**Contract.** `Nebula\Theme\Api\V1\CustomerNoteManagerInterface`, two methods.
+
+| Method | What it does |
+|---|---|
+| `get(int $customerId): string` | The note as plain text, or an empty string when there is none. |
+| `save(int $customerId, string $note): void` | Replaces the note. An empty note removes it. Throws `NoSuchEntityException` for an unknown customer and `LocalizedException` above `MAX_LENGTH` (2000) characters. |
+
+Inject it in an admin controller, block or view model:
+
+```php
+if ($this->authorization->isAllowed(CustomerNoteManagerInterface::ACL_RESOURCE)) {
+    $note = $this->customerNoteManager->get($customerId);
+}
+```
+
+- **Check the permission yourself.** The service does not, so ask for `ACL_RESOURCE` before you show or save a note.
+- **Escape it on output.** It is stored as typed, for example with `$escaper->escapeHtml($note)`.
+- **It exists in the admin area only.** The interface has no binding in the storefront, REST, GraphQL, cron or command line areas, so a class that asks for it there cannot be built. Do not add one, and do not copy the note onto the customer object, an email or an order comment.
+
+**Status.** Wired and used in-tree, by the Internal Note panel on the customer form.
+
+*Source: `Nebula/backendTheme/Api/V1/CustomerNoteManagerInterface.php`, `Nebula/backendTheme/etc/adminhtml/di.xml`.*
+
+</section>
+
+<section class="panel">
+
 ## Widget choosers
 
 **What it is.** The **Pick…** button beside a widget parameter in the widget instance wizard, and
