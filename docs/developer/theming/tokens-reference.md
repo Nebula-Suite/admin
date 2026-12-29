@@ -118,8 +118,12 @@ each block, the loader looks for that property (across the six light sections
 in order, and separately in `dark`), and if the value is a `#rgb` or `#rrggbb`
 hex it appends `--nebula-on-primary` set to whichever of `#ffffff` and `#111827`
 has the higher WCAG contrast ratio against the fill. The same is done for `--nebula-color-warning` (appends `--nebula-on-warning`) and `--nebula-color-error-solid` (appends `--nebula-on-error`), because a skin's warning and error fills are chosen for their own job and the primary foreground says nothing about them. A value the loader cannot
-reason about (`var()`, `oklch()`, a gradient) gets no foreground, and the
-stylesheet default `#ffffff` stands. So one property in the JSON yields a
+reason about (`var()`, `oklch()`) gets no foreground, and the
+stylesheet default `#ffffff` stands. The value must be a plain colour. It also
+feeds `--nebula-primary` and `--nebula-link`, which stylesheets use as `color`,
+`border-color` and `outline`, so a gradient there makes every one of those
+declarations invalid. A skin that wants a gradient button sets
+`--nebula-button-primary-gradient` too (see below). So one property in the JSON yields a
 readable pair, and a skin cannot ship a white label on an amber button.
 
 Source: `src/module-nebula-skin/Model/SkinLoader.php`,
@@ -321,6 +325,8 @@ of its own.
 | Token | Light default | Dark default | Used by |
 |---|---|---|---|
 | `--nebula-button-primary-bg` | `var(--color-nebula-600)` | same | The primary fill: the legacy `.action-primary` surface in `vendor/buttons.css`, the header accents, array-field and notification accents, forms (48). Also the source of the two derived tokens below and of the computed `--nebula-on-primary`. **This is the one button token a skin must set, per mode** |
+| `--nebula-button-primary-gradient` *optional* | not set | not set | A gradient for the primary button surface only (`.action-primary`, `.nebula-btn-primary`). When set it replaces the solid fill on those surfaces. The solid `--nebula-button-primary-bg` stays the colour for text, borders and focus rings, so pick a solid close to the gradient's middle that clears 4.5:1 on the page. Nostalgia uses it |
+| `--nebula-button-primary-gradient-hover` *optional* | not set | not set | The hover surface that goes with the gradient above. Without it the hover lightens whatever surface is in use |
 | `--nebula-button-bg` | `#ffffff` | `#374151` | The secondary and default button surface (`vendor/buttons.css`, grid toolbar) |
 | `--nebula-primary` *derived* | `var(--nebula-button-primary-bg, var(--color-nebula-600))` | same | Nebula-native primary buttons and accents in `components/buttons.css`, media manager, product options, order create, forms, sales documents (89). One skin (`magento-classic`, in `nebula/module-admin-skins`) sets it directly to keep an accent that is not on its ramp |
 | `--nebula-primary-hover` | `var(--color-nebula-500)` | same | Hover of the native primary button (7). No fallback through the button token; a skin whose 500 is not a hover colour should set it |

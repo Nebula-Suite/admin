@@ -40,6 +40,11 @@ The seams that change the admin chrome and the surfaces around grids and forms.
 <p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
 </article>
 <article class="card">
+<h3 class="card-title"><a class="stretched-link" href="#dashboard-figures">Dashboard figures</a></h3>
+<p class="card-body">Sales, bestseller and customer figures for your own card.</p>
+<p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
+</article>
+<article class="card">
 <h3 class="card-title"><a class="stretched-link" href="#menu-icons">Menu icons</a></h3>
 <p class="card-body">Override or add menu icons.</p>
 <p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
@@ -135,6 +140,30 @@ keyed by menu resource id. Bound on the `badgeProviders` argument of `Nebula\Cor
 ```
 
 **Status.** Wired and used in-tree, `NebulaTheme` registers `pending_reviews`.
+
+</section>
+
+<section class="panel">
+
+## Sidebar cache key
+
+**What it is.** The admin sidebar is cached for 86400 seconds. The stock key covers the active item, user and locale, and Nebula adds pinned items, menu position and the resolved active URL. A module whose sidebar output depends on anything else (a count, a per user state) adds a part to the key, so the entry changes when that value does.
+
+**Contract.** `Nebula\Core\Api\V1\MenuCacheKeyPartProviderInterface`, `getCacheKeyPart(): string`. Bound on the `cacheKeyProviders` argument of `Nebula\Core\Block\Menu`. The part is appended as `<argument name>:<part>`, in argument name order. An empty string adds nothing. The provider runs on every sidebar render, so read from memory and return the same string for the same state. The lifetime stays 86400, a provider only makes the entry change sooner.
+
+```xml
+<type name="Nebula\Core\Block\Menu">
+    <arguments>
+        <argument name="cacheKeyProviders" xsi:type="array">
+            <item name="draft_posts" xsi:type="object">Acme\Blog\Model\Menu\DraftPostsKeyPart</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+Use this instead of an `afterGetCacheKeyInfo` plugin, which costs a plugin interceptor on every request. A di.xml change needs `cache:clean compiled_config`.
+
+**Status.** Wired, no in-tree provider yet.
 
 </section>
 
@@ -317,6 +346,72 @@ and `technical`. The tab is the layout block `nebula.morning.brief`, a child of 
 
 <section class="panel">
 
+## Dashboard figures
+
+**What it is.** Six data providers with the common shop figures, for a module that draws its own
+dashboard card or widget. They return arrays and render nothing, so nothing on the stock
+dashboard changes when you use them.
+
+| Class in `Nebula\Theme\Model\Dashboard` | `getData()` arguments | Returns |
+|---|---|---|
+| `KpiCardsProvider` | `$metric`, `$periodDays`, `$storeIds` | `sales_cards` (lifetime sales, average order) for the metric `sales`, or `totals_cards` (revenue, tax, shipping, quantity) for `totals` |
+| `SalesOverviewProvider` | `$periodDays`, `$storeIds` | `summary` with revenue, orders and average order value, the same for the period before and the change. `trend` and `previous_trend` with one row per day |
+| `BestsellersStatsProvider` | `$limit`, `$periodDays`, `$storeIds` | `summary` and `rows`, ranked on quantity sold |
+| `NewCustomersProvider` | `$periodDays`, `$storeIds` | `value`, `label`, `delta_pct` (null when the period before had none), `footnote`, `customers`, `previous_customers`, `trend` and `previous_trend` |
+| `ReturningCustomersProvider` | `$periodDays`, `$storeIds` | `summary` with the share of orders from buyers who ordered before (`rate_pct`, null without orders), the same for the period before and the difference in points. `trend` and `previous_trend` |
+| `SalesByStoreProvider` | `$periodDays`, `$storeIds` | `total_revenue` and `rows` with revenue, orders and share per store view, highest first |
+
+`$storeIds` is a store view id, a list of ids, or null for every store view. For a website or a store,
+pass the ids of its store views.
+
+Inject the provider you need:
+
+```php
+use Nebula\Theme\Model\Dashboard\SalesOverviewProvider;
+
+public function __construct(private readonly SalesOverviewProvider $salesOverview)
+{
+}
+
+public function getFigures(): array
+{
+    return $this->salesOverview->getData(30, 2);
+}
+```
+
+**Rules they share.** The classes in `Nebula\Theme\Model\Dashboard\Service` hold these, and you
+can inject them in a provider of your own, so its figures match.
+
+- `PeriodResolver`: the last N days are whole days and include today. The clock is that of the
+  selected store views when they share a timezone, otherwise that of the default configuration. The
+  period before stops at the same time of day, so a running day is compared with the same part of a
+  day. The Today tab ends its period yesterday, so the two can differ.
+- `StoreScope`: null, an empty string and 0 mean every store view. An empty list matches nothing. An
+  id that is not a store view throws `NoSuchEntityException`.
+- `OrderStatePolicy`: cancelled orders do not count. Bestsellers also leave out the cancelled part of
+  an order row.
+- `MoneyFormatter`: store views with the same base currency are shown in it. Every store view, or
+  store views with different base currencies, are converted to the main currency at the rate stored
+  on each order. An order without a rate counts in full when it is in the main currency or has no
+  currency code, and as zero otherwise. Use `amountExpression()` in your own query to follow this
+  rule.
+- `DailyFigures`: runs one query, grouped by day, over a period and the period before it, and fills
+  the days without rows.
+
+**Returning customers.** An earlier order counts when it has the same customer account or the same
+email address, so guests are included. It counts from any store view, also when you select one.
+
+**Access and caching are yours.** The providers do not check ACL and do not cache. Check the
+resource before you call one, and cache the result. The database does the adding up, but on a very
+large shop some figures still take seconds. With a million orders, returning customers took
+about 1 second for 30 days and 2.4 seconds for 365 days, and bestsellers up to 6 seconds for 365 days.
+
+*Source: `src/module-nebula-theme/Model/Dashboard/`.*
+
+</section>
+
+<section class="panel">
+
 ## Menu icons
 
 **What it is.** The icon rendered beside every sidebar menu item, keyed by menu resource id.
@@ -403,6 +498,74 @@ when a second grid asks for it, and will be better for having two cases to answe
 **Status.** Wired and used in-tree, the passkey package adds two security columns through it.
 
 *Source: `Nebula/backendTheme/Api/V1/CustomerGridExtensionInterface.php`, `Nebula/Passkey/etc/di.xml`.*
+
+</section>
+
+<section class="panel">
+
+## The product grid filter
+
+**What it is.** Owning a filter on the admin product grid, for a condition the product row does not carry, such as stock status for every product type.
+
+**Contract.** `Nebula\Theme\Api\V1\ProductGridFilterInterface`, two methods, both required. `Collection` is `Magento\Catalog\Model\ResourceModel\Product\Collection`.
+
+| Method | When it runs |
+|---|---|
+| `handlesFilter(string $field): bool` | Per request filter field, handlers in binding order, before the provider's own handling. The field is the key as sent, so a range arrives as `<column>_from` and `<column>_to`. The first handler to claim a field wins. |
+| `applyFilter(Collection $collection, string $field, mixed $value): void` | Only for a claimed field and a non empty value. Everything unclaimed keeps the existing attribute and field filters. |
+
+The column still has to be declared in the grid definition (see the grid overlays), because the provider only reads filters for declared columns. A handler cannot filter on a field the grid does not declare.
+
+Bound on the `filterHandlers` argument of `Nebula\Theme\Model\DataProvider\ProductProvider`.
+
+```xml
+<type name="Nebula\Theme\Model\DataProvider\ProductProvider">
+    <arguments>
+        <argument name="filterHandlers" xsi:type="array">
+            <item name="acme_stock_status" xsi:type="object">Acme\Stock\Model\Grid\StockStatusFilter</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+A field handler beats a collection event here because it is tied to one field name: two modules cannot change each other's filters by accident, and the handler only runs for a filter the request carries. A badge that counts "out of stock" can reuse the same handler on its own collection, so the count equals the grid rows by construction.
+
+With no handler bound the product grid behaves as before.
+
+**Status.** Wired, no in-tree handler.
+
+*Source: `Nebula/backendTheme/Api/V1/ProductGridFilterInterface.php`, `Nebula/backendTheme/Model/DataProvider/ProductProvider.php`.*
+
+</section>
+
+<section class="panel">
+
+## The internal customer note
+
+**What it is.** Reading and writing the internal note staff keep on a customer, for example to show it in a panel of your own.
+
+**Contract.** `Nebula\Theme\Api\V1\CustomerNoteManagerInterface`, two methods.
+
+| Method | What it does |
+|---|---|
+| `get(int $customerId): string` | The note as plain text, or an empty string when there is none. |
+| `save(int $customerId, string $note): void` | Replaces the note. An empty note removes it. Throws `NoSuchEntityException` for an unknown customer and `LocalizedException` above `MAX_LENGTH` (2000) characters. |
+
+Inject it in an admin controller, block or view model:
+
+```php
+if ($this->authorization->isAllowed(CustomerNoteManagerInterface::ACL_RESOURCE)) {
+    $note = $this->customerNoteManager->get($customerId);
+}
+```
+
+- **Check the permission yourself.** The service does not, so ask for `ACL_RESOURCE` before you show or save a note.
+- **Escape it on output.** It is stored as typed, for example with `$escaper->escapeHtml($note)`.
+- **It exists in the admin area only.** The interface has no binding in the storefront, REST, GraphQL, cron or command line areas, so a class that asks for it there cannot be built. Do not add one, and do not copy the note onto the customer object, an email or an order comment.
+
+**Status.** Wired and used in-tree, by the Internal Note panel on the customer form.
+
+*Source: `Nebula/backendTheme/Api/V1/CustomerNoteManagerInterface.php`, `Nebula/backendTheme/etc/adminhtml/di.xml`.*
 
 </section>
 

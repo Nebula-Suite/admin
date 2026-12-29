@@ -27,6 +27,11 @@ Pick the card for what you want to do.
 <p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
 </article>
 <article class="card">
+<h3 class="card-title"><a class="stretched-link" href="#the-internal-note">The internal note</a></h3>
+<p class="card-body">A note for colleagues that the customer never sees.</p>
+<p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
+</article>
+<article class="card">
 <h3 class="card-title"><a class="stretched-link" href="#signing-in-as-a-customer">Signing in as a customer</a></h3>
 <p class="card-body">See the storefront the way they do.</p>
 <p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
@@ -94,6 +99,18 @@ The `nebula_must_change_password` flag comes off only when the customer changes 
 
 <section class="panel">
 
+## The internal note
+
+The **Internal Note** panel on a customer holds a short note for colleagues, such as "prefers pickup" or "VAT exempt, check papers". Type it and save the customer. Empty the field and save to remove it. A note holds up to 2000 characters.
+
+Only staff see the note, in the admin. It is not shown on the storefront or in the customer's account, and not sent in emails. Deleting the customer deletes the note.
+
+The permission is **View And Edit The Internal Customer Note**, under Customers. Without it the panel is not there. A role with an explicit list of permissions needs the box ticked first.
+
+</section>
+
+<section class="panel">
+
 ## Signing in as a customer
 
 The Login as Customer rows are hidden rather than greyed out when the store is not set up for them, so a missing row is a setting or a permission and not a fault. All three of these must be true before the rows are drawn:
@@ -132,7 +149,7 @@ The customer list can show the same information. Two columns, **Passkeys** and *
 ![The My Passkeys page](../images/using-the-admin/admin-passkeys-light.png)
 ![The My Passkeys page](../images/using-the-admin/admin-passkeys-dark.png)
 
-System > Permissions > My Passkeys manages the passkeys you use to sign in to the admin. **Add Passkey** follows your browser's prompt, then asks for a name to tell your passkeys apart. The table shows created and last used dates (**Never** if unused), with **Rename** in place and **Delete**, which asks first.
+System > Permissions > My Passkeys manages the passkeys you use to sign in to the admin. **Add Passkey** asks for a name to tell your passkeys apart, then follows your browser's prompt. The table shows created and last used dates (**Never** if unused), with **Rename** in place and **Delete**, which asks first.
 
 A passkey can only be created by the person who will use it, on their own device. An administrator editing another user can remove that user's passkeys so they can start again, but cannot create one for them.
 

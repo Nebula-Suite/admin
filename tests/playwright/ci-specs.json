@@ -11,6 +11,8 @@
         "cms-edit-no-nebula-enabled.spec.ts",
         "command-palette-jump.spec.ts",
         "command-palette-limiters.spec.ts",
+        "command-palette-menu-page.spec.ts",
+        "command-palette-open-event.spec.ts",
         "command-palette-recents.spec.ts",
         "command-palette-records.spec.ts",
         "command-palette-store-records.spec.ts",

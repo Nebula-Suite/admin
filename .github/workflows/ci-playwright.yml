@@ -35,7 +35,30 @@ jobs:
     env:
       SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       CI: '1'
+      # Lanes and this job share one advisory lock per shop, on the machine that hosts the shop.
+      STORE: nebula-suite-e2e
+      LOCK_HOLDER: ci-playwright-admin-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
+      # First, before CLONE exists: a job that never gets the lock then skips the restore at the end
+      # too, and leaves the shop to its holder. The lock counts as stale after 90 minutes, longer
+      # than this job can last.
+      - name: Take the shop lock
+        run: |
+          STORE_LOCK="${NEBULA_STORE_LOCK:-$HOME/Developer/nebula-wow/bin/store-lock.sh}"
+          if [ ! -x "$STORE_LOCK" ]; then
+            echo "::warning::$STORE_LOCK is not on $(hostname -s), so this run does not lock $STORE. Set NEBULA_STORE_LOCK in the runner .env when the script lives elsewhere."
+            exit 0
+          fi
+          "$STORE_LOCK" status
+          DEADLINE=$((SECONDS + ${LOCK_WAIT_SECONDS:-1200}))
+          until "$STORE_LOCK" acquire "$LOCK_HOLDER" "$GITHUB_REPOSITORY browser job, run $GITHUB_RUN_ID"; do
+            if [ "$SECONDS" -ge "$DEADLINE" ]; then
+              echo "::error::$STORE is still locked by '$("$STORE_LOCK" status | sed -n 's/^holder: //p')'. The shop was not touched. Run this job again once the lock is free."
+              exit 1
+            fi
+            sleep "${LOCK_POLL_SECONDS:-30}"
+          done
+
       - name: Shop and login are present
         run: |
           : "${NEBULA_E2E_SHOP_ROOT:?not set - declare it in the runner .env at ~/actions-runner-suite/.env}"
@@ -269,6 +292,19 @@ jobs:
           fi
           mkdir -p playwright-report
           cp "$CLONE/tests/playwright/results.json" playwright-report/results.json 2>/dev/null || true
+
+      # After the last step that reads the shop. The script itself lets anyone release a stale lock,
+      # so the holder is compared here.
+      - name: Release the shop lock
+        if: always()
+        run: |
+          STORE_LOCK="${NEBULA_STORE_LOCK:-$HOME/Developer/nebula-wow/bin/store-lock.sh}"
+          [ -x "$STORE_LOCK" ] || exit 0
+          if "$STORE_LOCK" status | grep -qxF "holder: $LOCK_HOLDER"; then
+            "$STORE_LOCK" release "$LOCK_HOLDER"
+          else
+            echo "$STORE is not locked by this run, nothing to release."
+          fi
 
       - name: Keep the report
         if: failure()

@@ -715,7 +715,7 @@
         },
         "show_rating": {
           "title": "SEO preview rating",
-          "description": "snippet.seo_preview only: whether the preview shows a sample star rating. Set false for an entity that never earns review stars in search results, such as a landing page. Defaults to true.",
+          "description": "snippet.seo_preview only: ignored, the preview shows no rating. Accepted so that existing definitions stay valid.",
           "type": "boolean"
         },
         "title_field": {
@@ -1303,7 +1303,7 @@
         },
         "show_rating": {
           "title": "SEO preview rating",
-          "description": "snippet.seo_preview only: whether the preview shows a sample star rating. Set false for an entity that never earns review stars in search results, such as a landing page. Defaults to true.",
+          "description": "snippet.seo_preview only: ignored, the preview shows no rating. Accepted so that existing definitions stay valid.",
           "type": "boolean"
         },
         "title_field": {

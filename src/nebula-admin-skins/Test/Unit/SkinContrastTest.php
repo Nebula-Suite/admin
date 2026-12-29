@@ -9,13 +9,24 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The checks Nebula_Skin runs on its own skins, run on these thirteen.
+ * The checks Nebula_Skin runs on its own skins, run on these thirteen and on Nebula_Skin's six.
  *
- * Nebula's tests read only Nebula_Skin's skin directory, so without this a skin here is never measured.
+ * Nebula's tests do not apply the gradient and link checks, so without this a skin is never measured on them.
  */
 class SkinContrastTest extends TestCase
 {
     private const PRIMARY_VAR = '--nebula-button-primary-bg';
+    private const HEX = '/^#([0-9a-f]{3}|[0-9a-f]{6})$/i';
+    private const GRADIENT_VAR = '--nebula-button-primary-gradient';
+
+    /** Tokens that paint a surface only, so a gradient is a valid value for them. */
+    private const SURFACE_ONLY = [
+        '--nebula-header-bg',
+        '--nebula-fieldset-header-bg',
+        '--nebula-button-bg',
+        '--nebula-button-primary-gradient',
+        '--nebula-button-primary-gradient-hover',
+    ];
 
     /**
      * @param array<string, string> $variables
@@ -51,6 +62,23 @@ class SkinContrastTest extends TestCase
     }
 
     /**
+     * A gradient is not a colour: in a token that stylesheets use as `color`, `border-color` or
+     * `outline` it makes every such declaration invalid (#102).
+     *
+     * @param array<string, string> $variables
+     */
+    #[DataProvider('skinModes')]
+    public function testOnlySurfaceTokensHoldAGradient(array $variables): void
+    {
+        foreach ($variables as $name => $value) {
+            if (in_array($name, self::SURFACE_ONLY, true) || !is_string($value)) {
+                continue;
+            }
+            $this->assertStringNotContainsString('gradient(', $value, $name . ' is used as a colour');
+        }
+    }
+
+    /**
      * The loader computes a foreground only for a flat fill, so a gradient keeps the stylesheet's
      * white label and every stop has to carry it.
      */
@@ -64,11 +92,25 @@ class SkinContrastTest extends TestCase
         );
     }
 
+    /**
+     * Links draw `--nebula-link`, which falls back to the primary in light mode and to the lightest brand hue in dark.
+     */
+    #[DataProvider('skinLinks')]
+    public function testLinkClearsAaOnThePage(string $skin, string $mode, string $link, string $page): void
+    {
+        $this->assertGreaterThanOrEqual(
+            Contrast::AA,
+            (new Contrast())->ratio($link, $page),
+            sprintf('%s/%s link %s on %s', $skin, $mode, $link, $page)
+        );
+    }
+
     public function testEverySkinIsCovered(): void
     {
-        $this->assertCount(26, self::skinModes());
+        $this->assertCount(38, self::skinModes());
+        $this->assertCount(38, self::skinLinks());
         // Nostalgia fills with a gradient in both modes, which the hex check skips.
-        $this->assertGreaterThanOrEqual(24, count(self::skinPrimaries()));
+        $this->assertGreaterThanOrEqual(36, count(self::skinPrimaries()));
     }
 
     /**
@@ -104,6 +146,32 @@ class SkinContrastTest extends TestCase
     }
 
     /**
+     * @return array<string, array{string, string, string, string}>
+     */
+    public static function skinLinks(): array
+    {
+        $cases = [];
+        foreach (self::skins() as $skin) {
+            foreach (['light' => ['custom'], 'dark' => ['custom', 'dark']] as $mode => $sections) {
+                $variables = [];
+                foreach ($sections as $section) {
+                    $variables = array_merge($variables, $skin[$section]);
+                }
+                $link = $variables['--nebula-link'] ?? ($mode === 'light'
+                    ? ($variables['--nebula-primary']
+                        ?? $variables['--nebula-button-primary-bg']
+                        ?? $skin['colors']['--color-nebula-600'])
+                    : $skin['colors']['--color-nebula-300']);
+                if (preg_match(self::HEX, $link) === 1) {
+                    $cases[$skin['id'] . '/' . $mode] = [$skin['id'], $mode, $link, $variables['--nebula-bg-primary']];
+                }
+            }
+        }
+
+        return $cases;
+    }
+
+    /**
      * @return array<string, array{string, string, string}>
      */
     public static function gradientStops(): array
@@ -111,7 +179,7 @@ class SkinContrastTest extends TestCase
         $cases = [];
         foreach (self::skins() as $skin) {
             foreach (['custom', 'dark'] as $mode) {
-                $primary = $skin[$mode][self::PRIMARY_VAR] ?? null;
+                $primary = $skin[$mode][self::GRADIENT_VAR] ?? null;
                 if (!is_string($primary) || !str_contains($primary, 'gradient(')) {
                     continue;
                 }
@@ -131,7 +199,12 @@ class SkinContrastTest extends TestCase
     private static function skins(): array
     {
         $skins = [];
-        foreach (glob(dirname(__DIR__, 2) . '/view/adminhtml/nebula/skin/*.json') ?: [] as $file) {
+        $coreDir = dirname((string) (new \ReflectionClass(Contrast::class))->getFileName(), 2);
+        $files = array_merge(
+            glob(dirname(__DIR__, 2) . '/view/adminhtml/nebula/skin/*.json') ?: [],
+            glob($coreDir . '/view/adminhtml/nebula/skin/*.json') ?: []
+        );
+        foreach ($files as $file) {
             $skins[] = json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
         }
 

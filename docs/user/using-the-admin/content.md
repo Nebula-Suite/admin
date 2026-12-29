@@ -104,6 +104,7 @@ Marketing, Email Header and Footer edits the pieces shared by every transactiona
 | Store view | The header and footer are stored per store view. Choose it before you start typing. Switching asks first if you have unsaved changes |
 | Force theme, Base CSS | Which theme and styles the preview uses (*Theme email.css* or *Theme + Custom*) |
 | Preview data | Sample data, or a real record you choose |
+| Send test | Emails the current draft to an address you type. A test email always uses sample data, also when the preview shows a real record |
 | Desktop, Mobile | The preview width |
 | Save | Writes your changes |
 
@@ -117,7 +118,7 @@ The **Reset to default** button posts to a route that has no controller, so it r
 Set **Base CSS** to *Theme + Custom* before typing in it. On save, the pane's contents are appended to **Styles** and the pane is emptied. With Base CSS left at *Theme email.css*, what you typed into Custom CSS is not saved.
 :::
 
-The preview simulates variables, layout blocks and sender data, so send a real test before a campaign. Switching to **Visual** on a table-based template reformats it, but your markup is left alone until you make an edit in Visual mode.
+The preview simulates variables, layout blocks and sender data, so send a real test before a campaign. **Visual** only edits a template it can write back without changing anything else. Any other template, such as one built with tables, opens read only there. Edit it in **Source**.
 
 </section>
 

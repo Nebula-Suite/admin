@@ -27,6 +27,7 @@
     "--nebula-chart-line": "#bd93f9",
     "--nebula-chart-fill": "#6272a4",
     "--nebula-bg-primary": "#ffffff",
+    "--nebula-link": "#7458c0",
     "--nebula-bg-secondary": "#faf9ff",
     "--nebula-bg-tertiary": "#f8f8f2",
     "--nebula-bg-hover": "#e2dfeb",
@@ -59,6 +60,7 @@
   },
   "dark": {
     "--nebula-bg-primary": "#282a36",
+    "--nebula-link": "#bd93f9",
     "--nebula-bg-secondary": "#21222c",
     "--nebula-bg-tertiary": "#44475a",
     "--nebula-bg-hover": "#44475a",
