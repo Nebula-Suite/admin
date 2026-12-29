@@ -200,6 +200,7 @@ export function registerEmailEditor(): void {
                     context: {
                         mode: config.mode,
                         templateId: config.template.templateId,
+                        entityType: config.template.entityType,
                         type: config.template.type,
                         formKey: config.formKey,
                     },
@@ -257,6 +258,8 @@ export function registerEmailEditor(): void {
                         event.returnValue = '';
                     }
                 });
+
+                this.dirty = config.template.defaultLoaded === true;
 
                 void this.core.refresh();
             },
@@ -699,6 +702,7 @@ export function registerEmailEditor(): void {
                             ? {
                                 type: this.config.template.type,
                                 origTemplateCode: this.config.template.origTemplateCode ?? undefined,
+                                origTemplateVariables: this.config.template.origTemplateVariables ?? undefined,
                             }
                             : {}),
                         form_key: this.config.formKey,
@@ -727,6 +731,8 @@ export function registerEmailEditor(): void {
                         }
                     }
                     this.core?.markSaved();
+                    // The core stays clean when only the shell dirtied the page, so it reports nothing.
+                    this.dirty = false;
                     window.nebulaToast?.('success', t('Email template saved.'));
                 } catch (error) {
                     const message = error instanceof Error ? error.message : String(error);

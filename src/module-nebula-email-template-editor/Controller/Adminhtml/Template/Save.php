@@ -34,6 +34,8 @@ class Save extends Action implements HttpPostActionInterface, CsrfAwareActionInt
 
     public const ADMIN_RESOURCE = 'Magento_Email::template';
 
+    private const MAX_VARIABLES_BYTES = 65535;
+
     private const MODE_HEADER = 'header';
     private const MODE_FOOTER = 'footer';
 
@@ -169,9 +171,9 @@ class Save extends Action implements HttpPostActionInterface, CsrfAwareActionInt
      * Accepts both the camelCase keys the editor's JS actually sends
      * (subject/text/styles/code) and the underlying Magento entity field
      * names (template_subject/template_text/...), so either caller shape
-     * whitelists cleanly onto the same six persisted fields: template_code,
+     * whitelists cleanly onto the same persisted fields: template_code,
      * template_subject, template_text, template_styles, template_type,
-     * orig_template_code.
+     * orig_template_code and, for a new row only, orig_template_variables.
      *
      * @param array<string, mixed> $data
      */
@@ -212,6 +214,25 @@ class Save extends Action implements HttpPostActionInterface, CsrfAwareActionInt
         if ($origCode !== null) {
             $template->setOrigTemplateCode((string) $origCode);
         }
+
+        $variables = $data['origTemplateVariables'] ?? null;
+        if ($isNew && $this->isVariableList($variables)) {
+            $template->setOrigTemplateVariables($variables);
+        }
+    }
+
+    /**
+     * Core unserializes this column when it opens a template, so only a JSON object of labels is stored.
+     */
+    private function isVariableList(mixed $value): bool
+    {
+        if (!is_string($value) || !str_starts_with(ltrim($value), '{') || strlen($value) > self::MAX_VARIABLES_BYTES) {
+            return false;
+        }
+
+        $variables = json_decode($value, true);
+
+        return is_array($variables) && array_filter($variables, 'is_string') === $variables;
     }
 
     /**

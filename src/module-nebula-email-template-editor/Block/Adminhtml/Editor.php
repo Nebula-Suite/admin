@@ -7,6 +7,7 @@ namespace Nebula\EmailTemplateEditor\Block\Adminhtml;
 use Magento\Backend\Block\Template;
 use Magento\Backend\Block\Template\Context;
 use Magento\Email\Model\Template as EmailTemplate;
+use Magento\Email\Model\Template\Config as EmailConfig;
 use Magento\Email\Model\TemplateFactory;
 use Magento\Framework\App\Area;
 use Magento\Framework\App\Config\ScopeConfigInterface;
@@ -46,8 +47,8 @@ class Editor extends Template
     private ?string $recordEntityType = null;
 
     public function __construct(
-        private readonly \Magento\Email\Model\Template\Config $emailConfig,
         Context $context,
+        private readonly EmailConfig $emailConfig,
         private readonly PreviewStoreList $previewStoreList,
         private readonly TemplateFactory $templateFactory,
         private readonly ScopeConfigInterface $scopeConfig,
@@ -171,9 +172,7 @@ class Editor extends Template
      * already owns that mapping and Preview\Render already resolves through it; this asks the
      * same object the same question.
      *
-     * Note that `buildTemplateData()` reports `entityType` as null in every branch — it never
-     * resolved it, which is why the client-side mirror existed at all. The orig code is what it
-     * does carry, and that is the resolver's input.
+     * The orig code `buildTemplateData()` carries is the resolver's input.
      */
     public function getRecordEntityType(): string
     {
@@ -343,7 +342,8 @@ class Editor extends Template
     /**
      * @return array{
      *     templateId:int|null,code:string,subject:string,type:string,text:string,
-     *     styles:string,origTemplateCode:string|null,entityType:string|null
+     *     styles:string,origTemplateCode:string|null,entityType:string|null,
+     *     origTemplateVariables?:string|null,defaultLoaded?:bool
      * }
      */
     private function buildTemplateData(string $mode, ?int $templateId, int $storeId): array
@@ -392,12 +392,10 @@ class Editor extends Template
             'text' => (string) $template->getTemplateText(),
             'styles' => (string) $template->getTemplateStyles(),
             'origTemplateCode' => ($origCode !== null && $origCode !== '') ? (string) $origCode : null,
-            // Resolved server-side at preview time instead (Preview/Render maps
-            // orig_template_code -> entity type against VarBuilderRegistry's
-            // aliases), so a mismatch between the two never has anywhere to
-            // hide. The editor.phtml record picker mirrors that same map
-            // client-side for its own search query only.
-            'entityType' => null,
+            // Sent back with each preview, which may have no saved row to read it from.
+            'entityType' => ((string) $this->entityTypes->resolve($origCode ? (string) $origCode : null)) ?: null,
+            'origTemplateVariables' => (string) $template->getOrigTemplateVariables() ?: null,
+            'defaultLoaded' => $default !== null,
         ];
     }
 
