@@ -48,6 +48,22 @@ async function savePhone(page: Page, value: string): Promise<void> {
     await save(page);
 }
 
+/**
+ * Puts the phone number of a scope back to its inherited value.
+ *
+ * @param page the admin page
+ * @param param the scope parameter, website or store
+ */
+async function inheritPhone(page: Page, param: string): Promise<void> {
+    await page.goto(adminUrl(`${SECTION}${param}/1/`));
+    await showStoreInformation(page);
+    await page.locator(`${PHONE}_inherit`).check();
+    await save(page);
+}
+
+// The tests of one scope write the same field, so they cannot run side by side.
+test.describe.configure({ mode: 'default' });
+
 for (const [kind, param, item] of [
     ['website', 'website', '.nebula-menu__item--strong'],
     ['store view', 'store', '.nebula-menu__item--d2'],
@@ -69,10 +85,24 @@ for (const [kind, param, item] of [
             await showStoreInformation(page);
             await expect(page.locator(PHONE)).toHaveValue('222');
         } finally {
-            await page.goto(adminUrl(`${SECTION}${param}/1/`));
+            await inheritPhone(page, param);
+        }
+    });
+
+    test(`a ${kind} opened as a query parameter stays selected after a configuration save`, async ({ page }) => {
+        await page.goto(adminUrl(`${SECTION}${param}/1/`));
+        const current = page.locator('.nebula-scope-current');
+        const name = (await current.innerText()).trim();
+
+        try {
+            await page.goto(adminUrl(`${SECTION}?${param}=1`));
+            await expect(current).toHaveText(name);
+            await savePhone(page, '333');
+            await expect(current).toHaveText(name);
             await showStoreInformation(page);
-            await page.locator(`${PHONE}_inherit`).check();
-            await save(page);
+            await expect(page.locator(PHONE)).toHaveValue('333');
+        } finally {
+            await inheritPhone(page, param);
         }
     });
 }
