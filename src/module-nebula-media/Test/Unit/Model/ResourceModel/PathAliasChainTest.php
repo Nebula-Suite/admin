@@ -140,26 +140,86 @@ class PathAliasChainTest extends TestCase
 
     public function testForgettingWalksBackThroughTheChainAndDeletesEveryHop(): void
     {
+        $alias = $this->forgetting(
+            [
+                [self::row(2, 'wysiwyg/b.png', 'wysiwyg/c.png')],
+                [self::row(1, 'wysiwyg/a.png', 'wysiwyg/b.png')],
+                // Closes a cycle and is already listed.
+                [self::row(2, 'wysiwyg/b.png', 'wysiwyg/a.png')],
+            ],
+            [],
+            [2, 1]
+        );
+
+        $alias->forget(['wysiwyg/c.png']);
+    }
+
+    public function testForgettingLeavesAPathThatDiffersOnlyInCaseAtEveryHop(): void
+    {
+        $alias = $this->forgetting(
+            [
+                [
+                    self::row(1, 'wysiwyg/b.png', 'wysiwyg/c.png'),
+                    self::row(2, 'wysiwyg/x.png', 'wysiwyg/C.png'),
+                ],
+                [self::row(3, 'wysiwyg/y.png', 'wysiwyg/B.png')],
+            ],
+            [],
+            [1]
+        );
+
+        $alias->forget(['wysiwyg/c.png']);
+    }
+
+    public function testForgettingKeepsTheRowsThatLedToATrashedFileAtTheSamePath(): void
+    {
+        $alias = $this->forgetting(
+            [
+                [
+                    self::row(1, 'wysiwyg/a.png', 'wysiwyg/b.png', 100),
+                    self::row(2, 'wysiwyg/new.png', 'wysiwyg/b.png', 300),
+                ],
+                [],
+            ],
+            [hash('sha256', 'wysiwyg/b.png') => '200'],
+            [2]
+        );
+
+        $alias->forget(['wysiwyg/b.png']);
+    }
+
+    /**
+     * @param array<int, array<int, array<string, int|string>>> $hops Alias rows found per hop.
+     * @param array<string, string> $trashed Last deletion time per path hash.
+     * @param int[] $deleted
+     */
+    private function forgetting(array $hops, array $trashed, array $deleted): PathAlias
+    {
         $select = $this->createMock(Select::class);
         $select->method('from')->willReturnSelf();
         $select->method('where')->willReturnSelf();
+        $select->method('group')->willReturnSelf();
 
         $connection = $this->createMock(AdapterInterface::class);
         $connection->method('select')->willReturn($select);
-        // b -> c, then a -> b, then the row that closes a cycle and is already listed.
-        $connection->method('fetchPairs')->willReturnOnConsecutiveCalls(
-            [2 => 'wysiwyg/b.png'],
-            [1 => 'wysiwyg/a.png'],
-            [2 => 'wysiwyg/b.png']
-        );
+        $connection->method('fetchAll')->willReturnOnConsecutiveCalls(...$hops);
+        $connection->method('fetchPairs')->willReturn($trashed);
         $connection->expects($this->once())
             ->method('delete')
-            ->with(PathAlias::TABLE, ['entity_id IN (?)' => [2, 1]]);
+            ->with(PathAlias::TABLE, ['entity_id IN (?)' => $deleted]);
 
         $resource = $this->createMock(ResourceConnection::class);
         $resource->method('getConnection')->willReturn($connection);
         $resource->method('getTableName')->willReturnArgument(0);
 
-        (new PathAlias($resource))->forget(['wysiwyg/c.png']);
+        return new PathAlias($resource);
+    }
+
+    /**
+     * @return array<string, int|string>
+     */
+    private static function row(int $id, string $oldPath, string $newPath, int $createdAt = 100): array
+    {
+        return ['entity_id' => $id, 'old_path' => $oldPath, 'new_path' => $newPath, 'created_at' => $createdAt];
     }
 }

@@ -188,11 +188,20 @@ class TrashBinTest extends TestCase
     {
         $this->trash->method('getExpired')->willReturn([$this->expiredEntry()]);
 
+        $calls = [];
+        $this->trash->method('forget')->willReturnCallback(static function () use (&$calls): void {
+            $calls[] = 'ledger';
+        });
         $this->pathAlias->expects($this->once())
             ->method('forget')
-            ->with(['wysiwyg/a.jpg'], 1700000000);
+            ->with(['wysiwyg/a.jpg'], 1700000000)
+            ->willReturnCallback(static function () use (&$calls): void {
+                $calls[] = 'aliases';
+            });
 
         $this->bin->purgeExpired();
+
+        $this->assertSame(['ledger', 'aliases'], $calls);
     }
 
     public function testAFileThatCouldNotBePurgedKeepsItsAliases(): void

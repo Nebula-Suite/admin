@@ -114,6 +114,7 @@ class PathAlias
      * Forget every alias that leads to a deleted file, earlier hops of a chain included.
      *
      * The deleted path's own row stays: it belongs to a file that moved away from it before.
+     * Rows leading to a path that also has a trashed file, recorded before it was trashed, stay too.
      *
      * @param string[] $paths
      * @param int|null $recordedUpTo Rows recorded later lead to a newer file at the same path.
@@ -127,25 +128,58 @@ class PathAlias
 
         while ($targets !== []) {
             $select = $connection->select()
-                ->from($table, ['entity_id', 'old_path'])
+                ->from($table, ['entity_id', 'old_path', 'new_path', 'created_at'])
                 ->where('new_path IN (?)', $targets);
 
             if ($recordedUpTo !== null) {
                 $select->where('created_at <= ?', $recordedUpTo);
             }
 
+            $rows = $connection->fetchAll($select);
+            $trashedAt = $this->lastTrashedAt($targets);
+            $deleted = $targets;
             $targets = [];
 
-            foreach ($connection->fetchPairs($select) as $entityId => $oldPath) {
-                if (!isset($stale[$entityId])) {
-                    $stale[$entityId] = true;
-                    $targets[] = (string) $oldPath;
+            foreach ($rows as $row) {
+                $newPath = (string) $row['new_path'];
+
+                // The column collation ignores case; the filesystem need not.
+                if (isset($stale[$row['entity_id']]) || !in_array($newPath, $deleted, true)) {
+                    continue;
                 }
+
+                $trashed = $trashedAt[hash('sha256', $newPath)] ?? null;
+
+                if ($trashed !== null && (int) $row['created_at'] <= (int) $trashed) {
+                    continue;
+                }
+
+                $stale[$row['entity_id']] = true;
+                $targets[] = (string) $row['old_path'];
             }
         }
 
         if ($stale !== []) {
             $connection->delete($table, ['entity_id IN (?)' => array_keys($stale)]);
         }
+    }
+
+    /**
+     * @param string[] $paths
+     * @return array<string, int|string> When each path was last trashed, keyed by its hash.
+     */
+    private function lastTrashedAt(array $paths): array
+    {
+        $connection = $this->resource->getConnection();
+
+        return $connection->fetchPairs(
+            $connection->select()
+                ->from($this->resource->getTableName(Trash::TABLE), ['original_path_hash', 'MAX(deleted_at)'])
+                ->where('original_path_hash IN (?)', array_map(
+                    static fn (string $path): string => hash('sha256', $path),
+                    $paths
+                ))
+                ->group('original_path_hash')
+        );
     }
 }

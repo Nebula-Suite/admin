@@ -177,9 +177,7 @@ class TrashBin
                     $media->delete((string) $entry['trash_path']);
                 }
 
-                $this->pathAlias->forget([(string) $entry['original_path']], (int) $entry['deleted_at']);
-
-                $purged[] = (int) $entry['entity_id'];
+                $purged[] = $entry;
             } catch (Throwable $exception) {
                 // Left in the ledger deliberately: a row whose bytes could not be deleted is a
                 // file still taking up disk, and dropping the row would make it invisible.
@@ -191,7 +189,12 @@ class TrashBin
             }
         }
 
-        $this->trash->forget($purged);
+        $this->trash->forget(array_map(static fn (array $entry): int => (int) $entry['entity_id'], $purged));
+
+        // After the ledger, so a purged entry no longer protects its own aliases.
+        foreach ($purged as $entry) {
+            $this->pathAlias->forget([(string) $entry['original_path']], (int) $entry['deleted_at']);
+        }
 
         return count($purged);
     }
