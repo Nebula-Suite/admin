@@ -13,6 +13,7 @@
         "command-palette-limiters.spec.ts",
         "command-palette-menu-page.spec.ts",
         "command-palette-open-event.spec.ts",
+        "command-palette-progressive.spec.ts",
         "command-palette-recents.spec.ts",
         "command-palette-records.spec.ts",
         "command-palette-store-records.spec.ts",
