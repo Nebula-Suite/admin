@@ -132,26 +132,19 @@ class MediaReferenceMatcher
     }
 
     /**
-     * The spellings under which a path or file name can sit in stored content.
+     * The longest part of a path or file name that reads the same however the content encodes the rest.
      *
-     * @return string[]
+     * What a row must hold to be worth reading. An empty string means every row is.
      */
-    public function spellings(string $needle): array
+    public function searchFragment(string $needle): string
     {
-        $encoded = implode('/', array_map('rawurlencode', explode('/', $needle)));
+        preg_match_all('~[A-Za-z0-9_.\-]+~', $needle, $runs);
 
-        // Spellings of a search term, never output.
-        // phpcs:disable Magento2.Functions.DiscouragedFunction
-        return array_values(array_unique([
-            $needle,
-            $encoded,
-            str_replace(' ', '%20', $needle),
-            htmlspecialchars($needle, ENT_QUOTES | ENT_HTML5),
-            htmlspecialchars($needle, ENT_QUOTES),
-            htmlentities($needle, ENT_COMPAT | ENT_HTML401),
-            str_replace('/', '\\/', $needle),
-        ]));
-        // phpcs:enable
+        return array_reduce(
+            $runs[0],
+            static fn (string $longest, string $run): string => strlen($run) > strlen($longest) ? $run : $longest,
+            ''
+        );
     }
 
     private function decode(string $content): string
@@ -160,7 +153,8 @@ class MediaReferenceMatcher
         // phpcs:disable Magento2.Functions.DiscouragedFunction
         $content = html_entity_decode($content, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
-        return str_replace('\\/', '/', rawurldecode($content));
+        // A stray `%E9` would otherwise leave bytes the /u patterns refuse to search.
+        return mb_scrub(str_replace('\\/', '/', rawurldecode($content)), 'UTF-8');
         // phpcs:enable
     }
 }

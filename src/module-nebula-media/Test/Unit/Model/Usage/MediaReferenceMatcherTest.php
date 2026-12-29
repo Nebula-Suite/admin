@@ -66,7 +66,6 @@ class MediaReferenceMatcherTest extends TestCase
         $this->assertTrue($matcher->contains('<img src="/media/wysiwyg/%C3%89t%C3%A9%201.jpg">', $path));
         $this->assertTrue($matcher->contains('<img src="/media/wysiwyg/&Eacute;t&eacute;%201.jpg">', $path));
         $this->assertTrue($matcher->contains('{{media url="wysiwyg/Été 1.jpg"}}', $path));
-        $this->assertContains('%C3%89t%C3%A9%201.jpg', $matcher->spellings('Été 1.jpg'));
     }
 
     public function testReadsAnImageFieldValue(): void
@@ -124,5 +123,32 @@ class MediaReferenceMatcherTest extends TestCase
                 $this->assertEqualsCanonicalizing($expected, $actual, $content);
             }
         }
+    }
+
+    public function testSearchesPastBadlyEncodedContent(): void
+    {
+        $matcher = new MediaReferenceMatcher();
+        $content = '<a href="/s?q=caf%E9">search</a>';
+
+        $this->assertFalse($matcher->contains($content, self::PATH));
+        $this->assertSame(
+            [self::PATH],
+            $matcher->referencedFiles(
+                $content . ' {{media url="wysiwyg/a.jpg"}}',
+                [self::PATH => self::PATH],
+                [strlen(self::PATH)]
+            )
+        );
+    }
+
+    public function testNarrowsRowsOnAFragmentNoEncodingChanges(): void
+    {
+        $matcher = new MediaReferenceMatcher();
+        $content = '<img src="/media/wysiwyg/%C3%89t%C3%A9%20(1).jpg">';
+
+        $this->assertTrue($matcher->contains($content, 'wysiwyg/Été (1).jpg'));
+        $this->assertSame('.jpg', $matcher->searchFragment('Été (1).jpg'));
+        $this->assertSame('wysiwyg', $matcher->searchFragment('wysiwyg/Été 1/'));
+        $this->assertSame('', $matcher->searchFragment('фото'));
     }
 }

@@ -174,11 +174,10 @@ class ContentFieldUsageSource implements MediaUsageSourceInterface
 
         foreach ($paths as $path) {
             $directory = dirname($path);
-            $needle = $byName || $directory === '.' ? basename($path) : $directory . '/';
-
-            foreach ($this->matcher->spellings($needle) as $spelling) {
-                $needles[$spelling] = $spelling;
-            }
+            $needle = $this->matcher->searchFragment(
+                $byName || $directory === '.' ? basename($path) : $directory . '/'
+            );
+            $needles[$needle] = $needle;
         }
 
         return array_values($needles);
@@ -202,7 +201,7 @@ class ContentFieldUsageSource implements MediaUsageSourceInterface
 
         while ($row = $statement->fetch()) {
             foreach ($this->matcher->referencedFiles((string) $row['value'], $files, $lengths, $baseDirectory) as $path) {
-                $usages[$path][$row['id'] . '|' . $field] = new MediaUsage(
+                $usages[$path][$entityType . '|' . $row['id'] . '|' . $field] = new MediaUsage(
                     $this->getLabel(),
                     $entityType,
                     (string) $row['id'],
