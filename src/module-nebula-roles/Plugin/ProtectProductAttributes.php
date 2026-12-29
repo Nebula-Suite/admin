@@ -10,6 +10,7 @@ use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Framework\Exception\AuthorizationException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Nebula\Form\Model\Field\FieldAclGuard;
+use Nebula\Roles\Model\StockValues;
 use Nebula\Roles\Model\ValueComparator;
 
 /**
@@ -168,8 +169,7 @@ class ProtectProductAttributes
         /** @var \Magento\CatalogInventory\Api\Data\StockItemInterface|null $stockItem */
         $stockItem = $old->getExtensionAttributes()?->getStockItem();
         if ($stockItem !== null) {
-            $values['qty'] = $stockItem->getQty();
-            $values['is_in_stock'] = $stockItem->getIsInStock();
+            $values = array_replace($values, StockValues::of($stockItem));
         }
 
         return $values;
@@ -180,7 +180,7 @@ class ProtectProductAttributes
      */
     private function carriesValueFor(ProductInterface $product, string $code): bool
     {
-        if ($code === 'qty' || $code === 'is_in_stock') {
+        if (in_array($code, StockValues::CODES, true)) {
             return $this->stockValue($product, $code) !== null;
         }
 
@@ -193,7 +193,7 @@ class ProtectProductAttributes
 
     private function newValue(ProductInterface $product, string $code): mixed
     {
-        if ($code === 'qty' || $code === 'is_in_stock') {
+        if (in_array($code, StockValues::CODES, true)) {
             return $this->stockValue($product, $code);
         }
 
@@ -231,7 +231,7 @@ class ProtectProductAttributes
         $stockItem = $product->getExtensionAttributes()?->getStockItem();
 
         if ($stockItem !== null) {
-            return $code === 'qty' ? $stockItem->getQty() : $stockItem->getIsInStock();
+            return StockValues::of($stockItem)[$code] ?? null;
         }
 
         return null;

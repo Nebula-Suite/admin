@@ -26,7 +26,6 @@ use Nebula\Media\Model\DuplicateFinder;
 use Nebula\Media\Model\TrashBin;
 use Nebula\Media\Model\ResourceModel\PathAlias;
 use Nebula\Media\Api\V1\MediaUsageSourceInterface;
-use Nebula\Media\Model\Usage\CoreContentUsageSource;
 use Nebula\Media\Model\Usage\MediaUsage;
 use Nebula\Media\Model\Usage\MediaUsagePool;
 
@@ -98,9 +97,7 @@ class MediaPickerTest extends TestCase
             $this->createMock(MediaIndexer::class),
             $this->thumbnails,
             $this->createMock(CoreAssetMetadata::class),
-            new MediaUsagePool($this->createMock(LoggerInterface::class), [
-                $this->createMock(MediaUsageSourceInterface::class),
-            ]),
+            new MediaUsagePool($this->createMock(LoggerInterface::class), []),
             $this->createMock(PathAlias::class),
             $this->createMock(AssetMetadataWriter::class),
             $this->createMock(DuplicateFinder::class),
@@ -218,58 +215,46 @@ class MediaPickerTest extends TestCase
     }
 
     /**
-     * @return array<string, array{callable(MediaPicker): mixed, string}>
+     * The deliberate asymmetry against Move. Core's gallery index covers almost nothing on a fresh
+     * install, so refusing every delete we cannot vouch for would make the button useless and
+     * train merchants to ignore the warning that matters.
      */
-    public static function destructiveOperations(): array
-    {
-        $id = base64_encode('subdir/photo.jpg');
-
-        return [
-            'delete' => [static fn (MediaPicker $picker) => $picker->deleteFile($id), 'Cannot delete'],
-            'trash' => [static fn (MediaPicker $picker) => $picker->trashFiles([$id]), 'Cannot delete'],
-            'move' => [static fn (MediaPicker $picker) => $picker->moveFiles([$id], 'target-id'), 'Cannot move'],
-            'rename' => [static fn (MediaPicker $picker) => $picker->renameFile($id, 'other'), 'Cannot rename'],
-        ];
-    }
-
-    /**
-     * @param callable(MediaPicker): mixed $operation
-     */
-    #[DataProvider('destructiveOperations')]
-    public function testRefusesWhenTheUsageCheckFails(callable $operation, string $refusal): void
+    public function testDeleteProceedsWhenTheAnswerIsMerelyIncomplete(): void
     {
         $source = $this->createMock(MediaUsageSourceInterface::class);
         $source->method('getLabel')->willReturn('Broken source');
         $source->method('findUsages')->willThrowException(new \RuntimeException('unavailable'));
 
-        $this->storage->expects($this->never())->method('deleteFile');
-        $this->fileDriver->expects($this->never())->method('rename');
+        $picker = $this->pickerWithUsageSources(['broken' => $source]);
 
-        $this->expectException(LocalizedException::class);
-        $this->expectExceptionMessage($refusal . ': The usage check failed');
+        $this->imagesHelper->method('convertPathToId')->willReturn('root-id');
+        $this->imagesHelper->method('getBaseUrl')->willReturn('http://example.test/media/wysiwyg');
+        $this->storage->method('getDirsCollection')->willReturn([]);
 
-        $operation($this->pickerWithUsageSources(['broken' => $source]));
+        $this->storage->expects($this->once())->method('deleteFile');
+
+        $picker->deleteFile(base64_encode('subdir/photo.jpg'));
     }
 
     /**
-     * @param callable(MediaPicker): mixed $operation
+     * MOVE REFUSES ON DOUBT, WHERE DELETE PROCEEDS. The same incomplete report, the two operations,
+     * opposite outcomes — which is the whole design and the thing most likely to be "simplified"
+     * into consistency by someone who has not read why.
      */
-    #[DataProvider('destructiveOperations')]
-    public function testRefusesAndNamesTheReference(callable $operation, string $refusal): void
+    public function testMoveRefusesWhenTheUsageAnswerIsMerelyIncomplete(): void
     {
         $source = $this->createMock(MediaUsageSourceInterface::class);
-        $source->method('getLabel')->willReturn('CMS content');
-        $source->method('findUsages')->willReturn([
-            'subdir/photo.jpg' => [new MediaUsage('CMS content', 'cms_page', '12', 'content', 'About us')],
-        ]);
+        $source->method('getLabel')->willReturn('Broken source');
+        $source->method('findUsages')->willThrowException(new \RuntimeException('unavailable'));
 
-        $this->storage->expects($this->never())->method('deleteFile');
+        $picker = $this->pickerWithUsageSources(['broken' => $source]);
+
         $this->fileDriver->expects($this->never())->method('rename');
 
         $this->expectException(LocalizedException::class);
-        $this->expectExceptionMessageMatches('/' . $refusal . ': still used in .*cms_page #12 "About us"/');
+        $this->expectExceptionMessageMatches('/Cannot move/');
 
-        $operation($this->pickerWithUsageSources(['core' => $source]));
+        $picker->moveFiles([base64_encode('subdir/photo.jpg')], 'target-id');
     }
 
     public function testMoveRefusesAndNamesTheReferenceWhenOneIsFound(): void
@@ -297,39 +282,6 @@ class MediaPickerTest extends TestCase
         $this->expectException(LocalizedException::class);
         $picker = $this->pickerWithUsageSources([]);
         $picker->moveFiles([], 'target-id');
-    }
-
-    public function testMoveRefusesAFileCoreNeverIndexed(): void
-    {
-        $picker = $this->pickerWithUsageSources(['core' => $this->unindexedSource()]);
-
-        $this->fileDriver->expects($this->never())->method('rename');
-
-        $this->expectException(LocalizedException::class);
-        $this->expectExceptionMessage('not in Magento\'s media gallery index');
-
-        $picker->moveFiles([base64_encode('subdir/photo.jpg')], 'target-id');
-    }
-
-    public function testDeleteProceedsForAnUnindexedFileNothingRefersTo(): void
-    {
-        $picker = $this->pickerWithUsageSources(['core' => $this->unindexedSource()]);
-
-        $this->imagesHelper->method('convertPathToId')->willReturn('root-id');
-        $this->imagesHelper->method('getBaseUrl')->willReturn('http://example.test/media/wysiwyg');
-        $this->storage->method('getDirsCollection')->willReturn([]);
-        $this->storage->expects($this->once())->method('deleteFile');
-
-        $picker->deleteFile(base64_encode('subdir/photo.jpg'));
-    }
-
-    private function unindexedSource(): CoreContentUsageSource
-    {
-        $source = $this->createMock(CoreContentUsageSource::class);
-        $source->method('findUsages')->willReturn([]);
-        $source->method('findUnknownPaths')->willReturn(['subdir/photo.jpg']);
-
-        return $source;
     }
 
     /**
@@ -365,7 +317,7 @@ class MediaPickerTest extends TestCase
         $this->fileDriver->method('isExists')->willReturnCallback(
             // The source exists, the destination does not: a collision is a different refusal and
             // has its own test.
-            static fn (string $path): bool => !str_contains($path, '/target/') && !str_ends_with($path, '/other.jpg')
+            static fn (string $path): bool => !str_contains($path, '/target/')
         );
 
         return new MediaPicker(

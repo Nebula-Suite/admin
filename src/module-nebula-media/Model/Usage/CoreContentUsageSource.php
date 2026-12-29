@@ -20,9 +20,11 @@ use Nebula\Media\Api\V1\MediaUsageSourceInterface;
  * second thing to be wrong. The only cost is a join per question, and the question is asked when a
  * merchant clicks delete or move, not while rendering a grid.
  *
- * WHAT THIS CANNOT SEE: a link exists only if the file had an asset row when the content was saved,
- * or after a content synchronisation. {@see ContentFieldUsageSource} reads the content itself, but not
- * config, email templates, widget instances or theme design.
+ * WHAT THIS CANNOT SEE, which is why {@see MediaUsagePool} treats its silence carefully: core only
+ * tracks assets present in `media_gallery_asset`, and that table is populated by the media gallery
+ * synchronisation. A file uploaded outside it, or one uploaded before it last ran, has no asset row
+ * at all — so this source finds nothing for it, and "nothing" here means "core has never heard of
+ * this file", not "this file is unused". The pool distinguishes the two; a caller must not.
  */
 class CoreContentUsageSource implements MediaUsageSourceInterface
 {
@@ -79,10 +81,14 @@ class CoreContentUsageSource implements MediaUsageSourceInterface
     }
 
     /**
-     * Paths core has no asset row for.
+     * Whether core has an asset row for each of these paths.
+     *
+     * Not part of the interface: it is this source's own admission of what it does and does not
+     * cover, and the pool asks for it by concrete type. A source that has no such blind spot has
+     * nothing to answer here.
      *
      * @param string[] $relativePaths
-     * @return string[]
+     * @return string[] the paths core has never seen
      */
     public function findUnknownPaths(array $relativePaths): array
     {

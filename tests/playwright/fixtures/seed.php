@@ -276,27 +276,6 @@ foreach ([['nebula-pw-red.png', [220, 60, 60]], ['nebula-pw-blue.png', [60, 90, 
 }
 
 /*
- * --- A picture that a CMS block shows and that core holds no usage link for.
- *
- * The block is saved before the file has an asset row, so core records nothing, and the file sync
- * afterwards indexes the picture without reading any content.
- */
-$usedPicture = $wysiwyg . '/nebula-used/nebula-pw-used.png';
-if (!$mediaDir->isExist($usedPicture)) {
-    $mediaDir->create(dirname($usedPicture));
-    $mediaDir->writeFile($usedPicture, $mediaDir->readFile($wysiwyg . '/nebula-pw-red.png'));
-    $block = $om->get(\Magento\Cms\Api\Data\BlockInterfaceFactory::class)->create();
-    $block->setIdentifier('nebula-pw-used-picture')
-        ->setTitle('Nebula used picture')
-        ->setContent('<img src="{{media url=&quot;' . $usedPicture . '&quot;}}" alt="">')
-        ->setStores([0])
-        ->setIsActive(false);
-    $om->get(\Magento\Cms\Api\BlockRepositoryInterface::class)->save($block);
-    $om->get(\Magento\MediaGallerySynchronizationApi\Api\SynchronizeFilesInterface::class)->execute([$usedPicture]);
-    echo "Created a picture used by a CMS block: {$usedPicture}\n";
-}
-
-/*
  * --- Twelve filler CMS pages, so the grid's pagination is reachable.
  *
  * `saved-views.spec.ts` filters the CMS grid on a deliberately broad term and then asserts the

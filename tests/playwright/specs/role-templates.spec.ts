@@ -149,24 +149,29 @@ test.describe('field-level product ACL is enforced on the POST', () => {
      */
     const PRICE_DENIED = /Not enough permissions to edit the product field/i;
 
-    async function postPrice(page: import('@playwright/test').Page, price: string) {
+    async function openFirstProduct(page: import('@playwright/test').Page): Promise<string> {
         await page.goto(`${env.adminUrl}/catalog/product/`);
         const editHref = await page.locator('a[href*="catalog/product/edit/id/"]').first()
             .getAttribute('href');
         expect(editHref, 'No product row to edit — is the catalog empty?').toBeTruthy();
 
         await page.goto(editHref!);
+        return editHref!;
+    }
+
+    async function postField(page: import('@playwright/test').Page, name: string, value: string) {
+        const editHref = await openFirstProduct(page);
         const formKey = await page.locator('input[name="form_key"]').first().inputValue();
         expect(formKey, 'No form_key on the product edit page.').not.toBe('');
 
         // Submit through the page so cookies, session and form key are the
         // browser's own — a hand-built request is a different client.
         await page.evaluate(
-            ([url, key, value]) => {
+            ([url, key, field, value]) => {
                 const f = document.createElement('form');
                 f.method = 'POST';
                 f.action = url as string;
-                for (const [n, v] of [['form_key', key], ['product[price]', value]]) {
+                for (const [n, v] of [['form_key', key], [field, value]]) {
                     const i = document.createElement('input');
                     i.name = n as string;
                     i.value = v as string;
@@ -175,7 +180,7 @@ test.describe('field-level product ACL is enforced on the POST', () => {
                 document.body.appendChild(f);
                 f.submit();
             },
-            [editHref!.replace('/edit/', '/save/'), formKey, price],
+            [editHref.replace('/edit/', '/save/'), formKey, name, value],
         );
 
         await page.waitForLoadState('networkidle');
@@ -190,7 +195,7 @@ test.describe('field-level product ACL is enforced on the POST', () => {
         // the guard correctly stays silent, and the denial test fails for a
         // reason that has nothing to do with permissions.
         await signInAs(page, demo.manager);
-        const body = await postPrice(page, '45.00');
+        const body = await postField(page, 'product[price]', '45.00');
 
         expect(
             PRICE_DENIED.test(body),
@@ -199,13 +204,35 @@ test.describe('field-level product ACL is enforced on the POST', () => {
     });
     test('a role WITHOUT the permission is refused (D34)', async ({ page }) => {
         await signInAs(page, demo.content);
-        const body = await postPrice(page, '0.01');
+        const body = await postField(page, 'product[price]', '0.01');
 
         expect(
             PRICE_DENIED.test(body),
             'No authorization error after a denied role POSTed a price change — '
             + 'the save-side guard did not fire.',
         ).toBe(true);
+    });
+
+    const STOCK = 'product[stock_data][min_qty]';
+    const STOCK_DENIED = /does not allow changing product inventory/i;
+
+    test('a role WITH the inventory permission sees the section and may post stock', async ({ page }) => {
+        await signInAs(page, demo.manager);
+        const body = await postField(page, STOCK, '0');
+
+        expect(STOCK_DENIED.test(body), 'A role that HOLDS product_inventory was refused.').toBe(false);
+        await openFirstProduct(page);
+        await expect(page.locator('[data-nebula-section=inventory]')).toHaveCount(1);
+    });
+
+    test('a role WITHOUT the inventory permission has no section and is refused', async ({ page }) => {
+        await signInAs(page, demo.content);
+        // The control above left the threshold at 0, so this is always a change.
+        const body = await postField(page, STOCK, '3');
+
+        expect(STOCK_DENIED.test(body), 'A denied role posted stock and was not refused.').toBe(true);
+        await expect(page.locator('form[action*="product/save"]').first()).toBeAttached();
+        await expect(page.locator('[data-nebula-section=inventory]')).toHaveCount(0);
     });
 
 });

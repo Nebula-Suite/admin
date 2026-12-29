@@ -66,24 +66,19 @@ class MediaUsagePool
         // whose usage seam nobody filled, and reporting confidence there is how a merchant loses a
         // homepage. Free always registers Source A, so this is reachable only by removing it.
         if ($this->sources === []) {
-            return new UsageReport([], false, [(string) __('No media usage sources are registered.')], false);
+            return new UsageReport([], false, [(string) __('No media usage sources are registered.')]);
         }
 
         $usages = [];
         $problems = [];
         $complete = true;
-        $searched = true;
 
         foreach ($this->sources as $source) {
             try {
                 $found = $source->findUsages($paths);
             } catch (Throwable $exception) {
                 $complete = false;
-                $searched = false;
-                $problems[] = (string) __(
-                    'The usage check failed: the "%1" source could not be read.',
-                    $source->getLabel()
-                );
+                $problems[] = (string) __('The "%1" source could not be read.', $source->getLabel());
                 $this->logger->warning(sprintf(
                     'Nebula media usage source %s failed: %s',
                     $source::class,
@@ -95,15 +90,13 @@ class MediaUsagePool
 
             foreach ($found as $path => $entries) {
                 foreach ($entries as $entry) {
-                    // Two sources can know the same reference; keep the one that can name it.
-                    $key = $entry->entityType . '|' . $entry->entityId . '|' . $entry->field;
-
-                    if (!isset($usages[(string) $path][$key]) || $entry->title !== null) {
-                        $usages[(string) $path][$key] = $entry;
-                    }
+                    $usages[(string) $path][] = $entry;
                 }
             }
 
+            // Core's tracking only covers files its gallery synchronisation has seen. A path it has
+            // no asset row for is unknown rather than unused, and saying so is the whole reason a
+            // merchant can trust the times this reports zero.
             if ($source instanceof CoreContentUsageSource) {
                 $unknown = $source->findUnknownPaths($paths);
 
@@ -118,7 +111,7 @@ class MediaUsagePool
             }
         }
 
-        return new UsageReport(array_map('array_values', $usages), $complete, $problems, $searched);
+        return new UsageReport($usages, $complete, $problems);
     }
 
     /**

@@ -20,18 +20,15 @@ class MediaUsage
         public readonly string $sourceLabel,
         public readonly string $entityType,
         public readonly string $entityId,
-        public readonly string $field,
-        public readonly ?string $title = null
+        public readonly string $field
     ) {
     }
 
     /**
-     * A line a merchant can act on, e.g. "CMS content · cms_page #12 "About us" (content)".
+     * A line a merchant can act on, e.g. "CMS content · cms_page #12 (content)".
      */
     public function describe(): string
     {
-        $name = $this->title === null || $this->title === '' ? '' : sprintf(' "%s"', $this->title);
-
-        return sprintf('%s · %s #%s%s (%s)', $this->sourceLabel, $this->entityType, $this->entityId, $name, $this->field);
+        return sprintf('%s · %s #%s (%s)', $this->sourceLabel, $this->entityType, $this->entityId, $this->field);
     }
 }

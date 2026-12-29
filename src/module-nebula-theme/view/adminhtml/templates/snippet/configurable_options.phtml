@@ -21,6 +21,7 @@ if (!$entity instanceof \Magento\Catalog\Model\Product || $entity->getTypeId() !
     return;
 }
 
+$canEditStock = $viewModel->canEditStock();
 $config = $viewModel->getEditorConfig($entity);
 $config['productEditUrl'] = $formBlock->getUrl('catalog/product/edit', ['id' => '__ID__']);
 $config['createOptionsUrl'] = $formBlock->getUrl('catalog/product_attribute/createOptions');
@@ -178,10 +179,12 @@ $removeIcon = '<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fi
                     <?= $escaper->escapeHtml(__('Price for all')) ?>
                     <span class="block w-28"><input type="number" min="0" step="0.01" class="nebula-control nebula-control--sm" x-model="price"></span>
                 </label>
+                <?php if ($canEditStock) : ?>
                 <label class="nebula-option-card__meta">
                     <?= $escaper->escapeHtml(__('Qty for new')) ?>
                     <span class="block w-20"><input type="number" step="1" class="nebula-control nebula-control--sm" x-model="qty"></span>
                 </label>
+                <?php endif; ?>
                 <label class="nebula-option-card__meta">
                     <?= $escaper->escapeHtml(__('Weight for all')) ?>
                     <span class="block w-24"><input type="number" min="0" step="0.01" class="nebula-control nebula-control--sm" x-model="weight"></span>
@@ -263,11 +266,13 @@ $removeIcon = '<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fi
                                 </template>
                             </td>
                             <td>
+                                <?php if ($canEditStock) : ?>
                                 <div class="w-20" x-show="row.id === null">
                                     <input type="number" step="1" class="nebula-control nebula-control--sm"
                                            aria-label="<?= $escaper->escapeHtmlAttr(__('Quantity')) ?>"
                                            :class="row.errors.qty && 'nebula-field-error'" x-model="row.qty">
                                 </div>
+                                <?php endif; ?>
                                 <span x-show="row.id !== null" class="nebula-option-card__meta"
                                       title="<?= $escaper->escapeHtmlAttr(__('Stock of an existing variation is edited on that product.')) ?>"
                                       x-text="row.qty"></span>

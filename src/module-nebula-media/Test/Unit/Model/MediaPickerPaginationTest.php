@@ -26,7 +26,6 @@ use Nebula\Media\Model\DuplicateFinder;
 use Nebula\Media\Model\TrashBin;
 use Nebula\Media\Model\ResourceModel\PathAlias;
 use Nebula\Media\Model\Usage\MediaUsagePool;
-use Nebula\Media\Api\V1\MediaUsageSourceInterface;
 
 /**
  * Paging, now that the index does the slicing.
@@ -102,9 +101,7 @@ class MediaPickerPaginationTest extends TestCase
             $this->createMock(MediaIndexer::class),
             $this->createMock(MediaThumbnailPool::class),
             $this->createMock(CoreAssetMetadata::class),
-            new MediaUsagePool($this->createMock(LoggerInterface::class), [
-                $this->createMock(MediaUsageSourceInterface::class),
-            ]),
+            new MediaUsagePool($this->createMock(LoggerInterface::class), []),
             $this->createMock(PathAlias::class),
             $this->createMock(AssetMetadataWriter::class),
             $this->createMock(DuplicateFinder::class),

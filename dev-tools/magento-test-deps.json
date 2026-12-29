@@ -86,6 +86,7 @@
         "Magento\\InventoryCatalogAdminUi": "magento/module-inventory-catalog-admin-ui",
         "Magento\\InventoryCatalogApi": "magento/module-inventory-catalog-api",
         "Magento\\InventoryConfigurationApi": "magento/module-inventory-configuration-api",
+        "Magento\\InventoryImportExport": "magento/module-inventory-import-export",
         "Magento\\InventoryLowQuantityNotification": "magento/module-inventory-low-quantity-notification",
         "Magento\\MediaStorage": "magento/module-media-storage",
         "Magento\\Newsletter": "magento/module-newsletter",
