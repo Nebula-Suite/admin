@@ -671,6 +671,7 @@ Generate,Generate
 "%1 per week from %2 to %3: lowest %4, highest %5.","%1 per week from %2 to %3: lowest %4, highest %5."
 "Key figures","Key figures"
 "Last %1 days, including today, compared with the %1 days before.","Last %1 days, including today, compared with the %1 days before."
+"Total sales counts every order that is not cancelled, with tax and shipping and after discounts. Refunds are not deducted, and other currencies are converted to %1.","Total sales counts every order that is not cancelled, with tax and shipping and after discounts. Refunds are not deducted, and other currencies are converted to %1."
 "Dashboard scope","Dashboard scope"
 "Period","Period"
 "Last %1 days","Last %1 days"

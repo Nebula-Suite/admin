@@ -35,9 +35,9 @@ class KpiTilesTest extends TestCase
      *
      * @param array<string, list<array<string, mixed>>|\Throwable> $rows Per figure: sales, customers, returning.
      * @param int $days
-     * @return array<string, array<string, string>> Tiles by id.
+     * @return KpiTiles
      */
-    private function tiles(array $rows, int $days = 2): array
+    private function viewModel(array $rows, int $days = 2): KpiTiles
     {
         $database = function (string $figure) use ($rows) {
             $result = $rows[$figure] ?? [];
@@ -66,7 +66,7 @@ class KpiTilesTest extends TestCase
         );
         $storeScope = $this->storeScope();
 
-        $viewModel = new KpiTiles(
+        return new KpiTiles(
             new WidgetScope(new FixedScope($days), $storeScope),
             new WidgetCache($this->createStub(CacheInterface::class), new Json()),
             new SalesOverviewProvider(
@@ -92,8 +92,16 @@ class KpiTilesTest extends TestCase
             $timezone,
             $this->logger ?? $this->createStub(LoggerInterface::class)
         );
+    }
 
-        return array_column($viewModel->getTiles(new FixedScope($days)), null, 'id');
+    /**
+     * @param array<string, list<array<string, mixed>>|\Throwable> $rows
+     * @param int $days
+     * @return array<string, array<string, string>> Tiles by id.
+     */
+    private function tiles(array $rows, int $days = 2): array
+    {
+        return array_column($this->viewModel($rows, $days)->getTiles(new FixedScope($days)), null, 'id');
     }
 
     public function testEveryTileShowsItsValueAndChange(): void
@@ -173,6 +181,19 @@ class KpiTilesTest extends TestCase
 
         $this->allowed = [];
         self::assertSame([], $this->tiles([]));
+    }
+
+    public function testTheNoteSaysWhatTotalSalesCountsWhenThatTileShows(): void
+    {
+        $scope = new FixedScope(2);
+        $viewModel = $this->viewModel([]);
+
+        $note = $viewModel->getSalesNote($scope, $viewModel->getTiles($scope));
+        self::assertStringContainsString('with tax and shipping and after discounts', $note);
+        self::assertStringEndsWith('converted to USD.', $note);
+
+        $this->allowed = [KpiTiles::ACL_CUSTOMERS];
+        self::assertSame('', $viewModel->getSalesNote($scope, $viewModel->getTiles($scope)));
     }
 
     public function testAFigureThatFailsIsLoggedAndLeavesTheOthers(): void

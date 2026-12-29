@@ -31,6 +31,7 @@
 "%1 per week from %2 to %3: lowest %4, highest %5.","%1 pro Woche vom %2 bis %3: niedrigster Wert %4, höchster Wert %5."
 "Key figures","Kennzahlen"
 "Last %1 days, including today, compared with the %1 days before.","Letzte %1 Tage, einschließlich heute, verglichen mit den %1 Tagen davor."
+"Total sales counts every order that is not cancelled, with tax and shipping and after discounts. Refunds are not deducted, and other currencies are converted to %1.","Der Gesamtumsatz zählt jede nicht stornierte Bestellung, mit Steuern und Versandkosten und nach Abzug von Rabatten. Erstattungen sind nicht abgezogen, andere Währungen sind in %1 umgerechnet."
 "Dashboard scope","Bereich des Dashboards"
 "Period","Zeitraum"
 "Last %1 days","Letzte %1 Tage"

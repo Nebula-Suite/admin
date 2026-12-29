@@ -83,6 +83,26 @@ class KpiTiles implements ArgumentInterface
     }
 
     /**
+     * What the total sales tile counts, or an empty string when that tile is not shown.
+     *
+     * @param DashboardScopeInterface $scope
+     * @param list<array<string, string>> $tiles
+     * @return string
+     */
+    public function getSalesNote(DashboardScopeInterface $scope, array $tiles): string
+    {
+        if (!in_array('sales', array_column($tiles, 'id'), true)) {
+            return '';
+        }
+
+        return (string) __(
+            'Total sales counts every order that is not cancelled, with tax and shipping and after discounts. '
+            . 'Refunds are not deducted, and other currencies are converted to %1.',
+            $this->moneyFormatter->currencyCode($scope->getStoreIds())
+        );
+    }
+
+    /**
      * One figure that fails must not take the dashboard down.
      *
      * @param callable(): list<array<string, string>> $load

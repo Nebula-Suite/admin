@@ -15,6 +15,7 @@ $tiles = $kpiTiles->getTiles($scope);
 if ($tiles === []) {
     return;
 }
+$salesNote = $kpiTiles->getSalesNote($scope, $tiles);
 $arrows = ['up' => '&#8593;', 'down' => '&#8595;', 'level' => '&#8594;'];
 $titleId = $block->getNameInLayout() . '.title';
 $viewBox = sprintf('0 0 %d %d', \Nebula\Theme\ViewModel\Dashboard\Sparkline::WIDTH, \Nebula\Theme\ViewModel\Dashboard\Sparkline::HEIGHT);
@@ -46,5 +47,6 @@ $viewBox = sprintf('0 0 %d %d', \Nebula\Theme\ViewModel\Dashboard\Sparkline::WID
     <p class="nebula-kpi-note"><?= $escaper->escapeHtml(__(
         'Last %1 days, including today, compared with the %1 days before.',
         $scope->getPeriodDays()
-    )) ?></p>
+    )) ?>
+        <?= $escaper->escapeHtml($salesNote) ?></p>
 </section>
