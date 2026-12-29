@@ -470,6 +470,12 @@ class EavFieldRendererTest extends TestCase
         self::assertStringNotContainsString('"mask"', $this->render($renderer, $this->form('text', false, $overrides, false)));
         self::assertStringNotContainsString('maskRefillsWhenCleared', $this->render($renderer, $this->form('text', false, $overrides, true)));
 
+        self::assertStringNotContainsString(
+            '"mask"',
+            $this->render($renderer, $this->form('text', false, $overrides, true, true)),
+            'emptied before a refused save'
+        );
+
         $refilling = $overrides + ['maskRefillsWhenCleared' => true];
         self::assertStringContainsString('"maskRefillsWhenCleared":true', $this->render($renderer, $this->form('text', false, $refilling, true)));
     }

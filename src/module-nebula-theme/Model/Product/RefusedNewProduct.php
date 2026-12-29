@@ -10,6 +10,7 @@ use Magento\Catalog\Model\Product\Option;
 use Magento\Catalog\Model\Product\Option\ValueFactory;
 use Magento\Catalog\Model\Product\OptionFactory;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
+use Magento\Catalog\Model\ResourceModel\Product\Gallery;
 use Magento\CatalogInventory\Api\Data\StockItemInterfaceFactory;
 use Magento\Eav\Model\Config as EavConfig;
 use Magento\Framework\App\Request\DataPersistorInterface;
@@ -56,7 +57,8 @@ class RefusedNewProduct
         private readonly StockItemInterfaceFactory $stockItemFactory,
         private readonly CollectionFactory $productCollectionFactory,
         private readonly EavConfig $eavConfig,
-        private readonly DateTimeFilter $dateTimeFilter
+        private readonly DateTimeFilter $dateTimeFilter,
+        private readonly Gallery $gallery
     ) {
     }
 
@@ -109,6 +111,23 @@ class RefusedNewProduct
     }
 
     /**
+     * Whether the form will come back with fewer pictures than the refused save posted.
+     *
+     * @param array<int|string, mixed> $postedImages
+     * @return bool
+     */
+    public function losesPictures(array $postedImages): bool
+    {
+        $input = $this->dataPersistor->get(self::PERSISTOR_KEY);
+        if (!is_array($input) || ($input[self::CONTEXT_FIELD] ?? '') === '') {
+            return false;
+        }
+        $posted = array_filter($postedImages, static fn ($image): bool => is_array($image) && empty($image['removed']));
+
+        return count($this->pictures($input['product']['media_gallery']['images'] ?? null)) < count($posted);
+    }
+
+    /**
      * @param array<int|string, mixed> $rows
      * @param Product $product
      * @return list<Option>
@@ -157,7 +176,10 @@ class RefusedNewProduct
             return null;
         }
 
-        return array_values(array_filter((array) ($input['sources']['assigned_sources'] ?? []), is_array(...)));
+        return array_values(array_filter(
+            (array) ($input['sources']['assigned_sources'] ?? []),
+            static fn ($row): bool => is_array($row) && is_string($row['source_code'] ?? null)
+        ));
     }
 
     /**
@@ -222,14 +244,7 @@ class RefusedNewProduct
      */
     private function withPictures(array $fields): array
     {
-        $images = [];
-        foreach ((array) ($fields['media_gallery']['images'] ?? []) as $image) {
-            $file = is_array($image) && empty($image['removed']) ? ($image['new_file'] ?? null) : null;
-            if (is_string($file) && preg_match(self::PICTURE_PATH, $file) === 1) {
-                $images[$file] = ['file' => $file] + array_intersect_key($image, array_flip(self::PICTURE_KEYS));
-            }
-        }
-
+        $images = $this->pictures($fields['media_gallery']['images'] ?? null);
         $fields['media_gallery'] = ['images' => array_values($images)];
         foreach (self::ROLES as $role) {
             $file = $fields[$role] ?? null;
@@ -237,5 +252,39 @@ class RefusedNewProduct
         }
 
         return $fields;
+    }
+
+    /**
+     * The pictures that can be posted again, by path.
+     *
+     * Core needs the gallery id to take a picture from the product media folder. The refused save rolled that row
+     * back, so an id that still exists belongs to another product.
+     *
+     * @param mixed $posted
+     * @return array<string, array<string, mixed>>
+     */
+    private function pictures(mixed $posted): array
+    {
+        $images = [];
+        foreach ((array) $posted as $image) {
+            $file = is_array($image) && empty($image['removed']) ? ($image['new_file'] ?? null) : null;
+            $valueId = is_array($image) && is_scalar($image['value_id'] ?? null) ? (int) $image['value_id'] : 0;
+            if ($valueId > 0 && is_string($file) && preg_match(self::PICTURE_PATH, $file) === 1) {
+                $images[$file] = ['file' => $file, 'value_id' => $valueId]
+                    + array_intersect_key($image, array_flip(self::PICTURE_KEYS));
+            }
+        }
+        if ($images === []) {
+            return [];
+        }
+
+        $connection = $this->gallery->getConnection();
+        $stored = array_map('intval', $connection->fetchCol(
+            $connection->select()
+                ->from($this->gallery->getMainTable(), 'value_id')
+                ->where('value_id IN (?)', array_column($images, 'value_id'))
+        ));
+
+        return array_filter($images, static fn (array $image): bool => !in_array($image['value_id'], $stored, true));
     }
 }

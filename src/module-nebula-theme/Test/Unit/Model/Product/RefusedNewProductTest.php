@@ -13,6 +13,7 @@ use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\ResourceModel\Eav\Attribute;
 use Magento\Catalog\Model\ResourceModel\Product\Collection;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
+use Magento\Catalog\Model\ResourceModel\Product\Gallery;
 use Magento\CatalogInventory\Api\Data\StockItemInterface;
 use Magento\CatalogInventory\Api\Data\StockItemInterfaceFactory;
 use Magento\Eav\Model\Config as EavConfig;
@@ -20,6 +21,8 @@ use Magento\Eav\Model\Entity\Attribute\AbstractAttribute;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\App\ScopeResolverInterface;
+use Magento\Framework\DB\Adapter\AdapterInterface;
+use Magento\Framework\DB\Select;
 use Magento\Framework\Locale\ResolverInterface;
 use Magento\Framework\Stdlib\DateTime\Filter\DateTime as StdlibDateTimeFilter;
 use Magento\Framework\Stdlib\DateTime\Intl\DateFormatterFactory;
@@ -38,6 +41,8 @@ class RefusedNewProductTest extends TestCase
     /** @var array<string, mixed>|null */
     private ?array $stockData = null;
     private string $locale = 'en_US';
+    /** @var list<string> gallery ids that exist in the database */
+    private array $storedPictures = [];
 
     public function testInputOfTheSameFormComesBack(): void
     {
@@ -123,7 +128,7 @@ class RefusedNewProductTest extends TestCase
         ]))->restoreTo($this->product());
 
         self::assertSame(
-            [['file' => '/a/l/alpha_1.jpg', 'value_id' => '7', 'new_file' => '/a/l/alpha_1.jpg', 'label' => 'A']],
+            [['file' => '/a/l/alpha_1.jpg', 'value_id' => 7, 'new_file' => '/a/l/alpha_1.jpg', 'label' => 'A']],
             $fields['media_gallery']['images']
         );
         self::assertSame('/a/l/alpha_1.jpg', $fields['image']);
@@ -140,6 +145,62 @@ class RefusedNewProductTest extends TestCase
         self::assertSame('/a/l/alpha.jpg', $fields['media_gallery']['images'][0]['file']);
     }
 
+    public function testAPictureWithTheGalleryIdOfAStoredPictureIsDropped(): void
+    {
+        $this->storedPictures = ['8'];
+
+        $fields = $this->subject($this->input([
+            'image' => '/b/e/beta.jpg',
+            'media_gallery' => ['images' => [
+                ['value_id' => '7', 'new_file' => '/a/l/alpha.jpg'],
+                ['value_id' => '8', 'new_file' => '/b/e/beta.jpg'],
+                ['value_id' => '8 or 1', 'new_file' => '/g/a/gamma.jpg'],
+                ['new_file' => '/d/e/delta.jpg'],
+            ]],
+        ]))->restoreTo($this->product());
+
+        self::assertSame(['/a/l/alpha.jpg'], array_column($fields['media_gallery']['images'], 'file'));
+        self::assertNull($fields['image']);
+    }
+
+    /**
+     * @param array<string, mixed> $parkedImages
+     */
+    #[DataProvider('parkedPictures')]
+    public function testItKnowsWhenPostedPicturesWillNotComeBack(string $context, array $parkedImages, bool $loses): void
+    {
+        $parked = [
+            RefusedNewProduct::CONTEXT_FIELD => $context,
+            'product' => ['media_gallery' => ['images' => $parkedImages]],
+        ];
+        $posted = [
+            'n0' => ['file' => '/a/l/alpha.jpg.tmp'],
+            'n1' => ['file' => '/b/e/beta.jpg.tmp', 'removed' => '1'],
+        ];
+
+        self::assertSame($loses, $this->subject($parked, false)->losesPictures($posted));
+    }
+
+    /**
+     * @return array<string, array{string, array<string, mixed>, bool}>
+     */
+    public static function parkedPictures(): array
+    {
+        $moved = ['n0' => ['value_id' => '7', 'new_file' => '/a/l/alpha.jpg']];
+
+        return [
+            'core dropped it' => ['simple:4', [], true],
+            'core kept it unmoved' => ['simple:4', ['n0' => ['file' => '/a/l/alpha.jpg.tmp']], true],
+            'core moved it' => ['simple:4', $moved, false],
+            'an existing product' => ['', [], false],
+        ];
+    }
+
+    public function testASavedProductLosesNoPictures(): void
+    {
+        self::assertFalse($this->subject(null, false)->losesPictures([['file' => '/a/l/alpha.jpg.tmp']]));
+    }
+
     public function testAPictureKeepsOnlyTheKeysTheFormPosts(): void
     {
         $fields = $this->subject($this->input(['media_gallery' => ['images' => [[
@@ -152,7 +213,7 @@ class RefusedNewProductTest extends TestCase
         ]]]]))->restoreTo($this->product());
 
         self::assertSame(
-            ['file' => '/a/l/alpha.jpg', 'value_id' => '7', 'new_file' => '/a/l/alpha.jpg', 'label' => 'A'],
+            ['file' => '/a/l/alpha.jpg', 'value_id' => 7, 'new_file' => '/a/l/alpha.jpg', 'label' => 'A'],
             $fields['media_gallery']['images'][0]
         );
     }
@@ -301,11 +362,11 @@ class RefusedNewProductTest extends TestCase
         return (new ReflectionClass($class))->newInstanceWithoutConstructor();
     }
 
-    private function subject(mixed $parked): RefusedNewProduct
+    private function subject(mixed $parked, bool $forgets = true): RefusedNewProduct
     {
         $persistor = $this->createMock(DataPersistorInterface::class);
         $persistor->method('get')->with('catalog_product')->willReturn($parked);
-        $persistor->expects(self::once())->method('clear')->with('catalog_product');
+        $persistor->expects($forgets ? self::once() : self::never())->method('clear')->with('catalog_product');
 
         $optionFactory = $this->createStub(OptionFactory::class);
         $optionFactory->method('create')->willReturnCallback(fn (): Option => $this->bare(Option::class));
@@ -326,6 +387,15 @@ class RefusedNewProductTest extends TestCase
         $collectionFactory = $this->createStub(CollectionFactory::class);
         $collectionFactory->method('create')->willReturn($collection);
 
+        $select = $this->createStub(Select::class);
+        $select->method('from')->willReturnSelf();
+        $select->method('where')->willReturnSelf();
+        $connection = $this->createStub(AdapterInterface::class);
+        $connection->method('select')->willReturn($select);
+        $connection->method('fetchCol')->willReturn($this->storedPictures);
+        $gallery = $this->createStub(Gallery::class);
+        $gallery->method('getConnection')->willReturn($connection);
+
         return new RefusedNewProduct(
             $persistor,
             $optionFactory,
@@ -333,7 +403,8 @@ class RefusedNewProductTest extends TestCase
             $stockFactory,
             $collectionFactory,
             $this->eavConfig(),
-            new DateTimeFilter(new StdlibDateTimeFilter($this->timezone()))
+            new DateTimeFilter(new StdlibDateTimeFilter($this->timezone())),
+            $gallery
         );
     }
 

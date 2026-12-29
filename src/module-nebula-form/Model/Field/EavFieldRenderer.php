@@ -337,8 +337,10 @@ class EavFieldRenderer
         }
 
         // A new product's SKU and meta fields follow the name through `catalog/fields_masks/*`
-        // (`General::customizeNameListeners()`) until the admin types their own.
-        $mask = $block->isNewEntity() ? $this->configValue($overrides['maskConfig'] ?? null) : null;
+        // (`General::customizeNameListeners()`) until the admin types their own. One emptied before a refused
+        // save stays empty.
+        $followsMask = $startsWithDefault || ($block->isNewEntity() && (string) $fieldValue !== '');
+        $mask = $followsMask ? $this->configValue($overrides['maskConfig'] ?? null) : null;
         if ($mask !== null) {
             $config['mask'] = $mask;
             if (!empty($overrides['maskRefillsWhenCleared'])) {
