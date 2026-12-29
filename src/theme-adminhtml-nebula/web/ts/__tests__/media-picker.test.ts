@@ -380,4 +380,21 @@ describe('a refused delete', () => {
         expect(component.files.map((f: { id: string }) => f.id)).toEqual(['a']);
         expect(component.errorMessage).toBe(refusal);
     });
+
+    it('returns focus to the refused file', async () => {
+        const component = mount();
+        vi.stubGlobal('fetch', refuse(['b']));
+        const root = document.createElement('div');
+        root.innerHTML = '<button data-file-id="a"></button><button data-file-id="b"></button>';
+        document.body.append(root);
+        component.$root = root;
+        component.$nextTick = (callback: () => void) => callback();
+
+        component.bulkSelected = { a: true, b: true };
+        component.openBulkDeleteDialog();
+        await component.confirmDeleteFile();
+
+        expect(document.activeElement?.getAttribute('data-file-id')).toBe('b');
+        root.remove();
+    });
 });

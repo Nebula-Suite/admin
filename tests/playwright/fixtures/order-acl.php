@@ -8,11 +8,11 @@ declare(strict_types=1);
  *   NEBULA_ACL_PASSWORD='...' NEBULA_ACL_TOTP_SECRET='...' php fixtures/order-acl.php setup   (prints JSON)
  *   php fixtures/order-acl.php teardown '<that JSON>'
  *
- * setup creates a role that may view orders and ship, and nothing else, with one user holding an
- * activated two-step secret. It then picks three open orders without a shipment or invoice (placing the missing ones through the quote API when other specs have used them up): one stays as it
+ * setup creates two roles, each with one user holding an activated two-step secret: one may view
+ * orders and ship, the other may view and edit orders but not create them. It then picks three open orders without a shipment or invoice (placing the missing ones through the quote API when other specs have used them up): one stays as it
  * is (Invoice, Ship, Cancel, Hold), one is put on hold (Unhold) and one is marked paid (Credit
- * Memo). Only order columns change, and teardown writes the snapshot back and removes the user
- * and role, so the install is as it was and the shared admins keep their sessions.
+ * Memo). Only order columns change, and teardown writes the snapshot back and removes the users
+ * and roles, so the install is as it was and the shared admins keep their sessions.
  */
 
 require (require __DIR__ . '/magento-root.php');
@@ -21,17 +21,18 @@ use Magento\Framework\App\Bootstrap;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\App\State;
 
-const USERNAME = 'pw_order_acl';
-const ROLE_NAME = 'role.pw_order_acl';
-const RESOURCES = [
+const BASE_RESOURCES = [
     'Magento_Backend::dashboard',
     'Magento_Sales::sales',
     'Magento_Sales::sales_operation',
     'Magento_Sales::sales_order',
     'Magento_Sales::actions',
     'Magento_Sales::actions_view',
-    'Magento_Sales::ship',
     'Magento_TwoFactorAuth::tfa',
+];
+const ACCOUNTS = [
+    'pw_order_acl' => ['Magento_Sales::ship'],
+    'pw_order_acl_edit' => ['Magento_Sales::actions_edit'],
 ];
 const ORDER_SKU = 'nebula-pw-product';
 const ORDER_COLUMNS = [
@@ -58,15 +59,16 @@ if ($appState->getMode() !== State::MODE_DEVELOPER) {
 $resource = $om->get(ResourceConnection::class);
 $db = $resource->getConnection();
 $table = static fn (string $name): string => $resource->getTableName($name);
-$user = $om->get(\Magento\User\Model\UserFactory::class)->create()->loadByUsername(USERNAME);
-$role = $om->get(\Magento\Authorization\Model\RoleFactory::class)->create()->load(ROLE_NAME, 'role_name');
-
-$removeAccount = static function () use ($user, $role): void {
-    if ($user->getId()) {
-        $user->delete();
-    }
-    if ($role->getId()) {
-        $role->delete();
+$removeAccounts = static function () use ($om): void {
+    foreach (array_keys(ACCOUNTS) as $username) {
+        $user = $om->get(\Magento\User\Model\UserFactory::class)->create()->loadByUsername($username);
+        if ($user->getId()) {
+            $user->delete();
+        }
+        $role = $om->get(\Magento\Authorization\Model\RoleFactory::class)->create()->load('role.' . $username, 'role_name');
+        if ($role->getId()) {
+            $role->delete();
+        }
     }
 };
 
@@ -76,7 +78,7 @@ if ($mode === 'teardown') {
         $db->update($table('sales_order'), $columns, ['entity_id = ?' => (int) $orderId]);
         $db->update($table('sales_order_grid'), ['status' => $columns['status']], ['entity_id = ?' => (int) $orderId]);
     }
-    $removeAccount();
+    $removeAccounts();
     echo "restored\n";
     exit(0);
 }
@@ -88,41 +90,43 @@ if (strlen($password) < 12) {
     exit(1);
 }
 
-$removeAccount();
-$role = $om->get(\Magento\Authorization\Model\RoleFactory::class)->create();
-$role->setName(ROLE_NAME)
-    ->setPid(0)
-    ->setRoleType(\Magento\Authorization\Model\Acl\Role\Group::ROLE_TYPE)
-    ->setUserType(\Magento\Authorization\Model\UserContextInterface::USER_TYPE_ADMIN)
-    ->save();
-$om->get(\Magento\Authorization\Model\RulesFactory::class)->create()
-    ->setRoleId((int) $role->getId())
-    ->setResources(RESOURCES)
-    ->saveRel();
+$removeAccounts();
+foreach (ACCOUNTS as $username => $resources) {
+    $role = $om->get(\Magento\Authorization\Model\RoleFactory::class)->create();
+    $role->setName('role.' . $username)
+        ->setPid(0)
+        ->setRoleType(\Magento\Authorization\Model\Acl\Role\Group::ROLE_TYPE)
+        ->setUserType(\Magento\Authorization\Model\UserContextInterface::USER_TYPE_ADMIN)
+        ->save();
+    $om->get(\Magento\Authorization\Model\RulesFactory::class)->create()
+        ->setRoleId((int) $role->getId())
+        ->setResources([...BASE_RESOURCES, ...$resources])
+        ->saveRel();
 
-$user = $om->get(\Magento\User\Model\UserFactory::class)->create();
-$user->setData([
-    'username' => USERNAME,
-    'firstname' => 'Order',
-    'lastname' => 'Acl',
-    'email' => USERNAME . '@example.invalid',
-    'password' => $password,
-    'password_confirmation' => $password,
-    'interface_locale' => 'en_US',
-    'is_active' => 1,
-]);
-$user->setRoleId((int) $role->getId());
-$user->save();
+    $user = $om->get(\Magento\User\Model\UserFactory::class)->create();
+    $user->setData([
+        'username' => $username,
+        'firstname' => 'Order',
+        'lastname' => 'Acl',
+        'email' => $username . '@example.invalid',
+        'password' => $password,
+        'password_confirmation' => $password,
+        'interface_locale' => 'en_US',
+        'is_active' => 1,
+    ]);
+    $user->setRoleId((int) $role->getId());
+    $user->save();
 
-if ($secret !== '' && interface_exists(\Magento\TwoFactorAuth\Api\UserConfigManagerInterface::class)) {
-    $om->get(\Magento\TwoFactorAuth\Model\Provider\Engine\Google::class)->setSharedSecret((int) $user->getId(), $secret);
-    $configManager = $om->get(\Magento\TwoFactorAuth\Api\UserConfigManagerInterface::class);
-    $configManager->addProviderConfig(
-        (int) $user->getId(),
-        \Magento\TwoFactorAuth\Model\Provider\Engine\Google::CODE,
-        [\Magento\TwoFactorAuth\Api\UserConfigManagerInterface::ACTIVE_CONFIG_KEY => true]
-    );
-    $configManager->setDefaultProvider((int) $user->getId(), \Magento\TwoFactorAuth\Model\Provider\Engine\Google::CODE);
+    if ($secret !== '' && interface_exists(\Magento\TwoFactorAuth\Api\UserConfigManagerInterface::class)) {
+        $om->get(\Magento\TwoFactorAuth\Model\Provider\Engine\Google::class)->setSharedSecret((int) $user->getId(), $secret);
+        $configManager = $om->get(\Magento\TwoFactorAuth\Api\UserConfigManagerInterface::class);
+        $configManager->addProviderConfig(
+            (int) $user->getId(),
+            \Magento\TwoFactorAuth\Model\Provider\Engine\Google::CODE,
+            [\Magento\TwoFactorAuth\Api\UserConfigManagerInterface::ACTIVE_CONFIG_KEY => true]
+        );
+        $configManager->setDefaultProvider((int) $user->getId(), \Magento\TwoFactorAuth\Model\Provider\Engine\Google::CODE);
+    }
 }
 
 $openOrderIds = static fn (): array => $db->fetchCol(
@@ -164,7 +168,7 @@ if (count($ids) < 3) {
     $ids = $openOrderIds();
 }
 if (count($ids) < 3) {
-    $removeAccount();
+    $removeAccounts();
     fwrite(STDERR, "The install has no open orders and placing them failed (is " . ORDER_SKU . " seeded and salable?).\n");
     exit(1);
 }

@@ -46,6 +46,9 @@ test('Validate VAT Number on New Order posts the country and number and prints t
     expect(params.get('country')).toBe('NL');
     expect(params.get('vat')).toBe('NL123456789B01');
     expect(params.get('form_key')).toBeTruthy();
+
+    await billing.locator('[name="order[billing_address][vat_id]"]').fill('NL1');
+    await expect(billing.locator('.nebula-inline-result'), 'the answer was for another number').toBeHidden();
 });
 
 const GIFT_FIXTURE = path.resolve(__dirname, '../fixtures/order-gift-message.php');

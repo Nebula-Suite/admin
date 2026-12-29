@@ -113,7 +113,7 @@ magento/module-sales/Block/Adminhtml/Order/Invoice/Create/Items.php :: New Invoi
 magento/module-sales/Block/Adminhtml/Order/Creditmemo/Create/Items.php :: New Credit Memo: Update Qty's, Refund, Refund Offline. Nebula's creditmemo template rebuilds them.
 magento/module-sales/Block/Adminhtml/Order/Creditmemo/View.php :: Credit memo view, Send Email behind a confirmSetLocation().
 magento/module-sales/Block/Adminhtml/Order/Invoice/View.php :: Invoice view, Send Email behind a confirmSetLocation().
-magento/module-sales/Block/Adminhtml/Order/View.php :: Order view: Cancel, Hold, Unhold, Void, Send Email, Edit — every one a confirmSetLocation() or the orderEditDialog. Nebula's order view rebuilds the toolbar.
+magento/module-sales/Block/Adminhtml/Order/View.php :: Order view: Cancel, Hold, Unhold, Void, Send Email, Edit — every one a confirmSetLocation() or the orderEditDialog. Rebuilt: each has its own template under Nebula_Theme::order/view/actions/ (Edit since admin#36, specs/sales-order-acl.spec.ts); the core toolbar is not rendered.
 magento/module-sales/Block/Adminhtml/Order/View/History.php :: Order comment Submit Comment (submitAndReloadArea).
 magento/module-sales/Block/Adminhtml/Order/Create/Sidebar.php :: removed on purpose (admin#26 verdict): Create Order sidebar Update Changes, the hidden customer activity sidebar is dropped.
 magento/module-sales/Block/Adminhtml/Order/Create/Sidebar/Cart.php :: removed on purpose (admin#26 verdict): Create Order sidebar Clear Shopping Cart, the hidden customer activity sidebar is dropped.
@@ -121,7 +121,7 @@ magento/module-shipping/Block/Adminhtml/Create/Items.php :: New Shipment, Submit
 magento/module-shipping/Block/Adminhtml/Order/Tracking.php :: Add Tracking Number on a new shipment.
 magento/module-shipping/Block/Adminhtml/Order/Tracking/View.php :: Save Tracking Information on an existing shipment.
 magento/module-shipping/Block/Adminhtml/View/Form.php :: The shipping-label packaging dialog, which is the one screen still allowlisted for RequireJS. Same exception, same reason.
-magento/module-customer/Block/Adminhtml/Sales/Order/Address/Form/Renderer/Vat.php :: Validate VAT Number inside Create Order's address form. Rebuilt: Nebula's address-fields partial renders its own button (specs/sales-conditional-rows.spec.ts); this renderer is no longer used.
+magento/module-customer/Block/Adminhtml/Sales/Order/Address/Form/Renderer/Vat.php :: Validate VAT Number inside the address form of Create Order and of the order address page. Rebuilt: both render Nebula_Theme::order/partials/vat-check.phtml (specs/sales-conditional-rows.spec.ts, specs/sales-order-acl.spec.ts); this renderer is no longer used.
 magento/module-inventory-in-store-pickup-sales-admin-ui/Block/Adminhtml/Order/View/ReadyForPickup.php :: Notify Order is Ready for Pickup on order view, built with sprintf() so the shape is opaque. Rebuilt: Nebula's order view renders its own button for store pickup orders (specs/sales-pickup-notify.spec.ts); this block is not rendered.
 magento/module-paypal/Block/Adminhtml/Order/View.php :: PayPal review-payment Accept and Deny on order view.
 magento/module-paypal/Block/Adminhtml/Billing/Agreement/View.php :: Billing agreement Cancel.
