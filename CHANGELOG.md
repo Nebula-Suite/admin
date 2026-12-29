@@ -32,6 +32,7 @@
 - Product form: tier price quantities show as `5` instead of `5.0000`, and the quantity cell no longer cuts them off.
 - Below 1024px the menu drawer is closed from the first paint. It used to paint open and then slide away on every page unless the sidebar had been collapsed on desktop. The desktop preference is unchanged.
 - The side menu's "Free" badge, "Help & Support" and version line reach 4.5:1 in all 19 admin skins, light and dark, at rest, hover and focus. In high-contrast the badge was black on black. The fix is a lightness floor on the skin's own sidebar colours, so no skin file changes; the text is lighter than before in most skins.
+- Product form: switching the special price on at a store view and saving without a price no longer stores an empty price for that store view, so a special price set later for all store views still applies there.
 - Product form: saving a product no longer clears the start and end date of its special price. At a store view the special price and both dates have a "Use Default Value" box, so an untouched save no longer writes them as store view values.
 - Menu pages picked in the command palette (Cmd K) open that page instead of the dashboard when admin URL secret keys are on, which is the default. The palette now fills in the session's secret key, as the sidebar does.
 - A select filter in a grid is as wide as the value chosen in it. The Status filter on Sales > Orders could read "Proces".
