@@ -17,6 +17,7 @@
         "command-palette-store-records.spec.ts",
         "compiled-layout.spec.ts",
         "config-region-reload.spec.ts",
+        "config-save-scope.spec.ts",
         "config-validate-vat.spec.ts",
         "content-buttons.spec.ts",
         "customer-create-order.spec.ts",
