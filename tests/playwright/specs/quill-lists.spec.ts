@@ -101,6 +101,16 @@ test.describe('Quill lists', () => {
         expect(fixture('read')).toBe('<p>Intro</p><ul><li>One<ul><li>Deep</li></ul></li></ul>');
     });
 
+    test('repairing a list changes nothing else in the field', async ({ page }) => {
+        const around = (list: string): string => '<p>Intro<br/></p>\n<table><tbody>{{depend sku}}'
+            + `<tr><td>Cell</td></tr>{{/depend}}</tbody></table>\n${list}\n<p class='x'>After</p>`;
+        await openDescription(page, fixture('create', around('<ol><li data-list="bullet">One</li></ol>')));
+        await save(page);
+
+        // A form submit sends every newline as CRLF.
+        expect(fixture('read').replace(/\r\n/g, '\n')).toBe(around('<ul><li>One</li></ul>'));
+    });
+
     const one = '<li data-list="bullet">One</li>';
     const two = '<li data-list="bullet" class="ql-indent-1">Two</li>';
     const between = [

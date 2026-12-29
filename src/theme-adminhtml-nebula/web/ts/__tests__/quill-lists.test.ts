@@ -64,6 +64,20 @@ describe('repairStoredLists', () => {
         expect(repairStoredLists(stored)).toBe(stored);
     });
 
+    it('changes nothing outside the lists it repairs', () => {
+        const around = (list: string): string => '<P CLASS=\'a\'>x<br/></p>\n<!-- <ol> -->\n'
+            + '<table><tbody>{{depend order.note}}<tr><td data-x="</ol>">{{var a}}</td></tr>{{/depend}}</tbody></table>\n'
+            + `${list}\n<div>tail &copy;`;
+
+        expect(repairStoredLists(around(`<ol>${one}</ol>`))).toBe(around('<ul><li>a</li></ul>'));
+    });
+
+    it('leaves a list the browser would rewrite', () => {
+        const stored = '<ol><li data-list="bullet">a<br/></li></ol>';
+
+        expect(repairStoredLists(stored)).toBe(stored);
+    });
+
     it('repairs the other lists beside one it leaves', () => {
         const kept = `<ol>${one}<!-- keep -->{{var a}}${two}</ol>`;
 

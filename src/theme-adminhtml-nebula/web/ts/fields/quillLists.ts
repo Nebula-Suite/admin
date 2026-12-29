@@ -8,6 +8,10 @@ const INDENT = /^ql-indent-(\d+)$/;
 // Not `\s`: that also matches a non-breaking space, which is content.
 const BLANK = /^[ \t\n\r\f]*$/;
 
+const DIRECTIVE = /\{\{[\s\S]*?\}\}/g;
+// A comment, or a tag with its closing slash and name. Quoted attribute values may hold `>`.
+const TAG = /<!--[\s\S]*?-->|<(\/?)([a-z][^\s/>]*)(?:"[^"]*"|'[^']*'|[^>"'])*>/gi;
+
 /** A list being rebuilt; its position in the stack is its depth. */
 interface OpenList {
     list: HTMLElement;
@@ -86,8 +90,61 @@ export function restoreLists(root: ParentNode): boolean {
 }
 
 /**
- * Repair stored HTML that was saved with Quill's own list markup. The value is returned as it
- * was unless a list is rebuilt, which also re-serializes the rest of it in the browser.
+ * Find the outermost `<ol>` elements in the source text.
+ *
+ * @param html The stored value.
+ * @returns The start and end of each.
+ */
+function outerLists(html: string): [number, number][] {
+    // Same length as what it hides, so a position in the masked text is one in the value.
+    const masked = html.replace(DIRECTIVE, (directive) => 'x'.repeat(directive.length));
+    const ranges: [number, number][] = [];
+    let depth = 0;
+    let start = 0;
+    for (const match of masked.matchAll(TAG)) {
+        if (match[2]?.toLowerCase() !== 'ol') {
+            continue;
+        }
+        if (!match[1]) {
+            if (depth === 0) {
+                start = match.index;
+            }
+            depth += 1;
+        } else if (depth > 0) {
+            depth -= 1;
+            if (depth === 0) {
+                ranges.push([start, match.index + match[0].length]);
+            }
+        }
+    }
+
+    return ranges;
+}
+
+/**
+ * Rebuild one list from its source. It is returned as it was when the browser would already
+ * change it by reading and writing it, because that can move or drop what it holds.
+ *
+ * @param source The list's own source text.
+ * @returns The rebuilt list, or the source.
+ */
+function repairList(source: string): string {
+    // Directives hold quotes inside attribute values, which an HTML parser would cut apart.
+    const directives: string[] = [];
+    const masked = source.replace(DIRECTIVE, (directive) =>
+        `__nebula_directive_${directives.push(directive) - 1}__`);
+    const template = document.createElement('template');
+    template.innerHTML = masked;
+    if (template.innerHTML !== masked || !restoreLists(template.content)) {
+        return source;
+    }
+
+    return template.innerHTML.replace(/__nebula_directive_(\d+)__/g, (_, index: string) => directives[Number(index)] ?? '');
+}
+
+/**
+ * Repair stored HTML that was saved with Quill's own list markup. Only the text of a rebuilt
+ * list changes; everything around it stays character for character.
  *
  * @param html The stored value.
  * @returns The value with real lists.
@@ -97,14 +154,12 @@ export function repairStoredLists(html: string): string {
         return html;
     }
 
-    // Directives hold quotes inside attribute values, which an HTML parser would cut apart.
-    const directives: string[] = [];
-    const template = document.createElement('template');
-    template.innerHTML = html.replace(/\{\{[\s\S]*?\}\}/g, (directive) =>
-        `__nebula_directive_${directives.push(directive) - 1}__`);
-    if (!restoreLists(template.content)) {
-        return html;
-    }
+    let result = '';
+    let copied = 0;
+    outerLists(html).forEach(([start, end]) => {
+        result += html.slice(copied, start) + repairList(html.slice(start, end));
+        copied = end;
+    });
 
-    return template.innerHTML.replace(/__nebula_directive_(\d+)__/g, (_, index: string) => directives[Number(index)] ?? '');
+    return result + html.slice(copied);
 }
