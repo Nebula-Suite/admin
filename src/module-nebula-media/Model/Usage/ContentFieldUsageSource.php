@@ -196,18 +196,12 @@ class ContentFieldUsageSource implements MediaUsageSourceInterface
         string $baseDirectory,
         array &$usages
     ): void {
+        $files = array_combine($paths, $paths);
+        $lengths = array_values(array_unique(array_map('strlen', $paths)));
         $statement = $this->resource->getConnection()->query($select);
 
         while ($row = $statement->fetch()) {
-            $value = (string) $row['value'];
-
-            foreach ($paths as $path) {
-                $isValue = $this->matcher->isValueOf($value, $path, $baseDirectory);
-
-                if (!$isValue && !$this->matcher->contains($value, $path)) {
-                    continue;
-                }
-
+            foreach ($this->matcher->referencedFiles((string) $row['value'], $files, $lengths, $baseDirectory) as $path) {
                 $usages[$path][$row['id'] . '|' . $field] = new MediaUsage(
                     $this->getLabel(),
                     $entityType,

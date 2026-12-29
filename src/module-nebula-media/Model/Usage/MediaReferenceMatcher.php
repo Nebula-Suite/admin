@@ -44,14 +44,91 @@ class MediaReferenceMatcher
      */
     public function isValueOf(string $value, string $path, string $baseDirectory = ''): bool
     {
-        $value = ltrim(trim($this->decode($value)), '/');
-        $stripped = preg_replace('~^(?:pub/)?media/~', '', $value);
+        return in_array($path, $this->wholeValuePaths($this->decode($value), $baseDirectory), true);
+    }
 
-        if ($stripped === $path) {
-            return true;
+    /**
+     * Which of these files a stored value is or mentions.
+     *
+     * The value is read once and what it mentions is looked up, so the cost barely grows with the number of
+     * files. contains() stays the judge of every mention.
+     *
+     * @param string $value
+     * @param array<string, string> $files media-relative paths, keyed by themselves
+     * @param int[] $lengths every byte length found among those paths
+     * @param string $baseDirectory where a value without a media prefix is relative to, or ''
+     * @return string[]
+     */
+    public function referencedFiles(string $value, array $files, array $lengths, string $baseDirectory = ''): array
+    {
+        $decoded = $this->decode($value);
+        $found = [];
+
+        foreach ($this->wholeValuePaths($decoded, $baseDirectory) as $path) {
+            if (isset($files[$path])) {
+                $found[$path] = $files[$path];
+            }
         }
 
-        return $baseDirectory !== '' && $value !== '' && $baseDirectory . '/' . $value === $path;
+        foreach (array_unique([$value, $decoded]) as $variant) {
+            foreach ($this->mentionOffsets($variant) as $offset) {
+                foreach ($lengths as $length) {
+                    $path = substr($variant, $offset, $length);
+
+                    if (isset($files[$path]) && !isset($found[$path]) && $this->contains($value, $path)) {
+                        $found[$path] = $files[$path];
+                    }
+                }
+            }
+        }
+
+        return array_values($found);
+    }
+
+    /**
+     * The paths a value stands for when the whole of it names one file.
+     *
+     * @return string[]
+     */
+    private function wholeValuePaths(string $decoded, string $baseDirectory): array
+    {
+        $value = ltrim(trim($decoded), '/');
+        $paths = [(string) preg_replace('~^(?:pub/)?media/~', '', $value)];
+
+        if ($baseDirectory !== '' && $value !== '') {
+            $paths[] = $baseDirectory . '/' . $value;
+        }
+
+        return $paths;
+    }
+
+    /**
+     * Every byte offset at which a path mentioned by contains() could begin.
+     *
+     * @return int[]
+     */
+    private function mentionOffsets(string $content): array
+    {
+        if (preg_match_all('~(?=(/media/|url\s*=))~u', $content, $anchors, PREG_OFFSET_CAPTURE) === false) {
+            throw new RuntimeException('Content could not be searched: ' . preg_last_error_msg());
+        }
+
+        $offsets = [];
+
+        foreach ($anchors[1] as [$anchor, $position]) {
+            $start = $position + strlen($anchor);
+            preg_match('~\G[\s\\\\"\'/]*~u', $content, $separators, 0, $start);
+
+            for ($offset = $start; $offset <= $start + strlen($separators[0]); $offset++) {
+                $offsets[] = $offset;
+
+                if (substr_compare($content, '.renditions/', $offset, 12) === 0) {
+                    $offsets[] = $offset + 12;
+                }
+            }
+        }
+
+        return $offsets;
     }
 
     /**

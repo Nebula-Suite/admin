@@ -79,4 +79,50 @@ class MediaReferenceMatcherTest extends TestCase
         $this->assertFalse($matcher->isValueOf('aa.jpg', 'catalog/category/a.jpg', 'catalog/category'));
         $this->assertFalse($matcher->isValueOf('a.jpg', 'catalog/category/a.jpg'));
     }
+
+    public function testManyFilesAtOnceMatchLikeOneAtATime(): void
+    {
+        $matcher = new MediaReferenceMatcher();
+        $paths = [
+            self::PATH,
+            'wysiwyg/aa.jpg',
+            'wysiwyg/a.jpg.png',
+            'wysiwyg/Été 1.jpg',
+            'wysiwyg/a (1).jpg',
+            '.renditions/wysiwyg/a.jpg',
+            'media/wysiwyg/a.jpg',
+            'catalog/category/a.jpg',
+            'a.jpg',
+            ' lead.jpg',
+            "'quoted'.jpg",
+        ];
+        $contents = [
+            ...array_column(self::references(), 0),
+            ...array_column(self::others(), 0),
+            '<img src="/media/wysiwyg/%C3%89t%C3%A9%201.jpg">',
+            '<img src="/media/wysiwyg/&Eacute;t&eacute;%201.jpg">',
+            '{{media url="wysiwyg/a (1).jpg"}} and {{media url="wysiwyg/aa.jpg"}}',
+            '/media/media/wysiwyg/a.jpg',
+            "url\u{00A0}= \"  //wysiwyg/a.jpg",
+            '{{media url=" lead.jpg"}} {{media url="\'quoted\'.jpg"}}',
+            'a.jpg',
+            '/pub/media/wysiwyg/a.jpg',
+            '',
+        ];
+        $files = array_combine($paths, $paths);
+        $lengths = array_values(array_unique(array_map('strlen', $paths)));
+
+        foreach (['', 'catalog/category'] as $base) {
+            foreach ($contents as $content) {
+                $expected = array_values(array_filter(
+                    $paths,
+                    static fn (string $path): bool => $matcher->isValueOf($content, $path, $base)
+                        || $matcher->contains($content, $path)
+                ));
+                $actual = $matcher->referencedFiles($content, $files, $lengths, $base);
+
+                $this->assertEqualsCanonicalizing($expected, $actual, $content);
+            }
+        }
+    }
 }
