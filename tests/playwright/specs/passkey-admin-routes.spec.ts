@@ -172,7 +172,9 @@ test.describe('Nebula Passkey: dates in the viewer timezone', () => {
             }];
         });
 
-        await expect(page.locator('.nebula-passkey__meta')).toHaveText(['Jan 2, 2026', 'Apr 1, 2026']);
+        const cells = page.getByRole('row', { name: /Key/ }).getByRole('cell');
+        await expect(cells.nth(1)).toHaveText('Jan 2, 2026');
+        await expect(cells.nth(2)).toHaveText('Apr 1, 2026');
     });
 });
 
