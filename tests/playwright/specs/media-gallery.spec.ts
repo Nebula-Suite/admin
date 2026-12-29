@@ -429,9 +429,14 @@ test.describe('a picture that content still shows', () => {
         return { media, tile };
     }
 
+    async function confirmDelete(page: Page) {
+        const gallery = page.locator('.nebula-media-gallery');
+        await gallery.getByRole('button', { name: 'Delete', exact: true }).click();
+    }
+
     async function expectRefusal(media: Locator, action: string) {
-        await expect(media.locator('.nebula-media__error')).toContainText(`${action}: still used in`);
-        await expect(media.locator('.nebula-media__error')).toContainText('Nebula used picture');
+        const reason = media.getByText(`${action}: still used in`).filter({ visible: true }).first();
+        await expect(reason).toContainText('Nebula used picture');
         await expect(media.locator('.nebula-media-tile')).toHaveCount(1);
     }
 
@@ -440,7 +445,7 @@ test.describe('a picture that content still shows', () => {
 
         await tile.hover();
         await media.locator('.nebula-media-tile__delete').click();
-        await page.locator('.nebula-media-gallery .nebula-modal--frame:visible .nebula-btn--danger-solid').click();
+        await confirmDelete(page);
 
         await expectRefusal(media, 'Cannot delete');
     });
@@ -450,7 +455,7 @@ test.describe('a picture that content still shows', () => {
 
         await media.locator('.nebula-media-tile__check').click();
         await media.locator('.nebula-media-selection__actions button', { hasText: 'Delete selected' }).click();
-        await page.locator('.nebula-media-gallery .nebula-modal--frame:visible .nebula-btn--danger-solid').click();
+        await confirmDelete(page);
 
         await expectRefusal(media, 'Cannot delete');
     });
