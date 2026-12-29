@@ -7,6 +7,7 @@ namespace Nebula\EmailTemplateEditor\Block\Adminhtml;
 use Magento\Backend\Block\Template;
 use Magento\Backend\Block\Template\Context;
 use Magento\Email\Model\Template as EmailTemplate;
+use Magento\Email\Model\Template\Config as EmailConfig;
 use Magento\Email\Model\TemplateFactory;
 use Magento\Framework\App\Area;
 use Magento\Framework\App\Config\ScopeConfigInterface;
@@ -47,6 +48,7 @@ class Editor extends Template
 
     public function __construct(
         Context $context,
+        private readonly EmailConfig $emailConfig,
         private readonly PreviewStoreList $previewStoreList,
         private readonly TemplateFactory $templateFactory,
         private readonly ScopeConfigInterface $scopeConfig,
@@ -170,9 +172,7 @@ class Editor extends Template
      * already owns that mapping and Preview\Render already resolves through it; this asks the
      * same object the same question.
      *
-     * Note that `buildTemplateData()` reports `entityType` as null in every branch — it never
-     * resolved it, which is why the client-side mirror existed at all. The orig code is what it
-     * does carry, and that is the resolver's input.
+     * The orig code `buildTemplateData()` carries is the resolver's input.
      */
     public function getRecordEntityType(): string
     {
@@ -342,7 +342,8 @@ class Editor extends Template
     /**
      * @return array{
      *     templateId:int|null,code:string,subject:string,type:string,text:string,
-     *     styles:string,origTemplateCode:string|null,entityType:string|null
+     *     styles:string,origTemplateCode:string|null,entityType:string|null,
+     *     origTemplateVariables?:string|null,defaultLoaded?:bool
      * }
      */
     private function buildTemplateData(string $mode, ?int $templateId, int $storeId): array
@@ -374,6 +375,11 @@ class Editor extends Template
             $template->load($templateId);
         }
 
+        $default = $templateId === null ? $this->getRequestedDefault() : null;
+        if ($default !== null) {
+            $this->loadDefaultText($template, $default);
+        }
+
         $rawId = $template->getId();
         $type = ((int) $template->getTemplateType()) === (int) EmailTemplate::TYPE_TEXT ? 'text' : 'html';
         $origCode = $template->getOrigTemplateCode();
@@ -386,13 +392,54 @@ class Editor extends Template
             'text' => (string) $template->getTemplateText(),
             'styles' => (string) $template->getTemplateStyles(),
             'origTemplateCode' => ($origCode !== null && $origCode !== '') ? (string) $origCode : null,
-            // Resolved server-side at preview time instead (Preview/Render maps
-            // orig_template_code -> entity type against VarBuilderRegistry's
-            // aliases), so a mismatch between the two never has anywhere to
-            // hide. The editor.phtml record picker mirrors that same map
-            // client-side for its own search query only.
-            'entityType' => null,
+            // Sent back with each preview, which may have no saved row to read it from.
+            'entityType' => ((string) $this->entityTypes->resolve($origCode ? (string) $origCode : null)) ?: null,
+            'origTemplateVariables' => (string) $template->getOrigTemplateVariables() ?: null,
+            'defaultLoaded' => $default !== null,
         ];
+    }
+
+    /**
+     * Core's default texts, offered to a template that is not saved yet.
+     *
+     * @return array<int, array{value: string, label: string, group: string}>
+     */
+    public function getDefaultTemplateOptions(): array
+    {
+        $options = [];
+        foreach ($this->emailConfig->getAvailableTemplates() as $option) {
+            $options[] = [
+                'value' => (string) $option['value'],
+                'label' => (string) $option['label'],
+                'group' => (string) $option['group'],
+            ];
+        }
+        usort($options, static fn (array $a, array $b): int => [$a['group'], $a['label']] <=> [$b['group'], $b['label']]);
+
+        return $options;
+    }
+
+    public function getRequestedDefault(): ?string
+    {
+        $code = (string) $this->getRequest()->getParam('default');
+
+        return in_array($code, array_column($this->getDefaultTemplateOptions(), 'value'), true) ? $code : null;
+    }
+
+    /** The same steps as core's Email\Template\DefaultTemplate controller. */
+    private function loadDefaultText(EmailTemplate $template, string $code): void
+    {
+        $parts = $this->emailConfig->parseTemplateIdParts($code);
+        if ($parts['theme']) {
+            $template->setForcedTheme($parts['templateId'], $parts['theme']);
+        }
+        $template->setForcedArea($parts['templateId']);
+        $template->loadDefault($parts['templateId']);
+        // Template/Delete refuses rows carrying these two codes, so a copy must not carry them.
+        if (!in_array($parts['templateId'], ['design_email_header_template', 'design_email_footer_template'], true)) {
+            $template->setData('orig_template_code', $parts['templateId']);
+        }
+        $template->setTemplateCode((string) $this->getRequest()->getParam('name'));
     }
 
     private function getRequestedTemplateId(): ?int

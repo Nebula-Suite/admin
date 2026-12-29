@@ -15,6 +15,7 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Data\Form\FormKey;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -277,6 +278,39 @@ class SaveTest extends TestCase
 
         self::assertTrue($this->responseData['success']);
         self::assertSame('sales_email_order_template', $row->getOrigTemplateCode());
+    }
+
+    public function testCreatingARowKeepsAListOfVariableLabels(): void
+    {
+        $row = $this->newRow();
+        $variables = '{"var order.increment_id":"Order Id"}';
+
+        $this->execute(['code' => 'pw-new-template', 'origTemplateVariables' => $variables]);
+
+        self::assertSame($variables, $row->getOrigTemplateVariables());
+    }
+
+    #[DataProvider('unusableVariableLists')]
+    public function testCreatingARowDropsVariablesCoreCouldNotRead(mixed $variables): void
+    {
+        $row = $this->newRow();
+
+        $this->execute(['code' => 'pw-new-template', 'origTemplateVariables' => $variables]);
+
+        self::assertNull($row->getOrigTemplateVariables());
+        self::assertTrue($this->responseData['success']);
+    }
+
+    /** @return array<string, array{mixed}> */
+    public static function unusableVariableLists(): array
+    {
+        return [
+            'broken JSON' => ['{"var a":'],
+            'not an object' => ['"text"'],
+            'nested label' => ['{"var a":{"b":"c"}}'],
+            'not a string' => [['var a' => 'b']],
+            'too long' => ['{"var a":"' . str_repeat('x', 65535) . '"}'],
+        ];
     }
 
     public function testCreatingARowStampedWithAManagedOrigCodeRequiresTheConfigAcl(): void
