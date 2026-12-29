@@ -24,6 +24,10 @@ declare(strict_types=1);
  */
 
 $mode = $block->getMode();
+
+// escapeHtml() leaves entities alone, so `&nbsp;` or `&lt;` in the source would come back decoded.
+// A browser drops the first newline in a textarea.
+$textareaValue = static fn (string $value): string => "\n" . $escaper->escapeHtml(str_replace('&', '&amp;', $value));
 ?>
 <div class="nebula-page-container">
 <div data-testid="nebula-email-editor" x-data="nebulaEmailEditor()" x-cloak>
@@ -248,7 +252,7 @@ $mode = $block->getMode();
                               aria-label="<?= $escaper->escapeHtmlAttr((string) __('Template source')) ?>"
                               class="nebula-control w-full font-mono text-xs resize-y"
                               spellcheck="false"
-                              rows="24"><?= $escaper->escapeHtml($block->getTemplateText()) ?></textarea>
+                              rows="24"><?= /* @noEscape */ $textareaValue($block->getTemplateText()) ?></textarea>
                 </div>
                 <div data-testid="email-styles" id="nebula-email-panel-styles" role="tabpanel" aria-labelledby="nebula-email-tab-styles" x-show="activeTab === 'styles'" x-cloak>
                     <textarea id="nebula-email-styles"
@@ -256,7 +260,7 @@ $mode = $block->getMode();
                               aria-label="<?= $escaper->escapeHtmlAttr((string) __('Template styles')) ?>"
                               class="nebula-control w-full font-mono text-xs resize-y"
                               spellcheck="false"
-                              rows="24"><?= $escaper->escapeHtml($block->getTemplateStyles()) ?></textarea>
+                              rows="24"><?= /* @noEscape */ $textareaValue($block->getTemplateStyles()) ?></textarea>
                 </div>
                 <div data-testid="email-custom-css" id="nebula-email-panel-css" role="tabpanel" aria-labelledby="nebula-email-tab-css" x-show="activeTab === 'css'" x-cloak>
                     <textarea id="nebula-email-custom-css"
@@ -266,18 +270,23 @@ $mode = $block->getMode();
                               spellcheck="false"
                               rows="24"></textarea>
                 </div>
-                <div data-testid="email-visual" id="nebula-email-panel-visual" role="tabpanel" aria-labelledby="nebula-email-tab-visual" x-show="activeTab === 'visual'" x-cloak class="flex flex-col gap-3">
-                    <div data-testid="email-visual-warning" x-show="visualComplex" x-cloak class="nebula-alert nebula-alert--warning text-xs">
-                        <?= $escaper->escapeHtml((string) __('This template uses a table-based layout. Editing it here reformats that layout — your HTML source stays untouched until you make an edit in Visual mode.')) ?>
+                <div>
+                    <?php // Outside the panel and always shown, so that a screen reader announces the message. ?>
+                    <div role="status">
+                        <div data-testid="email-visual-warning" x-show="activeTab === 'visual' && visualReadOnly" x-cloak class="nebula-alert nebula-alert--warning text-xs mb-3">
+                            <?= $escaper->escapeHtml((string) __('This template is read only here, because the visual editor would change parts of its HTML that you did not edit. Use the Source tab to edit it.')) ?>
+                        </div>
                     </div>
-                    <p class="text-xs nebula-email-visual-hint">
-                        <?= $escaper->escapeHtml((string) __('Edit the content here — styled with the store\'s email CSS. The full rendered email (header, footer and resolved values) is on the right.')) ?>
-                    </p>
-                    <?php // The editable middle, styled by the store's real email CSS (applyEmailStyles
-                  // injects it scoped to .nebula-email-canvas .ql-editor). The header/footer and
-                  // the resolved values live in the live preview on the right.?>
-                    <div class="nebula-email-canvas w-full">
-                        <div data-testid="email-visual-host" x-ref="visualHost" class="nebula-email-body"></div>
+                    <div data-testid="email-visual" id="nebula-email-panel-visual" role="tabpanel" aria-labelledby="nebula-email-tab-visual" x-show="activeTab === 'visual'" x-cloak class="flex flex-col gap-3">
+                        <p class="text-xs nebula-email-visual-hint" x-show="!visualReadOnly">
+                            <?= $escaper->escapeHtml((string) __('Edit the content here — styled with the store\'s email CSS. The full rendered email (header, footer and resolved values) is on the right.')) ?>
+                        </p>
+                        <?php // The editable middle, styled by the store's real email CSS (applyEmailStyles
+                      // injects it scoped to .nebula-email-canvas .ql-editor). The header/footer and
+                      // the resolved values live in the live preview on the right.?>
+                        <div class="nebula-email-canvas w-full">
+                            <div data-testid="email-visual-host" x-ref="visualHost" class="nebula-email-body"></div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -378,7 +387,7 @@ $recordPicker->setData('trigger_class', 'nebula-btn nebula-btn--ghost nebula-btn
                     </div>
 
                     <div class="nebula-email-toolbar-item">
-                        <span class="nebula-email-toolbar-label"><?= $escaper->escapeHtml((string) __('Data')) ?></span>
+                        <span class="nebula-email-toolbar-label"><?= $escaper->escapeHtml((string) __('Preview data')) ?></span>
                         <div class="flex"
                              role="radiogroup"
                              data-testid="email-vars-mode"
@@ -391,7 +400,7 @@ $recordPicker->setData('trigger_class', 'nebula-btn nebula-btn--ghost nebula-btn
                             <label class="nebula-segment nebula-segment-last" :class="varsMode === 'record' && 'is-selected'">
                                 <input type="radio" class="sr-only" name="nebula-email-vars-mode" value="record"
                                        x-model="varsMode" @change="onVarsModeChange()">
-                                <?= $escaper->escapeHtml((string) __('Record')) ?>
+                                <?= $escaper->escapeHtml((string) __('Real record')) ?>
                             </label>
                         </div>
                     </div>
@@ -429,6 +438,10 @@ $recordPicker->setData('trigger_class', 'nebula-btn nebula-btn--ghost nebula-btn
                               role="status"
                               aria-live="polite"
                               x-text="testStatus"></span>
+                        <span data-testid="email-sendtest-sample-hint"
+                              class="nebula-email-toolbar-label"
+                              x-show="varsMode === 'record'"
+                              x-cloak><?= $escaper->escapeHtml((string) __('Test emails always use sample data, not the chosen record.')) ?></span>
                     </div>
 
                     <div class="nebula-email-toolbar-end">

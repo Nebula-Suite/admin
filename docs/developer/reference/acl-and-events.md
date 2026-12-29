@@ -62,6 +62,7 @@ only where it adds an act that has no stock equivalent.
 | `Nebula_Roles::product_price` | `Magento_Catalog::products` | Edit product price | Writing `price`, `special_price`, `special_from_date`, `special_to_date`, `cost`, `msrp`, on the admin form and through the REST API. Imports and command-line writes are not gated; see [Security](/admin/developer/operations/security/#authorization). |
 | `Nebula_Roles::product_inventory` | `Magento_Catalog::products` | Edit product inventory | Writing `qty` and `is_in_stock`. |
 | `Nebula_Theme::customer_set_password` | `Magento_Customer::customer` | Set A Customer's Password | Setting a customer's password directly from the admin. Separate from "manage customers" on purpose: a support role gets Send Reset Email and does not get this. |
+| `Nebula_Theme::customer_note` | `Magento_Customer::customer` | View And Edit The Internal Customer Note | Seeing and changing the internal note on the customer form. Without it the panel is not drawn and a posted note is ignored. |
 | `Nebula_LandingPage::manage` | `Magento_Backend::content` | Landing Pages | The landing page grid, form and save controllers. Anchored on the Content tree so roles that already grant content management pick it up without an edit. |
 | `Nebula_Passkey::passkey_manage` | `Magento_Backend::admin` | Manage Passkeys | Managing **your own** authenticators. Everyone who can reach the admin needs this, or they cannot set up a passkey at all. It is also the resource on the Stores › Configuration › Security › Nebula Passkey section, so a role that holds it *and* `Magento_Config::config` can edit Relying Party ID. |
 | `Nebula_Passkey::revoke_others` | `Nebula_Passkey::passkey_manage` | Revoke Other Users' Passkeys and 2FA | Taking somebody **else's** authenticators away. A separate privilege because it is a different act with a different risk, revoking every administrator's passkey forces the whole install back to passwords. |
@@ -307,7 +308,7 @@ clears the lot. Beyond that:
 
 ## Database tables
 
-Nineteen tables across six modules. All are declared in `etc/db_schema.xml` and created by
+The tables Nebula adds. All are declared in `etc/db_schema.xml` and created by
 `setup:upgrade`.
 
 | Table | Purpose | Module |
@@ -330,6 +331,8 @@ Nineteen tables across six modules. All are declared in `etc/db_schema.xml` and 
 | `admin_totp_recovery_code` | Single-use recovery codes for administrator two-factor authentication. | `Nebula_Passkey` |
 | `customer_totp_secret` | TOTP second-factor secrets for storefront customers. | `Nebula_Passkey` |
 | `customer_totp_recovery_code` | Single-use recovery codes for customer two-factor authentication. | `Nebula_Passkey` |
+| `nebula_customer_note` | The internal note staff keep on a customer, one row per customer. Deleted with the customer. | `Nebula_Theme` |
+| `nebula_bundle_option_content` | A bundle option's description, picture and storefront view. | `Nebula_Theme` |
 | `admin_passkey_challenge` | Temporary WebAuthn challenges for both areas. The name is historical, storefront ceremonies use it too. | `Nebula_Passkey` |
 
 *Source: every `etc/db_schema.xml` under `code/`.*

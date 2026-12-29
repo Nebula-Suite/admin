@@ -4,9 +4,13 @@
 
 ### Added
 
+- Order view: the Edit button, on orders Magento lets you edit and for roles with both the "Edit" and "Create" sales rights. It asks first, because editing cancels the order and places a new one (Nebula-Suite/admin#36).
+- Order address page: Validate VAT Number under the VAT field, as New Order already had. Both pages now share `Nebula_Theme::order/partials/vat-check.phtml`; `AddressForm::getVatValidateUrl()` is gone (Nebula-Suite/admin#36).
 - Dashboard figures for any module: `KpiCardsProvider`, `SalesOverviewProvider`, `BestsellersStatsProvider`, `NewCustomersProvider`, `ReturningCustomersProvider` and `SalesByStoreProvider` in `Nebula\Theme\Model\Dashboard`, with the period, store view, order state and currency rules they share in `Service` (Nebula-Suite/admin#108). The first four come from the Nebula Pro dashboard. All take one store view, a list or every store view, use the store's timezone, and convert mixed currencies to the main currency at the rate on each order.
 
 - Grid row click mode `select` (Nebula-Suite/admin#69). The row is keyboard operable (`tabindex`, Enter and Space, `aria-current`) and dispatches a cancelable `nebula:grid-row-select` on the grid root with `detail: { gridId, id, row }`. Every row and card now carries `data-row-id`, from `settings.rowIdField` or `massActionIdField`, whatever the click mode. `edit` and `none` are unchanged.
+
+- An internal note on a customer (Nebula-Suite/admin#71): a text field on the customer form, up to 2000 characters, behind its own permission `Nebula_Theme::customer_note`. A module in the admin reads and writes it through `Nebula\Theme\Api\V1\CustomerNoteManagerInterface`, which is bound in the adminhtml area only. The note is stored in the new table `nebula_customer_note` and is not a customer attribute, so it does not reach the storefront, REST, GraphQL, emails or exports. Needs `setup:upgrade`. Roles with an explicit resource list do not get the field until the permission is ticked.
 
 - `Nebula\Core\Api\V1\MenuCacheKeyPartProviderInterface` and a `cacheKeyProviders` argument on `Nebula\Core\Block\Menu` let a module add parts to the sidebar cache key from `di.xml`, without a plugin (Nebula-Suite/admin#54). The 86400 second lifetime is unchanged.
 
@@ -20,6 +24,10 @@
 
 ### Fixed
 
+- Media library: after a refused delete the confirm dialog now closes, so the reason is readable. A bulk delete also reloads the listing, so files removed before the refusal no longer show. The reason stays in view in a scrolled image picker, is announced to screen readers, and focus returns to the refused file.
+
+- The Type column of the email template list names the type, and its filter no longer swaps HTML and Text.
+- The email template editor calls the preview choice "Preview data" with "Sample" and "Real record", the same words its guidance message uses. Sending a test email says that it used sample data, a hint shows this while a real record is chosen, and a template that cannot be rendered with sample data gets a message that says so.
 - Product form: price, cost, special price, MSRP and tier price inputs show at least two decimals instead of six, keeping every significant digit. The SEO tab's Google preview no longer shows a made up rating or points to fields "above"; `show_rating` on `snippet.seo_preview` is now ignored.
 
 - With the menu on top, the section icons no longer sit under the header controls below 768px (Nebula-Suite/admin#111). They move into a panel with their names, opened by a menu button in the top bar.
@@ -27,10 +35,21 @@
 - With the menu on top, the header date is hidden below 1280px, where it covered the section icons, and the sidebar toggle no longer shows at any width (Nebula-Suite/admin#111).
 - With the menu position set to top, the top bar and every sticky bar below it (page actions, form action bars, the two column menu, order, document and bundle rails) now stay in view while scrolling (Nebula-Suite/admin#109). The layout wrapper clips instead of hiding horizontal overflow, which had made it the scroll container, and the bars read one `--nebula-topbar-height` property. The side menu layout is unchanged. The attribute set and product form side panels clear it too, and the offset follows the real bar height. A config deep link (`#row_...`) lands below the bars on page load too.
 - Choosing a website, store or All Store Views in the store switcher after another choice no longer leaves the earlier one in the URL (Nebula-Suite/admin#108). In Stores > Configuration, a store view followed by its website stayed on the store view, and a website followed by Default Config stayed on the website.
+- Media library: a picture that CMS pages, blocks, categories or products show is no longer deleted, moved or renamed when Magento has not recorded that use. The content fields are read at the moment of the click, in every store view and disabled entities too, and the refusal names the content. Configuration, email templates, widget instances and theme design are not searched.
+- Editing an email template in the Visual tab no longer rewrites markup nobody touched. A template opens for editing there only when the untouched editor rebuilds its source byte for byte. Any other template, such as one with tables, opens read only with a pointer to the Source tab. Directives inside attributes (`href="{{var ...}}"`) stay intact, bullet lists stay `<ul>`, an unedited `{{trans}}` keeps its own quoting, and a header template no longer makes the tab fail. Text, variables and images added in Visual can be edited there again after a save. A variable or image goes in at the caret of the open tab, and one inserted between two blocks in Source gets its own paragraph. Text with inline HTML in the `{{trans}}` popup gets `|raw`, so the mail shows the formatting.
+- Opening an email template no longer decodes entities in its source. `&nbsp;`, `&amp;` and `&lt;` came back as plain characters, so the next save changed the mail.
 - The Today tab filters stay in the same spot in every view, including Operations and Technical, which show no headline (Refs Nebula-Suite/admin#86). The headline line is always reserved: two lines, three on screens up to 40rem.
+- Product form: tier price quantities show as `5` instead of `5.0000`, and the quantity cell no longer cuts them off.
+- Below 1024px the menu drawer is closed from the first paint. It used to paint open and then slide away on every page unless the sidebar had been collapsed on desktop. The desktop preference is unchanged.
 - The side menu's "Free" badge, "Help & Support" and version line reach 4.5:1 in all 19 admin skins, light and dark, at rest, hover and focus. In high-contrast the badge was black on black. The fix is a lightness floor on the skin's own sidebar colours, so no skin file changes; the text is lighter than before in most skins.
+- Product form: switching the special price on at a store view and saving without a price no longer stores an empty price for that store view, so a special price set later for all store views still applies there.
+- Product form: saving a product no longer clears the start and end date of its special price. At a store view the special price and both dates have a "Use Default Value" box, so an untouched save no longer writes them as store view values.
 - Menu pages picked in the command palette (Cmd K) open that page instead of the dashboard when admin URL secret keys are on, which is the default. The palette now fills in the session's secret key, as the sidebar does.
+- A select filter in a grid is as wide as the value chosen in it. The Status filter on Sales > Orders could read "Proces".
+- The selected item in a dropdown menu, such as the current store view in the store switcher, reaches 4.5:1 in all 19 admin skins, light and dark. Nord, amber, amber-large, qoliber-fire and magento-classic fell short in light mode.
+- Product form: a tier price quantity below 1, such as `0.5`, can be saved, as in stock Magento. The arrows no longer round a decimal quantity to a whole number.
 - With the menu position set to side, a deep link to a configuration group now lands below the sticky page action bar instead of behind it, on page load and from the command palette.
+- Product form: saving no longer rounds the price of a downloadable link or a configurable variation to two decimals. A stored 12.3456 stays 12.3456.
 - The gradient gate and the link contrast check in `SkinContrastTest` now run over all 19 admin skins, including the 6 shipped in `Nebula_Skin`, not just the 13 in `nebula-admin-skins` (Nebula-Suite/admin#106).
 - Link text reaches 4.5:1 against the page on dracula and magento-classic in light mode (Nebula-Suite/admin#104). It was 3.34:1 and 3.66:1. Both skins now set `--nebula-link` (dark mode keeps its colour), and `SkinContrastTest` checks the link against the page for every skin and mode.
 

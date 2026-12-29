@@ -214,3 +214,39 @@ test.describe('the picker modal', () => {
         ).toHaveValue('Restored alt');
     });
 });
+
+/**
+ * The refusal is faked at the delete request, so no file in the shop is touched.
+ */
+test.describe('a refused delete in the picker', () => {
+    test.use({ viewport: { width: 1280, height: 420 } });
+
+    test('keeps the reason in view, announces it and returns focus to the file', async ({ page }) => {
+        const reason = 'Cannot delete: still used in CMS content.';
+        await page.route(/nebulamedia\/browser\/deleteFile/, (route) => route.fulfill({
+            json: { success: false, message: reason },
+        }));
+        await page.goto(adminUrl(EDITOR_ROUTE), { waitUntil: 'domcontentloaded' });
+        await page.evaluate(() => {
+            void window.NebulaMedia?.open();
+        });
+
+        const dialog = picker(page);
+        const tile = dialog.locator('.nebula-media-tile').last();
+        await expect(tile).toBeVisible();
+
+        const grid = dialog.locator('.nebula-media-grid-wrap');
+        await grid.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+        expect(await grid.evaluate((element) => element.scrollTop), 'the grid did not scroll').toBeGreaterThan(0);
+
+        await tile.hover();
+        await tile.locator('.nebula-media-tile__delete').click();
+        await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+
+        const alert = dialog.getByRole('alert');
+        await expect(alert).toHaveText(reason);
+        await expect(alert).toBeInViewport();
+        await expect(tile).toBeFocused();
+    });
+});
+
