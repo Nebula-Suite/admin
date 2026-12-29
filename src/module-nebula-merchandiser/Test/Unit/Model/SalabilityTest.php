@@ -11,6 +11,7 @@ use Magento\Framework\ObjectManagerInterface;
 use Magento\InventorySalesApi\Api\StockResolverInterface;
 use Magento\InventorySalesApi\Model\GetStockItemsDataInterface;
 use Magento\InventoryApi\Api\Data\StockInterface;
+use Magento\InventoryCatalogApi\Api\DefaultStockProviderInterface;
 use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Api\Data\WebsiteInterface;
 use Magento\Store\Model\StoreManagerInterface;
@@ -53,6 +54,20 @@ class SalabilityTest extends TestCase
         self::assertSame(self::ITEMS, $salability->mark(self::ITEMS, 0));
     }
 
+    public function testAProductMissingFromTheDefaultStockIndexKeepsItsStockRow(): void
+    {
+        $salability = $this->salability(true, ['base' => [1, []]], ['A', '24']);
+
+        self::assertSame(self::ITEMS, $salability->mark(self::ITEMS, 0));
+    }
+
+    public function testAProductMissingFromAnotherStockCannotSellThere(): void
+    {
+        $salability = $this->salability(true, ['base' => [2, []]], ['A', '24']);
+
+        self::assertSame([false, false], array_column($salability->mark(self::ITEMS, 0), 'in_stock'));
+    }
+
     public function testStockReadsGrowWithStocksAndNotWithCards(): void
     {
         $salability = $this->salability(true, ['base' => [1, []], 'eu' => [2, []]]);
@@ -77,8 +92,9 @@ class SalabilityTest extends TestCase
      * @param bool $enabled
      * @param array<string, array{int, list<string>|null}|null> $websites code => [stock id, salable SKUs or null
      *     for an index that cannot be read]
+     * @param list<string> $unindexed SKUs no stock index has a row for
      */
-    private function salability(bool $enabled, array $websites): Salability
+    private function salability(bool $enabled, array $websites, array $unindexed = []): Salability
     {
         $manager = $this->createStub(Manager::class);
         $manager->method('isEnabled')->willReturn($enabled);
@@ -95,7 +111,7 @@ class SalabilityTest extends TestCase
         });
 
         $stockData = $this->createStub(GetStockItemsDataInterface::class);
-        $stockData->method('execute')->willReturnCallback(function (array $skus, int $stockId) use ($websites): array {
+        $stockData->method('execute')->willReturnCallback(function (array $skus, int $stockId) use ($websites, $unindexed): array {
             $this->reads++;
             $salable = array_column(array_filter($websites), 1, 0)[$stockId];
             if ($salable === null) {
@@ -103,17 +119,21 @@ class SalabilityTest extends TestCase
             }
 
             $rows = [];
-            foreach ($skus as $sku) {
+            foreach (array_diff($skus, $unindexed) as $sku) {
                 $rows[$sku] = [GetStockItemsDataInterface::IS_SALABLE => (int) in_array($sku, $salable, true)];
             }
 
             return $rows;
         });
 
+        $defaultStock = $this->createStub(DefaultStockProviderInterface::class);
+        $defaultStock->method('getId')->willReturn(1);
+
         $objectManager = $this->createStub(ObjectManagerInterface::class);
         $objectManager->method('get')->willReturnMap([
             [StockResolverInterface::class, $resolver],
             [GetStockItemsDataInterface::class, $stockData],
+            [DefaultStockProviderInterface::class, $defaultStock],
         ]);
 
         $website = function (string $code): WebsiteInterface {

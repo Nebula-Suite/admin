@@ -8,6 +8,7 @@ use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Module\Manager;
 use Magento\Framework\ObjectManagerInterface;
+use Magento\InventoryCatalogApi\Api\DefaultStockProviderInterface;
 use Magento\InventorySalesApi\Api\Data\SalesChannelInterface;
 use Magento\InventorySalesApi\Api\StockResolverInterface;
 use Magento\InventorySalesApi\Model\GetStockItemsDataInterface;
@@ -55,13 +56,21 @@ class Salability
         }
 
         $stockData = $this->objectManager->get(GetStockItemsDataInterface::class);
+        $defaultStockId = (int) $this->objectManager->get(DefaultStockProviderInterface::class)->getId();
         $skus = array_column($items, 'sku');
         $salable = [];
         try {
             foreach ($stockIds as $stockId) {
-                foreach ($stockData->execute($skus, $stockId) as $sku => $row) {
-                    if (!empty($row[GetStockItemsDataInterface::IS_SALABLE])) {
-                        $salable[$sku] = true;
+                $rows = $stockData->execute($skus, $stockId);
+                foreach ($items as $item) {
+                    $row = $rows[$item['sku']] ?? null;
+                    // The default stock has no index row for a disabled product; other stocks
+                    // have none for a product they do not hold.
+                    $canSell = $row === null
+                        ? $stockId === $defaultStockId && $item['in_stock']
+                        : !empty($row[GetStockItemsDataInterface::IS_SALABLE]);
+                    if ($canSell) {
+                        $salable[$item['sku']] = true;
                     }
                 }
             }
