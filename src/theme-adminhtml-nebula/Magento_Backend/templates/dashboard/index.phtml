@@ -5,7 +5,7 @@
  * Skin- and dark-mode-compatible. All colors resolve through skin CSS
  * variables via semantic classes defined in dashboard-widgets.css.
  *
- * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Backend\Block\Template $block
  * @var \Nebula\Theme\ViewModel\HeaderDate $headerDate
  */
 
@@ -25,6 +25,8 @@ if ($hour < 12) {
 }
 ?>
 <?php
+$canSeeSales = $block->getAuthorization()->isAllowed(\Nebula\Theme\ViewModel\Dashboard\KpiTiles::ACL_SALES);
+
 // A layout cached before an upgrade does not pass this argument.
 $lifetimeSalesCard = $block->getData('lifetime_sales');
 $lifetimeSales = $lifetimeSalesCard instanceof \Nebula\Theme\ViewModel\Dashboard\LifetimeSales
@@ -82,8 +84,8 @@ $firstTab = $dashboardScoped ? "'dashboard'" : ($briefScoped ? "'today'" : $stor
     <?= $block->getChildHtml('widgets') ?>
 
     <!-- Chart — full width -->
-    <?php $chartDisabled = $block->getChildHtml('chartDisabled'); ?>
-    <?php $diagrams = $block->getChildHtml('diagrams'); ?>
+    <?php $chartDisabled = $canSeeSales ? $block->getChildHtml('chartDisabled') : ''; ?>
+    <?php $diagrams = $canSeeSales ? $block->getChildHtml('diagrams') : ''; ?>
     <?php if ($chartDisabled || $diagrams): ?>
         <div class="nebula-dashboard-panel">
             <div class="nebula-dashboard-panel__header">
@@ -109,6 +111,7 @@ $firstTab = $dashboardScoped ? "'dashboard'" : ($briefScoped ? "'today'" : $stor
     <!-- Main content: 2/3 + 1/3 split -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
 
+        <?php if ($canSeeSales): ?>
         <!-- Left column: 2/3 -->
         <div class="lg:col-span-2 space-y-4">
             <!-- Last Orders -->
@@ -232,8 +235,10 @@ $tabsConfig = json_encode(
             </div>
         </div>
 
-        <!-- Right column: 1/3 -->
-        <div class="space-y-6">
+        <?php endif; ?>
+
+        <!-- Right column: 1/3, or the full width when there are no sales panels -->
+        <div class="space-y-6<?= $canSeeSales ? '' : ' lg:col-span-3' ?>">
             <?php
             $dashboardVm = $block->getData('view_model');
 $actionCards = ($dashboardVm instanceof \Nebula\Core\ViewModel\Dashboard)
