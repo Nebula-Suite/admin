@@ -46,6 +46,7 @@ class Editor extends Template
     private ?string $recordEntityType = null;
 
     public function __construct(
+        private readonly \Magento\Email\Model\Template\Config $emailConfig,
         Context $context,
         private readonly PreviewStoreList $previewStoreList,
         private readonly TemplateFactory $templateFactory,
@@ -374,6 +375,11 @@ class Editor extends Template
             $template->load($templateId);
         }
 
+        $default = $templateId === null ? $this->getRequestedDefault() : null;
+        if ($default !== null) {
+            $this->loadDefaultText($template, $default);
+        }
+
         $rawId = $template->getId();
         $type = ((int) $template->getTemplateType()) === (int) EmailTemplate::TYPE_TEXT ? 'text' : 'html';
         $origCode = $template->getOrigTemplateCode();
@@ -393,6 +399,46 @@ class Editor extends Template
             // client-side for its own search query only.
             'entityType' => null,
         ];
+    }
+
+    /**
+     * Core's default texts, offered to a template that is not saved yet.
+     *
+     * @return array<int, array{value: string, label: string, group: string}>
+     */
+    public function getDefaultTemplateOptions(): array
+    {
+        $options = [];
+        foreach ($this->emailConfig->getAvailableTemplates() as $option) {
+            $options[] = [
+                'value' => (string) $option['value'],
+                'label' => (string) $option['label'],
+                'group' => (string) $option['group'],
+            ];
+        }
+        usort($options, static fn (array $a, array $b): int => [$a['group'], $a['label']] <=> [$b['group'], $b['label']]);
+
+        return $options;
+    }
+
+    public function getRequestedDefault(): ?string
+    {
+        $code = (string) $this->getRequest()->getParam('default');
+
+        return in_array($code, array_column($this->getDefaultTemplateOptions(), 'value'), true) ? $code : null;
+    }
+
+    /** The same steps as core's Email\Template\DefaultTemplate controller. */
+    private function loadDefaultText(EmailTemplate $template, string $code): void
+    {
+        $parts = $this->emailConfig->parseTemplateIdParts($code);
+        if ($parts['theme']) {
+            $template->setForcedTheme($parts['templateId'], $parts['theme']);
+        }
+        $template->setForcedArea($parts['templateId']);
+        $template->loadDefault($parts['templateId']);
+        $template->setData('orig_template_code', $parts['templateId']);
+        $template->setTemplateCode((string) $this->getRequest()->getParam('name'));
     }
 
     private function getRequestedTemplateId(): ?int

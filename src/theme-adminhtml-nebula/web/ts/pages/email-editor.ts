@@ -622,6 +622,29 @@ export function registerEmailEditor(): void {
             },
 
             // ── Save ─────────────────────────────────────────────────────────
+            /** Reloads the new template with a default text, asking before typed work is lost. */
+            async loadDefault(select: HTMLSelectElement): Promise<void> {
+                if (!select.value) {
+                    return;
+                }
+                if (this.dirty) {
+                    const replace = await window.Nebula?.confirm?.({
+                        title: t('Replace your text?'),
+                        message: t('Loading a default text replaces the subject, content and styles you have typed.'),
+                        confirmText: t('Replace'),
+                        danger: true,
+                    }) ?? false;
+                    if (!replace) {
+                        select.value = '';
+                        return;
+                    }
+                }
+                const url = new URL(window.location.href);
+                url.searchParams.set('default', select.value);
+                url.searchParams.set('name', this.templateName);
+                this.navigatingAway = true;
+                window.location.href = url.toString();
+            },
             async save(): Promise<void> {
                 if (!this.config || this.saving) {
                     return;
@@ -664,6 +687,9 @@ export function registerEmailEditor(): void {
                         subject: this.subject,
                         text: req?.text ?? '',
                         styles,
+                        ...(!this.config.template.templateId && this.config.template.origTemplateCode
+                            ? { origTemplateCode: this.config.template.origTemplateCode }
+                            : {}),
                         form_key: this.config.formKey,
                     };
                     const data = await jsonPost<SaveResponse>(this.config.saveUrl, payload);
