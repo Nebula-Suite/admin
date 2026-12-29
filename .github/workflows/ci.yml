@@ -302,6 +302,13 @@ jobs:
       #   xml-schemas   XML that does not match the schema it declares
       #   test-deps     a Magento module the tests need and nobody declared
       #   okf           a knowledge doc pointing at a file that has moved
+      # The Mac runner has both already: xmllint, and a Magento root in its environment.
+      - name: xmllint and Magento root for the gates (fork)
+        if: env.FORK_PR == 'true'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxml2-utils
+          echo "NEBULA_MAGENTO_ROOT=$GITHUB_WORKSPACE/ci-magento" >> "$GITHUB_ENV"
+
       - name: release package contract
         run: python3 dev-tools/check-release.py
 
