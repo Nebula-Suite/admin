@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace Nebula\Merchandiser\Test\Unit\Model;
 
+use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Module\Manager;
 use Magento\Framework\ObjectManagerInterface;
-use Magento\InventorySalesApi\Api\AreProductsSalableInterface;
-use Magento\InventorySalesApi\Api\Data\IsProductSalableResultInterface;
 use Magento\InventorySalesApi\Api\StockResolverInterface;
+use Magento\InventorySalesApi\Model\GetStockItemsDataInterface;
 use Magento\InventoryApi\Api\Data\StockInterface;
 use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Api\Data\WebsiteInterface;
 use Magento\Store\Model\StoreManagerInterface;
+use Psr\Log\LoggerInterface;
 use Nebula\Merchandiser\Model\Stock\Salability;
 use PHPUnit\Framework\TestCase;
 
@@ -23,6 +24,8 @@ class SalabilityTest extends TestCase
         ['sku' => 'A', 'in_stock' => false],
         ['sku' => '24', 'in_stock' => true],
     ];
+
+    private int $reads = 0;
 
     public function testWithoutInventoryTheStockRowStands(): void
     {
@@ -50,9 +53,30 @@ class SalabilityTest extends TestCase
         self::assertSame(self::ITEMS, $salability->mark(self::ITEMS, 0));
     }
 
+    public function testStockReadsGrowWithStocksAndNotWithCards(): void
+    {
+        $salability = $this->salability(true, ['base' => [1, []], 'eu' => [2, []]]);
+        $items = array_map(static fn (int $i): array => ['sku' => "S$i", 'in_stock' => true], range(1, 100));
+
+        $salability->mark(array_slice($items, 0, 1), 0);
+        self::assertSame(2, $this->reads);
+
+        $this->reads = 0;
+        $salability->mark($items, 0);
+        self::assertSame(2, $this->reads);
+    }
+
+    public function testAnUnreadableStockIndexLeavesTheStockRow(): void
+    {
+        $salability = $this->salability(true, ['base' => [1, []], 'eu' => [2, null]]);
+
+        self::assertSame(self::ITEMS, $salability->mark(self::ITEMS, 0));
+    }
+
     /**
      * @param bool $enabled
-     * @param array<string, array{int, list<string>}|null> $websites code => [stock id, salable SKUs]
+     * @param array<string, array{int, list<string>|null}|null> $websites code => [stock id, salable SKUs or null
+     *     for an index that cannot be read]
      */
     private function salability(bool $enabled, array $websites): Salability
     {
@@ -70,23 +94,26 @@ class SalabilityTest extends TestCase
             return $stock;
         });
 
-        $areSalable = $this->createStub(AreProductsSalableInterface::class);
-        $areSalable->method('execute')->willReturnCallback(function (array $skus, int $stockId) use ($websites): array {
+        $stockData = $this->createStub(GetStockItemsDataInterface::class);
+        $stockData->method('execute')->willReturnCallback(function (array $skus, int $stockId) use ($websites): array {
+            $this->reads++;
             $salable = array_column(array_filter($websites), 1, 0)[$stockId];
+            if ($salable === null) {
+                throw new LocalizedException(__('Could not receive Stock Item data'));
+            }
 
-            return array_map(function (string $sku) use ($salable): IsProductSalableResultInterface {
-                $result = $this->createStub(IsProductSalableResultInterface::class);
-                $result->method('getSku')->willReturn($sku);
-                $result->method('isSalable')->willReturn(in_array($sku, $salable, true));
+            $rows = [];
+            foreach ($skus as $sku) {
+                $rows[$sku] = [GetStockItemsDataInterface::IS_SALABLE => (int) in_array($sku, $salable, true)];
+            }
 
-                return $result;
-            }, $skus);
+            return $rows;
         });
 
         $objectManager = $this->createStub(ObjectManagerInterface::class);
         $objectManager->method('get')->willReturnMap([
             [StockResolverInterface::class, $resolver],
-            [AreProductsSalableInterface::class, $areSalable],
+            [GetStockItemsDataInterface::class, $stockData],
         ]);
 
         $website = function (string $code): WebsiteInterface {
@@ -98,10 +125,10 @@ class SalabilityTest extends TestCase
         $store = $this->createStub(StoreInterface::class);
         $store->method('getWebsiteId')->willReturn(1);
         $storeManager = $this->createStub(StoreManagerInterface::class);
-        $storeManager->method('getStore')->willReturn($store);
-        $storeManager->method('getWebsite')->willReturnCallback(static fn () => $website('eu'));
+        $storeManager->method('getStore')->willReturnMap([[5, $store]]);
+        $storeManager->method('getWebsite')->willReturnMap([[1, $website('eu')]]);
         $storeManager->method('getWebsites')->willReturn(array_map($website, array_keys($websites)));
 
-        return new Salability($manager, $objectManager, $storeManager);
+        return new Salability($manager, $objectManager, $storeManager, $this->createStub(LoggerInterface::class));
     }
 }

@@ -21,6 +21,7 @@ use Nebula\Merchandiser\Model\Stock\Salability;
 use Nebula\Merchandiser\Model\Stock\StockColumns;
 use Nebula\Theme\ViewModel\ProductThumbnailResolver;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 /**
  * The free package's side of the store order seam: with nothing behind it,
@@ -119,7 +120,8 @@ class StoreOrderSeamTest extends TestCase
             new Salability(
                 $this->createStub(Manager::class),
                 $this->createStub(ObjectManagerInterface::class),
-                $this->createStub(StoreManagerInterface::class)
+                $this->createStub(StoreManagerInterface::class),
+                $this->createStub(LoggerInterface::class)
             )
         );
     }

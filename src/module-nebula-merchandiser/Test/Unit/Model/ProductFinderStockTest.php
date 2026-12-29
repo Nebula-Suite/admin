@@ -17,6 +17,7 @@ use Nebula\Merchandiser\Model\Stock\Salability;
 use Nebula\Merchandiser\Model\Stock\StockColumns;
 use Nebula\Theme\ViewModel\ProductThumbnailResolver;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 /**
  * A card added with Add products must say the same about stock as a card that was
@@ -116,7 +117,8 @@ class ProductFinderStockTest extends TestCase
             new Salability(
                 $this->createStub(Manager::class),
                 $this->createStub(ObjectManagerInterface::class),
-                $this->createStub(StoreManagerInterface::class)
+                $this->createStub(StoreManagerInterface::class),
+                $this->createStub(LoggerInterface::class)
             )
         );
 
