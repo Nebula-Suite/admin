@@ -60,11 +60,13 @@ class SpecialPriceSnippetTest extends TestCase
     {
         $html = $this->render(array_fill_keys(self::CODES, true), null);
 
+        // Read from the box as the form is collected: a value set without an `input` event still counts.
+        self::assertStringContainsString('addEventListener(\'formdata\'', $html);
         self::assertStringContainsString(
-            ':name="priceEmpty && $data.value !== true ? false : \'product[special_price]\'"',
+            'if (enabled && $el.value === \'\' && $data.value !== true) event.formData.delete($el.name)',
             $html
         );
-        self::assertStringContainsString('@input="priceEmpty = $el.value === \'\'"', $html);
+        self::assertStringNotContainsString('@input', $html);
     }
 
     public function testAnEmptyPriceIsSentEverywhereElse(): void
@@ -74,7 +76,7 @@ class SpecialPriceSnippetTest extends TestCase
         $storedPrice = $this->render(array_fill_keys(self::CODES, true));
 
         foreach ([$ownEmptyValue, $defaultScope, $storedPrice] as $html) {
-            self::assertStringNotContainsString(':name=', $html);
+            self::assertStringNotContainsString('formdata', $html);
         }
     }
 

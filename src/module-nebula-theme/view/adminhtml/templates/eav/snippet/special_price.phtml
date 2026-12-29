@@ -46,12 +46,12 @@ $useDefault = static function (string $code, string $label) use ($inherits, $esc
 
 // A store view with no row of its own leaves an empty price out of the save, or core stores it as empty.
 // With "Use Default Value" ticked it is sent, because core only resets an attribute that is in the POST.
-$priceAttr = $hasSpecialPrice || $inherits('special_price') !== true ? '' : ' @input="priceEmpty = $el.value === \'\'"'
-    . ' :name="priceEmpty && $data.value !== true ? false : \'product[special_price]\'"';
+$priceAttr = $hasSpecialPrice || $inherits('special_price') !== true ? '' : ' x-init="$el.form?.addEventListener(\'formdata\','
+    . ' (event) => { if (enabled && $el.value === \'\' && $data.value !== true) event.formData.delete($el.name) })"';
 ?>
 
 <?php /* The price box has one state for on and one for off, so switching off and on again keeps the default. */ ?>
-<div x-data="{ enabled: <?= $hasSpecialPrice ? 'true' : 'false' ?>, otherUseDefault: false, priceEmpty: true }" class="nebula-divider-t w-full pt-4 mt-4">
+<div x-data="{ enabled: <?= $hasSpecialPrice ? 'true' : 'false' ?>, otherUseDefault: false }" class="nebula-divider-t w-full pt-4 mt-4">
     <div class="flex items-center gap-3 mb-4">
         <input type="checkbox"
                x-model="enabled"
