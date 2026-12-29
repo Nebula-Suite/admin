@@ -272,6 +272,31 @@ test.describe('the Cmd-K palette is a combobox with a listbox', () => {
         await expect(page.locator('body')).not.toHaveAttribute('data-dangling');
     });
 
+    test('the highlighted row scrolls fully into view, also when it wraps', async ({ page }) => {
+        const { fast } = await pickSources(page);
+        const count = 20;
+        await answerSearches(page, (route, alias, term) =>
+            route.fulfill({ json: alias === fast && term === TERM ? answer(alias, count) : { items: [] } }));
+
+        const dialog = await openAndType(page, TERM);
+        const input = dialog.getByRole('combobox');
+        const selected = dialog.getByRole('option', { selected: true });
+        await expect(dialog.getByRole('option')).toHaveCount(count);
+        await expect(dialog.getByRole('option').last()).not.toBeInViewport();
+
+        /** Presses the key and expects the row it lands on to be wholly visible. */
+        const step = async (key: 'ArrowDown' | 'ArrowUp', row: number) => {
+            await input.press(key);
+            await expectPointsAt(dialog, `${fast} ${row}`);
+            await expect(selected).toBeInViewport({ ratio: 0.99 });
+        };
+
+        for (let row = 2; row <= count; row++) await step('ArrowDown', row);
+        await step('ArrowDown', 1);
+        await step('ArrowUp', count);
+        for (let row = count - 1; row >= 1; row--) await step('ArrowUp', row);
+    });
+
     test('axe finds nothing in the open palette, with rows and without', async ({ page }) => {
         const { fast } = await pickSources(page);
         await answerSearches(page, (route, alias, term) =>

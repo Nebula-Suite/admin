@@ -613,8 +613,9 @@ $paletteScript = <<<'SCRIPT'
                     if (!n) return;
                     this.active = (this.active + delta + n) % n;
                     this.$nextTick(function() {
-                        var el = this.$refs.list && this.$refs.list.children[this.active];
-                        if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+                        var item = this.results[this.active];
+                        var el = item && document.getElementById(this.optionId(item));
+                        if (el) el.scrollIntoView({ block: 'nearest' });
                     }.bind(this));
                 },
 
