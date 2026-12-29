@@ -36,6 +36,7 @@
 - A select filter in a grid is as wide as the value chosen in it. The Status filter on Sales > Orders could read "Proces".
 - The selected item in a dropdown menu, such as the current store view in the store switcher, reaches 4.5:1 in all 19 admin skins, light and dark. Nord, amber, amber-large, qoliber-fire and magento-classic fell short in light mode.
 - With the menu position set to side, a deep link to a configuration group now lands below the sticky page action bar instead of behind it, on page load and from the command palette.
+- Product form: saving no longer rounds the price of a downloadable link or a configurable variation to two decimals. A stored 12.3456 stays 12.3456.
 - The gradient gate and the link contrast check in `SkinContrastTest` now run over all 19 admin skins, including the 6 shipped in `Nebula_Skin`, not just the 13 in `nebula-admin-skins` (Nebula-Suite/admin#106).
 - Link text reaches 4.5:1 against the page on dracula and magento-classic in light mode (Nebula-Suite/admin#104). It was 3.34:1 and 3.66:1. Both skins now set `--nebula-link` (dark mode keeps its colour), and `SkinContrastTest` checks the link against the page for every skin and mode.
 
