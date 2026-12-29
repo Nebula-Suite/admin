@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace Nebula\Theme\Model\Product;
 
 use Magento\Catalog\Model\Product;
+use Magento\Catalog\Model\Product\Filter\DateTime as DateTimeFilter;
 use Magento\Catalog\Model\Product\Option;
 use Magento\Catalog\Model\Product\Option\ValueFactory;
 use Magento\Catalog\Model\Product\OptionFactory;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
 use Magento\CatalogInventory\Api\Data\StockItemInterfaceFactory;
+use Magento\Eav\Model\Config as EavConfig;
 use Magento\Framework\App\Request\DataPersistorInterface;
+use Magento\Framework\Exception\LocalizedException;
+use Nebula\Form\Block\EavForm;
 
 /**
  * Hands the input of a refused save back to the form of a product that does not exist yet.
@@ -25,7 +29,7 @@ class RefusedNewProduct
     public const CONTEXT_FIELD = 'nebula_new_product';
 
     /** Set on the product while it carries refused input, so a snippet can tell it from a blank new product. */
-    public const FLAG = '_refused_input';
+    public const FLAG = EavForm::REFILLED;
     public const STOCK_ITEM = '_refused_stock_item';
     public const SOURCE_ROWS = '_refused_source_rows';
     public const LINKS = '_refused_links';
@@ -33,6 +37,14 @@ class RefusedNewProduct
     private const PERSISTOR_KEY = 'catalog_product';
     private const LINK_TYPES = ['related', 'upsell', 'crosssell'];
     private const ROLES = ['image', 'small_image', 'thumbnail', 'swatch_image'];
+
+    /** Core also acts on keys the form never posts: `recreate` moves the file of a stored picture. */
+    private const PICTURE_KEYS = [
+        'value_id', 'new_file', 'label', 'position', 'disabled', 'media_type',
+        'label_use_default', 'position_use_default', 'disabled_use_default',
+        'video_provider', 'video_url', 'video_title', 'video_description', 'video_metadata',
+        'video_title_use_default', 'video_description_use_default',
+    ];
 
     /** Where core puts a product picture, below the product media folder: two folders of one character and a name. */
     private const PICTURE_PATH = '~^/[a-z0-9_-]/[a-z0-9_-]/[a-z0-9_-][a-z0-9_.-]*$~iD';
@@ -42,7 +54,9 @@ class RefusedNewProduct
         private readonly OptionFactory $optionFactory,
         private readonly ValueFactory $optionValueFactory,
         private readonly StockItemInterfaceFactory $stockItemFactory,
-        private readonly CollectionFactory $productCollectionFactory
+        private readonly CollectionFactory $productCollectionFactory,
+        private readonly EavConfig $eavConfig,
+        private readonly DateTimeFilter $dateTimeFilter
     ) {
     }
 
@@ -82,7 +96,7 @@ class RefusedNewProduct
         $fields = array_diff_key($fields, array_flip(['entity_id', 'type_id', 'attribute_set_id', 'store_id']));
         $options = $this->options((array) ($fields['options'] ?? []), $product);
         unset($fields['options']);
-        $fields = $this->withPictures($fields);
+        $fields = $this->withStoredDates($this->withPictures($fields));
 
         $product->addData($fields);
         $product->setData('options', $options);
@@ -176,6 +190,28 @@ class RefusedNewProduct
     }
 
     /**
+     * Turns posted dates into what a loaded product carries, with the filter core's save reads them by.
+     *
+     * @param array<string, mixed> $fields
+     * @return array<string, mixed>
+     */
+    private function withStoredDates(array $fields): array
+    {
+        foreach ($this->eavConfig->getEntityAttributes(Product::ENTITY) as $code => $attribute) {
+            if (($fields[$code] ?? '') === '' || $attribute->getBackendType() !== 'datetime') {
+                continue;
+            }
+            try {
+                $fields[$code] = $this->dateTimeFilter->filter($fields[$code]);
+            } catch (LocalizedException) {
+                $fields[$code] = null;
+            }
+        }
+
+        return $fields;
+    }
+
+    /**
      * Keeps the pictures the refused save had already moved to the product media folder.
      *
      * Core takes them from there when the form posts them again, with the gallery id that was rolled back. The
@@ -190,7 +226,7 @@ class RefusedNewProduct
         foreach ((array) ($fields['media_gallery']['images'] ?? []) as $image) {
             $file = is_array($image) && empty($image['removed']) ? ($image['new_file'] ?? null) : null;
             if (is_string($file) && preg_match(self::PICTURE_PATH, $file) === 1) {
-                $images[$file] = ['file' => $file] + $image;
+                $images[$file] = ['file' => $file] + array_intersect_key($image, array_flip(self::PICTURE_KEYS));
             }
         }
 

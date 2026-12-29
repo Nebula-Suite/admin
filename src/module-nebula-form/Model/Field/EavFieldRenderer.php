@@ -235,6 +235,7 @@ class EavFieldRenderer
         $fieldName = $this->fieldNamer->name($attrCode, $fieldPrefix);
         $fieldId = $this->fieldNamer->domId($attrCode, 'nebula-eav');
         $fieldValue = $block->getFieldValue($attrCode);
+        $startsWithDefault = $block->startsWithDefault($attrCode);
 
         // A new record has no stored value, and for some attributes empty is
         // not the same as the default: a new bundle is dynamically priced in
@@ -244,13 +245,13 @@ class EavFieldRenderer
         // every EAV create screen opens with. The one exception is a select on
         // a form that saves products (see `selectsFollowSource()`): there
         // `selectStartValue()` reads the default, as core's product form does.
-        if (($fieldValue === null || $fieldValue === '') && isset($overrides['default']) && $block->isNewEntity()) {
+        if (($fieldValue === null || $fieldValue === '') && isset($overrides['default']) && $startsWithDefault) {
             $fieldValue = $overrides['default'];
         }
 
         // Core's product form starts some fields from store config rather than the attribute default:
         // `page_layout` from the default product layout (`Eav::getAttributeDefaultValue()`).
-        $configDefault = $block->isNewEntity() ? $this->configValue($overrides['defaultConfig'] ?? null) : null;
+        $configDefault = $startsWithDefault ? $this->configValue($overrides['defaultConfig'] ?? null) : null;
         if (($fieldValue === null || $fieldValue === '') && $configDefault !== null) {
             $fieldValue = $configDefault;
         }
@@ -317,7 +318,7 @@ class EavFieldRenderer
             $fieldValue = $this->selectStartValue(
                 $fieldValue,
                 $block->getAttributeOptions($attribute),
-                $block->isNewEntity() ? ($configDefault ?? $attribute->getDefaultValue()) : null,
+                $startsWithDefault ? ($configDefault ?? $attribute->getDefaultValue()) : null,
                 $this->isCatalogBoolean($attribute)
             );
         }

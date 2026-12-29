@@ -4,16 +4,27 @@ declare(strict_types=1);
 
 namespace Nebula\Theme\Test\Unit\Model\Product;
 
-use Magento\Catalog\Model\Product;
-use Magento\Catalog\Model\Product\Option;
+use Magento\Catalog\Model\Product\Filter\DateTime as DateTimeFilter;
 use Magento\Catalog\Model\Product\Option\Value;
 use Magento\Catalog\Model\Product\Option\ValueFactory;
+use Magento\Catalog\Model\Product\Option;
 use Magento\Catalog\Model\Product\OptionFactory;
+use Magento\Catalog\Model\Product;
+use Magento\Catalog\Model\ResourceModel\Eav\Attribute;
 use Magento\Catalog\Model\ResourceModel\Product\Collection;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
 use Magento\CatalogInventory\Api\Data\StockItemInterface;
 use Magento\CatalogInventory\Api\Data\StockItemInterfaceFactory;
+use Magento\Eav\Model\Config as EavConfig;
+use Magento\Eav\Model\Entity\Attribute\AbstractAttribute;
+use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Request\DataPersistorInterface;
+use Magento\Framework\App\ScopeResolverInterface;
+use Magento\Framework\Locale\ResolverInterface;
+use Magento\Framework\Stdlib\DateTime\Filter\DateTime as StdlibDateTimeFilter;
+use Magento\Framework\Stdlib\DateTime\Intl\DateFormatterFactory;
+use Magento\Framework\Stdlib\DateTime\Timezone;
+use Magento\Framework\Stdlib\DateTime;
 use Nebula\Theme\Model\Product\RefusedNewProduct;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -26,6 +37,7 @@ class RefusedNewProductTest extends TestCase
 {
     /** @var array<string, mixed>|null */
     private ?array $stockData = null;
+    private string $locale = 'en_US';
 
     public function testInputOfTheSameFormComesBack(): void
     {
@@ -117,6 +129,67 @@ class RefusedNewProductTest extends TestCase
         self::assertSame('/a/l/alpha_1.jpg', $fields['image']);
         self::assertNull($fields['small_image'], 'a role on a picture that is gone');
         self::assertNull($fields['thumbnail']);
+    }
+
+    public function testAPostedFileIsReplacedByTheCheckedPath(): void
+    {
+        $fields = $this->subject($this->input(['media_gallery' => ['images' => [
+            ['value_id' => '7', 'file' => '/../../customer/a/b/photo.jpg', 'new_file' => '/a/l/alpha.jpg'],
+        ]]]))->restoreTo($this->product());
+
+        self::assertSame('/a/l/alpha.jpg', $fields['media_gallery']['images'][0]['file']);
+    }
+
+    public function testAPictureKeepsOnlyTheKeysTheFormPosts(): void
+    {
+        $fields = $this->subject($this->input(['media_gallery' => ['images' => [[
+            'value_id' => '7',
+            'file' => '/a/l/alpha.jpg',
+            'new_file' => '/a/l/alpha.jpg',
+            'label' => 'A',
+            'recreate' => '1',
+            'path' => '/etc/passwd',
+        ]]]]))->restoreTo($this->product());
+
+        self::assertSame(
+            ['file' => '/a/l/alpha.jpg', 'value_id' => '7', 'new_file' => '/a/l/alpha.jpg', 'label' => 'A'],
+            $fields['media_gallery']['images'][0]
+        );
+    }
+
+    /**
+     * The date field posts the admin locale's numeric date, and every reader of a stored one expects MySQL's.
+     */
+    #[DataProvider('postedDates')]
+    public function testADateComesBackAsCoreWouldStoreIt(string $locale, string $posted, ?string $stored): void
+    {
+        $this->locale = $locale;
+        $product = $this->product();
+
+        $fields = $this->subject($this->input(['special_from_date' => $posted, 'name' => $posted]))->restoreTo($product);
+
+        self::assertSame($stored, $fields['special_from_date']);
+        self::assertSame($stored, $product->getData('special_from_date'));
+        self::assertSame($posted, $fields['name']);
+    }
+
+    /**
+     * @return array<string, array{string, string, string|null}>
+     */
+    public static function postedDates(): array
+    {
+        return [
+            'en_GB day below 12' => ['en_GB', '01/08/2026', '2026-08-01 00:00:00'],
+            'en_GB day above 12' => ['en_GB', '13/08/2026', '2026-08-13 00:00:00'],
+            'fr_FR day below 12' => ['fr_FR', '01/08/2026', '2026-08-01 00:00:00'],
+            'fr_FR day above 12' => ['fr_FR', '13/08/2026', '2026-08-13 00:00:00'],
+            'en_US' => ['en_US', '8/1/2026', '2026-08-01 00:00:00'],
+            'nl_NL' => ['nl_NL', '1-8-2026', '2026-08-01 00:00:00'],
+            'de_DE' => ['de_DE', '1.8.2026', '2026-08-01 00:00:00'],
+            'native input' => ['en_GB', '2026-08-01', '2026-08-01 00:00:00'],
+            'emptied' => ['en_GB', '', ''],
+            'not a date' => ['en_GB', 'notadate', null],
+        ];
     }
 
     /**
@@ -258,7 +331,37 @@ class RefusedNewProductTest extends TestCase
             $optionFactory,
             $valueFactory,
             $stockFactory,
-            $collectionFactory
+            $collectionFactory,
+            $this->eavConfig(),
+            new DateTimeFilter(new StdlibDateTimeFilter($this->timezone()))
+        );
+    }
+
+    private function eavConfig(): EavConfig
+    {
+        $attribute = fn (string $type): AbstractAttribute => $this->bare(Attribute::class)->setData('backend_type', $type);
+        $config = $this->createStub(EavConfig::class);
+        $config->method('getEntityAttributes')->willReturn([
+            'special_from_date' => $attribute('datetime'),
+            'name' => $attribute('varchar'),
+        ]);
+
+        return $config;
+    }
+
+    private function timezone(): Timezone
+    {
+        $resolver = $this->createStub(ResolverInterface::class);
+        $resolver->method('getLocale')->willReturn($this->locale);
+
+        return new Timezone(
+            $this->createStub(ScopeResolverInterface::class),
+            $resolver,
+            $this->createStub(DateTime::class),
+            $this->createStub(ScopeConfigInterface::class),
+            'store',
+            'general/locale/timezone',
+            new DateFormatterFactory()
         );
     }
 }
