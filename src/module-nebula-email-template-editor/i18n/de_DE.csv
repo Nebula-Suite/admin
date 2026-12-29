@@ -3,3 +3,4 @@
 "Test emails always use sample data, not the chosen record.","Test-E-Mails verwenden immer Beispieldaten, nicht den gewählten Datensatz."
 "Test email sent to %1 (sample data)","Test-E-Mail an %1 gesendet (Beispieldaten)"
 "The test email was not sent. Test emails always use sample data, and this template could not be rendered with it.","Die Test-E-Mail wurde nicht gesendet. Test-E-Mails verwenden immer Beispieldaten, und diese Vorlage konnte damit nicht gerendert werden."
+"This template is read only here, because the visual editor would change parts of its HTML that you did not edit. Use the Source tab to edit it.","Diese Vorlage ist hier schreibgeschützt, weil der visuelle Editor Teile des HTML ändern würde, die Sie nicht bearbeitet haben. Bearbeiten Sie sie im Tab Source."

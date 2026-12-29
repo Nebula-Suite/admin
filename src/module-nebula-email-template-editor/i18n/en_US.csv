@@ -73,3 +73,4 @@
 "Test emails always use sample data, not the chosen record.","Test emails always use sample data, not the chosen record."
 "Test email sent to %1 (sample data)","Test email sent to %1 (sample data)"
 "The test email was not sent. Test emails always use sample data, and this template could not be rendered with it.","The test email was not sent. Test emails always use sample data, and this template could not be rendered with it."
+"This template is read only here, because the visual editor would change parts of its HTML that you did not edit. Use the Source tab to edit it.","This template is read only here, because the visual editor would change parts of its HTML that you did not edit. Use the Source tab to edit it."

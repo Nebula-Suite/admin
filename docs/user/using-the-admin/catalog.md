@@ -164,9 +164,9 @@ The product list behaves like every other list. See [Working with lists](/admin/
 
 ![The product edit form](../images/using-the-admin/product-edit-form-light.png)
 ![The product edit form](../images/using-the-admin/product-edit-form-dark.png)
-By default the product screen is one long form: Product Details, Pricing and Inventory in a wide main column, Categories and Websites in a narrower sidebar, Media and Content side by side below, and SEO, Related, Design and Custom Options in a tab strip at the foot. The fields themselves are Magento's.
+By default the product screen is split into tabs, and the fields themselves are Magento's. General holds Product Details, Categories and Websites. Content holds Content, Media and Design. Commerce holds Pricing, Inventory, the type-specific panels, Custom Options and the product-relation lists. SEO keeps its fields and the preview. Attributes gathers every attribute-set group no other tab claimed.
 
-Turning on **Use tabbed edit layouts** in [Configuration](/admin/developer/configuration/) under Nebula, Nebula Admin Theme, Settings regroups the same panels into tabs. General holds Product Details, Categories and Websites. Content holds Content, Media and Design. Commerce holds Pricing, Inventory, the type-specific panels, Custom Options and the product-relation lists. SEO keeps its fields and the preview. Attributes gathers every attribute-set group no other tab claimed.
+Turning off **Use tabbed edit layouts** in [Configuration](/admin/developer/configuration/) under Nebula, Nebula Admin Theme, Settings shows the same panels as one long form: Product Details, Pricing and Inventory in a wide main column, Categories and Websites in a narrower sidebar, Media and Content side by side below, and SEO, Related, Design and Custom Options in a tab strip at the foot.
 
 Nebula adds two permissions to the role tree: **edit product price** and **edit product inventory**. Fields may also be missing because an attribute is protected by a permission your role does not hold. Such a field cannot be changed through any route, including import. An import file with a row that would change such a field fails validation with an error naming that row, and nothing is imported until the file passes. An import run from the command line is not limited by roles.
 
