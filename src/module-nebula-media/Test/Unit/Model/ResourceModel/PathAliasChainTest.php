@@ -137,4 +137,29 @@ class PathAliasChainTest extends TestCase
         $alias->record('', 'wysiwyg/a.png');
         $alias->record('wysiwyg/a.png', '');
     }
+
+    public function testForgettingWalksBackThroughTheChainAndDeletesEveryHop(): void
+    {
+        $select = $this->createMock(Select::class);
+        $select->method('from')->willReturnSelf();
+        $select->method('where')->willReturnSelf();
+
+        $connection = $this->createMock(AdapterInterface::class);
+        $connection->method('select')->willReturn($select);
+        // b -> c, then a -> b, then the row that closes a cycle and is already listed.
+        $connection->method('fetchPairs')->willReturnOnConsecutiveCalls(
+            [2 => 'wysiwyg/b.png'],
+            [1 => 'wysiwyg/a.png'],
+            [2 => 'wysiwyg/b.png']
+        );
+        $connection->expects($this->once())
+            ->method('delete')
+            ->with(PathAlias::TABLE, ['entity_id IN (?)' => [2, 1]]);
+
+        $resource = $this->createMock(ResourceConnection::class);
+        $resource->method('getConnection')->willReturn($connection);
+        $resource->method('getTableName')->willReturnArgument(0);
+
+        (new PathAlias($resource))->forget(['wysiwyg/c.png']);
+    }
 }

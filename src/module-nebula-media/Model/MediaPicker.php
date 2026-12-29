@@ -321,6 +321,7 @@ class MediaPicker
         // without re-stamping it the next browse would decide the folder had drifted and re-read
         // all of it — the exact cost the index exists to remove.
         $this->assetIndex->forgetPath($relativePath);
+        $this->pathAlias->forget([$relativePath]);
         $this->restampDirectory(dirname($relativePath));
 
         // After the bytes are gone, never before: a subscriber must not be told about a delete
@@ -634,11 +635,13 @@ class MediaPicker
 
         // A folder delete is the destructive action with the widest blast radius, so it is checked
         // against the same sources as a single file — before the bytes go, not after.
-        $this->assertUnused($this->filesUnder($relativeDirectory), self::OPERATION_DELETE);
+        $files = $this->filesUnder($relativeDirectory);
+        $this->assertUnused($files, self::OPERATION_DELETE);
 
         $this->storage->deleteDirectory($path);
 
         $this->assetIndex->forgetDirectoryTree($relativeDirectory);
+        $this->pathAlias->forget($files);
         $this->restampDirectory(dirname($relativeDirectory));
 
         $this->pathSubscribers->directoryDeleted($relativeDirectory);

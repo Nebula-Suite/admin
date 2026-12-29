@@ -50,6 +50,9 @@ class MediaPickerPaginationTest extends TestCase
     /** @var \Nebula\Media\Model\ResourceModel\AssetIndex&\PHPUnit\Framework\MockObject\MockObject */
     private $assetIndex;
 
+    /** @var PathAlias&\PHPUnit\Framework\MockObject\MockObject */
+    private $pathAlias;
+
     private MediaPicker $picker;
 
     /** @var array<int, \Nebula\Media\Model\ListingView> every view the index was asked for */
@@ -92,6 +95,8 @@ class MediaPickerPaginationTest extends TestCase
         $backendUrl = $this->createMock(BackendUrlInterface::class);
         $backendUrl->method('getUrl')->willReturn('http://example.test/admin/route');
 
+        $this->pathAlias = $this->createMock(PathAlias::class);
+
         $this->picker = new MediaPicker(
             $imagesHelper,
             $storage,
@@ -105,7 +110,7 @@ class MediaPickerPaginationTest extends TestCase
             new MediaUsagePool($this->createMock(LoggerInterface::class), [
                 $this->createMock(MediaUsageSourceInterface::class),
             ]),
-            $this->createMock(PathAlias::class),
+            $this->pathAlias,
             $this->createMock(AssetMetadataWriter::class),
             $this->createMock(DuplicateFinder::class),
             $this->createMock(TrashBin::class),
@@ -244,5 +249,13 @@ class MediaPickerPaginationTest extends TestCase
         self::assertSame('spaced', $view->search);
         self::assertSame('name', $view->sort);
         self::assertSame('asc', $view->direction);
+    }
+
+    public function testADeleteForgetsTheAliasesThatLedToTheFile(): void
+    {
+        $this->indexHolds(30);
+        $this->pathAlias->expects($this->once())->method('forget')->with(['wysiwyg/photo-1.jpg']);
+
+        $this->picker->deleteFile(base64_encode('wysiwyg/photo-1.jpg'), 'some-id', ListingView::of(1, 12));
     }
 }

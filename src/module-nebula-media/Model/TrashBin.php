@@ -9,6 +9,7 @@ use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Filesystem;
 use Psr\Log\LoggerInterface;
 use Nebula\Media\Model\ResourceModel\AssetIndex;
+use Nebula\Media\Model\ResourceModel\PathAlias;
 use Nebula\Media\Model\ResourceModel\Trash;
 use Throwable;
 
@@ -40,6 +41,7 @@ class TrashBin
         private readonly Filesystem $filesystem,
         private readonly Trash $trash,
         private readonly AssetIndex $assetIndex,
+        private readonly PathAlias $pathAlias,
         private readonly LoggerInterface $logger
     ) {
     }
@@ -174,6 +176,8 @@ class TrashBin
                 if ($media->isExist((string) $entry['trash_path'])) {
                     $media->delete((string) $entry['trash_path']);
                 }
+
+                $this->pathAlias->forget([(string) $entry['original_path']], (int) $entry['deleted_at']);
 
                 $purged[] = (int) $entry['entity_id'];
             } catch (Throwable $exception) {

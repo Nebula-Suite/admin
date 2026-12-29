@@ -111,13 +111,41 @@ class PathAlias
     }
 
     /**
-     * Forget a path's alias, for when the file is deleted rather than moved.
+     * Forget every alias that leads to a deleted file, earlier hops of a chain included.
+     *
+     * The deleted path's own row stays: it belongs to a file that moved away from it before.
+     *
+     * @param string[] $paths
+     * @param int|null $recordedUpTo Rows recorded later lead to a newer file at the same path.
      */
-    public function forget(string $path): void
+    public function forget(array $paths, ?int $recordedUpTo = null): void
     {
-        $this->resource->getConnection()->delete(
-            $this->resource->getTableName(self::TABLE),
-            ['old_path_hash = ?' => hash('sha256', $path)]
-        );
+        $connection = $this->resource->getConnection();
+        $table = $this->resource->getTableName(self::TABLE);
+        $targets = array_values($paths);
+        $stale = [];
+
+        while ($targets !== []) {
+            $select = $connection->select()
+                ->from($table, ['entity_id', 'old_path'])
+                ->where('new_path IN (?)', $targets);
+
+            if ($recordedUpTo !== null) {
+                $select->where('created_at <= ?', $recordedUpTo);
+            }
+
+            $targets = [];
+
+            foreach ($connection->fetchPairs($select) as $entityId => $oldPath) {
+                if (!isset($stale[$entityId])) {
+                    $stale[$entityId] = true;
+                    $targets[] = (string) $oldPath;
+                }
+            }
+        }
+
+        if ($stale !== []) {
+            $connection->delete($table, ['entity_id IN (?)' => array_keys($stale)]);
+        }
     }
 }

@@ -10,6 +10,7 @@ use Magento\Framework\Filesystem\Directory\WriteInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Nebula\Media\Model\ResourceModel\AssetIndex;
+use Nebula\Media\Model\ResourceModel\PathAlias;
 use Nebula\Media\Model\ResourceModel\Trash;
 use Nebula\Media\Model\TrashBin;
 use RuntimeException;
@@ -31,6 +32,9 @@ class TrashBinTest extends TestCase
     /** @var Trash&\PHPUnit\Framework\MockObject\MockObject */
     private $trash;
 
+    /** @var PathAlias&\PHPUnit\Framework\MockObject\MockObject */
+    private $pathAlias;
+
     private TrashBin $bin;
 
     protected function setUp(): void
@@ -43,10 +47,13 @@ class TrashBinTest extends TestCase
 
         $this->trash = $this->createMock(Trash::class);
 
+        $this->pathAlias = $this->createMock(PathAlias::class);
+
         $this->bin = new TrashBin(
             $filesystem,
             $this->trash,
             $this->createMock(AssetIndex::class),
+            $this->pathAlias,
             $this->createMock(LoggerInterface::class)
         );
     }
@@ -175,5 +182,40 @@ class TrashBinTest extends TestCase
         $this->trash->expects($this->once())->method('forget')->with([7]);
 
         $this->assertSame(1, $this->bin->restore(self::BATCH)['restored']);
+    }
+
+    public function testPurgingForgetsTheAliasesRecordedBeforeTheDeletion(): void
+    {
+        $this->trash->method('getExpired')->willReturn([$this->expiredEntry()]);
+
+        $this->pathAlias->expects($this->once())
+            ->method('forget')
+            ->with(['wysiwyg/a.jpg'], 1700000000);
+
+        $this->bin->purgeExpired();
+    }
+
+    public function testAFileThatCouldNotBePurgedKeepsItsAliases(): void
+    {
+        $this->trash->method('getExpired')->willReturn([$this->expiredEntry()]);
+        $this->media->method('isExist')->willReturn(true);
+        $this->media->method('delete')->willThrowException(new RuntimeException('permission denied'));
+
+        $this->pathAlias->expects($this->never())->method('forget');
+
+        $this->bin->purgeExpired();
+    }
+
+    /**
+     * @return array<string, int|string>
+     */
+    private function expiredEntry(): array
+    {
+        return [
+            'entity_id' => 7,
+            'original_path' => 'wysiwyg/a.jpg',
+            'trash_path' => 'nebula/trash/' . self::BATCH . '/wysiwyg/a.jpg',
+            'deleted_at' => 1700000000,
+        ];
     }
 }
