@@ -44,7 +44,8 @@
         "sidebar-drawer.spec.ts",
         "smoke.spec.ts",
         "toast-xss.spec.ts",
-        "window-form-key.spec.ts"
+        "window-form-key.spec.ts",
+        "preview-by-address.spec.ts"
     ],
     "excluded": [
         {
