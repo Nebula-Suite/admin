@@ -9,6 +9,7 @@ use Magento\Catalog\Model\Product\Filter\DateTime as DateTimeFilter;
 use Magento\Catalog\Model\Product\Option;
 use Magento\Catalog\Model\Product\Option\ValueFactory;
 use Magento\Catalog\Model\Product\OptionFactory;
+use Magento\Catalog\Model\ResourceModel\Product as ProductResource;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
 use Magento\Catalog\Model\ResourceModel\Product\Gallery;
 use Magento\CatalogInventory\Api\Data\StockItemInterfaceFactory;
@@ -58,7 +59,8 @@ class RefusedNewProduct
         private readonly CollectionFactory $productCollectionFactory,
         private readonly EavConfig $eavConfig,
         private readonly DateTimeFilter $dateTimeFilter,
-        private readonly Gallery $gallery
+        private readonly Gallery $gallery,
+        private readonly ProductResource $productResource
     ) {
     }
 
@@ -108,6 +110,25 @@ class RefusedNewProduct
         $product->setData(self::LINKS, $this->links((array) ($input['links'] ?? [])));
 
         return $fields;
+    }
+
+    /**
+     * Forgets the input of a new product that was saved before something after the save failed.
+     *
+     * Core parks the input then too, but goes on to the edit page, so the next new product would open with it.
+     *
+     * @param int $productId The id the save gave the product; it stays on the model when the save is rolled back.
+     * @return void
+     */
+    public function forgetIfSaved(int $productId): void
+    {
+        $input = $this->dataPersistor->get(self::PERSISTOR_KEY);
+        if ($productId === 0 || !is_array($input) || ($input[self::CONTEXT_FIELD] ?? '') === '') {
+            return;
+        }
+        if ($this->productResource->getProductsSku([$productId]) !== []) {
+            $this->dataPersistor->clear(self::PERSISTOR_KEY);
+        }
     }
 
     /**

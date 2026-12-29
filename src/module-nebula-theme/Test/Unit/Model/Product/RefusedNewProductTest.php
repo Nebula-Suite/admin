@@ -11,6 +11,7 @@ use Magento\Catalog\Model\Product\Option;
 use Magento\Catalog\Model\Product\OptionFactory;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\ResourceModel\Eav\Attribute;
+use Magento\Catalog\Model\ResourceModel\Product as ProductResource;
 use Magento\Catalog\Model\ResourceModel\Product\Collection;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
 use Magento\Catalog\Model\ResourceModel\Product\Gallery;
@@ -43,6 +44,8 @@ class RefusedNewProductTest extends TestCase
     private string $locale = 'en_US';
     /** @var list<string> gallery ids that exist in the database */
     private array $storedPictures = [];
+    /** @var list<int> product ids that exist in the database */
+    private array $storedProducts = [];
 
     public function testInputOfTheSameFormComesBack(): void
     {
@@ -193,6 +196,33 @@ class RefusedNewProductTest extends TestCase
             'core kept it unmoved' => ['simple:4', ['n0' => ['file' => '/a/l/alpha.jpg.tmp']], true],
             'core moved it' => ['simple:4', $moved, false],
             'an existing product' => ['', [], false],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed>|null $parked
+     */
+    #[DataProvider('failuresAroundTheSave')]
+    public function testInputIsForgottenOnlyOnceTheNewProductExists(?array $parked, int $productId, bool $forgets): void
+    {
+        $this->storedProducts = [12];
+
+        $this->subject($parked, $forgets)->forgetIfSaved($productId);
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>|null, int, bool}>
+     */
+    public static function failuresAroundTheSave(): array
+    {
+        $new = [RefusedNewProduct::CONTEXT_FIELD => 'simple:4', 'product' => ['name' => 'Typed']];
+
+        return [
+            'failed after the save' => [$new, 12, true],
+            'rolled back, with the id left on the model' => [$new, 13, false],
+            'refused before the save' => [$new, 0, false],
+            'an existing product' => [[RefusedNewProduct::CONTEXT_FIELD => ''] + $new, 12, false],
+            'nothing failed' => [null, 12, false],
         ];
     }
 
@@ -396,6 +426,12 @@ class RefusedNewProductTest extends TestCase
         $gallery = $this->createStub(Gallery::class);
         $gallery->method('getConnection')->willReturn($connection);
 
+        $products = $this->createStub(ProductResource::class);
+        $products->method('getProductsSku')->willReturnCallback(fn (array $ids): array => array_map(
+            static fn (int $id): array => ['entity_id' => $id, 'sku' => 'S' . $id],
+            array_values(array_intersect($ids, $this->storedProducts))
+        ));
+
         return new RefusedNewProduct(
             $persistor,
             $optionFactory,
@@ -404,7 +440,8 @@ class RefusedNewProductTest extends TestCase
             $collectionFactory,
             $this->eavConfig(),
             new DateTimeFilter(new StdlibDateTimeFilter($this->timezone())),
-            $gallery
+            $gallery,
+            $products
         );
     }
 
