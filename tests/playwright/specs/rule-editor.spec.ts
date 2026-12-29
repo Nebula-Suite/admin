@@ -1,10 +1,39 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { env } from '../support/env';
+import { execFileSync } from 'child_process';
+import * as path from 'path';
+import { adminUrl, env } from '../support/env';
 
 /**
  * Condition value fields keep focus and caret while typing, and a cart price rule saves both of
- * its condition lists, each in its own place.
+ * its condition lists, each in its own place. A rule opened and saved without a change keeps every
+ * setting of its stored conditions, which `fixtures/rule-conditions.php` writes and reads back.
  */
+
+const FIXTURE = path.resolve(__dirname, '../fixtures/rule-conditions.php');
+const ROUTES = { cart: 'sales_rule/promo_quote', catalog: 'catalog_rule/promo_catalog' } as const;
+
+type RuleKind = keyof typeof ROUTES;
+type StoredNode = { conditions?: StoredNode[]; [setting: string]: unknown };
+type StoredRule = { conditions_serialized: StoredNode; actions_serialized?: StoredNode };
+
+/**
+ * Runs the fixture script.
+ *
+ * @param args its arguments
+ * @returns {string} what it printed
+ */
+function runFixture(...args: string[]): string {
+    return execFileSync('php', [FIXTURE, ...args], { encoding: 'utf8' });
+}
+
+/**
+ * @param kind the rule's kind
+ * @param id the rule's id
+ * @returns {StoredRule} the condition trees in the database
+ */
+function readStored(kind: RuleKind, id: number): StoredRule {
+    return JSON.parse(runFixture('read', kind, String(id))) as StoredRule;
+}
 
 /**
  * Opens a new rule form through the admin menu link, which carries its secret key.
@@ -160,4 +189,47 @@ test.describe('rule condition editor', () => {
             await deleteOpenRule(page, route);
         }
     });
+
+    for (const kind of ['cart', 'catalog'] as const) {
+        test(`a ${kind} price rule saved without a change keeps every condition setting`, async ({ page }) => {
+            const rule = JSON.parse(runFixture('create', kind, 'full')) as { id: number; stored: StoredRule };
+            try {
+                await page.goto(adminUrl(`${ROUTES[kind]}/edit/id/${rule.id}`));
+                await saveAndReload(page, ROUTES[kind]);
+                expect(readStored(kind, rule.id)).toEqual(rule.stored);
+            } finally {
+                runFixture('delete', kind, String(rule.id));
+            }
+        });
+
+        test(`a condition added to a saved ${kind} price rule without conditions is kept`, async ({ page }) => {
+            const rule = JSON.parse(runFixture('create', kind, 'empty')) as { id: number; stored: StoredRule };
+            const lists = kind === 'cart'
+                ? [['conditions_serialized', 'base_subtotal'], ['actions_serialized', 'parent::quote_item_qty']] as const
+                : [['conditions_serialized', 'category_ids']] as const;
+            try {
+                await page.goto(adminUrl(`${ROUTES[kind]}/edit/id/${rule.id}`));
+                for (const [index, [column, attribute]] of lists.entries()) {
+                    expect(rule.stored[column]).not.toHaveProperty('conditions');
+                    const editor = page.locator('.nebula-rule-editor').nth(index);
+                    await editor.locator('[data-action="add-condition"]').first().click();
+                    await editor.locator('[data-role="attribute"]').selectOption(attribute);
+                }
+                await saveAndReload(page, ROUTES[kind]);
+
+                const stored = readStored(kind, rule.id);
+                for (const [column, attribute] of lists) {
+                    const [code, scope] = attribute.split('::').reverse();
+                    expect(stored[column]).toMatchObject({ aggregator: 'all', value: '1' });
+                    expect(stored[column]?.conditions).toHaveLength(1);
+                    expect(stored[column]?.conditions?.[0]).toMatchObject({
+                        attribute: code,
+                        ...(scope ? { attribute_scope: scope } : {}),
+                    });
+                }
+            } finally {
+                runFixture('delete', kind, String(rule.id));
+            }
+        });
+    }
 });
