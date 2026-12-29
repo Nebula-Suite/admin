@@ -59,6 +59,20 @@ async function findableRow(page: Page, state: PaletteState, alias: string): Prom
     return undefined;
 }
 
+/**
+ * Answers the palette's jump and every search but `alias` with no rows, so a typed title costs the
+ * shop one search instead of one per source. These sources have no prefix to limit it by.
+ *
+ * @param page the page whose requests are answered
+ * @param alias the source whose search still reaches the shop
+ */
+async function searchOnly(page: Page, alias: string): Promise<void> {
+    await page.route(
+        (url) => /\/selection\/(search|jump)\b/.test(url.pathname) && url.searchParams.get('source') !== alias,
+        (route) => route.fulfill({ json: { items: [] } }),
+    );
+}
+
 test.describe('the Cmd-K palette finds store setup records', () => {
     let state: PaletteState;
 
@@ -78,6 +92,7 @@ test.describe('the Cmd-K palette finds store setup records', () => {
             const record = await findableRow(page, state, source.alias);
             test.skip(!record, `No ${source.group.toLowerCase()} row here to search for.`);
 
+            await searchOnly(page, source.alias);
             await page.keyboard.press('ControlOrMeta+k');
             const dialog = page.locator('dialog.nebula-palette');
             await expect(dialog).toBeVisible();
