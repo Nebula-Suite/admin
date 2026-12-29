@@ -64,15 +64,15 @@ async function inheritPhone(page: Page, param: string): Promise<void> {
 // The tests of one scope write the same field, so they cannot run side by side.
 test.describe.configure({ mode: 'default' });
 
-for (const [kind, param, item] of [
-    ['website', 'website', '.nebula-menu__item--strong'],
-    ['store view', 'store', '.nebula-menu__item--d2'],
+for (const [kind, param] of [
+    ['website', 'website'],
+    ['store view', 'store'],
 ]) {
     test(`a ${kind} stays selected through two configuration saves`, async ({ page }) => {
         await page.goto(adminUrl(SECTION));
         const current = page.locator('.nebula-scope-current');
         await page.locator('.nebula-scope-switcher > button').click();
-        const choice = page.locator(`.nebula-scope-switcher button${item}[\\@click*="'${param}', '1'"]`);
+        const choice = page.locator(`.nebula-scope-switcher button[\\@click*="'${param}', '1'"]`);
         const name = (await choice.innerText()).trim();
         await choice.click();
         await expect(current).toHaveText(name);
