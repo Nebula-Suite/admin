@@ -39,15 +39,13 @@ concurrency:
 # Siteation is a Free ORG, whose 2,000 Actions minutes are shared across every
 # private repo it owns and were spent. Self-hosted minutes are not metered.
 #
-# It is NOT ubuntu-latest: `shivammathur/setup-php` installs through Homebrew on
-# macOS rather than unpacking a prebuilt tarball, and the runner shares a machine
-# with a dev Magento install, so a job writing outside its workspace can reach it.
-# That was safe while nebula-admin was private. Nebula-Suite/admin is PUBLIC, and a
-# fork's pull request would run arbitrary code on the host, so every job below
-# carries the same `if:` and runs only for pushes and for pull requests whose head
-# branch lives in this repository. A fork's PR gets no CI here until a maintainer
-# pushes its branch into the repository. Keep the org/repo setting "Require approval
-# for all outside collaborators" on as well (owner action).
+# A pull request from a fork must never reach that runner: it shares a machine with a dev
+# Magento install. Such a run uses GitHub's runners, without secrets. The fresh install needs
+# services on the Mac and is skipped there, which a required check counts as passed. A fork can
+# edit this file, so the real guard is approval of outside contributors' runs.
+env:
+  FORK_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+
 jobs:
   # ── Clean-install smoke ──────────────────────────────────────────────────────
   # Guards the "works-here-breaks-on-clean-install" class of bug (FABLE P0-1: the
@@ -63,13 +61,19 @@ jobs:
   # green, over two real defects (#386). The tree is code only: no database, nothing installed.
   smoke:
     name: composer smoke (validate + registration lint)
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, nebula]
+    runs-on: ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && '["ubuntu-latest"]' || '["self-hosted","nebula"]') }}
     defaults:
       run:
         working-directory: ci-magento/package-source/siteation/Nebula-Admin
     steps:
+      - name: Set up PHP (fork)
+        if: env.FORK_PR == 'true'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+
       - name: Set up PHP
+        if: env.FORK_PR != 'true'
         working-directory: ${{ github.workspace }}
         # NOT shivammathur/setup-php. On this self-hosted macOS runner that action shells out
         # to Homebrew and it HUNG: measured 2026-08-21 in nebula-storefront, run.sh sat at 0% CPU
@@ -89,6 +93,7 @@ jobs:
           echo "$BREW_PHP" >> "$GITHUB_PATH"
 
       - name: Token for the Suite sibling repositories
+        if: env.FORK_PR != 'true'
         id: siblings
         uses: actions/create-github-app-token@v2
         with:
@@ -156,6 +161,7 @@ jobs:
       # repository; the Suite App token is the one cross-repo credential. Not persisted,
       # because the gates only read files and each checkout's origin URL.
       - name: Check out nebula-pro beside this repository
+        if: env.FORK_PR != 'true'
         uses: actions/checkout@v4
         with:
           repository: Nebula-Suite/nebula-pro
@@ -165,6 +171,7 @@ jobs:
           path: ci-magento/package-source/siteation/nebula-pro
 
       - name: Check out nebula-storefront beside this repository
+        if: env.FORK_PR != 'true'
         uses: actions/checkout@v4
         with:
           repository: Nebula-Suite/nebula-storefront
@@ -176,6 +183,7 @@ jobs:
       # The a11y gate holds this repository's one stylesheet to zero, and reports a package it
       # cannot find beside it as no longer swept.
       - name: Check out docs-nebula-development beside this repository
+        if: env.FORK_PR != 'true'
         uses: actions/checkout@v4
         with:
           repository: Nebula-Suite/docs-nebula-development
@@ -185,6 +193,7 @@ jobs:
           path: ci-magento/package-source/siteation/docs-nebula-development
 
       - name: Sibling commits the gates read
+        if: env.FORK_PR != 'true'
         run: |
           for sibling in nebula-pro nebula-storefront docs-nebula-development; do
             echo "$sibling $(git -C "../$sibling" rev-parse HEAD) $(git -C "../$sibling" remote get-url origin)"
@@ -300,8 +309,9 @@ jobs:
       # cannot run here; an entry for a gate that ran fails it too, so the list cannot go stale.
       # A PART fails it as well: the siblings are checked out above, so a partial answer means one
       # of them did not arrive, not a limit of CI.
+      # A fork has no private siblings beside it, so their gates can only answer in part.
       - name: structural gates
-        run: python3 dev-tools/run-shared-gates.py --fail-on-unexpected-skip --fail-on-partial
+        run: python3 dev-tools/run-shared-gates.py --fail-on-unexpected-skip ${{ env.FORK_PR != 'true' && '--fail-on-partial' || '' }}
 
       # The roles gate writes admin settings while it runs and restores them afterwards. Its
       # restore proofs answer "did I put back what I found" and cannot answer "was what I found
@@ -331,8 +341,7 @@ jobs:
   # this install needs no Magento auth.
   php:
     name: php ${{ matrix.php }}
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, nebula]
+    runs-on: ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && '["ubuntu-latest"]' || '["self-hosted","nebula"]') }}
     strategy:
       fail-fast: false
       matrix:
@@ -342,6 +351,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Token for the Suite sibling repositories
+        if: env.FORK_PR != 'true'
         id: siblings
         uses: actions/create-github-app-token@v2
         with:
@@ -350,7 +360,15 @@ jobs:
           owner: Nebula-Suite
           repositories: nebula-pro,nebula-storefront,docs-nebula-development
 
+      - name: Set up PHP ${{ matrix.php }} (fork)
+        if: env.FORK_PR == 'true'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          ini-values: memory_limit=2G
+
       - name: Set up PHP ${{ matrix.php }}
+        if: env.FORK_PR != 'true'
         # NOT shivammathur/setup-php. On this self-hosted macOS runner that action shells out
         # to Homebrew and it HUNG: measured 2026-08-21 in nebula-storefront, run.sh sat at 0% CPU
         # with no child process for 19 minutes, blocked on a pipe read, until the job was
@@ -455,6 +473,12 @@ jobs:
       # Third party packages the modules declare (fylgja/props-builder for Nebula_Skin) are not in
       # the runner's shared Magento root. Those missing from it are installed from the module manifests into a
       # per run directory, so a new declared dependency is picked up without touching the runner.
+      - name: Magento code tree (fork)
+        if: env.FORK_PR == 'true'
+        run: |
+          bash .github/ci-magento-tree.sh "$RUNNER_TEMP/magento"
+          echo "NEBULA_MAGENTO_ROOT=$RUNNER_TEMP/magento" >> "$GITHUB_ENV"
+
       - name: Module dependencies from the manifests
         run: |
           DEPS="$RUNNER_TEMP/module-deps"
@@ -514,8 +538,7 @@ jobs:
   # Fully self-contained in the web workspace (no Magento needed).
   js:
     name: js (typecheck + vitest)
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, nebula]
+    runs-on: ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && '["ubuntu-latest"]' || '["self-hosted","nebula"]') }}
     defaults:
       run:
         working-directory: src/theme-adminhtml-nebula/web
