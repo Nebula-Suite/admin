@@ -1,4 +1,4 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect, Locator, Page } from '@playwright/test';
 import { adminUrl } from '../support/env';
 
 /**
@@ -412,5 +412,58 @@ test.describe('the media browser', () => {
         page.on('pageerror', (e) => errors.push(e.message));
         await page.reload({ waitUntil: 'domcontentloaded' });
         expect(errors).toEqual([]);
+    });
+});
+
+/**
+ * The fixture's block names its picture while core's usage table stays empty, so only reading the
+ * content can stop these.
+ */
+test.describe('a picture that content still shows', () => {
+    async function openUsed(page: Page) {
+        const media = await openMedia(page);
+        await media.locator('.nebula-media-folder', { hasText: 'nebula-used' }).click();
+        const tile = media.locator('.nebula-media-tile');
+        await expect(tile).toHaveCount(1);
+
+        return { media, tile };
+    }
+
+    async function expectRefusal(media: Locator, action: string) {
+        await expect(media.locator('.nebula-media__error')).toContainText(`${action}: still used in`);
+        await expect(media.locator('.nebula-media__error')).toContainText('Nebula used picture');
+        await expect(media.locator('.nebula-media-tile')).toHaveCount(1);
+    }
+
+    test('cannot be deleted', async ({ page }) => {
+        const { media, tile } = await openUsed(page);
+
+        await tile.hover();
+        await media.locator('.nebula-media-tile__delete').click();
+        await page.locator('.nebula-media-gallery .nebula-modal--frame:visible .nebula-btn--danger-solid').click();
+
+        await expectRefusal(media, 'Cannot delete');
+    });
+
+    test('cannot be deleted as part of a selection', async ({ page }) => {
+        const { media } = await openUsed(page);
+
+        await media.locator('.nebula-media-tile__check').click();
+        await media.locator('.nebula-media-selection__actions button', { hasText: 'Delete selected' }).click();
+        await page.locator('.nebula-media-gallery .nebula-modal--frame:visible .nebula-btn--danger-solid').click();
+
+        await expectRefusal(media, 'Cannot delete');
+    });
+
+    test('cannot be moved', async ({ page }) => {
+        const { media } = await openUsed(page);
+
+        await media.locator('.nebula-media-tile__check').click();
+        const picker = media.locator('.nebula-media-selection__move select');
+        const target = picker.locator('option', { hasText: /^\s*wysiwyg\s*$/ });
+        await expect(target).toHaveCount(1);
+        await picker.selectOption((await target.getAttribute('value')) ?? '');
+
+        await expectRefusal(media, 'Cannot move');
     });
 });
