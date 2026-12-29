@@ -100,4 +100,30 @@ test.describe('Quill lists', () => {
 
         expect(fixture('read')).toBe('<p>Intro</p><ul><li>One<ul><li>Deep</li></ul></li></ul>');
     });
+
+    const one = '<li data-list="bullet">One</li>';
+    const two = '<li data-list="bullet" class="ql-indent-1">Two</li>';
+    const between = [
+        ['a directive', `<p>Intro</p><ol>${one}{{depend sku}}${two}{{/depend}}</ol>`],
+        ['a comment', `<p>Intro</p><ol>${one}<!-- keep -->${two}</ol>`],
+        ['a directive, nested', `<p>Intro</p><div><ol>${one}{{depend sku}}${two}{{/depend}}</ol></div>`],
+        ['a comment, nested', `<p>Intro</p><div><ol>${one}<!-- keep -->${two}</ol></div>`],
+    ];
+
+    for (const [what, stored] of between) {
+        test(`saving keeps ${what} between list items`, async ({ page }) => {
+            const id = fixture('create', stored);
+            const host = await openDescription(page, id);
+            await save(page);
+
+            expect(fixture('read'), 'after open and save').toBe(stored);
+
+            await openDescription(page, id);
+            const source = host.locator('textarea:visible');
+            await source.fill((await source.inputValue()).replace('Intro', 'Intro typed'));
+            await save(page);
+
+            expect(fixture('read'), 'after an edit').toBe(stored.replace('Intro', 'Intro typed'));
+        });
+    }
 });

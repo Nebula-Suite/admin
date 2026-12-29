@@ -5,6 +5,8 @@
 
 const KINDS = ['ordered', 'bullet'];
 const INDENT = /^ql-indent-(\d+)$/;
+// Not `\s`: that also matches a non-breaking space, which is content.
+const BLANK = /^[ \t\n\r\f]*$/;
 
 /** A list being rebuilt; its position in the stack is its depth. */
 interface OpenList {
@@ -30,25 +32,39 @@ function takeDepth(item: Element): number {
 }
 
 /**
- * Turn Quill's lists into real `<ul>` and `<ol>`, nested by depth. A list holding anything
- * other than ordered and bullet items is left as it is.
+ * Whether rebuilding the list loses nothing: it has no attributes and holds only ordered and
+ * bullet items and indentation. A directive, comment or text between items would be dropped.
+ *
+ * @param list The list to judge.
+ * @returns True when the list can be rebuilt.
+ */
+function isRebuildable(list: Element): boolean {
+    const isKnown = (node: ChildNode): boolean => node.nodeType === Node.ELEMENT_NODE
+        ? (node as Element).localName === 'li' && KINDS.includes((node as Element).getAttribute('data-list') ?? '')
+        : node.nodeType === Node.TEXT_NODE && BLANK.test(node.textContent ?? '');
+
+    return list.attributes.length === 0
+        && list.childElementCount > 0
+        && Array.from(list.childNodes).every(isKnown);
+}
+
+/**
+ * Turn Quill's lists into real `<ul>` and `<ol>`, nested by depth. A list that cannot be
+ * rebuilt without loss is left as it is.
  *
  * @param root The element to change in place.
+ * @returns True when at least one list was rebuilt.
  */
-export function restoreLists(root: ParentNode): void {
-    root.querySelectorAll('ol').forEach((source) => {
+export function restoreLists(root: ParentNode): boolean {
+    const sources = Array.from(root.querySelectorAll('ol')).filter(isRebuildable);
+    sources.forEach((source) => {
         const items = Array.from(source.children);
-        const isKnown = (item: Element): boolean =>
-            item.localName === 'li' && KINDS.includes(item.getAttribute('data-list') ?? '');
-        if (items.length === 0 || !items.every(isKnown)) {
-            return;
-        }
-
         const open: OpenList[] = [];
         items.forEach((item) => {
             const tag = item.getAttribute('data-list') === 'bullet' ? 'ul' : 'ol';
             const depth = Math.min(takeDepth(item), open.length);
             item.removeAttribute('data-list');
+            item.querySelectorAll(':scope > .ql-ui').forEach((element) => element.remove());
             open.length = Math.min(open.length, depth + 1);
 
             if (open[depth]?.tag !== tag) {
@@ -65,11 +81,13 @@ export function restoreLists(root: ParentNode): void {
         });
         source.remove();
     });
+
+    return sources.length > 0;
 }
 
 /**
- * Repair stored HTML that was saved with Quill's own list markup. Everything else is only
- * re-serialized by the browser, and only when such a list is present.
+ * Repair stored HTML that was saved with Quill's own list markup. The value is returned as it
+ * was unless a list is rebuilt, which also re-serializes the rest of it in the browser.
  *
  * @param html The stored value.
  * @returns The value with real lists.
@@ -84,8 +102,9 @@ export function repairStoredLists(html: string): string {
     const template = document.createElement('template');
     template.innerHTML = html.replace(/\{\{[\s\S]*?\}\}/g, (directive) =>
         `__nebula_directive_${directives.push(directive) - 1}__`);
-    template.content.querySelectorAll('.ql-ui').forEach((element) => element.remove());
-    restoreLists(template.content);
+    if (!restoreLists(template.content)) {
+        return html;
+    }
 
     return template.innerHTML.replace(/__nebula_directive_(\d+)__/g, (_, index: string) => directives[Number(index)] ?? '');
 }

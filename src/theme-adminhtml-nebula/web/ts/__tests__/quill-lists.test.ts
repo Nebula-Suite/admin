@@ -46,6 +46,30 @@ describe('repairStoredLists', () => {
             .toBe(`<p><img src="${directive}"></p><ul><li>{{widget type="X" a="b>c"}}</li></ul>`);
     });
 
+    const one = '<li data-list="bullet">a</li>';
+    const two = '<li data-list="bullet">b</li>';
+    const deep = '<li data-list="bullet" class="ql-indent-1">b</li>';
+
+    it.each([
+        ['a directive', `<ol>${one}{{depend order.note}}${two}{{/depend}}</ol>`],
+        ['a directive between levels', `<ol>${one}{{if a}}${deep}{{/if}}</ol>`],
+        ['a directive in a nested list', `<div><ol>${one}{{depend x}}${two}{{/depend}}</ol></div>`],
+        ['a comment', `<ol>${one}<!-- keep -->${two}</ol>`],
+        ['a comment between levels', `<ol>${one}<!-- keep -->${deep}</ol>`],
+        ['a comment in a nested list', `<ul><li><ol>${one}<!-- keep -->${two}</ol></li></ul>`],
+        ['text', `<ol>${one}loose${two}</ol>`],
+        ['a non-breaking space', `<ol>${one}&nbsp;${two}</ol>`],
+        ['its own attributes', `<ol class="x" start="3">${one}</ol>`],
+    ])('leaves a list with %s untouched', (_, stored) => {
+        expect(repairStoredLists(stored)).toBe(stored);
+    });
+
+    it('repairs the other lists beside one it leaves', () => {
+        const kept = `<ol>${one}<!-- keep -->{{var a}}${two}</ol>`;
+
+        expect(repairStoredLists(`${kept}<p>x</p><ol>${one}</ol>`)).toBe(`${kept}<p>x</p><ul><li>a</li></ul>`);
+    });
+
     it.each([
         '<div class="x"><p>Hi<br/></p></div>',
         '<ul><li>One</li></ul>',
