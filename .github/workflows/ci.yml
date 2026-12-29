@@ -44,7 +44,7 @@ concurrency:
 # services on the Mac and is skipped there, which a required check counts as passed. A fork can
 # edit this file, so the real guard is approval of outside contributors' runs.
 env:
-  FORK_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != 'simulated/fork' }}
+  FORK_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
 
 jobs:
   # ── Clean-install smoke ──────────────────────────────────────────────────────
@@ -61,7 +61,7 @@ jobs:
   # green, over two real defects (#386). The tree is code only: no database, nothing installed.
   smoke:
     name: composer smoke (validate + registration lint)
-    runs-on: ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != 'simulated/fork') && '["ubuntu-latest"]' || '["self-hosted","nebula"]') }}
+    runs-on: ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && '["ubuntu-latest"]' || '["self-hosted","nebula"]') }}
     defaults:
       run:
         working-directory: ci-magento/package-source/siteation/Nebula-Admin
@@ -341,7 +341,7 @@ jobs:
   # this install needs no Magento auth.
   php:
     name: php ${{ matrix.php }}
-    runs-on: ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != 'simulated/fork') && '["ubuntu-latest"]' || '["self-hosted","nebula"]') }}
+    runs-on: ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && '["ubuntu-latest"]' || '["self-hosted","nebula"]') }}
     strategy:
       fail-fast: false
       matrix:
@@ -538,7 +538,7 @@ jobs:
   # Fully self-contained in the web workspace (no Magento needed).
   js:
     name: js (typecheck + vitest)
-    runs-on: ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != 'simulated/fork') && '["ubuntu-latest"]' || '["self-hosted","nebula"]') }}
+    runs-on: ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && '["ubuntu-latest"]' || '["self-hosted","nebula"]') }}
     defaults:
       run:
         working-directory: src/theme-adminhtml-nebula/web
