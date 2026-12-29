@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Nebula\Form\Model\Field\PriceValue;
+
 /** @var \Magento\Framework\View\Element\Template $block */
 /** @var \Magento\Framework\Escaper $escaper */
 /** @var \Nebula\Theme\ViewModel\SpecialPrice $viewModel */
@@ -68,7 +70,7 @@ $useDefault = static function (string $code, string $label) use ($inherits, $esc
                        name="product[special_price]"
                        step="0.01"
                        min="0"
-                       value="<?= $escaper->escapeHtmlAttr((string) ($specialPrice ?? '')) ?>"
+                       value="<?= $escaper->escapeHtmlAttr(PriceValue::format($specialPrice)) ?>"
                        class="nebula-control">
             </div>
             <?= /* @noEscape */ $useDefault('special_price', (string) __('Special Price')) ?>
