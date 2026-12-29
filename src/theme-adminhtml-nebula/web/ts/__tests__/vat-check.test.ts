@@ -71,6 +71,33 @@ describe('validateVat', () => {
         expect(state.vatBusy).toBe(false);
     });
 
+    it('drops the answer once the country or number changes', async () => {
+        answer({ valid: true, group: null, success: true });
+        const state = createVatCheck();
+        await state.validateVat(button(), 'NL', 'NL123');
+
+        state.watchVatInput('NL', 'NL123');
+        expect(state.vatMessage).toBe('valid');
+        state.watchVatInput('BE', 'NL123');
+        expect(state.vatMessage).toBe('');
+    });
+
+    it.each([
+        ['an answer', () => Promise.resolve({ json: async () => ({ valid: true, success: true }) })],
+        ['a failure', () => Promise.reject(new Error('down'))],
+    ])('ignores %s that arrives after the number changed', async (_name, outcome) => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        vi.stubGlobal('fetch', vi.fn().mockImplementation(outcome));
+        const state = createVatCheck();
+
+        const pending = state.validateVat(button(), 'NL', 'NL123');
+        state.watchVatInput('NL', 'NL1234');
+        await pending;
+
+        expect(state.vatMessage).toBe('');
+        expect(state.vatBusy).toBe(false);
+    });
+
     it('is part of the New Order address panel', async () => {
         answer({ valid: true, group: null, success: true });
         const state = createOrderAddress({ values: { country_id: 'NL', vat_id: 'NL123' } });

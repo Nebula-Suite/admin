@@ -27,4 +27,5 @@ $country = (string) $block->getData('country');
         data-failed-message="<?= $escaper->escapeHtmlAttr(__('Something went wrong while validating the VAT ID.')) ?>"
         @click="validateVat($el, <?= $escaper->escapeHtmlAttr($country) ?>, vatId)"><?= $escaper->escapeHtml(__('Validate VAT Number')) ?></button>
 <p class="nebula-inline-result" role="status" x-show="vatMessage" x-cloak
+   x-effect="watchVatInput(<?= $escaper->escapeHtmlAttr($country) ?>, vatId)"
    :class="vatValid ? 'is-valid' : 'is-invalid'" x-text="vatMessage"></p>

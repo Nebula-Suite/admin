@@ -336,7 +336,8 @@ class OrderView extends Template
     }
 
     /**
-     * Whether the order allows it and the role holds Magento_Sales::actions_edit, as core's order view checks.
+     * Whether the order allows it and the role may both edit and create orders. Core's order view asks for the
+     * edit right alone, but the New Order controllers an edit runs on require the create right.
      *
      * @return bool
      */
@@ -346,6 +347,7 @@ class OrderView extends Template
 
         return $order !== null
             && $this->authorization->isAllowed('Magento_Sales::actions_edit')
+            && $this->authorization->isAllowed('Magento_Sales::create')
             && $order->canEdit();
     }
 

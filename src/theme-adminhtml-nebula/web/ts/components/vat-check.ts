@@ -9,6 +9,8 @@ export interface VatCheckState {
     vatMessage: string;
     vatValid: boolean;
     vatBusy: boolean;
+    vatSubject: string;
+    watchVatInput(country: string, vat: string): void;
     validateVat(button: HTMLElement, country: string, vat: string): Promise<void>;
 }
 
@@ -21,11 +23,42 @@ interface VatAnswer {
     success?: boolean;
 }
 
+/**
+ * The country and number an answer belongs to.
+ *
+ * @param country the selected country code
+ * @param vat the typed VAT number
+ * @returns {string}
+ */
+function subjectOf(country: string, vat: string): string {
+    return `${country}\n${vat}`;
+}
+
+/**
+ * The state and methods behind the Validate VAT Number button, to mix into an Alpine component.
+ *
+ * @returns {VatCheckState}
+ */
 export function createVatCheck(): VatCheckState {
     return {
         vatMessage: '',
         vatValid: false,
         vatBusy: false,
+        vatSubject: '',
+
+        /**
+         * Drop the answer once the fields it was given for change. Run by the partial's x-effect.
+         *
+         * @param country the selected country code
+         * @param vat the typed VAT number
+         */
+        watchVatInput(this: VatCheckState, country: string, vat: string): void {
+            const subject = subjectOf(country, vat);
+            if (subject !== this.vatSubject) {
+                this.vatSubject = subject;
+                this.vatMessage = '';
+            }
+        },
 
         /**
          * Ask core's advanced VAT validator whether the typed number is valid for the selected
@@ -51,6 +84,9 @@ export function createVatCheck(): VatCheckState {
                 body.set('store_id', storeId);
             }
 
+            const subject = subjectOf(country, vat);
+            this.vatSubject = subject;
+            this.vatMessage = '';
             this.vatBusy = true;
             try {
                 const resp = await fetch(url, {
@@ -62,6 +98,9 @@ export function createVatCheck(): VatCheckState {
                     body,
                 });
                 const data = await resp.json() as VatAnswer;
+                if (this.vatSubject !== subject) {
+                    return;
+                }
                 this.vatValid = data.valid === true;
                 if (this.vatValid) {
                     this.vatMessage = validMessage ?? '';
@@ -72,6 +111,9 @@ export function createVatCheck(): VatCheckState {
                 }
             } catch (e) {
                 console.error('[nebula] VAT validation failed', e);
+                if (this.vatSubject !== subject) {
+                    return;
+                }
                 this.vatValid = false;
                 this.vatMessage = failedMessage ?? '';
             } finally {
@@ -81,6 +123,11 @@ export function createVatCheck(): VatCheckState {
     };
 }
 
+/**
+ * Registers nebulaVatField, the VAT check around the order address page's own number field.
+ *
+ * @returns {void}
+ */
 export function registerVatField(): void {
     document.addEventListener('alpine:init', () => {
         window.Alpine.data('nebulaVatField', (vatId: string = ''): VatFieldState => ({ vatId, ...createVatCheck() }));

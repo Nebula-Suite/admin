@@ -4,7 +4,7 @@
 
 ### Added
 
-- Order view: the Edit button, on orders Magento lets you edit and for roles with the "Edit" sales right. It asks first, because editing cancels the order and places a new one (Nebula-Suite/admin#36).
+- Order view: the Edit button, on orders Magento lets you edit and for roles with both the "Edit" and "Create" sales rights. It asks first, because editing cancels the order and places a new one (Nebula-Suite/admin#36).
 - Order address page: Validate VAT Number under the VAT field, as New Order already had. Both pages now share `Nebula_Theme::order/partials/vat-check.phtml`; `AddressForm::getVatValidateUrl()` is gone (Nebula-Suite/admin#36).
 - Dashboard figures for any module: `KpiCardsProvider`, `SalesOverviewProvider`, `BestsellersStatsProvider`, `NewCustomersProvider`, `ReturningCustomersProvider` and `SalesByStoreProvider` in `Nebula\Theme\Model\Dashboard`, with the period, store view, order state and currency rules they share in `Service` (Nebula-Suite/admin#108). The first four come from the Nebula Pro dashboard. All take one store view, a list or every store view, use the store's timezone, and convert mixed currencies to the main currency at the rate on each order. No screen uses them yet, so the dashboard looks the same.
 

@@ -10,16 +10,18 @@ import { ownUrl } from '../support/journey';
  * Order view header buttons follow the role (admin#56). Invoice, Ship, Credit Memo, Cancel, Hold and
  * Unhold used to show on the order state alone, so a role without the right saw a button that led
  * to "Sorry, you need permissions". A role that may only view and ship must see Ship and none of the
- * others. Edit (admin#36) also needs an order core lets you edit, so an order on hold has none.
+ * others. Edit (admin#36) also needs an order core lets you edit, so an order on hold has none,
+ * and the create right, because New Order does the editing.
  *
  * Every absence is paired with a presence: the shared admin must see the same button on the same
- * order first, otherwise "not there" could mean the order never offered it. The restricted user
+ * order first, otherwise "not there" could mean the order never offered it. Each restricted user
  * signs in on its own context and account, so the shared admin session other specs reuse is never
  * signed out (Magento ends a user's other sessions when that user signs in again).
  */
 
 const FIXTURE = path.resolve(__dirname, '../fixtures/order-acl.php');
-const USERNAME = 'pw_order_acl';
+const SHIP_USER = 'pw_order_acl';
+const EDIT_USER = 'pw_order_acl_edit';
 const PASSWORD = `Acl-${randomBytes(6).toString('hex')}-Aa1!`;
 const TOTP_SECRET = Array.from(randomBytes(32), (byte) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[byte % 32]).join('');
 
@@ -42,16 +44,17 @@ function runFixture(args: string[]): string {
 }
 
 /**
- * Opens a page signed in as the restricted user, on a context of its own.
+ * Opens a page signed in as a restricted user, on a context of its own.
  *
  * @param {Browser} browser
+ * @param {string} username
  * @returns {Promise<Page>}
  */
-async function restrictedPage(browser: Browser): Promise<Page> {
+async function restrictedPage(browser: Browser, username: string): Promise<Page> {
     const context = await browser.newContext({ storageState: { cookies: [], origins: [] }, ignoreHTTPSErrors: true });
     const page = await context.newPage();
     await page.goto(env.adminUrl, { waitUntil: 'domcontentloaded' });
-    await page.fill('#username', USERNAME);
+    await page.fill('#username', username);
     await page.fill('#login', PASSWORD);
     await page.locator('button.action-login, button[type="submit"]').first().click();
     await completeTwoStepIfChallenged(page, TOTP_SECRET);
@@ -119,6 +122,9 @@ test.describe('Order view actions follow the role', () => {
         await expect(page.getByText(/^Edit Order #/)).toBeVisible();
         await expect(page.locator('[name="order[billing_address][lastname]"]')).not.toHaveValue('');
 
+        await page.goto(await ownUrl(page, 'sales/order_create/start/'), { waitUntil: 'domcontentloaded' });
+        await expect(page.getByText(/^Edit Order #/), 'the shared session is still editing an order').toHaveCount(0);
+
         await page.goto(view, { waitUntil: 'domcontentloaded' });
         await expect(buttons.edit(page), 'the order stays as it was until the new one is submitted').toBeVisible();
     });
@@ -146,11 +152,15 @@ test.describe('Order view actions follow the role', () => {
         await number.fill('BE000');
         await validate.press('Enter');
         await expect(answer).toHaveText('The VAT ID entered (BE000) is not a valid VAT ID.');
+        await number.fill('BE0001');
+        await expect(answer, 'the answer was for another number').toBeHidden();
 
         await page.locator('[name="country_id"]').selectOption('NL');
         await number.fill('NL123456789B01');
         await validate.press('Enter');
         await expect(answer).toHaveText('The VAT ID is valid.');
+        await page.locator('[name="country_id"]').selectOption('BE');
+        await expect(answer, 'the answer was for another country').toBeHidden();
 
         expect(requests.map((params) => params.get('country'))).toEqual(['BE', 'NL']);
         expect(requests[1].get('form_key')).toBeTruthy();
@@ -158,7 +168,7 @@ test.describe('Order view actions follow the role', () => {
     });
 
     test('a role that may only view and ship sees Ship and no other action', async ({ browser }) => {
-        const page = await restrictedPage(browser);
+        const page = await restrictedPage(browser, SHIP_USER);
         try {
             await page.goto(await ownUrl(page, `sales/order/view/order_id/${orders.open}/`), { waitUntil: 'domcontentloaded' });
             await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -174,6 +184,17 @@ test.describe('Order view actions follow the role', () => {
             await page.goto(await ownUrl(page, `sales/order/view/order_id/${orders.paid}/`), { waitUntil: 'domcontentloaded' });
             await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
             await expect(buttons.creditMemo(page), 'Credit Memo shown to a role without its right').toHaveCount(0);
+        } finally {
+            await page.context().close();
+        }
+    });
+
+    test('a role that may edit but not create orders is offered no Edit', async ({ browser }) => {
+        const page = await restrictedPage(browser, EDIT_USER);
+        try {
+            await page.goto(await ownUrl(page, `sales/order/view/order_id/${orders.open}/`), { waitUntil: 'domcontentloaded' });
+            await expect(page.getByRole('link', { name: 'Edit', exact: true }).first(), 'the role holds the edit right').toBeVisible();
+            await expect(buttons.edit(page), 'Edit shown to a role that cannot use New Order').toHaveCount(0);
         } finally {
             await page.context().close();
         }
