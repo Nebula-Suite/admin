@@ -66,18 +66,20 @@ class MediaUsagePool
         // whose usage seam nobody filled, and reporting confidence there is how a merchant loses a
         // homepage. Free always registers Source A, so this is reachable only by removing it.
         if ($this->sources === []) {
-            return new UsageReport([], false, [(string) __('No media usage sources are registered.')]);
+            return new UsageReport([], false, [(string) __('No media usage sources are registered.')], false);
         }
 
         $usages = [];
         $problems = [];
         $complete = true;
+        $searched = true;
 
         foreach ($this->sources as $source) {
             try {
                 $found = $source->findUsages($paths);
             } catch (Throwable $exception) {
                 $complete = false;
+                $searched = false;
                 $problems[] = (string) __(
                     'The usage check failed: the "%1" source could not be read.',
                     $source->getLabel()
@@ -101,9 +103,22 @@ class MediaUsagePool
                     }
                 }
             }
+
+            if ($source instanceof CoreContentUsageSource) {
+                $unknown = $source->findUnknownPaths($paths);
+
+                if ($unknown !== []) {
+                    $complete = false;
+                    $problems[] = (string) __(
+                        '%1 file(s) are not in Magento\'s media gallery index, so their usage is unknown. '
+                        . 'Run media gallery synchronisation and try again.',
+                        count($unknown)
+                    );
+                }
+            }
         }
 
-        return new UsageReport(array_map('array_values', $usages), $complete, $problems);
+        return new UsageReport(array_map('array_values', $usages), $complete, $problems, $searched);
     }
 
     /**

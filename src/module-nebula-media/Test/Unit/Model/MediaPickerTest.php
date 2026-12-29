@@ -26,6 +26,7 @@ use Nebula\Media\Model\DuplicateFinder;
 use Nebula\Media\Model\TrashBin;
 use Nebula\Media\Model\ResourceModel\PathAlias;
 use Nebula\Media\Api\V1\MediaUsageSourceInterface;
+use Nebula\Media\Model\Usage\CoreContentUsageSource;
 use Nebula\Media\Model\Usage\MediaUsage;
 use Nebula\Media\Model\Usage\MediaUsagePool;
 
@@ -296,6 +297,39 @@ class MediaPickerTest extends TestCase
         $this->expectException(LocalizedException::class);
         $picker = $this->pickerWithUsageSources([]);
         $picker->moveFiles([], 'target-id');
+    }
+
+    public function testMoveRefusesAFileCoreNeverIndexed(): void
+    {
+        $picker = $this->pickerWithUsageSources(['core' => $this->unindexedSource()]);
+
+        $this->fileDriver->expects($this->never())->method('rename');
+
+        $this->expectException(LocalizedException::class);
+        $this->expectExceptionMessage('not in Magento\'s media gallery index');
+
+        $picker->moveFiles([base64_encode('subdir/photo.jpg')], 'target-id');
+    }
+
+    public function testDeleteProceedsForAnUnindexedFileNothingRefersTo(): void
+    {
+        $picker = $this->pickerWithUsageSources(['core' => $this->unindexedSource()]);
+
+        $this->imagesHelper->method('convertPathToId')->willReturn('root-id');
+        $this->imagesHelper->method('getBaseUrl')->willReturn('http://example.test/media/wysiwyg');
+        $this->storage->method('getDirsCollection')->willReturn([]);
+        $this->storage->expects($this->once())->method('deleteFile');
+
+        $picker->deleteFile(base64_encode('subdir/photo.jpg'));
+    }
+
+    private function unindexedSource(): CoreContentUsageSource
+    {
+        $source = $this->createMock(CoreContentUsageSource::class);
+        $source->method('findUsages')->willReturn([]);
+        $source->method('findUnknownPaths')->willReturn(['subdir/photo.jpg']);
+
+        return $source;
     }
 
     /**

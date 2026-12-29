@@ -554,7 +554,12 @@ class MediaPicker
     {
         $report = $this->usagePool->findUsages($relativePaths);
 
-        if (!$report->hasBlockingUsages()) {
+        // A file core never indexed only stops a move: its content was still searched.
+        $blocked = $operation === self::OPERATION_MOVE
+            ? $report->hasBlockingUsages()
+            : !$report->searched || $report->usages !== [];
+
+        if (!$blocked) {
             return;
         }
 

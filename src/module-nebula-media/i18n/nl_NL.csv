@@ -7,3 +7,4 @@
 "The usage check failed: the ""%1"" source could not be read.","De gebruikscontrole is mislukt: de bron ""%1"" kon niet worden gelezen."
 "No media usage sources are registered.","Er zijn geen bronnen voor mediagebruik geregistreerd."
 " and %1 more"," en nog %1"
+"%1 file(s) are not in Magento's media gallery index, so their usage is unknown. Run media gallery synchronisation and try again.","%1 bestand(en) staan niet in de mediagalerij-index van Magento, dus het gebruik is onbekend. Synchroniseer de mediagalerij en probeer het opnieuw."

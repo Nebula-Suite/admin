@@ -21,7 +21,8 @@ use Nebula\Media\Api\V1\MediaUsageSourceInterface;
  * merchant clicks delete or move, not while rendering a grid.
  *
  * WHAT THIS CANNOT SEE: a link exists only if the file had an asset row when the content was saved,
- * or after a content synchronisation. {@see ContentFieldUsageSource} reads the content itself.
+ * or after a content synchronisation. {@see ContentFieldUsageSource} reads the content itself, but not
+ * config, email templates, widget instances or theme design.
  */
 class CoreContentUsageSource implements MediaUsageSourceInterface
 {
@@ -75,5 +76,28 @@ class CoreContentUsageSource implements MediaUsageSourceInterface
         }
 
         return $usages;
+    }
+
+    /**
+     * Paths core has no asset row for.
+     *
+     * @param string[] $relativePaths
+     * @return string[]
+     */
+    public function findUnknownPaths(array $relativePaths): array
+    {
+        if ($relativePaths === []) {
+            return [];
+        }
+
+        $connection = $this->resource->getConnection();
+
+        $known = $connection->fetchCol(
+            $connection->select()
+                ->from($this->resource->getTableName(self::ASSET_TABLE), ['path'])
+                ->where('path IN (?)', $relativePaths)
+        );
+
+        return array_values(array_diff($relativePaths, array_map('strval', $known)));
     }
 }

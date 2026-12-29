@@ -60,3 +60,4 @@ Uploads,Uploads
 "The usage check failed: the ""%1"" source could not be read.","The usage check failed: the ""%1"" source could not be read."
 "No media usage sources are registered.","No media usage sources are registered."
 " and %1 more"," and %1 more"
+"%1 file(s) are not in Magento's media gallery index, so their usage is unknown. Run media gallery synchronisation and try again.","%1 file(s) are not in Magento's media gallery index, so their usage is unknown. Run media gallery synchronisation and try again."
