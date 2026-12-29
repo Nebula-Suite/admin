@@ -73,10 +73,10 @@ class RefusedNewProduct
         $this->dataPersistor->clear(self::PERSISTOR_KEY);
 
         $context = $this->context((string) $product->getTypeId(), (string) $product->getAttributeSetId());
-        if (!is_array($input)
-            || ($input[self::CONTEXT_FIELD] ?? null) !== $context
-            || !is_array($input['product'] ?? null)
-        ) {
+        if (!is_array($input) || ($input[self::CONTEXT_FIELD] ?? null) !== $context) {
+            return [];
+        }
+        if (!is_array($input['product'] ?? null)) {
             return [];
         }
 
@@ -166,8 +166,13 @@ class RefusedNewProduct
             $collection = $this->productCollectionFactory->create();
             $collection->addAttributeToSelect(['name', 'sku', 'price', 'thumbnail', 'small_image']);
             $collection->addIdFilter($ids);
-            $products = array_map(static fn (int $id): mixed => $collection->getItemById($id), $ids);
-            $links[$type] = array_values(array_filter($products));
+            $links[$type] = [];
+            foreach ($ids as $id) {
+                $linked = $collection->getItemById($id);
+                if ($linked instanceof Product) {
+                    $links[$type][] = $linked;
+                }
+            }
         }
 
         return $links;

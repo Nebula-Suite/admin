@@ -21,6 +21,7 @@
 
 ### Fixed
 
+- The new product form keeps what the merchant typed after a refused save, such as a URL key that is already taken (Nebula-Suite/admin#181). This covers the fields, websites, categories, stock per source, options, tier prices, linked products and pictures. Pictures are lost when Magento refuses the save before it has processed them, and configurable variations, bundle options, grouped products and downloadable links are not refilled yet.
 - Saving a cart price rule keeps its conditions. The form's second condition list, for matching cart items, replaced the first one on save, so the rule applied to every cart, and its own conditions were not saved either. Conditions already lost cannot be restored: open every cart price rule that was saved in the Nebula admin with 1.6.0 or older and check both lists by hand.
 - Saving a price rule keeps every setting of its conditions. Before, a group set to FALSE was saved as TRUE, "not found" as "found", a products subselection lost its attribute, operator, value and conditions, an attribute limited to the parent or children item lost that limit, and a condition added to a saved rule without conditions was dropped. Check rules that use any of these by hand too. A FALSE group now also reads FALSE in the editor.
 - Condition value fields in cart price rules, catalog price rules and widget conditions keep focus while typing. The field was redrawn on every key, so typing 100 left 1.
