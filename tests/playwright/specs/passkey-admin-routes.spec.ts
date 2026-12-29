@@ -154,6 +154,28 @@ test.describe('Nebula Passkey: credential management', () => {
     });
 });
 
+test.describe('Nebula Passkey: dates in the viewer timezone', () => {
+    test.use({ timezoneId: 'Europe/Amsterdam', locale: 'en-US' });
+
+    test('a stored UTC time late in the day shows as the next day', async ({ page }) => {
+        await render(page, 'nebulapasskey/passkey/index');
+
+        await page.evaluate(() => {
+            const root = document.querySelector('.nebula-passkey');
+            (window as any).Alpine.$data(root).credentials = [{
+                entityId: 1,
+                friendlyName: 'Key',
+                createdAt: '2026-01-01 23:30:00',
+                lastUsedAt: '2026-03-31 22:30:00',
+                editing: false,
+                editName: 'Key',
+            }];
+        });
+
+        await expect(page.locator('.nebula-passkey__meta')).toHaveText(['Jan 2, 2026', 'Apr 1, 2026']);
+    });
+});
+
 /**
  * The login page, signed out.
  *

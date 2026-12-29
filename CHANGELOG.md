@@ -21,6 +21,7 @@
 
 ### Fixed
 
+- Admin My Passkeys shows Created and Last Used in your own timezone. Before, a passkey added or used near midnight could show the wrong day (Nebula-Suite/admin#173).
 - A passkey added under My Passkeys, in the admin or in the customer account, shows its Created date straight away instead of only after a reload (Nebula-Suite/admin#169).
 - Saving a cart price rule keeps its conditions. The form's second condition list, for matching cart items, replaced the first one on save, so the rule applied to every cart, and its own conditions were not saved either. Conditions already lost cannot be restored: open every cart price rule that was saved in the Nebula admin with 1.6.0 or older and check both lists by hand.
 - Saving a price rule keeps every setting of its conditions. Before, a group set to FALSE was saved as TRUE, "not found" as "found", a products subselection lost its attribute, operator, value and conditions, an attribute limited to the parent or children item lost that limit, and a condition added to a saved rule without conditions was dropped. Check rules that use any of these by hand too. A FALSE group now also reads FALSE in the editor.
