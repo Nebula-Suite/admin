@@ -1,6 +1,6 @@
 ---
 title: "Development"
-description: "About three minutes, no browser, no live install, same answer everywhere:."
+description: "Which checks block a merge, which only inform, and when a screen is finished."
 template: concept
 edition: free
 related:
@@ -9,29 +9,22 @@ related:
   - /admin/developer/how-it-works/overview/
 ---
 
-**Blocking is what any machine can reproduce in three minutes. Everything else informs.**
+**Blocking is what CI blocks a pull request on. Everything else informs.**
 
 ## Tier 1, blocking. Green before you merge, no exceptions
 
-About three minutes, no browser, no live install, same answer everywhere:
+From the repository root:
 
 ```bash
-dev-tools/vendor/bin/nebula-gates              # 21 structural checks
-dev-tools/vendor/bin/phpunit --testsuite unit  # PHP unit
-dev-tools/vendor/bin/phpcs                     # PSR-12 + Magento, and CI blocks on it
-cd src/theme-adminhtml-nebula/web
-npm run typecheck                              # tsc --noEmit
-npm test                                       # vitest
+NEBULA_MAGENTO_ROOT=/path/to/magento dev-tools/run-blocking-gates.sh
 ```
 
-Or all four at once, from the repo root:
+`NEBULA_MAGENTO_ROOT` points to an installed Magento and has no default. The command also needs network and git access, because it installs dependencies and checks out the sibling repositories that CI uses.
 
-```bash
-dev-tools/run-blocking-gates.sh
-```
+It runs the checks that block a pull request in CI, including `phpstan`. CI alone covers the fresh install, the Composer resolution without UI Bridge, the PHP version matrix and the Playwright workflow.
 
-TypeScript runs from the web root, not the repo root, there is no `package.json`
-here and vitest picks up the wrong config from above it.
+TypeScript runs from the web root, not the repo root. There is no `package.json`
+at the repo root and vitest picks up the wrong config from above it.
 
 A red here is your change. Do not merge past it.
 
@@ -41,11 +34,9 @@ enough that nobody knew, because CI blocked on it and the three-minute gate ever
 actually runs did not. A merge gate weaker than CI teaches people that CI is noise.
 
 Two more are deterministic and expected green, and sit with this tier whenever a
-bootstrapped Magento install is at hand, neither can run without one, which is the
-only reason they are not in the three-minute command:
+bootstrapped Magento install is at hand. The command above does not run them:
 
 ```bash
-dev-tools/vendor/bin/phpstan analyse           # level 6, phpVersion 80300
 bin/magento nebula:lint                        # definition schemas
 bin/magento nebula:css:check                   # every admin utility a module uses is emitted
 ```
