@@ -18,6 +18,8 @@
 
 ### Fixed
 
+- The Type column of the email template list names the type, and its filter no longer swaps HTML and Text.
+- The email template editor calls the preview choice "Preview data" with "Sample" and "Real record", the same words its guidance message uses. Sending a test email says that it used sample data, a hint shows this while a real record is chosen, and a template that cannot be rendered with sample data gets a message that says so.
 - Product form: price, cost, special price, MSRP and tier price inputs show at least two decimals instead of six, keeping every significant digit. The SEO tab's Google preview no longer shows a made up rating or points to fields "above"; `show_rating` on `snippet.seo_preview` is now ignored.
 
 - With the menu on top, the section icons no longer sit under the header controls below 768px (Nebula-Suite/admin#111). They move into a panel with their names, opened by a menu button in the top bar.

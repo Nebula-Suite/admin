@@ -1,6 +1,7 @@
 import { test as base, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { NebulaEmailEditorPage } from '../pages/NebulaEmailEditorPage';
+import { adminUrl } from '../support/env';
 
 /**
  * End-to-end acceptance suite for the Nebula email editor (Qoliber_NebulaEmail).
@@ -199,6 +200,20 @@ test.describe('Nebula email editor', () => {
             await expect(editor.sendTestStatus).toContainText('valid email');
             expect(called).toBe(false);
         });
+    });
+
+    test('names the preview choices and says that a test email ignores the real record', async ({ editor }) => {
+        const choice = editor.varsModeSelect.locator('..');
+        await expect(choice).toContainText('Preview data');
+        await expect(editor.varsModeSelect.getByRole('radio', { name: 'Sample', exact: true })).toBeChecked();
+        await expect(editor.sendTestSampleHint).toBeHidden();
+
+        await editor.setVarsMode('record');
+        await expect(editor.varsModeSelect.getByRole('radio', { name: 'Real record', exact: true })).toBeChecked();
+        await expect(editor.sendTestSampleHint).toBeVisible();
+
+        await editor.setVarsMode('sample');
+        await expect(editor.sendTestSampleHint).toBeHidden();
     });
 
     test.describe('live preview', () => {
@@ -578,6 +593,17 @@ test.describe('Nebula email editor', () => {
             await editor.setSource('<p>edited body</p>');
             await editor.save();
             await expect(page.getByText('Email template saved.')).toBeVisible();
+
+            // LIST: the type is a name, and its filter finds the template.
+            for (const [type, rows] of [['2', 1], ['1', 0]] as const) {
+                await page.goto(adminUrl(`admin/email_template/index/?filters[template_code]=${name}&filters[template_type]=${type}`));
+                const row = page.getByRole('row').filter({ hasText: name });
+                await expect(row).toHaveCount(rows);
+                if (rows) {
+                    await expect(row).toContainText('HTML');
+                }
+            }
+            await page.goto(createdUrl);
 
             // DELETE — accept the confirm; the editor returns to the grid.
             await editor.delete();

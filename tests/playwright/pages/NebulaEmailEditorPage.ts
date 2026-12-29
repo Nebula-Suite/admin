@@ -74,6 +74,7 @@ export class NebulaEmailEditorPage {
     readonly sendTestEmail: Locator = this.root.locator('[data-testid="email-sendtest-email"]');
     readonly sendTestButton: Locator = this.root.locator('[data-testid="email-sendtest-btn"]');
     readonly sendTestStatus: Locator = this.root.locator('[data-testid="email-sendtest-status"]');
+    readonly sendTestSampleHint: Locator = this.root.locator('[data-testid="email-sendtest-sample-hint"]');
     readonly dirtyIndicator: Locator = this.root.locator('[data-testid="email-dirty"]');
     readonly warnings: Locator = this.root.locator('[data-testid="email-warnings"]');
 
