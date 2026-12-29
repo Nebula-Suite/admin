@@ -7,8 +7,13 @@ namespace Nebula\Merchandiser\Test\Unit\Model;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\ResourceModel\Product\Collection;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
+use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\Module\Manager;
+use Magento\Framework\ObjectManagerInterface;
+use Magento\Store\Model\StoreManagerInterface;
 use Nebula\Merchandiser\Model\Search\ProductFinder;
 use Nebula\Merchandiser\Model\Search\SeedCandidates;
+use Nebula\Merchandiser\Model\Stock\Salability;
 use Nebula\Merchandiser\Model\Stock\StockColumns;
 use Nebula\Theme\ViewModel\ProductThumbnailResolver;
 use PHPUnit\Framework\TestCase;
@@ -46,6 +51,18 @@ class ProductFinderStockTest extends TestCase
         self::assertNull($item['qty']);
     }
 
+    public function testAProductWithUnmanagedStockIsInStock(): void
+    {
+        $item = $this->search([$this->product(1, [
+            'qty' => '0.0000',
+            'is_in_stock' => '0',
+            'manage_stock' => '0',
+            'use_config_manage_stock' => '0',
+        ])])['items'][0];
+
+        self::assertTrue($item['in_stock']);
+    }
+
     /**
      * The total is what the picker prints. Joining stock before the count would
      * let a stock filter or a duplicate row change it.
@@ -54,7 +71,9 @@ class ProductFinderStockTest extends TestCase
     {
         $this->search([$this->product(1, ['is_in_stock' => '1'])]);
 
-        self::assertSame(['getSize', 'joinField', 'joinField', 'setPageSize'], array_values(array_intersect(
+        $expected = ['getSize', 'joinField', 'joinField', 'joinField', 'joinField', 'setPageSize'];
+
+        self::assertSame($expected, array_values(array_intersect(
             $this->calls,
             ['getSize', 'joinField', 'setPageSize']
         )));
@@ -93,7 +112,12 @@ class ProductFinderStockTest extends TestCase
             $factory,
             $this->createStub(ProductThumbnailResolver::class),
             $this->createStub(SeedCandidates::class),
-            new StockColumns()
+            new StockColumns($this->createStub(ScopeConfigInterface::class)),
+            new Salability(
+                $this->createStub(Manager::class),
+                $this->createStub(ObjectManagerInterface::class),
+                $this->createStub(StoreManagerInterface::class)
+            )
         );
 
         return $finder->search('tee', 1, 24, [], true, false, false);
@@ -104,7 +128,7 @@ class ProductFinderStockTest extends TestCase
      */
     private function product(int $id, array $stock): Product
     {
-        $data = $stock + ['status' => 1, 'visibility' => 4];
+        $data = $stock + ['manage_stock' => '1', 'status' => 1, 'visibility' => 4];
         $product = $this->createStub(Product::class);
         $product->method('getId')->willReturn($id);
         $product->method('getSku')->willReturn('SKU-' . $id);

@@ -6,11 +6,16 @@ namespace Nebula\Merchandiser\Test\Unit\Model;
 
 use Magento\Catalog\Model\ResourceModel\Product\Collection;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
-use PHPUnit\Framework\TestCase;
+use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\Module\Manager;
+use Magento\Framework\ObjectManagerInterface;
+use Magento\Store\Model\StoreManagerInterface;
 use Nebula\Merchandiser\Model\Search\ProductFinder;
 use Nebula\Merchandiser\Model\Search\SeedCandidates;
+use Nebula\Merchandiser\Model\Stock\Salability;
 use Nebula\Merchandiser\Model\Stock\StockColumns;
 use Nebula\Theme\ViewModel\ProductThumbnailResolver;
+use PHPUnit\Framework\TestCase;
 
 /**
  * The empty query is the one being changed, and the typed query is the one that
@@ -41,7 +46,12 @@ class ProductFinderSeedTest extends TestCase
             $factory,
             $this->createStub(ProductThumbnailResolver::class),
             $this->candidates,
-            new StockColumns()
+            new StockColumns($this->createStub(ScopeConfigInterface::class)),
+            new Salability(
+                $this->createStub(Manager::class),
+                $this->createStub(ObjectManagerInterface::class),
+                $this->createStub(StoreManagerInterface::class)
+            )
         );
     }
 

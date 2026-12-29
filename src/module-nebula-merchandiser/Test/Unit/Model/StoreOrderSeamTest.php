@@ -5,14 +5,19 @@ declare(strict_types=1);
 namespace Nebula\Merchandiser\Test\Unit\Model;
 
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
+use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\DB\Adapter\AdapterInterface;
 use Magento\Framework\DB\Select;
 use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Module\Manager;
+use Magento\Framework\ObjectManagerInterface;
+use Magento\Store\Model\StoreManagerInterface;
 use Nebula\Merchandiser\Api\V1\StoreOrderInterface;
 use Nebula\Merchandiser\Model\Assignment\GlobalOrderOnly;
 use Nebula\Merchandiser\Model\Assignment\Reader;
 use Nebula\Merchandiser\Model\Card\CardBadgePool;
+use Nebula\Merchandiser\Model\Stock\Salability;
 use Nebula\Merchandiser\Model\Stock\StockColumns;
 use Nebula\Theme\ViewModel\ProductThumbnailResolver;
 use PHPUnit\Framework\TestCase;
@@ -110,7 +115,12 @@ class StoreOrderSeamTest extends TestCase
             $this->createStub(ProductThumbnailResolver::class),
             $this->createStub(CardBadgePool::class),
             $storeOrder,
-            new StockColumns()
+            new StockColumns($this->createStub(ScopeConfigInterface::class)),
+            new Salability(
+                $this->createStub(Manager::class),
+                $this->createStub(ObjectManagerInterface::class),
+                $this->createStub(StoreManagerInterface::class)
+            )
         );
     }
 }

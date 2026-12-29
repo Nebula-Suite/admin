@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Show provider badges on a card as soon as it is added with Add products.
+- Make the "Out of stock" badge follow salability: stock in any source counts with Multi Source Inventory, and a product with unmanaged stock is not out of stock.
 - Fix the "Out of stock" badge on every product added with Add products. The picker now sends each product's stock and quantity, read the same way as the cards already in the category.
 
 ## [1.2.0] - 2026-10-13
