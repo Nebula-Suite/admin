@@ -15,9 +15,10 @@ async function openMedia(page: Page) {
     return {
         tile,
         detail: media.locator('.nebula-media-detail'),
-        check: tile.locator('.nebula-media-tile__check'),
-        remove: tile.locator('.nebula-media-tile__delete'),
-        cancel: media.getByRole('button', { name: 'Cancel', exact: true }),
+        check: tile.getByRole('button', { name: 'Select image', exact: true }),
+        remove: tile.getByRole('button', { name: 'Delete image', exact: true }),
+        // The standalone page renders the dialog beside the manager, not inside it.
+        cancel: page.locator('.nebula-media-gallery').getByRole('button', { name: 'Cancel', exact: true }),
     };
 }
 

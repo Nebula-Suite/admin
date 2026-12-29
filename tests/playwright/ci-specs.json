@@ -28,6 +28,7 @@
         "landing-page-window.spec.ts",
         "marketing-buttons.spec.ts",
         "media-gallery.spec.ts",
+        "media-tile-keys.spec.ts",
         "media-picker-modal.spec.ts",
         "merchandiser.spec.ts",
         "order-create-toolbar.spec.ts",
