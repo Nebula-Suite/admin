@@ -1248,7 +1248,13 @@ export function registerMediaPicker(): void {
                     await this.load(this.currentPath.id, this.page);
                     this.closeDeleteDialog();
                 } catch (error) {
-                    this.errorMessage = error instanceof Error ? error.message : t('Unable to delete the image.');
+                    const message = error instanceof Error ? error.message : t('Unable to delete the image.');
+
+                    this.closeDeleteDialog();
+                    // A bulk delete may have removed some files before the refusal.
+                    await this.load(this.currentPath.id, this.page);
+                    // Last, because load() clears the message.
+                    this.errorMessage = message;
                 } finally {
                     this.busy = false;
                 }
