@@ -437,7 +437,10 @@ class Editor extends Template
         }
         $template->setForcedArea($parts['templateId']);
         $template->loadDefault($parts['templateId']);
-        $template->setData('orig_template_code', $parts['templateId']);
+        // Template/Delete refuses rows carrying these two codes, so a copy must not carry them.
+        if (!in_array($parts['templateId'], ['design_email_header_template', 'design_email_footer_template'], true)) {
+            $template->setData('orig_template_code', $parts['templateId']);
+        }
         $template->setTemplateCode((string) $this->getRequest()->getParam('name'));
     }
 

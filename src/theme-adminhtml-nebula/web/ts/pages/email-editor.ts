@@ -627,7 +627,14 @@ export function registerEmailEditor(): void {
                 if (!select.value) {
                     return;
                 }
-                if (this.dirty) {
+                // Not `dirty`: a typed name is carried over, so it alone loses nothing.
+                const request = this.core?.buildRequest();
+                const typed =
+                    this.subject !== this.config?.template.subject ||
+                    request?.text !== this.config?.template.text ||
+                    request?.styles !== this.config?.template.styles ||
+                    (request?.customCss ?? '') !== (this.config?.initial?.customCss ?? '');
+                if (typed) {
                     const replace = await window.Nebula?.confirm?.({
                         title: t('Replace your text?'),
                         message: t('Loading a default text replaces the subject, content and styles you have typed.'),
@@ -687,8 +694,12 @@ export function registerEmailEditor(): void {
                         subject: this.subject,
                         text: req?.text ?? '',
                         styles,
-                        ...(!this.config.template.templateId && this.config.template.origTemplateCode
-                            ? { origTemplateCode: this.config.template.origTemplateCode }
+                        // The server keeps an existing row's type and origin, and defaults a new row to HTML.
+                        ...(!this.config.template.templateId
+                            ? {
+                                type: this.config.template.type,
+                                origTemplateCode: this.config.template.origTemplateCode ?? undefined,
+                            }
                             : {}),
                         form_key: this.config.formKey,
                     };
