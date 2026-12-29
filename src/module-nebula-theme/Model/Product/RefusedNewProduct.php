@@ -5,16 +5,12 @@ declare(strict_types=1);
 namespace Nebula\Theme\Model\Product;
 
 use Magento\Catalog\Model\Product;
-use Magento\Catalog\Model\Product\Media\Config as MediaConfig;
 use Magento\Catalog\Model\Product\Option;
 use Magento\Catalog\Model\Product\Option\ValueFactory;
 use Magento\Catalog\Model\Product\OptionFactory;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
 use Magento\CatalogInventory\Api\Data\StockItemInterfaceFactory;
-use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\App\Request\DataPersistorInterface;
-use Magento\Framework\Exception\FileSystemException;
-use Magento\Framework\Filesystem;
 
 /**
  * Hands the input of a refused save back to the form of a product that does not exist yet.
@@ -38,14 +34,15 @@ class RefusedNewProduct
     private const LINK_TYPES = ['related', 'upsell', 'crosssell'];
     private const ROLES = ['image', 'small_image', 'thumbnail', 'swatch_image'];
 
+    /** Where core puts a product picture, below the product media folder: two folders of one character and a name. */
+    private const PICTURE_PATH = '~^/[a-z0-9_-]/[a-z0-9_-]/[a-z0-9_-][a-z0-9_.-]*$~iD';
+
     public function __construct(
         private readonly DataPersistorInterface $dataPersistor,
         private readonly OptionFactory $optionFactory,
         private readonly ValueFactory $optionValueFactory,
         private readonly StockItemInterfaceFactory $stockItemFactory,
-        private readonly CollectionFactory $productCollectionFactory,
-        private readonly MediaConfig $mediaConfig,
-        private readonly Filesystem $filesystem
+        private readonly CollectionFactory $productCollectionFactory
     ) {
     }
 
@@ -179,10 +176,10 @@ class RefusedNewProduct
     }
 
     /**
-     * Turns the pictures back into fresh uploads.
+     * Keeps the pictures the refused save had already moved to the product media folder.
      *
-     * The refused save had already moved each file out of the upload folder and given it a gallery id, which was
-     * rolled back with the product. Posting that id again fails, so each picture is copied back to the upload folder.
+     * Core takes them from there when the form posts them again, with the gallery id that was rolled back. The
+     * paths come from the request, so nothing here reads, copies or moves a file by them.
      *
      * @param array<string, mixed> $fields
      * @return array<string, mixed>
@@ -190,36 +187,19 @@ class RefusedNewProduct
     private function withPictures(array $fields): array
     {
         $images = [];
-        $restored = [];
         foreach ((array) ($fields['media_gallery']['images'] ?? []) as $image) {
-            $file = is_array($image) && empty($image['removed']) ? (string) ($image['new_file'] ?? '') : '';
-            if ($file === '' || !$this->copyToUploads($file)) {
-                continue;
+            $file = is_array($image) && empty($image['removed']) ? ($image['new_file'] ?? null) : null;
+            if (is_string($file) && preg_match(self::PICTURE_PATH, $file) === 1) {
+                $images[$file] = ['file' => $file] + $image;
             }
-            $restored[$file] = $file . '.tmp';
-            $images[] = ['value_id' => null, 'file' => $restored[$file]] + $image;
         }
 
-        $fields['media_gallery'] = ['images' => $images];
+        $fields['media_gallery'] = ['images' => array_values($images)];
         foreach (self::ROLES as $role) {
-            $fields[$role] = $restored[(string) ($fields[$role] ?? '')] ?? null;
+            $file = $fields[$role] ?? null;
+            $fields[$role] = is_string($file) && isset($images[$file]) ? $file : null;
         }
 
         return $fields;
-    }
-
-    /**
-     * @param string $file path below the product media folder
-     * @return bool
-     */
-    private function copyToUploads(string $file): bool
-    {
-        try {
-            $media = $this->filesystem->getDirectoryWrite(DirectoryList::MEDIA);
-
-            return $media->copyFile($this->mediaConfig->getMediaPath($file), $this->mediaConfig->getTmpMediaPath($file));
-        } catch (FileSystemException) {
-            return false;
-        }
     }
 }

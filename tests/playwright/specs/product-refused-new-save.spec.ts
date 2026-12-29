@@ -44,6 +44,13 @@ async function save(page: Page): Promise<void> {
   ]);
 }
 
+/** The row's own picture answers, so it is neither a placeholder nor a path without a file. */
+async function expectPictureServed(page: Page): Promise<void> {
+  const url = await page.locator('.nebula-media-row img').getAttribute('src');
+  expect(url).toContain('refused');
+  expect((await page.request.get(url!)).ok()).toBe(true);
+}
+
 test('a refused new product keeps its input and picture, saves after the fix, and leaks into no other form', async ({ page }) => {
   const taken = `refused-${Date.now()}`;
   const name = `${taken}-second`;
@@ -65,11 +72,17 @@ test('a refused new product keeps its input and picture, saves after the fix, an
   await expect(page.locator('#nebula-eav-url_key')).toHaveValue(taken);
   await expect(page.locator('.nebula-media-row')).toHaveCount(1);
 
+  await save(page);
+  await expect(page).toHaveURL(/catalog\/product\/new\//);
+  await expect(page.locator('.nebula-media-row')).toHaveCount(1);
+  await expectPictureServed(page);
+
   await setUrlKey(page, name);
   await save(page);
   await expect(page).toHaveURL(/catalog\/product\/edit\/id\/\d+/);
   await expect(page.locator('#nebula-eav-name')).toHaveValue(name);
   await expect(page.locator('.nebula-media-row')).toHaveCount(1);
+  await expectPictureServed(page);
 
   await page.goto(adminUrl(NEW_PRODUCT), { waitUntil: 'load' });
   await expect(page.locator('#nebula-eav-name')).toHaveValue('');

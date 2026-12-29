@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Nebula\Theme\Test\Unit\Model\Product;
 
 use Magento\Catalog\Model\Product;
-use Magento\Catalog\Model\Product\Media\Config as MediaConfig;
 use Magento\Catalog\Model\Product\Option;
 use Magento\Catalog\Model\Product\Option\Value;
 use Magento\Catalog\Model\Product\Option\ValueFactory;
@@ -15,10 +14,6 @@ use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
 use Magento\CatalogInventory\Api\Data\StockItemInterface;
 use Magento\CatalogInventory\Api\Data\StockItemInterfaceFactory;
 use Magento\Framework\App\Request\DataPersistorInterface;
-use Magento\Framework\Exception\FileSystemException;
-use Magento\Framework\Filesystem;
-use Magento\Framework\Filesystem\Directory\WriteInterface;
-use Magento\Framework\Phrase;
 use Nebula\Theme\Model\Product\RefusedNewProduct;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -29,9 +24,6 @@ use ReflectionClass;
  */
 class RefusedNewProductTest extends TestCase
 {
-    /** @var list<array{string, string}> */
-    private array $copied = [];
-
     /** @var array<string, mixed>|null */
     private ?array $stockData = null;
 
@@ -105,29 +97,66 @@ class RefusedNewProductTest extends TestCase
         self::assertSame(4, $product->getAttributeSetId());
     }
 
-    public function testPicturesComeBackAsNewUploads(): void
+    public function testPicturesCoreAlreadyMovedComeBack(): void
     {
         $fields = $this->subject($this->input([
-            'image' => '/a/l/alpha.jpg',
-            'small_image' => '/g/o/gone.jpg',
+            'image' => '/a/l/alpha_1.jpg',
+            'small_image' => '/r/e/removed.jpg',
             'thumbnail' => 'no_selection',
             'media_gallery' => ['images' => [
-                'n0' => ['value_id' => '7', 'file' => '/a/l/alpha.jpg', 'new_file' => '/a/l/alpha.jpg', 'label' => 'A'],
+                'n0' => ['value_id' => '7', 'file' => '/a/l/alpha_1.jpg', 'new_file' => '/a/l/alpha_1.jpg', 'label' => 'A'],
                 'n1' => ['value_id' => '8', 'file' => '/r/e/removed.jpg', 'new_file' => '/r/e/removed.jpg', 'removed' => '1'],
-                'n2' => ['value_id' => '9', 'file' => '/g/o/gone.jpg', 'new_file' => '/g/o/gone.jpg'],
-                'n3' => ['file' => '/n/o/not-processed.jpg.tmp'],
+                'n2' => ['file' => '/n/o/not-processed.jpg.tmp'],
             ]],
         ]))->restoreTo($this->product());
 
-        self::assertCount(1, $fields['media_gallery']['images']);
-        $picture = $fields['media_gallery']['images'][0];
-        self::assertNull($picture['value_id']);
-        self::assertSame('/a/l/alpha.jpg.tmp', $picture['file']);
-        self::assertSame('A', $picture['label']);
-        self::assertSame('/a/l/alpha.jpg.tmp', $fields['image']);
+        self::assertSame(
+            [['file' => '/a/l/alpha_1.jpg', 'value_id' => '7', 'new_file' => '/a/l/alpha_1.jpg', 'label' => 'A']],
+            $fields['media_gallery']['images']
+        );
+        self::assertSame('/a/l/alpha_1.jpg', $fields['image']);
         self::assertNull($fields['small_image'], 'a role on a picture that is gone');
         self::assertNull($fields['thumbnail']);
-        self::assertSame([['catalog/product/a/l/alpha.jpg', 'tmp/catalog/product/a/l/alpha.jpg']], $this->copied);
+    }
+
+    /**
+     * The class has no file access at all, so a refused path is one the form does not hand on either.
+     *
+     * @param mixed $path
+     */
+    #[DataProvider('foreignPaths')]
+    public function testAPostedPathOutsideTheProductPicturesIsDropped(mixed $path): void
+    {
+        $fields = $this->subject($this->input([
+            'image' => $path,
+            'media_gallery' => ['images' => [['value_id' => '7', 'file' => '/a/l/alpha.jpg', 'new_file' => $path]]],
+        ]))->restoreTo($this->product());
+
+        self::assertSame([], $fields['media_gallery']['images']);
+        self::assertNull($fields['image']);
+    }
+
+    /**
+     * @return array<string, array{mixed}>
+     */
+    public static function foreignPaths(): array
+    {
+        return [
+            'downloadable' => ['../../downloadable/files/links/b/o/book.jpg'],
+            'customer' => ['/../../customer/a/b/photo.jpg'],
+            'import' => ['/a/l/../../../../import/prices.csv'],
+            'absolute' => ['/etc/passwd'],
+            'absolute with short folders' => ['/a/b/c/passwd'],
+            'encoded dots' => ['/a/l/%2e%2e/%2e%2e/customer/photo.jpg'],
+            'encoded slashes' => ['/a/l/..%2f..%2fcustomer%2fphoto.jpg'],
+            'dot folders' => ['/./../photo.jpg'],
+            'dot name' => ['/a/l/..'],
+            'backslash' => ['/a/l/..\\..\\customer\\photo.jpg'],
+            'stream wrapper' => ['phar://a/l/photo.jpg'],
+            'null byte' => ["/a/l/photo.jpg\0.png"],
+            'trailing newline' => ["/a/l/photo.jpg\n"],
+            'array' => [['/a/l/alpha.jpg']],
+        ];
     }
 
     public function testOptionsStockSourcesAndLinksComeBack(): void
@@ -224,31 +253,12 @@ class RefusedNewProductTest extends TestCase
         $collectionFactory = $this->createStub(CollectionFactory::class);
         $collectionFactory->method('create')->willReturn($collection);
 
-        $mediaConfig = $this->createStub(MediaConfig::class);
-        $mediaConfig->method('getMediaPath')->willReturnCallback(static fn (string $f): string => 'catalog/product' . $f);
-        $mediaConfig->method('getTmpMediaPath')
-            ->willReturnCallback(static fn (string $f): string => 'tmp/catalog/product' . $f);
-
-        $media = $this->createStub(WriteInterface::class);
-        $media->method('copyFile')->willReturnCallback(function (string $from, string $to): bool {
-            if (str_contains($from, 'gone')) {
-                throw new FileSystemException(new Phrase('gone'));
-            }
-            $this->copied[] = [$from, $to];
-
-            return true;
-        });
-        $filesystem = $this->createStub(Filesystem::class);
-        $filesystem->method('getDirectoryWrite')->willReturn($media);
-
         return new RefusedNewProduct(
             $persistor,
             $optionFactory,
             $valueFactory,
             $stockFactory,
-            $collectionFactory,
-            $mediaConfig,
-            $filesystem
+            $collectionFactory
         );
     }
 }

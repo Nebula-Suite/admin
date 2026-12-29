@@ -72,13 +72,16 @@ class MediaGallery implements ArgumentInterface
         $imagesData = [];
         foreach ($existingImages as $img) {
             $filePath = (string) ($img['file'] ?? '');
-            $isUpload = str_ends_with($filePath, '.tmp');
-            $thumbUrl = $isUpload
-                ? $this->mediaConfig->getTmpMediaUrl(substr($filePath, 0, -4))
-                : $this->resolveThumbUrl($entity, $filePath);
+            // Set only on a picture back from a refused save. Its path came from the request, so it is linked
+            // and never resized, which would write a copy of the file it names.
+            $newFile = $img['new_file'] ?? null;
+            $thumbUrl = $newFile === null
+                ? $this->resolveThumbUrl($entity, $filePath)
+                : $this->mediaConfig->getMediaUrl($filePath);
             $imagesData[] = [
                 'value_id' => $img['value_id'] ?? null,
                 'file' => $filePath,
+                'new_file' => $newFile,
                 'url' => $thumbUrl,
                 'label' => (string) ($img['label'] ?? ''),
                 'position' => (int) ($img['position'] ?? 0),
@@ -88,7 +91,7 @@ class MediaGallery implements ArgumentInterface
                 'video' => ($img['media_type'] ?? 'image') === 'image'
                     ? []
                     : array_intersect_key($img, array_flip(self::VIDEO_FIELDS)),
-                'new' => $isUpload,
+                'new' => false,
                 // One shape at every scope: a missing key reads as undefined in a binding, and Alpine
                 // turns that into a present boolean attribute.
                 'use_default' => [
