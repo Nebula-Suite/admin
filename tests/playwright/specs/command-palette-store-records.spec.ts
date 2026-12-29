@@ -81,7 +81,7 @@ test.describe('the Cmd-K palette finds store setup records', () => {
             await page.keyboard.press('ControlOrMeta+k');
             const dialog = page.locator('dialog.nebula-palette');
             await expect(dialog).toBeVisible();
-            await dialog.getByRole('textbox', { name: 'Search commands' }).fill(record!.label!);
+            await dialog.getByRole('combobox', { name: 'Search commands' }).fill(record!.label!);
 
             const row = dialog.locator('.nebula-palette__item')
                 .filter({ has: page.locator('.nebula-picker-row__meta', { hasText: new RegExp(`^${source.group}\\b`) }) })
