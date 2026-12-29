@@ -83,13 +83,13 @@ test.describe('the Cmd-K palette shows records as sources answer', () => {
         });
 
         const dialog = await openAndType(page, TERM);
-        const titles = dialog.locator('.nebula-picker-row__title');
+        const titles = dialog.locator('[x-text="item.label"]');
         const active = dialog.locator('.nebula-palette__item.is-active');
         const status = dialog.getByRole('status');
 
         await expect(titles).toHaveText([`${TERM} ${fast} 1`, `${TERM} ${fast} 2`]);
         await expect(dialog.getByText('searching records…')).toBeVisible();
-        await expect(dialog.locator('.nebula-palette__foot')).toContainText(brokenLabel);
+        await expect(dialog.getByText('could not search:')).toContainText(brokenLabel);
         await expect(status).toHaveText('');
 
         await dialog.getByRole('textbox', { name: 'Search commands' }).press('ArrowDown');
@@ -122,7 +122,7 @@ test.describe('the Cmd-K palette shows records as sources answer', () => {
         });
 
         const dialog = await openAndType(page, TERM);
-        const titles = dialog.locator('.nebula-picker-row__title');
+        const titles = dialog.locator('[x-text="item.label"]');
         const active = dialog.locator('.nebula-palette__item.is-active');
 
         await expect(titles).toHaveText([`${TERM} ${fast} 1`, `${TERM} ${fast} 2`]);
@@ -177,6 +177,6 @@ test.describe('the Cmd-K palette shows records as sources answer', () => {
         held.open();
 
         await expect(dialog.getByRole('status')).toContainText('Results: 1');
-        await expect(dialog.locator('.nebula-picker-row__title')).toHaveText([`${TERM} ${fast} 1`]);
+        await expect(dialog.locator('[x-text="item.label"]')).toHaveText([`${TERM} ${fast} 1`]);
     });
 });
