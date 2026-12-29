@@ -7,7 +7,7 @@ import type { EmailPart, EmailTemplateType, EmailTextPart } from './emailTextPar
 /**
  * Why an edit was refused:
  * - `empty`: nothing readable is left.
- * - `character`: this text cannot hold `{`, `}` or `|`.
+ * - `character`: this text cannot hold one of the typed characters.
  * - `structure`: the result would read as something other than what was typed.
  */
 export type EmailTextRefusal = 'empty' | 'character' | 'structure';
@@ -194,6 +194,10 @@ export function replaceEmailText(
         return { ok: false, reason: 'empty' };
     }
 
+    if (part.sentAsEntities && /[&<>"']/.test(typed) && typed !== readEmailText(source, part)) {
+        return { ok: false, reason: 'character' };
+    }
+
     const edited = replaceChanged(source, part, typed);
     const newParts = splitEmailParts(edited, type);
     const newTexts = newParts?.filter(isText);
@@ -208,6 +212,10 @@ export function replaceEmailText(
             || source.slice(text.start, text.end) === edited.slice(newTexts[i]?.start, newTexts[i]?.end));
     if (!isSafe) {
         return { ok: false, reason: part.encoding === 'plain' && /[{}|]/.test(typed) ? 'character' : 'structure' };
+    }
+    // `Filter::transDirective` tests the string with `empty()`, which also drops "0".
+    if (part.quote !== null && edited.slice(newPart.start - 1, newPart.end + 1) === `${part.quote}0${part.quote}`) {
+        return { ok: false, reason: 'empty' };
     }
 
     return { ok: true, source: edited };

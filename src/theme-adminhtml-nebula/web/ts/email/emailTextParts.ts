@@ -26,6 +26,8 @@ export interface EmailTextPart {
     quote: string | null;
     /** True for a text inside an HTML attribute, such as a title. */
     inAttribute: boolean;
+    /** True when Magento HTML escapes this text in a text template, so the mail shows entities. */
+    sentAsEntities?: boolean;
 }
 
 /**
@@ -43,7 +45,7 @@ export interface EmailLockedPart {
 export type EmailPart = EmailTextPart | EmailLockedPart;
 
 type LockedKind = EmailLockedPart['kind'];
-type TextFormat = Pick<EmailTextPart, 'encoding' | 'quote' | 'inAttribute'>;
+type TextFormat = Pick<EmailTextPart, 'encoding' | 'quote' | 'inAttribute' | 'sentAsEntities'>;
 
 /** The spaces HTML collapses. `\s` would also match a non breaking space, which is text. */
 const EDGE_SPACE = /^[ \t\r\n\f]*|[ \t\r\n\f]*$/g;
@@ -117,7 +119,8 @@ class PartList {
         const encoding = this.type === 'text' ? 'plain' : isEscaped ? 'escaped' : 'html';
         const textStart = bodyStart + before.length;
         this.lock('directive', start, textStart);
-        this.translation(textStart, text, bindings, { encoding, quote, inAttribute });
+        const sentAsEntities = this.type === 'text' && isEscaped;
+        this.translation(textStart, text, bindings, { encoding, quote, inAttribute, sentAsEntities });
         this.lock('directive', textStart + text.length, end);
     }
 

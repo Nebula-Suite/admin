@@ -191,6 +191,7 @@ describe('editing a text', () => {
     it.each([
         ['empty', '{{trans "a"}}', ' \n'],
         ['empty', '<p>a</p>', ' ... '],
+        ['empty', '{{trans "Free"}}', '0'],
         ['structure', '{{trans "Hi %name" name=$a}}', 'Hi %name'],
         ['structure', '{{trans "a"}}', '%1'],
     ])('refuses an edit: %s', (reason, source, typed) => {
@@ -212,7 +213,18 @@ describe('a template of type text', () => {
 
     it('writes characters as typed', () => {
         expect(edit(source, 1, ',\n\nA < B &amp; <b>D & {e} | f</b>', 'text')).toBe(source.replace('C</b>', 'D & {e} | f</b>'));
-        expect(edit(source, 2, 'Bye "x" \\ y', 'text')).toBe(source.replace('Bye', 'Bye \\"x\\" \\\\ y'));
+        expect(edit('{{trans "Bye"|raw}}', 0, 'Bye "x" & <y> \\ z', 'text'))
+            .toBe('{{trans "Bye \\"x\\" & <y> \\\\ z"|raw}}');
+    });
+
+    it.each(["Tom's", 'a "b"', 'AT&T', 'A < B', 'A > B'])('refuses what Magento would send as entities: %s', (typed) => {
+        expect(replaceEmailText('{{trans "a"}}', 0, typed, 'text')).toEqual({ ok: false, reason: 'character' });
+    });
+
+    it('accepts such a translation unchanged', () => {
+        const source = `{{trans "Tom's"}}`;
+
+        expect(edit(source, 0, "Tom's", 'text')).toBe(source);
     });
 
     it.each([[1, 'a {{b}}'], [2, 'a | b'], [2, 'a }} b']])('refuses characters text %i cannot hold: %s', (index, typed) => {
