@@ -1294,7 +1294,7 @@ export function registerMediaPicker(): void {
             },
 
             /**
-             * Moves focus to a file's tile, or to the message when the tile is gone.
+             * Moves focus to a file's tile, or to the message when the tile is gone or hidden.
              *
              * @param fileId
              */
@@ -1306,7 +1306,18 @@ export function registerMediaPicker(): void {
                 component.$nextTick?.(() => {
                     const tile = root.querySelector<HTMLElement>(`[data-file-id="${fileId}"]`);
 
-                    (tile ?? root.querySelector<HTMLElement>('[role="alert"]'))?.focus();
+                    // A tile behind the narrow layout's details is still in the page but takes no focus.
+                    if (tile?.getClientRects().length) {
+                        tile.focus();
+
+                        return;
+                    }
+
+                    const alert = root.querySelector<HTMLElement>('[role="alert"]');
+
+                    alert?.focus({ preventScroll: true });
+                    // x-show reveals the message a frame later, and until then there is no height to scroll to.
+                    requestAnimationFrame(() => alert?.scrollIntoView({ block: 'center' }));
                 });
             },
 

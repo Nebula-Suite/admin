@@ -250,3 +250,43 @@ test.describe('a refused delete in the picker', () => {
     });
 });
 
+
+/**
+ * In a narrow window the details stand in place of the file list, so the refused file's tile
+ * cannot take focus and the message is above the button that asked.
+ */
+for (const host of ['media page', 'picker'] as const) {
+    test.describe(`a refused delete from the details in a narrow ${host}`, () => {
+        test.use({ viewport: { width: 390, height: 640 } });
+
+        test('brings the reason into view and focuses it', async ({ page }) => {
+            const reason = 'Cannot delete: still used in CMS content.';
+            await page.route(/nebulamedia\/browser\/deleteFile/, (route) => route.fulfill({
+                json: { success: false, message: reason },
+            }));
+            await page.goto(adminUrl(host === 'picker' ? EDITOR_ROUTE : 'nebulamedia/gallery'), {
+                waitUntil: 'domcontentloaded',
+            });
+            if (host === 'picker') {
+                await page.evaluate(() => {
+                    void window.NebulaMedia?.open();
+                });
+            }
+
+            const frame = host === 'picker' ? picker(page) : page.locator('.nebula-media-gallery');
+            await frame.locator('.nebula-media-tile').first().click();
+            await frame.locator('.nebula-media-detail').getByRole('button', { name: 'Delete', exact: true }).click();
+            await frame.locator('.nebula-scrim + .nebula-modal--frame').getByRole('button', { name: 'Delete', exact: true }).click();
+
+            const alert = frame.locator('.nebula-media-library [role="alert"]');
+            await expect(alert).toHaveText(reason);
+            await expect(alert).toBeFocused();
+            // A sticky bar can cover a message that counts as inside the viewport.
+            await expect.poll(() => alert.evaluate((element) => {
+                const box = element.getBoundingClientRect();
+
+                return element.contains(document.elementFromPoint(box.x + 8, box.y + box.height / 2));
+            })).toBe(true);
+        });
+    });
+}
