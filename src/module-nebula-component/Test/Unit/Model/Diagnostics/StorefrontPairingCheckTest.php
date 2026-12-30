@@ -11,6 +11,7 @@ use Magento\Framework\DB\Select;
 use Magento\Framework\Module\ModuleListInterface;
 use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Nebula\Component\Model\Diagnostics\StorefrontPairingCheck;
 
@@ -34,9 +35,14 @@ class StorefrontPairingCheckTest extends TestCase
      * @param string[] $enabledModules
      * @param array<string, string> $themeByStore store code => theme id
      * @param array<string, string> $themeCodes theme id => theme code
+     * @param array<string, array<string, mixed>> $pairings
      */
-    private function check(array $enabledModules, array $themeByStore, array $themeCodes): StorefrontPairingCheck
-    {
+    private function check(
+        array $enabledModules,
+        array $themeByStore,
+        array $themeCodes,
+        array $pairings = self::PAIRING
+    ): StorefrontPairingCheck {
         $moduleList = $this->createStub(ModuleListInterface::class);
         $moduleList->method('has')->willReturnCallback(
             static fn (string $name): bool => in_array($name, $enabledModules, true)
@@ -75,7 +81,7 @@ class StorefrontPairingCheckTest extends TestCase
             $scopeConfig,
             $storeManager,
             $resource,
-            self::PAIRING
+            $pairings
         );
     }
 
@@ -164,23 +170,84 @@ class StorefrontPairingCheckTest extends TestCase
         )->findings());
     }
 
+    /** The CMS in the free packages registers these names and needs no companion. */
+    public function testShippedPairingSaysNothingForTheCmsWithoutPro(): void
+    {
+        self::assertSame([], $this->check(
+            ['Nebula_Cms', 'Nebula_CmsFrontend'],
+            ['default' => '7'],
+            ['7' => 'Nebula/Storefront'],
+            $this->shippedPairings()
+        )->findings());
+    }
+
+    /** @param string[] $cmsModules */
+    #[DataProvider('proCmsModules')]
+    public function testShippedPairingSaysNothingForProCmsWithTheCompanion(array $cmsModules): void
+    {
+        self::assertSame([], $this->check(
+            [...$cmsModules, 'Nebula_StorefrontPro'],
+            ['default' => '7'],
+            ['7' => 'Nebula/Storefront'],
+            $this->shippedPairings()
+        )->findings());
+    }
+
+    /** @return array<string, array{string[]}> */
+    public static function proCmsModules(): array
+    {
+        return [
+            'one Pro CMS package' => [['Nebula_Cms', 'Nebula_CmsFrontend']],
+            'Pro beside the free CMS' => [['Nebula_Cms', 'Nebula_CmsFrontend', 'Nebula_CmsPro']],
+        ];
+    }
+
+    public function testShippedPairingReportsProCmsWithoutTheCompanion(): void
+    {
+        $findings = $this->check(
+            ['Nebula_Cms', 'Nebula_CmsFrontend', 'Nebula_CmsPro'],
+            ['default' => '7'],
+            ['7' => 'Nebula/Storefront'],
+            $this->shippedPairings()
+        )->findings();
+
+        self::assertCount(1, $findings);
+        self::assertSame('Nebula_StorefrontPro', $findings[0]['requires']);
+        self::assertSame(['Nebula_CmsPro'], $findings[0]['enabled']);
+    }
+
     /**
      * Expected names are hardcoded because CI has no sibling theme checkout: this pins the wiring
      * to the names, it does not prove they are registered.
      */
     public function testShippedNftPairingNamesTheRenamedThemeAndModule(): void
     {
+        $pairing = $this->shippedPairings()['nft_pro'];
+
+        self::assertSame('Nebula/Storefront', $pairing['theme']);
+        self::assertSame('Nebula_StorefrontPro', $pairing['requires']);
+    }
+
+    /**
+     * The pairing as di.xml declares it.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function shippedPairings(): array
+    {
         $di = simplexml_load_file(__DIR__ . '/../../../../etc/di.xml');
         $items = $di->xpath(
             '//type[@name="Nebula\\Component\\Model\\Diagnostics\\StorefrontPairingCheck"]'
             . '//item[@name="nft_pro"]/item'
         );
+
         $pairing = [];
         foreach ($items as $item) {
-            $pairing[(string) $item['name']] = trim((string) $item);
+            $pairing[(string) $item['name']] = $item->item->count() === 0
+                ? trim((string) $item)
+                : array_values(array_map('trim', array_map('strval', iterator_to_array($item->item, false))));
         }
 
-        self::assertSame('Nebula/Storefront', $pairing['theme']);
-        self::assertSame('Nebula_StorefrontPro', $pairing['requires']);
+        return ['nft_pro' => $pairing];
     }
 }
