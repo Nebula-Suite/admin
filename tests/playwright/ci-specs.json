@@ -22,6 +22,7 @@
         "content-buttons.spec.ts",
         "customer-create-order.spec.ts",
         "email-editor.spec.ts",
+        "email-preview-document.spec.ts",
         "form.spec.ts",
         "grid-security.spec.ts",
         "grid.spec.ts",
