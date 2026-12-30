@@ -536,6 +536,116 @@ test.describe('Nebula email editor', () => {
         });
     });
 
+    test.describe('default texts', () => {
+        const picker = '[data-testid="email-default"]';
+
+        /** Picks a default text and presses Load. */
+        async function load(page: Page, code: string): Promise<void> {
+            await page.locator(picker).selectOption(code);
+            await page.locator('[data-testid="email-default-load"]').click();
+        }
+
+        test('a new template loads a default text and saves it with its name', async ({ editor, page }) => {
+            const name = `pw-default-${Date.now()}`;
+            await editor.setName(name);
+            await load(page, 'sales_email_order_template');
+            await expect(page).toHaveURL(/[?&]default=sales_email_order_template/);
+            await expect(editor.nameField).toHaveValue(name);
+            await expect(editor.subject).toHaveValue(/order/i);
+            await expect(editor.sourceContent).toContainText('{{');
+            const subject = await editor.subject.inputValue();
+
+            await editor.save();
+            await expect(page.getByText('Email template saved.')).toBeVisible();
+            await expect(page).toHaveURL(/[?&]id=\d+/);
+            await page.reload({ waitUntil: 'domcontentloaded' });
+            await expect(editor.subject).toHaveValue(subject);
+            await expect(page.locator(picker)).toBeHidden();
+
+            await editor.delete();
+            await expect(page).toHaveURL(/email_template/);
+        });
+
+        test('previews a loaded order default against a real record before the first save', async ({
+            editor,
+            page,
+        }) => {
+            await load(page, 'sales_email_order_template');
+            await expect(page).toHaveURL(/[?&]default=/);
+            await editor.setVarsMode('record');
+            await expect(editor.previewBody()).toContainText('Choose a record');
+        });
+
+        test('warns before leaving a loaded default that is not saved', async ({ editor, page }) => {
+            await load(page, 'sales_email_order_template');
+            await expect(page).toHaveURL(/[?&]default=/);
+            await expect(editor.sourceContent).toContainText('{{');
+
+            // The click only returns once the dialog is answered, so answer from a listener.
+            const dialogs: string[] = [];
+            page.once('dialog', (dialog) => {
+                dialogs.push(dialog.type());
+                void dialog.dismiss();
+            });
+            await page.locator('[data-testid="email-footer-link"]').click({ noWaitAfter: true });
+            await expect.poll(() => dialogs).toEqual(['beforeunload']);
+        });
+
+        test('asks before it replaces typed text', async ({ editor, page }) => {
+            const dialog = page.locator('#nebula-confirm-dialog');
+            await editor.setSubject('Typed by hand');
+
+            await load(page, 'sales_email_order_template');
+            await expect(dialog).toBeVisible();
+            await dialog.locator('[data-nebula-confirm-cancel]').click();
+            await expect(editor.subject).toHaveValue('Typed by hand');
+            await expect(page.locator(picker)).toHaveValue('');
+
+            await load(page, 'sales_email_order_template');
+            await dialog.locator('[data-nebula-confirm-confirm]').click();
+            await expect(page).toHaveURL(/[?&]default=sales_email_order_template/);
+            await expect(editor.subject).not.toHaveValue('Typed by hand');
+        });
+
+        test('a plain text default is saved as a text template', async ({ editor, page }) => {
+            const name = `pw-default-text-${Date.now()}`;
+            await editor.setName(name);
+            await load(page, 'catalog_productalert_cron_error_email_template');
+            await expect(page).toHaveURL(/[?&]default=/);
+            await editor.save();
+            await expect(page.getByText('Email template saved.')).toBeVisible();
+            await expect(page).toHaveURL(/[?&]id=\d+/);
+            const savedUrl = page.url();
+
+            await page.goto(adminUrl(`admin/email_template/index/?filters[template_code]=${name}&filters[template_type]=1`));
+            await expect(page.getByRole('row').filter({ hasText: name })).toHaveCount(1);
+
+            await page.goto(savedUrl, { waitUntil: 'domcontentloaded' });
+            await editor.delete();
+            await expect(page).toHaveURL(/email_template/);
+        });
+
+        test('a copy of the default header can still be deleted', async ({ editor, page }) => {
+            await editor.setName(`pw-default-header-${Date.now()}`);
+            await load(page, 'design_email_header_template');
+            await expect(page).toHaveURL(/[?&]default=/);
+            await editor.save();
+            await expect(page.getByText('Email template saved.')).toBeVisible();
+            await expect(page).toHaveURL(/[?&]id=\d+/);
+
+            await editor.delete();
+            await expect(page).toHaveURL(/email_template/);
+        });
+
+        test('links to the footer editor', async ({ editor, page }) => {
+            const link = page.locator('[data-testid="email-footer-link"]');
+            await link.focus();
+            await page.keyboard.press('Enter');
+            await expect(page).toHaveURL(/mode\/footer/);
+            await expect(editor.root.locator('[data-testid="email-reset-default"]')).toBeVisible();
+        });
+    });
+
     test.describe('header & footer partials', () => {
         for (const partial of ['header', 'footer'] as const) {
             test(`opens the ${partial} partial for editing with a reset-to-default control`, async ({
