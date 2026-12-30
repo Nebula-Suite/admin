@@ -4,6 +4,7 @@
     <body>
         <referenceContainer name="global.notices">
             <block class="Nebula\Passkey\Block\Adminhtml\Tfa\GraceBanner" name="nebula.passkey.tfa.grace.banner"/>
+            <block class="Nebula\Passkey\Block\Adminhtml\DeviceOffer" name="nebula.passkey.device.offer"/>
         </referenceContainer>
     </body>
 </page>

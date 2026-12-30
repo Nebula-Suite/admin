@@ -221,6 +221,20 @@
     flex: none;
 }
 
+.nebula-passkey-phone-hint {
+    flex: 0 0 100%;
+    margin: var(--nebula-pk-hint-gap, 0) 0 0;
+    font-size: 0.875rem;
+    color: var(--color-muted, color-mix(in srgb, CanvasText 70%, Canvas));
+}
+
+/* A phone or tablet is the device the line points to. */
+@media (hover: none) and (pointer: coarse) {
+    .nebula-passkey-phone-hint {
+        display: none;
+    }
+}
+
 /* A message, not a third button: it takes the whole row and pushes below the two that are. */
 .nebula-passkey-login-frontend-error {
     flex: 0 0 100%;
@@ -512,6 +526,10 @@
     color: var(--color-fg, CanvasText);
 }
 
+.nebula-pk-enrolment[hidden] {
+    display: none;
+}
+
 .nebula-pk-enrolment-text {
     flex: 1 1 20rem;
     margin: 0;
@@ -521,7 +539,9 @@
     margin: 0;
 }
 
-.nebula-pk-enrolment .nebula-pk-btn-secondary {
+.nebula-pk-enrolment .nebula-pk-btn {
+    --nebula-pk-fill: var(--color-primary, AccentColor);
+    --nebula-pk-on-fill: var(--color-on-primary, AccentColorText);
     --nebula-pk-line: var(--color-border, color-mix(in srgb, CanvasText 30%, Canvas));
     --nebula-pk-text: var(--color-fg, CanvasText);
     --nebula-pk-accent: var(--color-accent, AccentColor);

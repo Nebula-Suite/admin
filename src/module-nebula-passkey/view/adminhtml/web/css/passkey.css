@@ -79,6 +79,19 @@
         }
     }
 
+    .nebula-passkey-login__phone-hint {
+        margin-top: var(--nebula-spacing-sm);
+        font-size: var(--nebula-font-size-sm);
+        color: var(--nebula-text-secondary);
+    }
+
+    /* A phone or tablet is the device the line points to. */
+    @media (hover: none) and (pointer: coarse) {
+        .nebula-passkey-login__phone-hint {
+            display: none;
+        }
+    }
+
     .nebula-passkey-login__error {
         margin-top: var(--nebula-spacing-sm);
         text-align: center;
