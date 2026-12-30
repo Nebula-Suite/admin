@@ -170,8 +170,8 @@ class StorefrontPairingCheckTest extends TestCase
         )->findings());
     }
 
-    /** The CMS in the free packages registers these names and needs no companion. */
-    public function testShippedPairingSaysNothingForTheCmsWithoutPro(): void
+    /** `Nebula_Cms` and `Nebula_CmsFrontend` alone ask for no companion. */
+    public function testShippedPairingSaysNothingForCmsAndCmsFrontend(): void
     {
         self::assertSame([], $this->check(
             ['Nebula_Cms', 'Nebula_CmsFrontend'],
@@ -182,8 +182,8 @@ class StorefrontPairingCheckTest extends TestCase
     }
 
     /** @param string[] $cmsModules */
-    #[DataProvider('proCmsModules')]
-    public function testShippedPairingSaysNothingForProCmsWithTheCompanion(array $cmsModules): void
+    #[DataProvider('cmsModuleLists')]
+    public function testShippedPairingSaysNothingWithTheCompanion(array $cmsModules): void
     {
         self::assertSame([], $this->check(
             [...$cmsModules, 'Nebula_StorefrontPro'],
@@ -194,15 +194,15 @@ class StorefrontPairingCheckTest extends TestCase
     }
 
     /** @return array<string, array{string[]}> */
-    public static function proCmsModules(): array
+    public static function cmsModuleLists(): array
     {
         return [
-            'one Pro CMS package' => [['Nebula_Cms', 'Nebula_CmsFrontend']],
-            'Pro beside the free CMS' => [['Nebula_Cms', 'Nebula_CmsFrontend', 'Nebula_CmsPro']],
+            'Cms, CmsFrontend' => [['Nebula_Cms', 'Nebula_CmsFrontend']],
+            'Cms, CmsFrontend, CmsPro' => [['Nebula_Cms', 'Nebula_CmsFrontend', 'Nebula_CmsPro']],
         ];
     }
 
-    public function testShippedPairingReportsProCmsWithoutTheCompanion(): void
+    public function testShippedPairingReportsCmsProWithoutTheCompanion(): void
     {
         $findings = $this->check(
             ['Nebula_Cms', 'Nebula_CmsFrontend', 'Nebula_CmsPro'],
