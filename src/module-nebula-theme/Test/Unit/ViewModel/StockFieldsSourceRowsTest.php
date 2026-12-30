@@ -119,7 +119,8 @@ class StockFieldsSourceRowsTest extends TestCase
         $viewModel = new StockFields(
             $this->createStub(StockRegistryInterface::class),
             $this->createStub(ScopeConfigInterface::class),
-            $sourceRows
+            $sourceRows,
+            $this->createStub(FieldAclGuard::class)
         );
 
         $assigned = $viewModel->getSourcePanelConfig([['source_code' => 'wh2'], ['source_code' => 'gone']])['assigned'];
