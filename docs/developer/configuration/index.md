@@ -419,7 +419,7 @@ the prompts off. Default scope only.
 | --- | --- | --- | --- | --- |
 | Show Pro Upsell Prompts | `nebula_upgrade/upsell/enabled` | Select: Yes / No | `1` (Yes) | Master switch for every Pro upsell affordance in the admin. Set to No and the three fields below are hidden. |
 | Call To Action Label | `nebula_upgrade/upsell/cta_label` | Text (shown only when enabled) | `Upgrade to Nebula Pro` | Text on the upgrade button in the upsell dialog. |
-| Call To Action URL | `nebula_upgrade/upsell/cta_url` | Text, validated as a URL (shown only when enabled) | `https://qoliber.com/nebula-pro` | Where the upgrade button links to. Point this at your own sales page to white-label the prompts. |
+| Call To Action URL | `nebula_upgrade/upsell/cta_url` | Text, validated as a URL (shown only when enabled) | `https://nebula-suite.io/pro/` | Where the upgrade button links to. Point this at your own sales page to white-label the prompts. |
 | Override Message | `nebula_upgrade/upsell/message` | Textarea (shown only when enabled) | empty | Optional. Replaces the default per-feature description in the upsell dialog with your own copy. |
 
 On an install with the `nebula/pro` Composer package, every Pro prompt is off whatever this switch says: the

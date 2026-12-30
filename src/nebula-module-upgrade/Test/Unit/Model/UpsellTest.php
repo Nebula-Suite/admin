@@ -59,7 +59,7 @@ class UpsellTest extends TestCase
         $this->assertSame('Translate with AI', $payload['title']);
         $this->assertStringContainsString('Nebula Pro', $payload['message']);
         $this->assertSame('Upgrade to Nebula Pro', $payload['ctaLabel']);
-        $this->assertSame('https://qoliber.com/nebula-pro', $payload['ctaUrl']);
+        $this->assertSame('https://nebula-suite.io/pro/', $payload['ctaUrl']);
     }
 
     /**
@@ -88,7 +88,7 @@ class UpsellTest extends TestCase
         ]));
 
         $this->assertSame('Upgrade to Nebula Pro', $empty->getUpsell('ai_translate')['ctaLabel']);
-        $this->assertSame('https://qoliber.com/nebula-pro', $empty->getUpsell('ai_translate')['ctaUrl']);
+        $this->assertSame('https://nebula-suite.io/pro/', $empty->getUpsell('ai_translate')['ctaUrl']);
     }
 
     /**
