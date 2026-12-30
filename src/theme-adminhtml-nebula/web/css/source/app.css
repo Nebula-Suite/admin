@@ -139,6 +139,7 @@
 @import "./components/picker.css" layer(components);
 @import "./components/rule-editor.css" layer(components);
 @import "./components/legacy-hidden.css" layer(components);
+@import "./components/packaging-dialog.css" layer(components);
 /* sales-doc before order-create: it owns the shared .nebula-panel shell that
    .nebula-order-products is grouped into, and order-create.css then layers its
    own spacing on top. */
