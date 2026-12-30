@@ -24,6 +24,8 @@ interface Entity {
      * @returns {Promise<void>}
      */
     fill: (page: Page, stamp: string) => Promise<void>;
+    /** Set when saving returns to the grid: the form is then opened by the id in the row's link. */
+    editRoute?: string;
 }
 
 /**
@@ -70,16 +72,20 @@ const entities: Entity[] = [
         create: 'customer/group/new',
         remove: 'customer/group/delete',
         probe: 'code',
-        fill: (page, stamp) => type(page, { code: `Pw ${stamp}` }),
+        fill: async (page, stamp) => {
+            await type(page, { code: `Pw ${stamp}` });
+            await page.getByRole('combobox', { name: 'Tax Class' }).selectOption({ label: 'Retail Customer' });
+        },
     },
     {
         name: 'search term',
         create: 'search/term/new',
         remove: 'search/term/delete',
         probe: 'query_text',
+        editRoute: 'search/term/edit/id',
         fill: async (page, stamp) => {
             await type(page, { query_text: `pw ${stamp}` });
-            await field(page, 'store_id').selectOption({ index: 1 });
+            await field(page, 'store_id').selectOption({ label: 'Default Store View' });
         },
     },
     {
@@ -87,20 +93,27 @@ const entities: Entity[] = [
         create: 'search/synonyms/new',
         remove: 'search/synonyms/delete',
         probe: 'synonyms',
-        fill: (page, stamp) => type(page, { synonyms: `pwa${stamp},pwb${stamp}` }),
+        fill: async (page, stamp) => {
+            await type(page, { synonyms: `pwa${stamp},pwb${stamp}` });
+            await page.getByRole('combobox', { name: 'Scope' }).selectOption({ label: 'All Store Views' });
+        },
     },
     {
         name: 'site map',
         create: 'admin/sitemap/new',
         remove: 'admin/sitemap/delete',
         probe: 'sitemap_filename',
-        fill: (page, stamp) => type(page, { sitemap_filename: `pw-${stamp}.xml`, sitemap_path: '/' }),
+        fill: async (page, stamp) => {
+            await type(page, { sitemap_filename: `pw_${stamp}.xml`, sitemap_path: '/' });
+            await page.getByRole('combobox', { name: 'Store View' }).selectOption({ label: 'Default Store View' });
+        },
     },
     {
         name: 'email template',
         create: 'admin/email_template/new',
         remove: 'admin/email_template/delete',
         probe: 'template_code',
+        editRoute: 'admin/email_template/edit/id',
         fill: (page, stamp) => type(page, {
             template_code: `Pw ${stamp}`,
             template_subject: 'Pw subject',
@@ -119,7 +132,10 @@ const entities: Entity[] = [
         create: 'catalog/product_attribute/new',
         remove: 'catalog/product_attribute/delete',
         probe: 'attribute_code',
-        fill: (page, stamp) => type(page, { 'frontend_label[0]': `Pw ${stamp}`, attribute_code: `pw_${stamp}` }),
+        fill: async (page, stamp) => {
+            await type(page, { 'frontend_label[0]': `Pw ${stamp}`, attribute_code: `pw_${stamp}` });
+            await page.getByRole('combobox', { name: 'Catalog Input Type' }).selectOption({ label: 'Text Field' });
+        },
     },
 ];
 
@@ -147,6 +163,12 @@ test.describe('Form Delete buttons', () => {
             const value = await probe.inputValue();
 
             await page.getByRole('button', { name: 'Save & Continue', exact: true }).click();
+            if (entity.editRoute) {
+                const href = await page.locator('tr', { hasText: value }).locator('a[href*="/id/"]')
+                    .first().getAttribute('href');
+                await page.goto(adminUrl(`${entity.editRoute}/${href!.match(/\/id\/(\d+)/)![1]}/`),
+                    { waitUntil: 'domcontentloaded' });
+            }
             await expect(page).toHaveURL(/\/edit\/(.*\/)?[a-z_]*id\/\d+/);
             const [, key, id] = page.url().match(/\/([a-z_]*id)\/(\d+)/)!;
             leftover = { route: entity.remove, key, id };
