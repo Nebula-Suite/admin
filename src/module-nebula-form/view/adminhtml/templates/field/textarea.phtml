@@ -26,7 +26,7 @@ $fieldControl = '<div x-data="nebulaField_textarea(' . htmlspecialchars((string)
     . ' class="nebula-control"></textarea>';
 $resetConfig = (string) ($field['resetToConfig'] ?? '');
 if ($resetConfig !== '' && method_exists($block, 'getConfigDefault')) {
-    $fieldControl .= '<button type="button" class="nebula-btn nebula-btn--ghost mt-2"'
+    $fieldControl .= '<button type="button" class="nebula-btn nebula-btn-ghost mt-2"'
         . ($isDisabled ? ' disabled' : '') . ' :disabled="disabled"'
         . ' data-reset-value="' . $escaper->escapeHtmlAttr($block->getConfigDefault($resetConfig)) . '"'
         . ' @click="value = $el.dataset.resetValue">'
