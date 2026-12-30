@@ -17,6 +17,8 @@ export interface GalleryImage {
     source_url: string;
     /** Uploaded file that takes this saved image's place on save, keeping its gallery record. */
     replacement?: string;
+    /** The file name an upload had before it was replaced, so its row stays the same row. */
+    row_key?: string;
     label: string;
     position: number;
     disabled: boolean;
@@ -186,6 +188,16 @@ export function createMediaGallery(config: MediaGalleryConfig = {}) {
             return img.value_id ? `v${img.value_id}` : `n${this.images.indexOf(img)}`;
         },
 
+        /**
+         * The key of an image's row. It follows the image through a reorder and a replaced file.
+         *
+         * @param img The gallery image.
+         * @returns A key unique among the gallery's images.
+         */
+        rowKey(img: GalleryImage): string {
+            return img.value_id ? `v${img.value_id}` : img.row_key ?? img.file;
+        },
+
         startDrag(index: number, event: DragEvent): void {
             this.dragIndex = index;
             if (event.dataTransfer) {
@@ -302,6 +314,7 @@ export function createMediaGallery(config: MediaGalleryConfig = {}) {
             if (img.value_id) {
                 img.replacement = picture.file;
             } else {
+                img.row_key ??= img.file;
                 for (const property of Object.values(ROLE_PROPERTY)) {
                     if (this[property] === img.file) this[property] = picture.file;
                 }

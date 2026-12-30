@@ -75,6 +75,19 @@ describe('replacing a picture uploaded in this session', () => {
     });
 });
 
+describe('the row key', () => {
+    it('stays with its picture through a reorder and a replaced upload', () => {
+        const gallery = createMediaGallery({ images: [image(null, '/n/a.jpg.tmp'), image(null, '/n/b.jpg.tmp')] });
+        const [first, second] = [gallery.images[0]!, gallery.images[1]!];
+        const keys = [gallery.rowKey(first), gallery.rowKey(second)];
+
+        gallery.images.reverse();
+        gallery.replaceImage(first, EDITED);
+
+        expect([gallery.rowKey(first), gallery.rowKey(second)]).toEqual(keys);
+    });
+});
+
 describe('the role radios of a replaced upload', () => {
     const TEMPLATE = resolve(__dirname, '../../../../module-nebula-theme/view/adminhtml/templates/eav/snippet/media_gallery.phtml');
 

@@ -849,12 +849,12 @@ so a caller has to build those two routes itself.
 </referenceBlock>
 ```
 
-The markup is repeated for every picture, so give it no `id`. Two names are in scope for Alpine:
+The markup is repeated for every picture, so give it no `id`. It sits inside the product form, so give each button `type="button"`, or a click saves the product. Two names are in scope for Alpine:
 
 * `img`, the picture. `img.source_url` is the full size file, `img.url` is a thumbnail.
-* `replaceImage(img, { file, url })`, which shows another picture on that row. Pass the `file` and `url` that Magento's `catalog/product_gallery/upload` answers, so the file is in the product tmp folder.
+* `replaceImage(img, { file, url })`, which shows another picture on that row. Pass the `file` and `url` that Magento's `catalog/product_gallery/upload` answers, so the file is in the product tmp folder. That `file` ends in `.tmp`.
 
-**What is saved.** A picture uploaded since the page was opened takes the new file. A saved picture keeps its `file` and `value_id`, and the new file is posted as `product[media_gallery][images][v<value_id>][replacement]`. Magento ignores that key. The module that calls `replaceImage()` must handle it when the product is saved, and must check the path and the `value_id`, because a request can hold any value.
+**What is saved.** A picture uploaded since the page was opened takes the new file. A saved picture keeps its `file` and `value_id`, and the new file is posted as `product[media_gallery][images][v<value_id>][replacement]`. Magento ignores that key. The module that calls `replaceImage()` must handle it when the product is saved, strip the `.tmp` suffix from the value, and check the path and the `value_id`, because a request can hold any value.
 
 *Source: `Nebula/Theme/view/adminhtml/templates/eav/snippet/media_gallery.phtml`, `web/ts/components/catalog/media-gallery.ts`.*
 

@@ -114,7 +114,7 @@ $configJson = json_encode([
 
     <!-- Image list (drag to reorder) -->
     <div class="space-y-4" x-ref="imageList" :style="dragIndex !== null ? 'min-height:' + $refs.imageList.offsetHeight + 'px' : ''">
-        <template x-for="(img, index) in visibleImages" :key="postKey(img) + '_' + index">
+        <template x-for="(img, index) in visibleImages" :key="rowKey(img)">
             <div class="nebula-media-row"
                  :class="{
                     'is-dragging': dragIndex === getRealIndex(img),
