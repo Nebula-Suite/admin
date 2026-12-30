@@ -10,14 +10,7 @@ SHOP="$WORK/shop"
 
 rm -rf "$WORK"
 mkdir -p "$WORK"
-composer create-project --repository-url=https://mirror.mage-os.org/ \
-    magento/project-community-edition=2.4.9 "$SHOP" \
-    --no-install --no-interaction --no-progress --ignore-platform-reqs
-# Magento 2.4.9 requires predis ^2.0, whose every release is blocked by advisories
-# and which has no fixed 2.x. Ignored by ID so block-insecure stays on for everything else.
-# Drop the predis ids once Magento 2.4.10 is out.
-composer config -d "$SHOP" --json policy.advisories.ignore-id '["PKSA-f9j7-4qg7-xnh7","PKSA-b567-hr8h-6y87","PKSA-xn7j-m1zk-v6f1","PKSA-hqv4-17sz-1xjt","PKSA-9dc3-9gw5-3ypy","PKSA-b9nx-czcm-7mvn"]'
-composer install -d "$SHOP" --no-dev --no-interaction --no-progress --ignore-platform-reqs --prefer-dist
+bash "$HERE/.github/ci-magento-tree.sh" "$SHOP"
 cd "$SHOP"
 
 python3 - "$HERE" <<'PY'

@@ -22,10 +22,6 @@
 ### Fixed
 
 - The email template preview opened by its address is no longer blank (Nebula-Suite/admin#179).
-- Saving a cart price rule keeps its conditions. The form's second condition list, for matching cart items, replaced the first one on save, so the rule applied to every cart, and its own conditions were not saved either. Conditions already lost cannot be restored: open every cart price rule that was saved in the Nebula admin with 1.6.0 or older and check both lists by hand.
-- Saving a price rule keeps every setting of its conditions. Before, a group set to FALSE was saved as TRUE, "not found" as "found", a products subselection lost its attribute, operator, value and conditions, an attribute limited to the parent or children item lost that limit, and a condition added to a saved rule without conditions was dropped. Check rules that use any of these by hand too. A FALSE group now also reads FALSE in the editor.
-- Condition value fields in cart price rules, catalog price rules and widget conditions keep focus while typing. The field was redrawn on every key, so typing 100 left 1.
-
 - Media library: after a refused delete the confirm dialog now closes, so the reason is readable. A bulk delete also reloads the listing, so files removed before the refusal no longer show. The reason stays in view in a scrolled image picker, is announced to screen readers, and focus returns to the refused file.
 
 - The Type column of the email template list names the type, and its filter no longer swaps HTML and Text.
@@ -59,6 +55,16 @@
 
 - Rendered contrast on all 19 skins, light and dark, now clears 4.5:1 for the active menu item, header avatar, Quill source toggle and primary button hover (Nebula-Suite/admin#64). The active menu text is black on the High Contrast orange and light green on Siteation. The avatar sits on a tint of the skin's ramp with the skin's primary text colour. `SkinLoader` emits `--nebula-primary-fill-hover` beside `--nebula-on-primary`, pushed away from the label colour, and the primary button and Quill toggle use it. A skin with a gradient primary states its own hover (Nostalgia does).
 - The new cart rule form keeps what the merchant typed after a refused save, such as an end date before the start date (Nebula-Suite/admin#67). `SalesRuleProvider` reads the `sale_rule` DataPersistor key for a new rule, returns it and clears it, as core's form provider does.
+
+## [1.6.1] - 2026-12-29
+
+Only fixes for the condition editor in price rules. Everything else is 1.6.0.
+
+### Fixed
+
+- Saving a cart price rule keeps its conditions. The form's second condition list, for matching cart items, replaced the first one on save, so the rule applied to every cart, and its own conditions were not saved either. Conditions already lost cannot be restored: open every cart price rule that was saved in the Nebula admin with 1.6.0 or older and check both lists by hand.
+- Saving a price rule keeps every setting of its conditions. Before, a group set to FALSE was saved as TRUE, "not found" as "found", a products subselection lost its attribute, operator, value and conditions, an attribute limited to the parent or children item lost that limit, and a condition added to a saved rule without conditions was dropped. Check rules that use any of these by hand too. A FALSE group now also reads FALSE in the editor.
+- Condition value fields in cart price rules, catalog price rules and widget conditions keep focus while typing. The field was redrawn on every key, so typing 100 left 1.
 
 ## [1.6.0] - 2026-12-18
 
