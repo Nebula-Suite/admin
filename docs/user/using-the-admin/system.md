@@ -67,7 +67,11 @@ Pick the card for what you want to do.
 
 ## The dashboard
 
-The dashboard greets you by name and shows lifetime sales and average order value, a **Sales Overview** chart, **Recent Orders**, **Bestsellers and Stats** (tabs for Bestsellers, Most Viewed Products, New Customers and Customers), **Needs Attention** cards for things waiting on someone, **Quick Links**, and **Search Intelligence** with **Recent Searches** and **Trending**. Named dashboard views and configurable widgets are part of Nebula Pro.
+The dashboard greets you by name and shows lifetime sales if your role has the sales right. Stock Magento shows that figure to every role that can open the dashboard. The **Dashboard** tab starts with a period (the last 7, 30, 90 or 365 days, including today) and a store view. They apply to the key figures below them: total sales, orders, average order value, new customers and returning customer rate. Each shows how it changed from the period before and a small line with its course. You only see the figures your role allows, and they can be up to five minutes old. The returning customer rate is the share of orders from buyers who ordered before.
+
+**Total sales** adds up the grand total of every order in the period, whatever its status, except cancelled orders. Orders that are not paid yet count too. The amount includes tax and shipping, after discounts, and refunds are not deducted. The average order value is that amount divided by the number of orders. Amounts are in the base currency of the store views you selected. For all store views, or store views with different base currencies, they are converted to the main currency, the base currency of the default configuration, at the rate stored on each order. An order in another currency without a stored rate counts as zero.
+
+Below that are a **Sales Overview** chart with its own period, **Recent Orders**, **Bestsellers and Stats** (tabs for Bestsellers, Most Viewed Products, New Customers and Customers), **Needs Attention** cards for things waiting on someone, **Quick Links**, and **Search Intelligence** with **Recent Searches** and **Trending**. Named dashboard views and configurable widgets are part of Nebula Pro.
 
 </section>
 
