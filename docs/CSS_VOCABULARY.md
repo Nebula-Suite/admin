@@ -227,7 +227,7 @@ CSS against these rather than against literal colours, and it follows every skin
 | `--nebula-chart-tooltip-text` | `#111827` |
 | `--nebula-chart-point-border` | `#1f2937` |
 
-## Component classes, `.nebula-*` (1081 in the shipped stylesheet)
+## Component classes, `.nebula-*` (1105 in the shipped stylesheet)
 
 Grouped by the source file under `css/source/` that defines them, which is where to read
 what a class does before overriding it in a child theme or a module stylesheet.
@@ -355,6 +355,10 @@ what a class does before overriding it in a child theme or a module stylesheet.
 ### `components/sales-doc.css`
 
 `.nebula-cart__table`, `.nebula-chip--accent`, `.nebula-doc-btn--block`, `.nebula-doc-cards`, `.nebula-doc-cards--spaced`, `.nebula-doc-cta`, `.nebula-doc-cta__row`, `.nebula-doc-grid`, `.nebula-doc-main`, `.nebula-doc-note`, `.nebula-doc-options`, `.nebula-doc-options__link`, `.nebula-doc-qty`, `.nebula-doc-qty__num`, `.nebula-doc-qty__row`, `.nebula-doc-rail`, `.nebula-doc-table`, `.nebula-doc-table-scroll`, `.nebula-doc-table__child`, `.nebula-doc-table__extra`, `.nebula-doc-table__group`, `.nebula-doc-table__name`, `.nebula-doc-table__nowrap`, `.nebula-doc-table__scroll`, `.nebula-doc-table__sku`, `.nebula-doc-table__sub`, `.nebula-doc-totals`, `.nebula-doc-totals__error`, `.nebula-doc-totals__input`, `.nebula-doc-totals__table`, `.nebula-form-actions-bar`, `.nebula-info`, `.nebula-info__address`, `.nebula-info__address--lines`, `.nebula-info__empty`, `.nebula-info__label`, `.nebula-info__sub`, `.nebula-info__value`, `.nebula-legacy-embed`, `.nebula-manager-toolbar`, `.nebula-order-grid`, `.nebula-order-products`, `.nebula-order-summary`, `.nebula-order-summary__foot`, `.nebula-order-summary__row`, `.nebula-order-view__commentbar`, `.nebula-panel`, `.nebula-panel--spaced`, `.nebula-panel-body`, `.nebula-panel-title`, `.nebula-panel__action`, `.nebula-panel__body`, `.nebula-panel__body--flush`, `.nebula-panel__head`, `.nebula-panel__spacer`, `.nebula-panel__title`, `.nebula-record-panel__body`, `.nebula-stat`, `.nebula-stat__label`, `.nebula-stat__value`, `.nebula-stat__value--strong`, `.nebula-stats`, `.nebula-tab`, `.nebula-tabs`, `.nebula-timeline__dot`, `.nebula-timeline__item`
+
+### `components/sales.css`
+
+`.nebula-dashboard-cards`, `.nebula-sales-amount`, `.nebula-sales-amounts`, `.nebula-sales-bar`, `.nebula-sales-chart`, `.nebula-sales-dates`, `.nebula-sales-detail`, `.nebula-sales-grid`, `.nebula-sales-hover`, `.nebula-sales-initial`, `.nebula-sales-legend`, `.nebula-sales-line`, `.nebula-sales-list`, `.nebula-sales-name`, `.nebula-sales-plot`, `.nebula-sales-row`, `.nebula-sales-table`, `.nebula-sales-table-scroll`, `.nebula-widget-card`, `.nebula-widget-card-empty`, `.nebula-widget-card-header`, `.nebula-widget-card-note`, `.nebula-widget-card-period`, `.nebula-widget-card-title`
 
 ### `components/scope-picker.css`
 
