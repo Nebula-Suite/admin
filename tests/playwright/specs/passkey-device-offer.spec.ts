@@ -15,10 +15,10 @@ const OFFER = '[data-nebula-passkey-offer]';
  * Gives the browser one simulated authenticator.
  *
  * @param {Page} page
- * @param {'internal' | 'cable'} transport `internal` is this computer's own reader, `cable` a phone
+ * @param {'internal' | 'usb'} transport `internal` is this computer's own reader, `usb` a plugged-in key
  * @returns {Promise<void>}
  */
-async function attachAuthenticator(page: Page, transport: 'internal' | 'cable'): Promise<void> {
+async function attachAuthenticator(page: Page, transport: 'internal' | 'usb'): Promise<void> {
     const client = await page.context().newCDPSession(page);
     await client.send('WebAuthn.enable');
     await client.send('WebAuthn.addVirtualAuthenticator', {
@@ -83,7 +83,7 @@ test.describe('Offer to add a passkey on this device', () => {
     });
 
     test('stays hidden on a computer that cannot hold a passkey', async ({ page }) => {
-        await attachAuthenticator(page, 'cable');
+        await attachAuthenticator(page, 'usb');
         await openDashboard(page, true);
         await expect(page.locator(OFFER)).toBeHidden();
     });
