@@ -128,4 +128,28 @@ class RendererPurifyTest extends TestCase
         self::assertStringNotContainsString('<script', $html);
         self::assertSame(2, substr_count($html, '</style'));
     }
+
+    public function testASentMailKeepsItsCssAsWritten(): void
+    {
+        $head = '@import url(https://example.test/f.css?wght@400;700);a{background:url(https://example.test/a.png)}';
+        $custom = '@font-face{font-family:X;src:url(https://example.test/x.woff2)}<!-- p{color:red} -->';
+        $this->template->method('isPlain')->willReturn(false);
+        $this->template->method('getProcessedTemplate')->willReturn(
+            '<html><head><style>' . $head . '</style></head><body><p onclick="steal()">Hi</p></body></html>'
+        );
+        $request = [
+            'type' => 'html',
+            'text' => '',
+            'storeId' => 1,
+            'vars' => [],
+            'cssMode' => 'both',
+            'customCss' => $custom,
+        ];
+
+        self::assertSame(
+            '<style>' . $head . '</style><style>' . $custom . '</style><p>Hi</p>',
+            $this->renderer->render($request, forSending: true)['html']
+        );
+        self::assertStringNotContainsString('example.test', $this->renderer->render($request)['html']);
+    }
 }

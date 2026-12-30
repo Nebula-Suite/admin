@@ -5,27 +5,35 @@ declare(strict_types=1);
 namespace Nebula\EmailTemplateEditor\Model\Preview;
 
 /**
- * Builds the `<style>` tags of a preview from CSS an admin or theme wrote.
+ * Builds the `<style>` tags of a rendered email from CSS an admin or theme wrote.
  *
  * Magento's purifier drops `<head>` with every style in it, so these tags are
- * added after purifying and have to be safe on their own: the CSS cannot close
- * its tag, load a resource or use a scripting property.
+ * added after purifying. For the preview they have to be safe on their own: the
+ * CSS cannot close its tag, load a resource or use a scripting property. A sent
+ * mail takes the CSS as it is, which is what a customer receives.
+ *
+ * The patterns repeat possessively, so a long string or comment cannot run PCRE
+ * out of stack and take the whole block with it.
  */
 class PreviewStyles
 {
-    private const STRING = '"(?:[^"\\\\]|\\\\.)*"|\'(?:[^\'\\\\]|\\\\.)*\'';
+    private const STRING = '"(?:[^"\\\\]++|\\\\.)*+"|\'(?:[^\'\\\\]++|\\\\.)*+\'';
+
+    private const BARE_URL = 'url\([^"\')]*+\)';
 
     private const UNSAFE = '/(?:url|src|image|image-set|expression)\s*\(|@(?:import|font-face|namespace)'
         . '|(?<![\w-])behavior\s*:|-moz-binding/i';
 
     /**
-     * The styles of the document's `<head>` as safe `<style>` tags, '' when there are none.
+     * The styles of the document's `<head>` as `<style>` tags, '' when there are none.
      */
-    public function fromHead(string $html): string
+    public function fromHead(string $html, bool $sanitize = true): string
     {
         // Comments are matched too, so a style meant for Outlook only stays out.
         $found = preg_match_all(
-            '~<!--.*?-->|<style\b(?<attributes>[^>]*)>(?<css>.*?)</style\s*>|(?<end></head\s*>)~is',
+            '~<!--(?:[^-]++|-(?!->))*+-->'
+                . '|<style\b(?<attributes>[^>]*+)>(?<css>(?:[^<]++|<(?!/style\s*+>))*+)</style\s*+>'
+                . '|(?<end></head\s*+>)~i',
             $html,
             $matches,
             PREG_SET_ORDER
@@ -40,7 +48,7 @@ class PreviewStyles
                 return $tags;
             }
             if (isset($match['css'])) {
-                $tags .= $this->tag($match['css'], $match['attributes']);
+                $tags .= $this->tag($match['css'], $match['attributes'], $sanitize);
             }
         }
 
@@ -49,15 +57,17 @@ class PreviewStyles
     }
 
     /**
-     * One `<style>` tag with the safe part of the CSS, '' when nothing is left.
+     * One `<style>` tag, '' when sanitizing leaves nothing.
      *
      * @param string $attributes Attributes of the original tag; only `media` is kept.
      */
-    public function tag(string $css, string $attributes = ''): string
+    public function tag(string $css, string $attributes = '', bool $sanitize = true): string
     {
-        $css = $this->sanitize($css);
-        if ($css === '') {
-            return '';
+        if ($sanitize) {
+            $css = $this->sanitize($css);
+            if ($css === '') {
+                return '';
+            }
         }
 
         if (preg_match('/\bmedia\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\']+))/i', $attributes, $match) !== 1) {
@@ -74,21 +84,26 @@ class PreviewStyles
      */
     private function sanitize(string $css): string
     {
-        $css = str_replace(['<', "\0"], '', $css);
+        $css = str_replace("\0", '', $css);
+        // A failed pattern gives null, which leaves nothing rather than uncleaned CSS.
         $css = preg_replace(
             [
-                '~(' . self::STRING . ')|/\*.*?(?:\*/|$)~s',
-                '/@(?:import|charset|namespace)\b(?:' . self::STRING . '|[^;{}"\'])*;?/is',
-                '/@font-face\s*\{[^{}]*\}/i',
+                '~(' . self::STRING . ')|/\*(?:[^*]++|\*(?!/))*+(?:\*/|$)|<!--|-->~s',
+                '/@(?:import|charset|namespace)\b(?:' . self::BARE_URL . '|' . self::STRING
+                    . '|[^;{}"\'u]++|u)*+;?/i',
+                '/@font-face\s*+\{[^{}]*+\}/i',
             ],
             ['$1', '', ''],
             $css
         ) ?? '';
         $css = preg_replace_callback(
-            '/(?:url\([^"\')]*\)|' . self::STRING . '|\\\\.|[^;{}"\'\\\\])++/is',
+            '/(?:' . self::BARE_URL . '|' . self::STRING . '|\\\\.|[^;{}"\'\\\\u]++|u)++/is',
             fn (array $match): string => $this->isUnsafe($match[0]) ? '' : $match[0],
             $css
         ) ?? '';
+        // Only a `<` that starts a tag can end the element, so `<=` stays. This comes last
+        // because the removals above can join a `<` to what follows it.
+        $css = preg_replace('~<++(?=[a-z/!?])~i', '', $css) ?? '';
 
         return $this->isUnsafe($css) ? '' : trim($css);
     }

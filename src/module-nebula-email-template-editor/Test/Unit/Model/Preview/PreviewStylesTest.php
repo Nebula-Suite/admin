@@ -35,6 +35,7 @@ class PreviewStylesTest extends TestCase
             'braces and semicolons in a string' => ['p::before{content:"a;b}c";color:red}'],
             'escapes' => ['q::before{content:"\201C"}.w-1\/2{width:50%}'],
             'comment marks in a string' => ['p::before{content:"/*";color:red}p::after{content:"*/"}'],
+            'range media query' => ['@media (width<=600px){a{color:red}}@media (400px < width){b{color:red}}'],
             'names close to unsafe ones' => ['html{scroll-behavior:smooth}.image{background-image:none}'],
         ];
     }
@@ -65,6 +66,13 @@ class PreviewStylesTest extends TestCase
             'expression' => ['a{width:expression(steal());color:red}', 'a{;color:red}'],
             'behavior' => ['a{behavior:none;color:red}', 'a{;color:red}'],
             'comment' => ['/* note */a{color:/* x */red}', 'a{color:red}'],
+            'tag start joined after comment' => ['a{}</**//style><p>', 'a{}/style>p>'],
+            'doubled tag start' => ['a{}<</style><<p>', 'a{}/style>p>'],
+            'html comment marks' => ['<!-- a{color:red} -->', 'a{color:red}'],
+            'import of a bare url with semicolons' => [
+                '@import url(https://example.test/css?family=X:wght@400;700);a{color:red}',
+                'a{color:red}',
+            ],
         ];
     }
 
@@ -128,5 +136,48 @@ class PreviewStylesTest extends TestCase
         $css = str_repeat('.a{color:red;content:"x;y"}', 20000);
 
         self::assertSame('<style>' . $css . '</style>', $this->styles->tag($css));
+    }
+
+    #[DataProvider('longCss')]
+    public function testLongPartsDoNotEmptyTheBlock(string $css, string $jit): void
+    {
+        $previous = (string) ini_set('pcre.jit', $jit);
+
+        try {
+            self::assertSame('<style>' . $css . '</style>', $this->styles->tag($css));
+            self::assertSame(
+                '<style>' . $css . '</style>',
+                $this->styles->fromHead('<head><!--' . str_repeat('- ', 500000) . '--><style>' . $css . '</style></head>')
+            );
+        } finally {
+            ini_set('pcre.jit', $previous);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function longCss(): iterable
+    {
+        $long = str_repeat('A', 500000);
+        $cases = [
+            'quoted data' => 'a{content:"' . $long . '"}',
+            'many escapes' => "a{content:'" . str_repeat('\\a ', 200000) . "'}",
+            'unquoted value' => 'a{--x:' . $long . '}',
+            'many u' => 'a{--x:' . str_repeat('u ', 200000) . '}',
+        ];
+
+        foreach ($cases as $name => $css) {
+            yield $name => [$css, '1'];
+            yield $name . ' without JIT' => [$css, '0'];
+        }
+    }
+
+    public function testALongCommentIsDropped(): void
+    {
+        self::assertSame(
+            '<style>a{color:red}</style>',
+            $this->styles->tag('/*' . str_repeat('* ', 500000) . '*/a{color:red}')
+        );
     }
 }
