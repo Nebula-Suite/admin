@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- German, Dutch and French translations for the admin forms.
 - Translate the labels of custom form header buttons.
 
 ## [1.0.0] - Initial release
