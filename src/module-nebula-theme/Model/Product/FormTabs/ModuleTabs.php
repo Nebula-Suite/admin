@@ -99,6 +99,7 @@ class ModuleTabs
         if ($fieldsets === []) {
             return ['tabs' => [], 'carried' => []];
         }
+        $attributeCodes = [];
         try {
             $product = $this->locator->getProduct();
             $attributeCodes = $product instanceof Product ? $this->visibleAttributes($product) : [];

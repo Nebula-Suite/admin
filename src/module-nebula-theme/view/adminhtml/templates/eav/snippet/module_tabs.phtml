@@ -24,7 +24,7 @@ foreach ($viewModel->getTabs() as $tab) {
     // phpcs:ignore Magento2.Security.XssTemplate -- both renderers escape what they print.
     echo $form->getLayoutTreeRenderer()->panel(
         $escaper->escapeHtml($tab->fieldset->label),
-        '<div class="nebula-panel__body"><div class="nebula-form-fields">' . $fields . '</div></div>',
+        '<div class="nebula-panel-body"><div class="nebula-form-fields">' . $fields . '</div></div>',
         true,
         'module-' . $tab->fieldset->name
     );

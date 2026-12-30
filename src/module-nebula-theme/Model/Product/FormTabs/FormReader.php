@@ -39,7 +39,7 @@ class FormReader
      */
     public function read(Product $product, array $attributeCodes): ModuleForm
     {
-        $id = $product->getId() ?? '';
+        $id = (string) $product->getId();
         $data = [$id => ['product' => array_intersect_key($product->getData(), array_flip($attributeCodes))]];
         $meta = [];
         $added = [];
