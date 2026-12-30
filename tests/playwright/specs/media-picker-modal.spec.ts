@@ -276,7 +276,7 @@ for (const host of ['media page', 'picker'] as const) {
             const frame = host === 'picker' ? picker(page) : page.locator('.nebula-media-gallery');
             await frame.locator('.nebula-media-tile').first().click();
             await frame.locator('.nebula-media-detail').getByRole('button', { name: 'Delete', exact: true }).click();
-            await frame.locator('.nebula-scrim + .nebula-modal--frame').getByRole('button', { name: 'Delete', exact: true }).click();
+            await frame.locator('.nebula-scrim + div').getByRole('button', { name: 'Delete', exact: true }).click();
 
             const alert = frame.locator('.nebula-media-library [role="alert"]');
             await expect(alert).toHaveText(reason);
