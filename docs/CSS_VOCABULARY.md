@@ -227,7 +227,7 @@ CSS against these rather than against literal colours, and it follows every skin
 | `--nebula-chart-tooltip-text` | `#111827` |
 | `--nebula-chart-point-border` | `#1f2937` |
 
-## Component classes, `.nebula-*` (1070 in the shipped stylesheet)
+## Component classes, `.nebula-*` (1083 in the shipped stylesheet)
 
 Grouped by the source file under `css/source/` that defines them, which is where to read
 what a class does before overriding it in a child theme or a module stylesheet.
@@ -275,6 +275,10 @@ what a class does before overriding it in a child theme or a module stylesheet.
 ### `components/email-editor.css`
 
 `.nebula-btn`, `.nebula-control-inline`, `.nebula-email-panel-title`, `.nebula-email-preview`, `.nebula-email-preview-body`, `.nebula-email-preview-frame-dark`, `.nebula-email-template-row`, `.nebula-email-toolbar`, `.nebula-email-toolbar-end`, `.nebula-email-toolbar-item`, `.nebula-email-toolbar-label`, `.nebula-email-toolbar-link`
+
+### `components/email-texts.css`
+
+`.nebula-email-texts`, `.nebula-email-texts__bar`, `.nebula-email-texts__chip`, `.nebula-email-texts__condition`, `.nebula-email-texts__empty`, `.nebula-email-texts__error`, `.nebula-email-texts__field`, `.nebula-email-texts__fixed`, `.nebula-email-texts__group`, `.nebula-email-texts__input`, `.nebula-email-texts__list`, `.nebula-email-texts__mark`, `.nebula-email-texts__sentence`
 
 ### `components/forms.css`
 
