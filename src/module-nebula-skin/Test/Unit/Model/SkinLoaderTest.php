@@ -421,7 +421,14 @@ class SkinLoaderTest extends TestCase
                 [$name, $value] = explode(':', $declaration, 2);
                 $written[$name] = $value;
             }
-            unset($written['--nebula-on-primary'], $written['--nebula-primary-fill-hover'], $written['--nebula-on-warning'], $written['--nebula-on-error']);
+            unset(
+                $written['--nebula-on-primary'],
+                $written['--nebula-primary-fill-hover'],
+                $written['--nebula-on-success'],
+                $written['--nebula-on-info'],
+                $written['--nebula-on-warning'],
+                $written['--nebula-on-error']
+            );
 
             $expected = [];
             foreach ($sections as $section) {
