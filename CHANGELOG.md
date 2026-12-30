@@ -4,6 +4,7 @@
 
 ### Added
 
+- A place for buttons on each picture of the product form (slot `gallery_image_actions`), so an extension can offer an action there. A changed picture file keeps its record, label and roles (Nebula-Suite/nebula-pro#76). Without an extension nothing changes on screen.
 - A new email template can start from one of Magento's default texts, and templates link to the footer editor (Nebula-Suite/admin#139).
 - Order view: the Edit button, on orders Magento lets you edit and for roles with both the "Edit" and "Create" sales rights. It asks first, because editing cancels the order and places a new one (Nebula-Suite/admin#36).
 - Order address page: Validate VAT Number under the VAT field, as New Order already had. Both pages now share `Nebula_Theme::order/partials/vat-check.phtml`; `AddressForm::getVatValidateUrl()` is gone (Nebula-Suite/admin#36).
