@@ -4,21 +4,21 @@
  */
 
 .nebula-email-texts,
-.nebula-email-texts__list,
-.nebula-email-texts__group {
+.nebula-email-texts-list,
+.nebula-email-texts-group {
     display: flex;
     flex-direction: column;
     gap: var(--nebula-spacing-sm);
     min-width: 0;
 }
 
-.nebula-email-texts__list {
+.nebula-email-texts-list {
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-.nebula-email-texts__bar {
+.nebula-email-texts-bar {
     padding: 0.125rem var(--nebula-spacing-sm);
     border: 1px dashed var(--nebula-border-default);
     border-radius: var(--nebula-radius-md);
@@ -28,12 +28,12 @@
     overflow-wrap: anywhere;
 }
 
-.nebula-email-texts__group {
+.nebula-email-texts-group {
     padding-inline-start: var(--nebula-spacing-md);
     border-inline-start: 2px solid var(--nebula-border-default);
 }
 
-.nebula-email-texts__condition {
+.nebula-email-texts-condition {
     margin: 0;
     color: var(--nebula-text-secondary);
     font-size: var(--nebula-font-size-xs);
@@ -41,14 +41,14 @@
     overflow-wrap: anywhere;
 }
 
-.nebula-email-texts__sentence {
+.nebula-email-texts-sentence {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
     gap: 0.375rem;
 }
 
-.nebula-email-texts__field {
+.nebula-email-texts-field {
     display: flex;
     flex: 1 1 12rem;
     flex-direction: column;
@@ -56,25 +56,25 @@
     min-width: 0;
 }
 
-.nebula-email-texts__input {
+textarea.nebula-email-texts-input {
     width: 100%;
     min-height: 0;
     overflow: hidden;
     resize: none;
 }
 
-.nebula-email-texts__input[aria-invalid="true"] {
-    border-color: var(--nebula-color-error);
+textarea.nebula-email-texts-input[aria-invalid="true"] {
+    border-color: var(--nebula-ink-error);
 }
 
-.nebula-email-texts__error,
-.nebula-email-texts__empty {
+.nebula-email-texts-error,
+.nebula-email-texts-empty {
     color: var(--nebula-text-primary);
     font-size: var(--nebula-font-size-xs);
 }
 
-.nebula-email-texts__chip,
-.nebula-email-texts__fixed {
+.nebula-email-texts-chip,
+.nebula-email-texts-fixed {
     max-width: 100%;
     padding: 0.25rem 0;
     color: var(--nebula-text-secondary);
@@ -82,7 +82,7 @@
     overflow-wrap: anywhere;
 }
 
-.nebula-email-texts__chip {
+.nebula-email-texts-chip {
     padding-inline: var(--nebula-spacing-sm);
     border: 1px solid var(--nebula-border-default);
     border-radius: var(--nebula-radius-md);
@@ -90,7 +90,7 @@
 }
 
 /* Where a link or bold text starts or ends, which stays as it is. */
-.nebula-email-texts__mark {
+.nebula-email-texts-mark {
     align-self: stretch;
     border-inline-start: 2px solid var(--nebula-border-default);
 }

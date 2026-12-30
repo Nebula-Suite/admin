@@ -108,7 +108,7 @@ class EmailTextPanel {
     }
 
     private list(nodes: EmailViewNode[]): HTMLUListElement {
-        const list = element('ul', 'nebula-email-texts__list');
+        const list = element('ul', 'nebula-email-texts-list');
         list.setAttribute('role', 'list');
         list.append(...nodes.map((node) => this.item(node)));
 
@@ -119,15 +119,15 @@ class EmailTextPanel {
         if (node.type === 'bar') {
             const names = lockedNames(node.things).map(thingLabel).join(', ');
 
-            return element('li', 'nebula-email-texts__bar', t('Locked: %1', names));
+            return element('li', 'nebula-email-texts-bar', t('Locked: %1', names));
         }
-        const item = element('li', 'nebula-email-texts__item');
+        const item = element('li', 'nebula-email-texts-item');
         if (node.type === 'group') {
-            const group = element('div', 'nebula-email-texts__group');
+            const group = element('div', 'nebula-email-texts-group');
             const label = conditionLabel(node.condition);
             group.setAttribute('role', 'group');
             group.setAttribute('aria-label', label);
-            const title = element('p', 'nebula-email-texts__condition', label);
+            const title = element('p', 'nebula-email-texts-condition', label);
             title.setAttribute('aria-hidden', 'true');
             group.append(title, this.list(node.children));
             item.append(group);
@@ -139,7 +139,7 @@ class EmailTextPanel {
     }
 
     private sentence(pieces: EmailPiece[]): HTMLElement {
-        const row = element('div', 'nebula-email-texts__sentence');
+        const row = element('div', 'nebula-email-texts-sentence');
         const description = element('span', 'sr-only');
         description.id = `${this.id}-sentence-${++this.rows}`;
         const fields: HTMLTextAreaElement[] = [];
@@ -159,15 +159,15 @@ class EmailTextPanel {
                 fields.push(field);
                 row.append(wrapper);
             } else if (piece.type === 'mark') {
-                const mark = element('span', 'nebula-email-texts__mark');
+                const mark = element('span', 'nebula-email-texts-mark');
                 mark.setAttribute('aria-hidden', 'true');
                 row.append(mark);
             } else if (piece.type === 'fixed') {
-                const fixed = element('span', 'nebula-email-texts__fixed');
+                const fixed = element('span', 'nebula-email-texts-fixed');
                 fixed.innerHTML = piece.value.replace(/</g, '&lt;');
                 row.append(fixed);
             } else {
-                row.append(element('span', 'nebula-email-texts__chip', chipLabel(piece)));
+                row.append(element('span', 'nebula-email-texts-chip', chipLabel(piece)));
             }
         }
 
@@ -187,9 +187,9 @@ class EmailTextPanel {
         context: EmailTextContext,
         onInput: () => void,
     ): { field: HTMLTextAreaElement; wrapper: HTMLElement } {
-        const wrapper = element('span', 'nebula-email-texts__field');
-        const field = element('textarea', 'nebula-control nebula-email-texts__input');
-        const error = element('span', 'nebula-email-texts__error');
+        const wrapper = element('span', 'nebula-email-texts-field');
+        const field = element('textarea', 'nebula-control nebula-email-texts-input');
+        const error = element('span', 'nebula-email-texts-error');
         const part = this.texts[index];
         error.id = `${this.id}-error-${index}`;
         error.hidden = true;
@@ -253,7 +253,7 @@ export function renderEmailTextPanel(host: HTMLElement, options: EmailTextPanelO
     const texts = parts.filter((part): part is EmailTextPart => part.kind === 'text');
     const panel = new EmailTextPanel(options, texts);
     host.replaceChildren(
-        ...(texts.length === 0 ? [element('p', 'nebula-email-texts__empty', t('This template has no text to edit.'))] : []),
+        ...(texts.length === 0 ? [element('p', 'nebula-email-texts-empty', t('This template has no text to edit.'))] : []),
         ...panel.render(buildEmailView(options.source, parts)),
     );
     host.querySelectorAll('textarea').forEach(fit);

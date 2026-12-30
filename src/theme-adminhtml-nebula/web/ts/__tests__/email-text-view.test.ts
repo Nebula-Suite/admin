@@ -96,9 +96,9 @@ describe('email text panel', () => {
 
         expect([...host.querySelectorAll('textarea')].map((field) => field.getAttribute('aria-label')))
             .toEqual(['Text 1 of 2, heading', 'Text 2 of 2, paragraph']);
-        expect(host.querySelector('.nebula-email-texts__bar')?.textContent).toBe('Locked: layout');
+        expect(host.querySelector('.nebula-email-texts-bar')?.textContent).toBe('Locked: layout');
         expect(host.querySelector('[role="group"]')?.getAttribute('aria-label')).toBe('Shown only when phone is set');
-        const sentence = host.querySelector('.nebula-email-texts__sentence[role="group"]') as HTMLElement;
+        const sentence = host.querySelector('.nebula-email-texts-sentence[role="group"]') as HTMLElement;
         expect(document.getElementById(sentence.getAttribute('aria-describedby') ?? '')?.textContent)
             .toBe('Call variable phone');
     });

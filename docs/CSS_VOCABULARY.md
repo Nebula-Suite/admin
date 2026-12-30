@@ -278,7 +278,7 @@ what a class does before overriding it in a child theme or a module stylesheet.
 
 ### `components/email-texts.css`
 
-`.nebula-email-texts`, `.nebula-email-texts__bar`, `.nebula-email-texts__chip`, `.nebula-email-texts__condition`, `.nebula-email-texts__empty`, `.nebula-email-texts__error`, `.nebula-email-texts__field`, `.nebula-email-texts__fixed`, `.nebula-email-texts__group`, `.nebula-email-texts__input`, `.nebula-email-texts__list`, `.nebula-email-texts__mark`, `.nebula-email-texts__sentence`
+`.nebula-email-texts`, `.nebula-email-texts-bar`, `.nebula-email-texts-chip`, `.nebula-email-texts-condition`, `.nebula-email-texts-empty`, `.nebula-email-texts-error`, `.nebula-email-texts-field`, `.nebula-email-texts-fixed`, `.nebula-email-texts-group`, `.nebula-email-texts-input`, `.nebula-email-texts-list`, `.nebula-email-texts-mark`, `.nebula-email-texts-sentence`
 
 ### `components/forms.css`
 
