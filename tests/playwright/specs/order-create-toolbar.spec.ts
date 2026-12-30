@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
+import { execFileSync } from 'child_process';
+import path from 'path';
 import { adminUrl } from '../support/env';
 
 /**
@@ -9,10 +11,20 @@ import { adminUrl } from '../support/env';
  * the toolbar button and proves it acted: Submit Order posts the order form, Cancel asks first and
  * then empties the quote.
  *
- * Needs the customer `fixtures/seed.php` creates.
+ * Needs the customer and the product `fixtures/seed.php` creates.
  */
 
 const CUSTOMER_EMAIL = 'nebula-playwright-customer@example.com';
+const PRODUCT_SKU = 'nebula-pw-product';
+const ORDER_FIXTURE = path.resolve(__dirname, '../fixtures/order-place.php');
+
+/**
+ * @param {string[]} args The fixture's arguments.
+ * @returns {string} What the fixture printed.
+ */
+function orderFixture(...args: string[]): string {
+    return execFileSync('php', [ORDER_FIXTURE, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+}
 
 /**
  * Opens Create Order for the seeded customer, answering the store question when one is asked.
@@ -37,23 +49,77 @@ async function openOrderForSeededCustomer(page: Page): Promise<void> {
     await expect(page.locator('.nebula-order-grid')).toBeVisible();
 }
 
+/**
+ * Puts the seeded product into the order in progress through the product picker.
+ *
+ * @param {Page} page The admin page, on Create Order.
+ * @returns {Promise<void>}
+ */
+async function addSeededProduct(page: Page): Promise<void> {
+    const picker = page.locator('.nebula-order-add-products');
+    await picker.getByRole('button', { name: 'Add Products' }).click();
+    const search = picker.getByRole('textbox', { name: 'Search', exact: true });
+    await search.fill(PRODUCT_SKU);
+    await picker.locator('.nebula-picker-row', { hasText: PRODUCT_SKU }).click();
+    await picker.getByRole('button', { name: 'Done' }).click();
+    await picker.getByRole('button', { name: 'Add to Order' }).click();
+    await expect(page.locator('.nebula-cart__sku')).toHaveText(PRODUCT_SKU);
+}
+
+/**
+ * Empties whatever an earlier run left in the order in progress.
+ *
+ * @param {Page} page The admin page, on Create Order.
+ * @returns {Promise<void>}
+ */
+async function emptyCart(page: Page): Promise<void> {
+    const rows = page.locator('.nebula-cart__remove');
+    for (let left = await rows.count(); left > 0; left--) {
+        await rows.first().click();
+        await expect(rows).toHaveCount(left - 1);
+    }
+}
+
 test.describe('Create Order toolbar', () => {
-    test('Submit Order posts the order form', async ({ page }) => {
-        await openOrderForSeededCustomer(page);
+    // Every test works on the same admin session quote.
+    test.describe.configure({ mode: 'serial' });
 
-        const submit = page.locator('#submit_order_top_button');
-        await expect(submit).toBeVisible();
+    test('Submit Order places the order and opens it', async ({ page }) => {
+        const { previous } = JSON.parse(orderFixture('setup')) as { previous: string };
+        let orderId = '';
+        try {
+            await openOrderForSeededCustomer(page);
+            await emptyCart(page);
+            await addSeededProduct(page);
 
-        const posted = page.waitForRequest((request) => request.method() === 'POST'
-            && /sales\/order_create\/save/.test(request.url()));
-        await submit.click();
+            const shipping = page.locator('#nebula-shipping-method-panel');
+            const rate = shipping.locator('.nebula-method__opt', { hasText: 'Flat Rate' });
+            if (!await rate.isVisible()) {
+                await shipping.getByRole('button', { name: 'Get shipping rates' }).click();
+            }
+            await rate.click();
+            await expect(rate).toHaveClass(/is-sel/);
 
-        const request = await posted;
-        expect(request.postData() ?? '').toContain('form_key');
+            const payment = page.locator('#nebula-payment-method-panel')
+                .locator('.nebula-method__opt', { hasText: 'Check / Money order' });
+            await payment.click();
+            await expect(payment).toHaveClass(/is-sel/);
+
+            await page.locator('#submit_order_top_button').click();
+            await page.waitForURL(/sales\/order\/view\/order_id\/\d+/);
+            orderId = page.url().match(/order_id\/(\d+)/)?.[1] ?? '';
+
+            await expect(page.getByText('You created the order.')).toBeVisible();
+            await expect(page.getByRole('heading', { level: 1 })).toHaveText(/#\d{9}/);
+        } finally {
+            orderFixture('teardown', previous, orderId);
+        }
     });
 
     test('Cancel asks first, then cancels the order in progress', async ({ page }) => {
         await openOrderForSeededCustomer(page);
+        await emptyCart(page);
+        await addSeededProduct(page);
 
         const cancel = page.locator('#reset_order_top_button');
         await expect(cancel).toBeVisible();
@@ -70,6 +136,9 @@ test.describe('Create Order toolbar', () => {
         await page.waitForURL(/order_create\/index/);
         await expect(page.locator('#order-customer-selector')).toBeVisible();
         await expect(page.locator('.nebula-order-grid')).toBeHidden();
+
+        await openOrderForSeededCustomer(page);
+        await expect(page.locator('.nebula-cart__empty')).toBeVisible();
     });
 
     test('the customer activity sidebar and its dead buttons are gone', async ({ page }) => {
