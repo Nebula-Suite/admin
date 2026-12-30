@@ -114,6 +114,36 @@ $textareaValue = static fn (string $value): string => "\n" . $escaper->escapeHtm
             <h2 id="nebula-email-template-title" class="nebula-email-panel-title">
                 <?= $escaper->escapeHtml((string) __('Template')) ?>
             </h2>
+            <?php if (!$block->isPartialMode()) : ?>
+            <div class="min-w-0 mb-3" x-show="!config.template.templateId">
+                <label for="nebula-email-default" class="block mb-1 text-sm font-medium">
+                    <?= $escaper->escapeHtml((string) __('Default text')) ?>
+                </label>
+                <div class="flex gap-2">
+                <select id="nebula-email-default" data-testid="email-default" class="nebula-control min-w-0"
+                        x-ref="defaultText">
+                    <option value=""><?= $escaper->escapeHtml((string) __('Choose a default text to load')) ?></option>
+                    <?php $group = null; ?>
+                    <?php $requested = $block->getRequestedDefault(); ?>
+                    <?php foreach ($block->getDefaultTemplateOptions() as $option) : ?>
+                        <?php if ($option['group'] !== $group) : ?>
+                            <?= $group === null ? '' : '</optgroup>' ?>
+                            <?php $group = $option['group']; ?>
+                            <optgroup label="<?= $escaper->escapeHtmlAttr($group) ?>">
+                        <?php endif; ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($option['value']) ?>"<?= $option['value'] === $requested ? ' selected' : '' ?>>
+                            <?= $escaper->escapeHtml($option['label']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                    <?= $group === null ? '' : '</optgroup>' ?>
+                </select>
+                <button type="button" class="nebula-btn nebula-btn--ghost" data-testid="email-default-load"
+                        @click="loadDefault($refs.defaultText)">
+                    <?= $escaper->escapeHtml((string) __('Load')) ?>
+                </button>
+                </div>
+            </div>
+            <?php endif; ?>
             <div class="nebula-email-template-row">
                 <div class="min-w-0">
                     <label for="nebula-email-name" class="block mb-1 text-sm font-medium">
@@ -142,6 +172,13 @@ $textareaValue = static fn (string $value): string => "\n" . $escaper->escapeHtm
                            placeholder="<?= $escaper->escapeHtmlAttr((string) __('Email subject')) ?>">
                 </div>
             </div>
+            <?php if (!$block->isPartialMode()) : ?>
+            <p class="mt-2 text-sm">
+                <a class="underline" data-testid="email-footer-link" href="<?= $escaper->escapeUrl($block->getModeUrl('footer')) ?>">
+                    <?= $escaper->escapeHtml((string) __('Edit the email footer')) ?>
+                </a>
+            </p>
+            <?php endif; ?>
         </section>
         <?php endif; ?>
 

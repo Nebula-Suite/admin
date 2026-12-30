@@ -87,6 +87,7 @@
         "Magento\\InventoryCatalogApi": "magento/module-inventory-catalog-api",
         "Magento\\InventoryConfigurationApi": "magento/module-inventory-configuration-api",
         "Magento\\InventoryLowQuantityNotification": "magento/module-inventory-low-quantity-notification",
+        "Magento\\InventorySalesApi": "magento/module-inventory-sales-api",
         "Magento\\MediaStorage": "magento/module-media-storage",
         "Magento\\Newsletter": "magento/module-newsletter",
         "Magento\\Payment": "magento/module-payment",

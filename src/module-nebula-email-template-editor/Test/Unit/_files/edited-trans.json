@@ -1,0 +1,79 @@
+[
+    {
+        "name": "quotes in a double quoted string",
+        "source": "{{trans \"Hello\"}}",
+        "typed": "Say \"hi\", it's me",
+        "edited": "{{trans \"Say \\\"hi\\\", it's me\"}}",
+        "isHtml": false
+    },
+    {
+        "name": "quotes in a single quoted string",
+        "source": "{{trans 'Hello'}}",
+        "typed": "Say \"hi\", it's me",
+        "edited": "{{trans 'Say \"hi\", it\\'s me'}}",
+        "isHtml": false
+    },
+    {
+        "name": "a quote before a space",
+        "source": "{{trans \"Hello\"}}",
+        "typed": "a\" b",
+        "edited": "{{trans \"a\\\" b\"}}",
+        "isHtml": false
+    },
+    {
+        "name": "a backslash at the end",
+        "source": "{{trans \"Hello\"}}",
+        "typed": "C:\\",
+        "edited": "{{trans \"C:&#92;\"}}",
+        "isHtml": false
+    },
+    {
+        "name": "a backslash before a quote",
+        "source": "{{trans \"Hello\"}}",
+        "typed": "a\\\"b",
+        "edited": "{{trans \"a&#92;\\\"b\"}}",
+        "isHtml": false
+    },
+    {
+        "name": "braces and a pipe",
+        "source": "{{trans \"Hello\"}}",
+        "typed": "{{var x|raw}}",
+        "edited": "{{trans \"&#123;&#123;var x&#124;raw&#125;&#125;\"}}",
+        "isHtml": false
+    },
+    {
+        "name": "markup in an escaped string",
+        "source": "{{trans \"Hello\"}}",
+        "typed": "1 < 2 & <b>",
+        "edited": "{{trans \"1 < 2 & <b>\"}}",
+        "isHtml": false
+    },
+    {
+        "name": "an entity name in an escaped string",
+        "source": "{{trans \"Hello\"}}",
+        "typed": "a &amp; b",
+        "edited": "{{trans \"a &amp;amp; b\"}}",
+        "isHtml": false
+    },
+    {
+        "name": "markup in a raw string",
+        "source": "{{trans \"Hello\"|raw}}",
+        "typed": "1 < 2 & <b> &amp;",
+        "edited": "{{trans \"1 &lt; 2 &amp; &lt;b&gt; &amp;amp;\"|raw}}",
+        "isHtml": true
+    },
+    {
+        "name": "braces, a pipe and a backslash in a raw string",
+        "source": "{{trans 'Hello' |raw}}",
+        "typed": "{a|b} \\ it's",
+        "edited": "{{trans '&#123;a&#124;b&#125; &#92; it\\'s' |raw}}",
+        "isHtml": true
+    },
+    {
+        "name": "accents and an emoji",
+        "source": "{{trans \"Hello\"}}",
+        "typed": "Één 🙂",
+        "edited": "{{trans \"Één 🙂\"}}",
+        "isHtml": false
+    }
+]
