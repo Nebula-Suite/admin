@@ -519,10 +519,3 @@ $recordPicker->setData('trigger_class', 'nebula-btn nebula-btn--ghost nebula-btn
 
 </div>
 </div>
-
-<?php
-// An insert in the Source tab is written by Nebula_Quill's own rules. This page's layout removes the
-// global block (`nebula.quill.scripts`), so the bundle is loaded once.
-?>
-<link rel="stylesheet" href="<?= $escaper->escapeUrl($block->getViewFileUrl('js/dist/nebula-quill.css')) ?>">
-<script src="<?= $escaper->escapeUrl($block->getViewFileUrl('js/dist/nebula-quill.js')) ?>"></script>

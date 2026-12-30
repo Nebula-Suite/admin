@@ -23,7 +23,6 @@ import type {
     VarsMode,
 } from '../email/types';
 import { escapeAttr } from '../fields/emailTokenModel';
-import { placeInsertion } from '../email/placeInsertion';
 import { renderEmailTextPanel } from '../email/emailTextPanel';
 
 interface SaveResponse {
@@ -364,11 +363,7 @@ export function registerEmailEditor(): void {
             // ── Insert helpers (bridge Nebula's existing pickers) ────────────
             /** Insert at the caret of the source. */
             insertIntoSource(text: string): void {
-                const rebuild = window.NebulaQuill?.rebuildEmailSource;
-                this.core?.insertIntoSource(
-                    text,
-                    rebuild && ((source, change) => placeInsertion(source, change, rebuild)),
-                );
+                this.core?.insertIntoSource(text);
             },
             async insertVariable(): Promise<void> {
                 const directive = await window.NebulaDirective?.openVariable?.();
