@@ -12,6 +12,7 @@ declare(strict_types=1);
  *   open       nothing done with it, so it can be invoiced, shipped, held or canceled
  *   spare      invoiced, not shipped: the order sales-documents-requirejs.spec.ts ships
  *
+ * Developer mode only. Restocks the product on every run, so a long-lived shop never runs out.
  * Idempotent. An order is placed again only when a run has used it up, or when newer orders have
  * pushed it out of the range the specs probe. Prints the ids the sweeps read from the environment.
  */
@@ -23,17 +24,37 @@ use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\App\State;
 
 const SKU = 'nebula-pw-product';
+const SALABLE_QTY = 1000;
 
 /** Below SALES_DOC_PROBE_LIMIT, the number of ids sales-documents-requirejs.spec.ts walks down. */
 const REUSE_WITHIN = 10;
 
 $om = Bootstrap::create(BP, $_SERVER)->getObjectManager();
-$om->get(State::class)->setAreaCode('adminhtml');
+$appState = $om->get(State::class);
+$appState->setAreaCode('adminhtml');
+
+if ($appState->getMode() !== State::MODE_DEVELOPER) {
+    fwrite(STDERR, "REFUSING: this places orders and only runs in developer mode.\n");
+    exit(1);
+}
+
 $om->get(\Magento\Store\Model\StoreManagerInterface::class)->setCurrentStore(1);
 
 $resource = $om->get(ResourceConnection::class);
 $db = $resource->getConnection();
 $table = static fn (string $name): string => $resource->getTableName($name);
+
+// Unshipped orders from earlier runs keep their reservations, so these are added on top.
+$reserved = (float) $db->fetchOne(
+    'SELECT COALESCE(SUM(quantity), 0) FROM ' . $table('inventory_reservation') . ' WHERE sku = ?',
+    [SKU]
+);
+$sourceItem = $om->get(\Magento\InventoryApi\Api\Data\SourceItemInterfaceFactory::class)->create();
+$sourceItem->setSourceCode('default');
+$sourceItem->setSku(SKU);
+$sourceItem->setQuantity(SALABLE_QTY - min(0.0, $reserved));
+$sourceItem->setStatus(1);
+$om->get(\Magento\InventoryApi\Api\SourceItemsSaveInterface::class)->execute([$sourceItem]);
 
 $findOrder = static function (string $email, string $condition) use ($db, $table): int {
     $newest = (int) $db->fetchOne('SELECT COALESCE(MAX(entity_id), 0) FROM ' . $table('sales_order'));
