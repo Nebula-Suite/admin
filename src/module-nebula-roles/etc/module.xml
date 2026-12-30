@@ -8,6 +8,8 @@
             <module name="Magento_Catalog"/>
             <module name="Magento_CatalogImportExport"/>
             <module name="Magento_CatalogInventory"/>
+            <module name="Magento_ConfigurableProduct"/>
+            <module name="Magento_Eav"/>
             <module name="Nebula_Form"/>
             <module name="Nebula_Theme"/>
             <module name="Nebula_User"/>

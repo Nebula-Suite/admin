@@ -112,7 +112,10 @@ class RegistrationService
         $credential->setFriendlyName($this->cleanName($friendlyName));
         $credential->setAaguid((string) $record->aaguid);
 
-        return $this->credentialRepository->save($credential);
+        $saved = $this->credentialRepository->save($credential);
+
+        // The database fills created_at, so only a fresh read carries it.
+        return $this->credentialRepository->getById($saved->getEntityId());
     }
 
     /**

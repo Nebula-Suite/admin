@@ -56,6 +56,24 @@
                 <item name="Nebula_Roles::product_inventory" xsi:type="array">
                     <item name="qty" xsi:type="string">qty</item>
                     <item name="is_in_stock" xsi:type="string">is_in_stock</item>
+                    <item name="manage_stock" xsi:type="string">manage_stock</item>
+                    <item name="min_qty" xsi:type="string">min_qty</item>
+                    <item name="min_sale_qty" xsi:type="string">min_sale_qty</item>
+                    <item name="max_sale_qty" xsi:type="string">max_sale_qty</item>
+                    <item name="is_qty_decimal" xsi:type="string">is_qty_decimal</item>
+                    <item name="is_decimal_divided" xsi:type="string">is_decimal_divided</item>
+                    <item name="backorders" xsi:type="string">backorders</item>
+                    <item name="notify_stock_qty" xsi:type="string">notify_stock_qty</item>
+                    <item name="enable_qty_increments" xsi:type="string">enable_qty_increments</item>
+                    <item name="qty_increments" xsi:type="string">qty_increments</item>
+                    <item name="use_config_manage_stock" xsi:type="string">use_config_manage_stock</item>
+                    <item name="use_config_min_qty" xsi:type="string">use_config_min_qty</item>
+                    <item name="use_config_min_sale_qty" xsi:type="string">use_config_min_sale_qty</item>
+                    <item name="use_config_max_sale_qty" xsi:type="string">use_config_max_sale_qty</item>
+                    <item name="use_config_backorders" xsi:type="string">use_config_backorders</item>
+                    <item name="use_config_notify_stock_qty" xsi:type="string">use_config_notify_stock_qty</item>
+                    <item name="use_config_enable_qty_inc" xsi:type="string">use_config_enable_qty_inc</item>
+                    <item name="use_config_qty_increments" xsi:type="string">use_config_qty_increments</item>
                 </item>
             </argument>
         </arguments>

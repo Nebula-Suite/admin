@@ -10,6 +10,7 @@ use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Framework\Exception\AuthorizationException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Nebula\Form\Model\Field\FieldAclGuard;
+use Nebula\Roles\Model\StockValues;
 use Nebula\Roles\Model\ValueComparator;
 
 /**
@@ -133,12 +134,30 @@ class ProtectProductAttributes
                 continue;
             }
 
-            if (!ValueComparator::same($new, $stored[$code] ?? null)) {
+            if (
+                !ValueComparator::same($new, $stored[$code] ?? null)
+                && !$this->followsConfig($product, $stored, $code)
+            ) {
                 return $code;
             }
         }
 
         return null;
+    }
+
+    /**
+     * A "Use Config" field stays one. A REST read answers it with the configured value rather than
+     * the stored one, so sending that back is not a change.
+     *
+     * @param array<string, mixed> $stored
+     */
+    private function followsConfig(ProductInterface $product, array $stored, string $code): bool
+    {
+        $flag = $code === 'enable_qty_increments' ? 'use_config_enable_qty_inc' : 'use_config_' . $code;
+
+        return in_array($flag, StockValues::USE_CONFIG, true)
+            && !empty($stored[$flag])
+            && !empty($this->stockValue($product, $flag));
     }
 
     /**
@@ -168,8 +187,7 @@ class ProtectProductAttributes
         /** @var \Magento\CatalogInventory\Api\Data\StockItemInterface|null $stockItem */
         $stockItem = $old->getExtensionAttributes()?->getStockItem();
         if ($stockItem !== null) {
-            $values['qty'] = $stockItem->getQty();
-            $values['is_in_stock'] = $stockItem->getIsInStock();
+            $values = array_replace($values, StockValues::of($stockItem));
         }
 
         return $values;
@@ -180,7 +198,7 @@ class ProtectProductAttributes
      */
     private function carriesValueFor(ProductInterface $product, string $code): bool
     {
-        if ($code === 'qty' || $code === 'is_in_stock') {
+        if (in_array($code, StockValues::CODES, true)) {
             return $this->stockValue($product, $code) !== null;
         }
 
@@ -193,7 +211,7 @@ class ProtectProductAttributes
 
     private function newValue(ProductInterface $product, string $code): mixed
     {
-        if ($code === 'qty' || $code === 'is_in_stock') {
+        if (in_array($code, StockValues::CODES, true)) {
             return $this->stockValue($product, $code);
         }
 
@@ -231,7 +249,7 @@ class ProtectProductAttributes
         $stockItem = $product->getExtensionAttributes()?->getStockItem();
 
         if ($stockItem !== null) {
-            return $code === 'qty' ? $stockItem->getQty() : $stockItem->getIsInStock();
+            return StockValues::of($stockItem)[$code] ?? null;
         }
 
         return null;

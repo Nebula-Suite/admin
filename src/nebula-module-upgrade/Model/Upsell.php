@@ -24,7 +24,7 @@ class Upsell implements ArgumentInterface
     private const XML_MESSAGE = 'nebula_upgrade/upsell/message';
 
     private const DEFAULT_CTA_LABEL = 'Upgrade to Nebula Pro';
-    private const DEFAULT_CTA_URL = 'https://qoliber.com/nebula-pro';
+    private const DEFAULT_CTA_URL = 'https://nebula-suite.io/pro/';
 
     /** Per-feature default copy. The global config message (if set) overrides the message line. */
     private const FEATURE_DEFAULTS = [
