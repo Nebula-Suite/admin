@@ -427,10 +427,16 @@ selection. All of them sit in the layout container `nebula.dashboard.widgets`, a
 |---|---|---|
 | `nebula.dashboard.scope` | The scope bar: the period, and Magento's store switcher | none |
 | `nebula.dashboard.kpi` | Tiles for total sales, orders, average order value, new customers and returning customer rate, each with the change and a line per day (per week when the period is over 90 days) | `Magento_Sales::sales`, and `Magento_Customer::customer` for new customers |
+| `nebula.dashboard.sales` | Total sales as a line, with the period before it as a second line that can be hidden, and the same figures in a table | `Magento_Sales::sales` |
+| `nebula.dashboard.cards` | A container that puts its blocks side by side where there is room | none |
+| `nebula.dashboard.products` | In `nebula.dashboard.cards`: the five products that sold the most pieces | `Magento_Sales::sales` |
+| `nebula.dashboard.stores` | In `nebula.dashboard.cards`: total sales and share per store view. Not shown when the scope is one store view | `Magento_Sales::sales` |
 
 An admin only sees the tiles their role allows, and no tiles block when it allows none. The Lifetime Sales
 card above the widgets asks for `Magento_Sales::sales` too, which stock Magento does not. The theme's
-layout moves the block `store_switcher` into the scope bar.
+layout moves the block `store_switcher` into the scope bar, and removes `dashboard.totals`,
+`dashboard.diagrams`, `dashboard.diagrams.period` and `dashboard.chart.disabled`. The sales chart does not
+read Magento's Enable Charts setting.
 
 **Add a widget.** Put a block in the container from your own `adminhtml_dashboard_index.xml`:
 
@@ -450,7 +456,7 @@ layout moves the block `store_switcher` into the scope bar.
 and `getStoreIds()`, which is null for every store view. `Service\WidgetCache` keeps the figures for
 five minutes. Admins share the entry, so check the ACL before you read it and store figures only.
 
-**Place a widget elsewhere.** The tiles work without the scope bar, on any admin page with the
+**Place a widget elsewhere.** The widgets work without the scope bar, on any admin page with the
 Nebula theme. Two layout arguments, each optional, win over the page's scope:
 
 ```xml
