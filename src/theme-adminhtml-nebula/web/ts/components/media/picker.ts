@@ -1346,7 +1346,8 @@ export function registerMediaPicker(): void {
                     if (keepReasonInView && alert) {
                         requestAnimationFrame(() => {
                             const box = alert.getBoundingClientRect();
-                            const hit = document.elementFromPoint?.(box.x + box.width / 2, box.y + box.height / 2);
+                            // Near the top edge: a sticky header can cover the first line and leave the centre clear.
+                            const hit = document.elementFromPoint?.(box.x + box.width / 2, box.y + Math.min(4, box.height / 2));
 
                             if (hit !== undefined && (box.top < 0 || !alert.contains(hit))) {
                                 showReason();
