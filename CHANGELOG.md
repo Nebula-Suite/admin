@@ -44,6 +44,7 @@
 
 - The visual editor saves bulleted lists as bulleted lists, and nested lists stay nested. It stored every list as `<ol>` with a `data-list` attribute, which the storefront shows as a numbered list (Nebula-Suite/admin#178). Texts saved that way are not changed by the update. Find them by searching your product and category descriptions and CMS pages and blocks for `data-list="bullet"`, then open each one in the store view it was saved in and save it. A list with anything between its items, such as a directive or a comment, or with attributes of its own is left as it is and has to be changed in the HTML view.
 - The email template preview opened by its address is no longer blank (Nebula-Suite/admin#179).
+- `bin/magento nebula:compile` writes its manifest again. The form schema now allows `saveBack` on a button and `open` on a layout section, both used by the product and customer forms, and a test compiles every shipped definition (Nebula-Suite/admin#183).
 - Media library: after a refused delete the confirm dialog now closes, so the reason is readable. A bulk delete also reloads the listing, so files removed before the refusal no longer show. The reason stays in view in a scrolled image picker, is announced to screen readers, and focus returns to the refused file.
 
 - The Type column of the email template list names the type, and its filter no longer swaps HTML and Text.
