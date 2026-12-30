@@ -25,9 +25,9 @@ $titleId = $block->getNameInLayout() . '.title';
     <?php if ($products === []) : ?>
         <p class="nebula-widget-card-empty"><?= $escaper->escapeHtml(__('No products sold in this period.')) ?></p>
     <?php else : ?>
-        <ol class="nebula-sales-list">
+        <ol class="nebula-sales-list has-initials">
             <?php foreach ($products as $product) : ?>
-                <li class="nebula-sales-row has-initial">
+                <li class="nebula-sales-row">
                     <span class="nebula-sales-initial" aria-hidden="true"><?= $escaper->escapeHtml($product['initial']) ?></span>
                     <span class="nebula-sales-name">
                         <?= $escaper->escapeHtml($product['name']) ?>

@@ -210,8 +210,8 @@
 }
 
 .nebula-sales-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--nebula-spacing-md);
   margin: 0;
   padding: 0;
@@ -220,15 +220,17 @@
   color: var(--nebula-text-primary);
 }
 
-.nebula-sales-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.125rem var(--nebula-spacing-md);
+.nebula-sales-list.has-initials {
+  grid-template-columns: auto minmax(0, 1fr) auto;
 }
 
-.nebula-sales-row.has-initial {
-  grid-template-columns: auto minmax(0, 1fr) auto;
+/* The rows share their columns, so that every bar has the same full length. */
+.nebula-sales-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  row-gap: 0.125rem;
 }
 
 .nebula-sales-initial {
