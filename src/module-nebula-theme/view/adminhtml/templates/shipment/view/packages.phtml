@@ -10,14 +10,14 @@ $carrierHelper = $block->getData('carrierHelper');
 $customs = $block->displayCustomsValue();
 ?>
 <div x-data>
-    <button type="button" class="nebula-btn nebula-btn--ghost" @click="$refs.packages.showModal()">
+    <button type="button" class="nebula-btn nebula-btn-ghost" @click="$refs.packages.showModal()">
         <?= $escaper->escapeHtml(__('Show Packages')) ?>
     </button>
     <dialog x-ref="packages" class="nebula-modal" aria-labelledby="nebula-packages-title"
             @click.self="$el.close()">
-        <div class="nebula-modal--frame relative w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
-            <div class="nebula-modal__head shrink-0">
-                <h2 id="nebula-packages-title" class="nebula-modal__title"><?= $escaper->escapeHtml(__('Packages')) ?></h2>
+        <div class="nebula-modal-frame relative w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+            <div class="nebula-modal-head shrink-0">
+                <h2 id="nebula-packages-title" class="nebula-modal-title"><?= $escaper->escapeHtml(__('Packages')) ?></h2>
             </div>
             <div class="px-6 py-4 flex flex-col gap-4 overflow-y-auto">
                 <?php foreach ($block->getPackages() as $packageId => $package) : ?>
@@ -53,18 +53,18 @@ $customs = $block->displayCustomsValue();
                     }
                     ?>
                     <section>
-                        <h3 class="nebula-tree__heading mb-3 block">
+                        <h3 class="nebula-tree-heading mb-3 block">
                             <?= $escaper->escapeHtml(__('Package') . ' ' . $packageId) ?>
                         </h3>
                         <dl class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-3">
                             <?php foreach ($rows as $label => $value) : ?>
                                 <div>
-                                    <dt class="nebula-info__label"><?= $escaper->escapeHtml($label) ?></dt>
-                                    <dd class="nebula-info__value"><?= $escaper->escapeHtml((string) $value) ?></dd>
+                                    <dt class="nebula-info-label"><?= $escaper->escapeHtml($label) ?></dt>
+                                    <dd class="nebula-info-value"><?= $escaper->escapeHtml((string) $value) ?></dd>
                                 </div>
                             <?php endforeach; ?>
                         </dl>
-                        <div class="nebula-doc-table__scroll">
+                        <div class="nebula-doc-table-scroll">
                             <table class="nebula-doc-table">
                                 <thead>
                                     <tr>
@@ -99,7 +99,7 @@ $customs = $block->displayCustomsValue();
                 <button type="button" class="nebula-btn nebula-btn-ghost" @click="$refs.packages.close()">
                     <?= $escaper->escapeHtml(__('Close')) ?>
                 </button>
-                <a href="<?= $escaper->escapeUrl($block->getPrintButton()) ?>" class="nebula-btn nebula-btn--primary">
+                <a href="<?= $escaper->escapeUrl($block->getPrintButton()) ?>" class="nebula-btn nebula-btn-primary">
                     <?= $escaper->escapeHtml(__('Print')) ?>
                 </a>
             </div>

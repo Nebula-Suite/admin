@@ -4,6 +4,7 @@
 
 ### Added
 
+- Order view: PayPal Authorize. Shipment view: Create Shipping Label, Print Shipping Label and Show Packages (Nebula-Suite/admin#36).
 - A new email template can start from one of Magento's default texts, and templates link to the footer editor (Nebula-Suite/admin#139).
 - Order view: the Edit button, on orders Magento lets you edit and for roles with both the "Edit" and "Create" sales rights. It asks first, because editing cancels the order and places a new one (Nebula-Suite/admin#36).
 - Order address page: Validate VAT Number under the VAT field, as New Order already had. Both pages now share `Nebula_Theme::order/partials/vat-check.phtml`; `AddressForm::getVatValidateUrl()` is gone (Nebula-Suite/admin#36).
@@ -20,6 +21,8 @@
 - `Nebula\Theme\Api\V1\ProductGridFilterInterface` lets a module own a filter on the product grid (Nebula-Suite/admin#53). Bind handlers on the `filterHandlers` argument of `ProductProvider`; a handler claims a request filter field and applies it to the product collection, for example stock status across all product types. With none bound the grid is unchanged.
 
 ### Fixed
+
+- The shipping label packaging dialog opens as a styled dialog with focus inside it, on New Shipment too (Nebula-Suite/admin#36).
 
 - Media library: after a refused delete the confirm dialog now closes, so the reason is readable. A bulk delete also reloads the listing, so files removed before the refusal no longer show. The reason stays in view in a scrolled image picker, is announced to screen readers, and focus returns to the refused file.
 

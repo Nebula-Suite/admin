@@ -297,14 +297,15 @@ class OrderView extends Template
     public function canAuthorizePayment(): bool
     {
         $order = $this->getOrder();
+        $payment = $order instanceof Order ? $order->getPayment() : null;
 
-        return $order instanceof Order
+        return $payment instanceof Order\Payment
             && $this->authorization->isAllowed('Magento_Paypal::authorization')
             && !$order->canUnhold()
             && !$order->isPaymentReview()
             && !$order->isCanceled()
             && !in_array($order->getState(), [Order::STATE_COMPLETE, Order::STATE_CLOSED], true)
-            && $this->paypalExpress->isOrderAuthorizationAllowed($order->getPayment());
+            && $this->paypalExpress->isOrderAuthorizationAllowed($payment);
     }
 
     public function getAuthorizePaymentUrl(): string
