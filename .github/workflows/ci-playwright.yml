@@ -243,6 +243,15 @@ jobs:
           grep '^MERCH_CATEGORY_ID=' seed.log >> "$GITHUB_ENV"
           rm seed.log
 
+      # The sales specs and the screen sweeps open these orders. Runs after seed.php, which makes the
+      # product they hold, and replaces only the ones an earlier run used up.
+      - name: Seed the sales orders
+        run: |
+          cd "$NEBULA_E2E_SHOP_ROOT"
+          php "$CLONE/tests/playwright/fixtures/seed-orders.php" | tee orders.log
+          grep '^SWEEP_' orders.log >> "$GITHUB_ENV"
+          rm orders.log
+
       - name: Install the suite
         run: |
           cd "$CLONE/tests/playwright"

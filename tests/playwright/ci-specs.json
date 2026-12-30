@@ -2,6 +2,7 @@
     "blocking": [
         "admin-empty-submit-sweep.spec.ts",
         "admin-first-login-journey.spec.ts",
+        "admin-inline-handler-sweep.spec.ts",
         "admin-legacy-grid-sweep.spec.ts",
         "admin-real-submit.spec.ts",
         "admin-sync.spec.ts",
@@ -39,6 +40,9 @@
         "product-hidden-tab-save.spec.ts",
         "quill-escape.spec.ts",
         "quill-roundtrip.spec.ts",
+        "sales-conditional-rows.spec.ts",
+        "sales-document-actions.spec.ts",
+        "sales-documents-requirejs.spec.ts",
         "sales-order-acl.spec.ts",
         "sales-pickup-notify.spec.ts",
         "saved-views.spec.ts",
@@ -48,10 +52,6 @@
         "window-form-key.spec.ts"
     ],
     "excluded": [
-        {
-            "spec": "admin-inline-handler-sweep.spec.ts",
-            "why": "Needs an order: order view, invoice and shipment screens redirect to the grid without order id 1"
-        },
         {
             "spec": "admin-legacy-require-sweep.spec.ts",
             "why": "Needs an order: order view, invoice and shipment redirect to the grid, creditmemo new returns 404"
@@ -127,18 +127,6 @@
         {
             "spec": "role-templates.spec.ts",
             "why": "Every test skips on the CI shop (Pro feature or roles project)"
-        },
-        {
-            "spec": "sales-document-actions.spec.ts",
-            "why": "Needs an invoiced, shipped and refunded order; the CI shop has no orders"
-        },
-        {
-            "spec": "sales-conditional-rows.spec.ts",
-            "why": "Needs a customer on New Order and a fixture order; the CI shop has neither"
-        },
-        {
-            "spec": "sales-documents-requirejs.spec.ts",
-            "why": "Needs orders on the sales order grid; the CI shop has none"
         },
         {
             "spec": "admin-first-login-totp.spec.ts",
