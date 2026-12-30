@@ -28,7 +28,7 @@ function group(page: Page, name: string): Locator {
  * @returns {Locator}
  */
 function codes(panel: Locator): Locator {
-    return panel.locator('[data-attr-id] .nebula-tree__name');
+    return panel.locator('[data-attr-id] [x-text="attr.code"]');
 }
 
 /**
@@ -43,13 +43,25 @@ function row(panel: Locator, code: string): Locator {
 }
 
 /**
+ * One row of the unassigned list.
+ *
+ * @param {Page} page The admin page, on an attribute set edit screen.
+ * @param {string} code The attribute code.
+ * @returns {Locator}
+ */
+function unassignedRow(page: Page, code: string): Locator {
+    return page.locator('div:has(> div > [x-text="attr.code"]):has([title="Assign to group"])')
+        .filter({ has: page.getByText(code, { exact: true }) });
+}
+
+/**
  * The group names, in the order shown.
  *
  * @param {Page} page The admin page, on an attribute set edit screen.
  * @returns {Promise<string[]>}
  */
 async function groupNames(page: Page): Promise<string[]> {
-    return page.locator('[data-group-id] .nebula-tree__link').allTextContents();
+    return page.locator('[data-group-id] [x-text="group.name"]').allTextContents();
 }
 
 /**
@@ -93,9 +105,9 @@ test.describe('Attribute set buttons', () => {
         const toggles = page.getByRole('button', { name: /^Toggle group / });
         const groupCount = await toggles.count();
         await page.getByRole('button', { name: 'Collapse all' }).click();
-        await expect(page.locator('.nebula-tree__toggle[aria-expanded="false"]')).toHaveCount(groupCount);
+        await expect(page.getByRole('button', { name: /^Toggle group /, expanded: false })).toHaveCount(groupCount);
         await page.getByRole('button', { name: 'Expand all' }).click();
-        await expect(page.locator('.nebula-tree__toggle[aria-expanded="true"]')).toHaveCount(groupCount);
+        await expect(page.getByRole('button', { name: /^Toggle group /, expanded: true })).toHaveCount(groupCount);
 
         await page.getByRole('button', { name: 'Add Group' }).click();
         await page.getByRole('dialog').getByRole('textbox').fill(groupName);
@@ -108,8 +120,8 @@ test.describe('Attribute set buttons', () => {
             .first();
         const removable = source.locator('[data-attr-id]')
             .filter({ has: page.locator('button[title="Remove from group"]:visible') });
-        const first = (await removable.nth(0).locator('.nebula-tree__name').textContent())!.trim();
-        const second = (await removable.nth(1).locator('.nebula-tree__name').textContent())!.trim();
+        const first = (await removable.nth(0).locator('[x-text="attr.code"]').textContent())!.trim();
+        const second = (await removable.nth(1).locator('[x-text="attr.code"]').textContent())!.trim();
         const sourceId = await source.getAttribute('data-group-id');
         const from = page.locator(`[data-group-id="${sourceId}"]`);
         for (const code of [first, second]) {
@@ -119,14 +131,12 @@ test.describe('Attribute set buttons', () => {
 
         await added.getByRole('button', { name: 'Add Attribute' }).click();
         await added.getByRole('textbox', { name: 'Search attributes in this group' }).fill(first);
-        await added.locator('.nebula-grid__menu-item')
+        await added.getByRole('button')
             .filter({ has: page.getByText(first, { exact: true }) }).click();
         await expect(codes(added)).toHaveText([first]);
 
         await page.getByRole('textbox', { name: 'Search unassigned attributes' }).fill(second);
-        const loose = page.locator('.nebula-tree__node')
-            .filter({ has: page.getByTitle('Assign to group') })
-            .filter({ has: page.getByText(second, { exact: true }) });
+        const loose = unassignedRow(page, second);
         await loose.getByTitle('Assign to group').click();
         await loose.getByRole('button', { name: groupName, exact: true }).click();
         await expect(codes(added)).toHaveText([first, second]);
@@ -137,7 +147,7 @@ test.describe('Attribute set buttons', () => {
         await expect(codes(added)).toHaveText([first, second]);
         await row(added, second).getByTitle('Move Up').click();
 
-        const header = added.locator('.nebula-tree__group-head');
+        const header = added.locator('div:has(> [title="Rename"])');
         await header.getByTitle('Move Up').click();
         await expect.poll(async () => (await groupNames(page)).at(-2)).toBe(groupName);
         await header.getByTitle('Move Down').click();
@@ -163,9 +173,7 @@ test.describe('Attribute set buttons', () => {
 
         await expect(group(page, renamed)).toHaveCount(0);
         await page.getByRole('textbox', { name: 'Search unassigned attributes' }).fill(second);
-        const unassigned = page.locator('.nebula-tree__node')
-            .filter({ has: page.getByTitle('Assign to group') })
-            .filter({ has: page.getByText(second, { exact: true }) });
+        const unassigned = unassignedRow(page, second);
         await expect(unassigned).toBeVisible();
 
         await page.getByRole('button', { name: 'Delete', exact: true }).click();
