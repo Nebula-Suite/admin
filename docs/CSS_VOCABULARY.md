@@ -227,7 +227,7 @@ CSS against these rather than against literal colours, and it follows every skin
 | `--nebula-chart-tooltip-text` | `#111827` |
 | `--nebula-chart-point-border` | `#1f2937` |
 
-## Component classes, `.nebula-*` (1070 in the shipped stylesheet)
+## Component classes, `.nebula-*` (1081 in the shipped stylesheet)
 
 Grouped by the source file under `css/source/` that defines them, which is where to read
 what a class does before overriding it in a child theme or a module stylesheet.
@@ -291,6 +291,10 @@ what a class does before overriding it in a child theme or a module stylesheet.
 ### `components/image-preview.css`
 
 `.nebula-lightbox`, `.nebula-lightbox__close`, `.nebula-lightbox__img`, `.nebula-lightbox__panel`, `.nebula-modal__close`
+
+### `components/kpi.css`
+
+`.nebula-dashboard-scope`, `.nebula-dashboard-scope-period`, `.nebula-dashboard-widgets`, `.nebula-kpi`, `.nebula-kpi-change`, `.nebula-kpi-label`, `.nebula-kpi-note`, `.nebula-kpi-tile`, `.nebula-kpi-tiles`, `.nebula-kpi-trend`, `.nebula-kpi-value`
 
 ### `components/media-gallery.css`
 

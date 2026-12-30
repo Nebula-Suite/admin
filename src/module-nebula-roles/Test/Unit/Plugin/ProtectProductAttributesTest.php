@@ -8,11 +8,13 @@ use Magento\Authorization\Model\UserContextInterface;
 use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Model\Product;
+use Magento\CatalogInventory\Model\Stock\Item;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Exception\AuthorizationException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use PHPUnit\Framework\TestCase;
 use Nebula\Form\Model\Field\FieldAclGuard;
+use Nebula\Roles\Model\StockValues;
 use Nebula\Roles\Plugin\ProtectProductAttributes;
 
 /**
@@ -238,6 +240,70 @@ class ProtectProductAttributesTest extends TestCase
         $this->expectExceptionMessageMatches('/qty/');
 
         $plugin->beforeSave($this->createMock(ProductRepositoryInterface::class), $product);
+    }
+
+    public function testSendingBackTheConfiguredValueOfAUseConfigFieldIsNotAChange(): void
+    {
+        $stored = ['max_sale_qty' => '0.0000', 'use_config_max_sale_qty' => '1'];
+        [$plugin, $product] = $this->stockRoundTrip(
+            ['max_sale_qty' => 10000, 'use_config_max_sale_qty' => true, 'notify_stock_qty' => 1,
+                'use_config_notify_stock_qty' => true, 'enable_qty_increments' => false,
+                'use_config_enable_qty_inc' => true],
+            $stored + ['use_config_notify_stock_qty' => '1', 'enable_qty_increments' => '1',
+                'use_config_enable_qty_inc' => '1']
+        );
+
+        $result = $plugin->beforeSave($this->createMock(ProductRepositoryInterface::class), $product);
+
+        self::assertSame($product, $result[0]);
+    }
+
+    public function testSwitchingUseConfigOffIsAChange(): void
+    {
+        [$plugin, $product] = $this->stockRoundTrip(
+            ['max_sale_qty' => 7, 'use_config_max_sale_qty' => false],
+            ['max_sale_qty' => '0.0000', 'use_config_max_sale_qty' => '1']
+        );
+
+        $this->expectException(AuthorizationException::class);
+
+        $plugin->beforeSave($this->createMock(ProductRepositoryInterface::class), $product);
+    }
+
+    /**
+     * A REST save by a role without the inventory permission.
+     *
+     * @param array<string, mixed> $sent
+     * @param array<string, mixed> $stored
+     */
+    private function stockRoundTrip(array $sent, array $stored): array
+    {
+        $authorization = $this->createMock(AuthorizationInterface::class);
+        $authorization->method('isAllowed')->willReturn(false);
+        $guard = new FieldAclGuard(
+            $authorization,
+            ['Nebula_Roles::product_inventory' => StockValues::CODES]
+        );
+
+        $withStock = function (array $values): Product {
+            $item = $this->createMock(Item::class);
+            $item->method('getData')->willReturnCallback(static fn (string $k = ''): mixed => $values[$k] ?? null);
+            $extension = $this->createMock(ProductExtensionWithStockItem::class);
+            $extension->method('getStockItem')->willReturn($item);
+            $product = $this->createMock(Product::class);
+            $product->method('getSku')->willReturn('SKU-1');
+            $product->method('getData')->willReturnCallback(static fn (string $k = ''): mixed => $k === '' ? [] : null);
+            $product->method('getExtensionAttributes')->willReturn($extension);
+
+            return $product;
+        };
+
+        $repository = $this->createMock(ProductRepositoryInterface::class);
+        $repository->method('get')->willReturn($withStock($stored));
+        $userContext = $this->createMock(UserContextInterface::class);
+        $userContext->method('getUserId')->willReturn(1);
+
+        return [new ProtectProductAttributes($guard, $repository, $userContext), $withStock($sent)];
     }
 
     public function testUnprotectedAttributesAreNeverConsidered(): void

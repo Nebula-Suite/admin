@@ -61,7 +61,10 @@ class Verifier implements AdminRegistrationVerifierInterface
         $credential->setFriendlyName($friendlyName ?: $this->defaultName());
         $credential->setAaguid((string) $record->aaguid);
 
-        return $this->credentialRepository->save($credential);
+        $saved = $this->credentialRepository->save($credential);
+
+        // The database fills created_at, so only a fresh read carries it.
+        return $this->credentialRepository->getById($saved->getEntityId());
     }
 
     private function defaultName(): string
