@@ -21,6 +21,8 @@
 
 ### Fixed
 
+- Reviews: Save Review in the New Review dialog works. It answered "Select a product for this review." even with a product picked (Nebula-Suite/admin#212).
+- Reviews: the address of Magento's own New Review page, where clicking a product did nothing, now opens that dialog (Nebula-Suite/admin#212).
 - Media library: after a refused delete the confirm dialog now closes, so the reason is readable. A bulk delete also reloads the listing, so files removed before the refusal no longer show. The reason stays in view in a scrolled image picker, is announced to screen readers, and focus returns to the refused file.
 
 - The Type column of the email template list names the type, and its filter no longer swaps HTML and Text.

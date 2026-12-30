@@ -22,6 +22,7 @@ interface RatingDimension {
 interface ReviewModalConfig {
     postUrl?: string;
     ratings?: RatingDimension[];
+    open?: boolean;
 }
 
 interface ReviewModalState {
@@ -41,7 +42,7 @@ interface ReviewModalState {
 export function registerReviewModal(): void {
     const install = (): void => {
         window.Alpine?.data('nebulaReviewModal', (config: ReviewModalConfig = {}) => ({
-            modalOpen: false,
+            modalOpen: config.open ?? false,
             postUrl: config.postUrl ?? '',
             ratings: config.ratings ?? [],
             // Pre-seed every dimension to 0 (unrated) so Alpine tracks the keys.
@@ -78,8 +79,9 @@ export function registerReviewModal(): void {
 
             onSubmit(event: Event): void {
                 const form = this.$refs.reviewForm as HTMLFormElement | undefined;
-                const productInput = form?.querySelector<HTMLInputElement>('input[name="product_id"]');
-                if (!productInput || productInput.value === '') {
+                // The picker also renders a blank `product_id` ahead of the chosen one.
+                const productInputs = form?.querySelectorAll<HTMLInputElement>('input[name="product_id"]') ?? [];
+                if (![...productInputs].some((input) => input.value !== '')) {
                     event.preventDefault();
                     window.nebulaToast?.('warning', t('Select a product for this review.'));
                     return;
