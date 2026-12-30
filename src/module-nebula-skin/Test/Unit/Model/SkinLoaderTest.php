@@ -306,8 +306,13 @@ class SkinLoaderTest extends TestCase
         $css = $this->compact($this->loader(['Vendor_One'], $skin['id'])->getInlineCss());
         preg_match('/^:root\{([^}]*)\}(?:\.dark\{([^}]*)\})?$/', $css, $match);
 
-        $defaults = ['--nebula-color-warning' => '#f59e0b', '--nebula-color-error-solid' => '#dc2626'];
-        $foregrounds = ['--nebula-color-warning' => '--nebula-on-warning', '--nebula-color-error-solid' => '--nebula-on-error'];
+        $defaults = ['--nebula-color-warning' => '#f59e0b', '--nebula-color-error-solid' => '#dc2626', '--nebula-color-success' => '#10b981', '--nebula-color-info' => '#3b82f6'];
+        $foregrounds = [
+            '--nebula-color-warning' => '--nebula-on-warning',
+            '--nebula-color-error-solid' => '--nebula-on-error',
+            '--nebula-color-success' => '--nebula-on-success',
+            '--nebula-color-info' => '--nebula-on-info',
+        ];
         $contrast = new Contrast();
 
         foreach (['light' => $match[1], 'dark' => ($match[1] . ';' . ($match[2] ?? ''))] as $mode => $body) {

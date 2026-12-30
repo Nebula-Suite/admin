@@ -44,6 +44,8 @@ CSS against these rather than against literal colours, and it follows every skin
 | `--nebula-primary-hover` | `var(--color-nebula-500)` |
 | `--nebula-primary-fill-hover` | `color-mix(in srgb, var(--nebula-primary) 88%, #000)` |
 | `--nebula-on-primary` | `#ffffff` |
+| `--nebula-on-success` | `#111827` |
+| `--nebula-on-info` | `#111827` |
 | `--nebula-on-warning` | `#111827` |
 | `--nebula-on-error` | `#ffffff` |
 | `--nebula-link` | `light-dark(var(--nebula-primary), var(--color-nebula-300))` |
