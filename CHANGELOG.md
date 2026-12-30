@@ -21,7 +21,7 @@
 
 ### Fixed
 
-- The media page and the image picker work on a narrow screen: folders sit above the files, the details of a file open in their place, and on touch screens the folder and file buttons are always shown.
+- The media page and the image picker work on a narrow screen: folders sit above the files, the details of a file open in their place, and on touch screens the folder and file buttons are always shown. The delete confirmation opens inside the window and a refused delete from a tile brings its reason into view. Escape closes the delete confirmation on the media page.
 - Media library: after a refused delete the confirm dialog now closes, so the reason is readable. A bulk delete also reloads the listing, so files removed before the refusal no longer show. The reason stays in view in a scrolled image picker, is announced to screen readers, and focus returns to the refused file.
 
 - The Type column of the email template list names the type, and its filter no longer swaps HTML and Text.

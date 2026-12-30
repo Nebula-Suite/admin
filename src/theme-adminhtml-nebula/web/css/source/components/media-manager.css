@@ -558,6 +558,7 @@
     background-color: color-mix(in srgb, var(--nebula-color-error) 12%, transparent);
     font-size: var(--nebula-font-size-sm);
     color: var(--nebula-ink-error);
+    overflow-wrap: anywhere;
 }
 
 .nebula-media__loading {
@@ -1120,6 +1121,20 @@
     padding: 0.5rem 1.25rem 0;
     color: var(--nebula-text-secondary);
     font-size: var(--nebula-font-size-xs);
+}
+
+.nebula-media-confirm {
+    position: absolute;
+    z-index: 20;
+}
+
+/* The Media page grows with its files, so a confirmation centred on the panel can open far off
+   screen. The manager never stacks at 80rem and up. */
+@media (width < 80rem) {
+    .nebula-media-gallery .nebula-media-confirm {
+        position: fixed;
+        z-index: 50;
+    }
 }
 
 /* ------------------------------------------------------------------------------- narrow widths */

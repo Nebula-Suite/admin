@@ -290,3 +290,72 @@ for (const host of ['media page', 'picker'] as const) {
         });
     });
 }
+
+test('Escape closes the delete confirmation on the media page', async ({ page }) => {
+    await page.goto(adminUrl('nebulamedia/gallery'), { waitUntil: 'domcontentloaded' });
+    const frame = page.locator('.nebula-media-gallery');
+    await frame.locator('.nebula-media-tile').first().hover();
+    await frame.locator('.nebula-media-tile__delete').first().click();
+
+    const confirm = frame.locator('.nebula-scrim + div');
+    await expect(confirm).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(confirm).toBeHidden();
+});
+
+/**
+ * On a phone the Media page is as tall as its files, so whatever centres on the whole panel or
+ * sits at its top can be far from the window. Nothing here may click before measuring what it
+ * opened: Playwright would scroll it into view and hide exactly that.
+ */
+for (const size of [{ width: 320, height: 640 }, { width: 390, height: 844 }]) {
+    for (const host of ['media page', 'picker'] as const) {
+        test.describe(`deleting from a lower tile, ${host} at ${size.width}px`, () => {
+            test.use({ viewport: size, hasTouch: true });
+
+            test('asks and answers inside the window', async ({ page }) => {
+                const reason = 'Cannot delete: still used in CMS content.';
+                await page.route(/nebulamedia\/browser\/contents/, async (route) => {
+                    const response = await route.fetch();
+                    const body = await response.json();
+                    const file = body.data.files[0];
+                    if (file) {
+                        body.data.files = Array.from({ length: 16 }, (_, index) => ({ ...file, id: `${file.id}-${index}` }));
+                    }
+                    await route.fulfill({ response, json: body });
+                });
+                await page.route(/nebulamedia\/browser\/deleteFile/, (route) => route.fulfill({
+                    json: { success: false, message: reason },
+                }));
+                await page.goto(adminUrl(host === 'picker' ? EDITOR_ROUTE : 'nebulamedia/gallery'), {
+                    waitUntil: 'domcontentloaded',
+                });
+                if (host === 'picker') {
+                    await page.evaluate(() => {
+                        void window.NebulaMedia?.open();
+                    });
+                }
+
+                const frame = host === 'picker' ? picker(page) : page.locator('.nebula-media-gallery');
+                await frame.locator('.nebula-media-tile__delete').last().tap();
+
+                const confirm = frame.locator('.nebula-scrim + div');
+                await expect(confirm).toBeVisible();
+                const box = (await confirm.boundingBox())!;
+                expect(box.y).toBeGreaterThanOrEqual(0);
+                expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+
+                await confirm.getByRole('button', { name: 'Delete', exact: true }).click();
+
+                const alert = frame.locator('.nebula-media-library [role="alert"]');
+                await expect(alert).toHaveText(reason);
+                await expect.poll(() => alert.evaluate((element) => {
+                    const rect = element.getBoundingClientRect();
+
+                    return rect.top >= 0
+                        && element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+                })).toBe(true);
+            });
+        });
+    }
+}

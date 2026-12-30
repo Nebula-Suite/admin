@@ -1262,7 +1262,7 @@ export function registerMediaPicker(): void {
                     await this.load(this.currentPath.id, this.page);
                     // Last, because load() clears the message.
                     this.errorMessage = message;
-                    this.focusFile(current);
+                    this.focusFile(current, true);
                 } finally {
                     this.busy = false;
                 }
@@ -1297,8 +1297,9 @@ export function registerMediaPicker(): void {
              * Moves focus to a file's tile, or to the message when the tile is gone or hidden.
              *
              * @param fileId
+             * @param keepReasonInView  Move on to the message when the focused tile leaves it unseen.
              */
-            focusFile(fileId: string): void {
+            focusFile(fileId: string, keepReasonInView = false): void {
                 const component = this as unknown as { $root: HTMLElement; $nextTick?(callback: () => void): void };
                 // Read now: the element that asked may be gone by the next tick.
                 const root = component.$root;
@@ -1306,18 +1307,32 @@ export function registerMediaPicker(): void {
                 component.$nextTick?.(() => {
                     const tile = root.querySelector<HTMLElement>(`[data-file-id="${fileId}"]`);
 
+                    const alert = root.querySelector<HTMLElement>('[role="alert"]');
+                    const showReason = (): void => {
+                        alert?.focus({ preventScroll: true });
+                        // x-show reveals the message a frame later, and until then there is no height to scroll to.
+                        requestAnimationFrame(() => alert?.scrollIntoView({ block: 'center' }));
+                    };
+
                     // A tile behind the narrow layout's details is still in the page but takes no focus.
-                    if (tile?.getClientRects().length) {
-                        tile.focus();
+                    if (!tile?.getClientRects().length) {
+                        showReason();
 
                         return;
                     }
 
-                    const alert = root.querySelector<HTMLElement>('[role="alert"]');
+                    tile.focus();
 
-                    alert?.focus({ preventScroll: true });
-                    // x-show reveals the message a frame later, and until then there is no height to scroll to.
-                    requestAnimationFrame(() => alert?.scrollIntoView({ block: 'center' }));
+                    if (keepReasonInView && alert) {
+                        requestAnimationFrame(() => {
+                            const box = alert.getBoundingClientRect();
+                            const hit = document.elementFromPoint?.(box.x + box.width / 2, box.y + box.height / 2);
+
+                            if (hit !== undefined && (box.top < 0 || !alert.contains(hit))) {
+                                showReason();
+                            }
+                        });
+                    }
                 });
             },
 
