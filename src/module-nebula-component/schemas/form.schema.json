@@ -617,6 +617,16 @@
                 "title": "ACL resource gating the button",
                 "description": "Hides it from roles that could not use it anyway. The controller behind the route is still what decides.",
                 "type": "string"
+              },
+              "ifConfig": {
+                "title": "Config flag that shows the button",
+                "description": "Config path. The button exists only while the flag is on.",
+                "type": "string"
+              },
+              "unlessConfig": {
+                "title": "Config flag that hides the button",
+                "description": "Config path. The button exists only while the flag is off.",
+                "type": "string"
               }
             }
           }
@@ -1112,6 +1122,11 @@
           "title": "Mask refills when cleared",
           "description": "EAV forms only, with `maskConfig`: a cleared field refills at once instead of at the next change to its sources.",
           "type": "boolean"
+        },
+        "resetToConfig": {
+          "title": "Reset to config default",
+          "description": "Textarea only: a button that puts back the default-scope value of this config path.",
+          "type": "string"
         },
         "submitName": {
           "title": "Submit name override",
