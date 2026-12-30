@@ -6,8 +6,11 @@ namespace Nebula\Passkey\Test\Unit\Block\Adminhtml;
 
 use Magento\Backend\Block\Template\Context;
 use Magento\Backend\Model\Auth\Session as BackendAuthSession;
+use Magento\Directory\Helper\Data as DirectoryHelper;
 use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\Json\Helper\Data as JsonHelper;
+use Magento\Framework\TestFramework\Unit\Helper\ObjectManager as UnitObjectManagerHelper;
 use Nebula\Passkey\Block\Adminhtml\DeviceOffer;
 use Nebula\Passkey\Controller\Adminhtml\Passkey\Index as PasskeysPage;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -31,6 +34,12 @@ class DeviceOfferTest extends TestCase
 
         $session = $this->createStub(BackendAuthSession::class);
         $session->method('isLoggedIn')->willReturn($isLoggedIn);
+
+        // The parent block takes these two from the object manager.
+        (new UnitObjectManagerHelper($this))->prepareObjectManager([
+            [JsonHelper::class, $this->createStub(JsonHelper::class)],
+            [DirectoryHelper::class, $this->createStub(DirectoryHelper::class)],
+        ]);
 
         return new DeviceOffer($context, $session);
     }
