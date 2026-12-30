@@ -6,6 +6,7 @@
 
 - Command palette: records appear as each source answers instead of after the last one, below the rows already shown, and screen readers hear one result count when the search is done (Nebula-Suite/admin#176).
 - Command palette: the search field is a combobox over a list of options, so screen readers hear the highlighted row, and pinned rows say so (Nebula-Suite/admin#186).
+**The first cron run after this update permanently deletes every file that has been in the hidden media trash (`pub/media/nebula/trash/`) for more than 30 days.** Copy that folder first if you want to keep any of them.
 
 ### Added
 
@@ -47,6 +48,7 @@
 - `bin/magento nebula:compile` writes its manifest again. The form schema now allows `saveBack` on a button and `open` on a layout section, both used by the product and customer forms, and a test compiles every shipped definition (Nebula-Suite/admin#183).
 - The new product form keeps what the merchant typed after a refused save, such as a URL key that is already taken (Nebula-Suite/admin#181). This covers the fields, websites, categories, stock per source, options, tier prices, linked products and pictures. When Magento refuses the save before it has processed new pictures, a notice asks to upload them again. Configurable variations, bundle options, grouped products and downloadable links are not refilled yet.
 - A new CMS page or block starts enabled, as in Magento. The Enable toggle started on No, so a saved page answered 404 until someone switched it on.
+- The hidden media trash is now emptied: a daily cron job (`nebula_media_purge_trash`) deletes files older than 30 days (Nebula-Suite/admin#166).
 - Media library: after a refused delete the confirm dialog now closes, so the reason is readable. A bulk delete also reloads the listing, so files removed before the refusal no longer show. The reason stays in view in a scrolled image picker, is announced to screen readers, and focus returns to the refused file.
 
 - New product form: clearing Meta Title, Meta Keywords or Meta Description leaves the field empty until the name changes, so a product can be saved without them. They filled themselves again at once (Nebula-Suite/admin#191).
