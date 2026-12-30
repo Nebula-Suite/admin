@@ -750,8 +750,10 @@ test.describe('Nebula email editor', () => {
                 `${HEADER}<table><tr><td><p>{{trans "Hi %name," name=$customer.name}}</p></td></tr></table>${FOOTER}`,
             );
 
-            await expect(editor.visualFields()).toHaveCount(1);
-            await expect(editor.visualFields()).toHaveValue('Hi %name,');
+            await expect(editor.visualFields()).toHaveCount(2);
+            await expect(editor.visualFields().first()).toHaveValue('Hi');
+            await expect(editor.visualFields().last()).toHaveValue(',');
+            await expect(editor.visualHost).toContainText('variable name');
             await expect(editor.lockedBars().first()).toContainText('email header');
             await expect(editor.lockedBars().last()).toContainText('email footer');
             await expect(editor.visualHost).not.toContainText('{{');
