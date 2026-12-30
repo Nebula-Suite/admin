@@ -142,7 +142,7 @@ if (!$viewModel instanceof \Nebula\Passkey\ViewModel\SecurityStatus) {
 }
 $record = $block->getData('record');
 ?>
-<section class="nebula-fieldset__body">
+<section>
     <p><?= $escaper->escapeHtml($viewModel->summaryFor((int) ($record['user_id'] ?? 0))) ?></p>
 </section>
 ```

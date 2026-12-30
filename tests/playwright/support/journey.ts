@@ -1,44 +1,54 @@
 import { execFileSync } from 'child_process';
+import { randomBytes } from 'crypto';
 import * as path from 'path';
 import { expect, Page } from '@playwright/test';
 import { adminUrl, env } from './env';
+import { completeTwoStepIfChallenged } from './totp';
 
 const FIXTURE = path.resolve(__dirname, '../fixtures/journey-admin.php');
 
 /**
- * A throwaway administrator for one first-login journey spec, created and deleted through
+ * A throwaway administrator for one spec, created and deleted through
  * `fixtures/journey-admin.php` so the shared admins keep their sessions.
  *
  * @param {string} prefix distinguishes specs that may run side by side
- * @returns {{user: string, password: string, create: () => void, remove: () => void}}
+ * @param {boolean} [twoStep] gives the user an active Google Authenticator, so sign-in skips the setup screen
+ * @returns {{user: string, password: string, totpSecret: string, create: () => void, remove: () => void}}
  */
-export function journeyAdmin(prefix: string) {
+export function journeyAdmin(prefix: string, twoStep = false) {
     const stamp = Date.now().toString(36);
     const user = `journey_${prefix}_${stamp}`;
     const password = `Journey-${stamp}-Aa1!`;
+    const totpSecret = twoStep
+        ? Array.from(randomBytes(32), (byte) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[byte % 32]).join('')
+        : '';
     const run = (action: 'create' | 'delete'): void => {
         execFileSync('php', [FIXTURE, action, user], {
-            env: { ...process.env, NEBULA_JOURNEY_PASSWORD: password },
+            env: { ...process.env, NEBULA_JOURNEY_PASSWORD: password, NEBULA_JOURNEY_TOTP_SECRET: totpSecret },
             stdio: 'pipe',
         });
     };
 
-    return { user, password, create: () => run('create'), remove: () => run('delete') };
+    return { user, password, totpSecret, create: () => run('create'), remove: () => run('delete') };
 }
 
 /**
- * Signs in with the password form.
+ * Signs in with the password form, and answers the two-step challenge when the user has a secret.
  *
  * @param {Page} page
- * @param {{user: string, password: string}} admin
+ * @param {{user: string, password: string, totpSecret?: string}} admin
  * @returns {Promise<void>}
  */
-export async function passwordLogin(page: Page, admin: { user: string; password: string }): Promise<void> {
+export async function passwordLogin(
+    page: Page,
+    admin: { user: string; password: string; totpSecret?: string },
+): Promise<void> {
     await page.goto(env.adminUrl, { waitUntil: 'domcontentloaded' });
     await page.fill('#username', admin.user);
     await page.fill('#login', admin.password);
     await page.locator('button.action-login, button[type="submit"]').first().click();
     await page.waitForLoadState('domcontentloaded');
+    await completeTwoStepIfChallenged(page, admin.totpSecret ?? '');
 }
 
 /**
