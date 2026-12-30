@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { execFileSync } from 'child_process';
 import path from 'path';
 import { waitForMessages } from '../support/admin-messages';
@@ -25,6 +25,14 @@ const ORDER_FIXTURE = path.resolve(__dirname, '../fixtures/order-place.php');
  */
 function orderFixture(...args: string[]): string {
     return execFileSync('php', [ORDER_FIXTURE, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+}
+
+/**
+ * @param {Page} page The admin page, on Create Order.
+ * @returns {Locator} One remove button per item in the order.
+ */
+function cartRemoveButtons(page: Page): Locator {
+    return page.locator('.nebula-cart').getByRole('button', { name: 'Remove item' });
 }
 
 /**
@@ -64,7 +72,8 @@ async function addSeededProduct(page: Page): Promise<void> {
     await picker.locator('.nebula-picker-row', { hasText: PRODUCT_SKU }).click();
     await picker.getByRole('button', { name: 'Done' }).click();
     await picker.getByRole('button', { name: 'Add to Order' }).click();
-    await expect(page.locator('.nebula-cart__sku')).toHaveText(PRODUCT_SKU);
+    await expect(cartRemoveButtons(page)).toHaveCount(1);
+    await expect(page.locator('.nebula-cart').getByText(PRODUCT_SKU, { exact: true })).toBeVisible();
 }
 
 /**
@@ -74,7 +83,7 @@ async function addSeededProduct(page: Page): Promise<void> {
  * @returns {Promise<void>}
  */
 async function emptyCart(page: Page): Promise<void> {
-    const rows = page.locator('.nebula-cart__remove');
+    const rows = cartRemoveButtons(page);
     for (let left = await rows.count(); left > 0; left--) {
         await rows.first().click();
         await expect(rows).toHaveCount(left - 1);
@@ -85,42 +94,47 @@ test.describe('Create Order toolbar', () => {
     // Every test works on the same admin session quote.
     test.describe.configure({ mode: 'serial' });
 
+    let previous = '';
+    let orderId = '';
+
+    test.beforeAll(() => {
+        ({ previous } = JSON.parse(orderFixture('setup')) as { previous: string });
+    });
+
+    test.afterAll(() => {
+        orderFixture('teardown', previous, orderId);
+    });
+
     test('Submit Order places the order and opens it', async ({ page }) => {
-        const { previous } = JSON.parse(orderFixture('setup')) as { previous: string };
-        let orderId = '';
-        try {
-            await openOrderForSeededCustomer(page);
-            await emptyCart(page);
-            await addSeededProduct(page);
+        await openOrderForSeededCustomer(page);
+        await emptyCart(page);
+        await addSeededProduct(page);
 
-            // A panel save still in flight re-renders Create Order and takes the success message with it.
-            const busy = page.locator('.nebula-order-busy');
+        // A panel save still in flight re-renders Create Order and takes the success message with it.
+        const busy = page.locator('.nebula-order-busy');
 
-            const shipping = page.locator('#nebula-shipping-method-panel');
-            const rate = shipping.locator('.nebula-method__opt', { hasText: 'Flat Rate' });
-            if (!await rate.isVisible()) {
-                await shipping.getByRole('button', { name: 'Get shipping rates' }).click();
-            }
-            await rate.click();
-            await expect(rate).toHaveClass(/is-sel/);
-            await expect(busy).toHaveCount(0);
-
-            const payment = page.locator('#nebula-payment-method-panel')
-                .locator('.nebula-method__opt', { hasText: 'Check / Money order' });
-            await payment.click();
-            await expect(payment).toHaveClass(/is-sel/);
-            await expect(busy).toHaveCount(0);
-
-            await page.locator('#submit_order_top_button').click();
-            const said = waitForMessages(page);
-            await page.waitForURL(/sales\/order\/view\/order_id\/\d+/);
-            orderId = page.url().match(/order_id\/(\d+)/)?.[1] ?? '';
-
-            expect(await said).toEqual(expect.arrayContaining([expect.stringContaining('You created the order.')]));
-            await expect(page.getByRole('heading', { level: 1 })).toHaveText(/#\d{9}/);
-        } finally {
-            orderFixture('teardown', previous, orderId);
+        const shipping = page.locator('#nebula-shipping-method-panel');
+        const rate = shipping.getByRole('button', { name: 'Flat Rate' });
+        if (!await rate.isVisible()) {
+            await shipping.getByRole('button', { name: 'Get shipping rates' }).click();
         }
+        await rate.click();
+        await expect(rate).toHaveClass(/is-sel/);
+        await expect(busy).toHaveCount(0);
+
+        const payment = page.locator('#nebula-payment-method-panel')
+            .getByRole('button', { name: 'Check / Money order' });
+        await payment.click();
+        await expect(payment).toHaveClass(/is-sel/);
+        await expect(busy).toHaveCount(0);
+
+        await page.locator('#submit_order_top_button').click();
+        const said = waitForMessages(page);
+        await page.waitForURL(/sales\/order\/view\/order_id\/\d+/);
+        orderId = page.url().match(/order_id\/(\d+)/)?.[1] ?? '';
+
+        expect(await said).toEqual(expect.arrayContaining([expect.stringContaining('You created the order.')]));
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(/#\d{9}/);
     });
 
     test('Cancel asks first, then cancels the order in progress', async ({ page }) => {
@@ -144,7 +158,7 @@ test.describe('Create Order toolbar', () => {
         await expect(page.locator('.nebula-order-grid')).toBeHidden();
 
         await openOrderForSeededCustomer(page);
-        await expect(page.locator('.nebula-cart__empty')).toBeVisible();
+        await expect(page.getByText('No products in this order yet.')).toBeVisible();
     });
 
     test('the customer activity sidebar and its dead buttons are gone', async ({ page }) => {
