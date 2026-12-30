@@ -58,7 +58,8 @@ function setDisabled(search: string, disabled: boolean): void {
     });
 }
 
-const DELETE_URL = /\/(delete|remove)(\/|\?|$)/i;
+// The action segment has delete or remove as a word of its own: delete, massDelete, deletePost.
+const DELETE_URL = /\/(?:[a-z]*(?:Delete|Remove)|(?:[Mm]ass_?)?(?:delete|remove))(?:[A-Z_]\w*|post)?(?=\/|\?|$)/;
 
 export function installVendorCompat(): void {
     const w = window as unknown as LegacyWindow;

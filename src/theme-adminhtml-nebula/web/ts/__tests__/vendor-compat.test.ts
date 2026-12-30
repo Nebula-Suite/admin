@@ -65,6 +65,11 @@ describe('installVendorCompat', () => {
         ['/admin/cms/page/delete/page_id/1/', 'Delete'],
         ['/admin/admin_notification/notification/remove/id/1', 'Delete'],
         ['/admin/sales/order_create/cancel/', 'Confirm'],
+        ['/admin/vendor/thing/massDelete/', 'Delete'],
+        ['/admin/vendor/thing/massdelete', 'Delete'],
+        ['/admin/vendor/thing/deletePost/id/1/', 'Delete'],
+        ['/admin/vendor/thing/removed/', 'Confirm'],
+        ['/admin/vendor/thing/undelete/', 'Confirm'],
     ])('labels the confirm button for %s as %s', async (url, label) => {
         answerConfirm(false);
         w.deleteConfirm!('sure?', url);
