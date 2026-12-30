@@ -84,15 +84,17 @@ class ProtectProductAttributes
         \Magento\Catalog\Controller\Adminhtml\Product\Initialization\Helper $subject,
         \Magento\Catalog\Model\Product $result
     ): \Magento\Catalog\Model\Product {
-        $this->assertMayChange($result);
+        $this->assertMayChange($result, true);
 
         return $result;
     }
 
     /**
+     * @param bool $fromForm whether the product was built from the admin form, the only caller with a
+     *     "Use Default Value" box
      * @throws AuthorizationException
      */
-    public function assertMayChange(ProductInterface $product): void
+    public function assertMayChange(ProductInterface $product, bool $fromForm = false): void
     {
         // No user means no subject to authorise: ACL answers false to everything
         // then, which would refuse every CLI, bootstrap or import save.
@@ -106,7 +108,7 @@ class ProtectProductAttributes
             return;
         }
 
-        $changed = $this->firstChanged($product, $protected);
+        $changed = $this->firstChanged($product, $protected, $fromForm);
 
         if ($changed !== null) {
             throw new AuthorizationException(
@@ -120,7 +122,7 @@ class ProtectProductAttributes
      *
      * @param array<int, string> $protected
      */
-    private function firstChanged(ProductInterface $product, array $protected): ?string
+    private function firstChanged(ProductInterface $product, array $protected, bool $fromForm): ?string
     {
         $storeId = $this->storeIdOf($product);
         $old = $this->storedProduct($product, $storeId);
@@ -148,7 +150,7 @@ class ProtectProductAttributes
             if (
                 !ValueComparator::same($new, $stored[$code] ?? null)
                 && !$this->followsConfig($product, $stored, $code)
-                && !$this->staysInherited($old, $code, $new, $storeId)
+                && !($fromForm && $this->staysInherited($old, $protected, $code, $new, $storeId))
             ) {
                 return $code;
             }
@@ -175,32 +177,76 @@ class ProtectProductAttributes
     /**
      * "Use Default Value" on a store view that has no value of its own. Core turns it into null or false,
      * which deletes the store view's value: nothing there to lose. A global attribute has only the one
-     * value, so there the same null deletes it for every store view, and a website attribute loses the
-     * values of all store views of that website.
+     * value, so there the same null deletes it for every store view.
      *
      * @param ProductInterface $old the product as stored
+     * @param array<int, string> $protected
      */
-    private function staysInherited(ProductInterface $old, string $code, mixed $new, int $storeId): bool
-    {
+    private function staysInherited(
+        ProductInterface $old,
+        array $protected,
+        string $code,
+        mixed $new,
+        int $storeId
+    ): bool {
         if (($new !== null && $new !== false) || $storeId === Store::DEFAULT_STORE_ID || !$old instanceof Product) {
             return false;
         }
 
-        $attribute = $this->eavConfig->getAttribute(Product::ENTITY, $code);
-        if (!$attribute instanceof Attribute || $attribute->isScopeGlobal()) {
+        $attribute = $this->attribute($code);
+        if ($attribute === null || $attribute->isScopeGlobal()) {
             return false;
         }
 
-        // It remembers its answers for the whole process, and a queue consumer saves many times in one.
+        // It remembers its answers for the whole process, and one process can save many times.
         $this->scopeOverriddenValue->clearAttributesValues(ProductInterface::class, $old);
 
-        foreach ($attribute->isScopeWebsite() ? $this->websiteStoreIds($storeId) : [$storeId] as $id) {
-            if ($this->scopeOverriddenValue->containsValue(ProductInterface::class, $old, $code, $id)) {
-                return false;
+        return !$this->hasOwnValue($old, $code, $storeId)
+            && !$this->overwritesOtherScopes($old, $protected, $storeId);
+    }
+
+    /**
+     * Saving a store view writes its website attributes to every store view of the website, so a sibling
+     * that holds a value this store view lacks would lose it. With a single store view core writes every
+     * value to the default scope instead, over the default value.
+     *
+     * @param array<int, string> $protected
+     */
+    private function overwritesOtherScopes(Product $old, array $protected, int $storeId): bool
+    {
+        $singleStore = $this->storeManager->hasSingleStore();
+
+        foreach ($protected as $code) {
+            $hasOwn = $this->hasOwnValue($old, $code, $storeId);
+
+            if ($singleStore && $hasOwn) {
+                return true;
+            }
+
+            if ($hasOwn || !$this->attribute($code)?->isScopeWebsite()) {
+                continue;
+            }
+
+            foreach ($this->websiteStoreIds($storeId) as $id) {
+                if ($this->hasOwnValue($old, $code, $id)) {
+                    return true;
+                }
             }
         }
 
-        return true;
+        return false;
+    }
+
+    private function hasOwnValue(Product $old, string $code, int $storeId): bool
+    {
+        return $this->scopeOverriddenValue->containsValue(ProductInterface::class, $old, $code, $storeId);
+    }
+
+    private function attribute(string $code): ?Attribute
+    {
+        $attribute = $this->eavConfig->getAttribute(Product::ENTITY, $code);
+
+        return $attribute instanceof Attribute ? $attribute : null;
     }
 
     /**

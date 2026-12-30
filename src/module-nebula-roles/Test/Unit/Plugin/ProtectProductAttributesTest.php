@@ -7,6 +7,7 @@ namespace Nebula\Roles\Test\Unit\Plugin;
 use Magento\Authorization\Model\UserContextInterface;
 use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Api\ProductRepositoryInterface;
+use Magento\Catalog\Controller\Adminhtml\Product\Initialization\Helper;
 use Magento\Catalog\Model\Attribute\ScopeOverriddenValue;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\ResourceModel\Eav\Attribute;
@@ -342,7 +343,10 @@ class ProtectProductAttributesTest extends TestCase
         int $storeId,
         string $attributeScope,
         ?int $overriddenAt,
-        bool $refused
+        bool $refused,
+        string $overridden = 'special_price',
+        bool $fromForm = true,
+        bool $singleStore = false
     ): void {
         $authorization = $this->createMock(AuthorizationInterface::class);
         $authorization->method('isAllowed')->willReturn(false);
@@ -356,7 +360,14 @@ class ProtectProductAttributesTest extends TestCase
         $old = $this->createMock(Product::class);
         $old->method('getData')->willReturn(['special_price' => '8.0000']);
         $repository = $this->createMock(ProductRepositoryInterface::class);
-        $repository->expects(self::once())->method('get')->with('SKU-1', false, $storeId, true)->willReturn($old);
+        $readFor = null;
+        $repository->method('get')->willReturnCallback(
+            static function (string $sku, bool $edit, ?int $id, bool $reload) use ($old, &$readFor): Product {
+                $readFor = $reload ? $id : null;
+
+                return $old;
+            }
+        );
 
         $userContext = $this->createMock(UserContextInterface::class);
         $userContext->method('getUserId')->willReturn(1);
@@ -364,21 +375,21 @@ class ProtectProductAttributesTest extends TestCase
         $scope = $this->createMock(ScopeOverriddenValue::class);
         $scope->method('containsValue')
             ->willReturnCallback(static fn (string $type, Product $entity, string $code, int $id): bool
-                => $entity === $old && $code === 'special_price' && $id === $overriddenAt);
+                => $entity === $old && $code === $overridden && $id === $overriddenAt);
 
         $attribute = $this->createMock(Attribute::class);
         $attribute->method('isScopeGlobal')->willReturn($attributeScope === 'global');
         $attribute->method('isScopeWebsite')->willReturn($attributeScope === 'website');
         $eavConfig = $this->createMock(EavConfig::class);
-        $eavConfig->method('getAttribute')->with(Product::ENTITY, 'special_price')->willReturn($attribute);
+        $eavConfig->method('getAttribute')->willReturn($attribute);
 
         $plugin = new ProtectProductAttributes(
-            new FieldAclGuard($authorization, ['Nebula_Roles::product_price' => ['special_price']]),
+            new FieldAclGuard($authorization, ['Nebula_Roles::product_price' => ['special_price', 'price']]),
             $repository,
             $userContext,
             $scope,
             $eavConfig,
-            $this->storeManager($storeId, 'posted-store')
+            $this->storeManager($storeId, 'posted-store', $singleStore)
         );
 
         if ($refused) {
@@ -386,14 +397,18 @@ class ProtectProductAttributesTest extends TestCase
             $this->expectExceptionMessageMatches('/special_price/');
         }
 
-        $plugin->assertMayChange($product);
-        $this->addToAssertionCount(1);
+        if ($fromForm) {
+            $plugin->afterInitialize($this->createMock(Helper::class), $product);
+        } else {
+            $plugin->beforeSave($this->createMock(ProductRepositoryInterface::class), $product);
+        }
+        self::assertSame($storeId, $readFor);
     }
 
     /**
      * Store views 1 and 2 are on one website, 3 on another.
      *
-     * @return array<string, array{mixed, int, string, ?int, bool}>
+     * @return array<string, array{0: mixed, 1: int, 2: string, 3: ?int, 4: bool, 5?: string, 6?: bool, 7?: bool}>
      */
     public static function useDefaultProvider(): array
     {
@@ -410,10 +425,15 @@ class ProtectProductAttributesTest extends TestCase
             'deletes the default value itself' => [null, 0, 'website', null, true],
             'an emptied field is stored as empty' => ['', 2, 'website', null, true],
             'another price' => ['3', 2, 'website', null, true],
+            'a sibling store view holds another protected value' => [null, 2, 'website', 1, true, 'price'],
+            'this store view holds another protected value' => [null, 2, 'website', 2, false, 'price'],
+            'the only store view, inherited' => [null, 1, 'website', null, false, 'price', true, true],
+            'the only store view holds another protected value' => [null, 1, 'website', 1, true, 'price', true, true],
+            'REST has no use default' => [null, 2, 'website', null, true, 'special_price', false],
         ];
     }
 
-    private function storeManager(int $id = 0, ?string $posted = null): StoreManagerInterface
+    private function storeManager(int $id = 0, ?string $posted = null, bool $single = false): StoreManagerInterface
     {
         $stores = [];
         foreach ([0 => 0, 1 => 1, 2 => 1, 3 => 2] as $storeId => $websiteId) {
@@ -422,6 +442,7 @@ class ProtectProductAttributesTest extends TestCase
             $stores[$storeId]->method('getWebsiteId')->willReturn($websiteId);
         }
         $manager = $this->createMock(StoreManagerInterface::class);
+        $manager->method('hasSingleStore')->willReturn($single);
         $manager->method('getStore')->willReturnCallback(
             static fn (mixed $asked = null): StoreInterface => $stores[$asked === $posted ? $id : $asked]
         );
