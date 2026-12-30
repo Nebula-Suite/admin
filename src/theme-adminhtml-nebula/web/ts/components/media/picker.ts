@@ -674,6 +674,7 @@ export function registerMediaPicker(): void {
                 this.selectedWidth = String(file.width || '');
                 this.selectedHeight = String(file.height || '');
                 this.selectedAlignment = 'left';
+                this.focusCoveringDetail();
             },
 
             /**
@@ -707,6 +708,10 @@ export function registerMediaPicker(): void {
             },
 
             clearInspected(): void {
+                if (this.inspected && this.detailCoversLibrary()) {
+                    this.focusFile(this.inspected.id);
+                }
+
                 this.inspected = null;
                 this.inspectedIsVirtual = false;
                 this.renameValue = '';
@@ -1264,17 +1269,44 @@ export function registerMediaPicker(): void {
             },
 
             /**
+             * Whether the manager is so narrow that the details stand in place of the file list.
+             *
+             * @returns
+             */
+            detailCoversLibrary(): boolean {
+                const { $root } = this as unknown as { $root?: HTMLElement };
+                const sidebar = $root?.querySelector('.nebula-media-sidebar');
+
+                return !!sidebar && getComputedStyle(sidebar).display === 'none';
+            },
+
+            /** Moves focus into the details when they hide the tile that opened them. */
+            focusCoveringDetail(): void {
+                const component = this as unknown as { $root: HTMLElement; $nextTick?(callback: () => void): void };
+
+                const root = component.$root;
+
+                component.$nextTick?.(() => {
+                    if (this.detailCoversLibrary()) {
+                        root.querySelector<HTMLElement>('.nebula-media-detail button')?.focus();
+                    }
+                });
+            },
+
+            /**
              * Moves focus to a file's tile, or to the message when the tile is gone.
              *
              * @param fileId
              */
             focusFile(fileId: string): void {
                 const component = this as unknown as { $root: HTMLElement; $nextTick?(callback: () => void): void };
+                // Read now: the element that asked may be gone by the next tick.
+                const root = component.$root;
 
                 component.$nextTick?.(() => {
-                    const tile = component.$root.querySelector<HTMLElement>(`[data-file-id="${fileId}"]`);
+                    const tile = root.querySelector<HTMLElement>(`[data-file-id="${fileId}"]`);
 
-                    (tile ?? component.$root.querySelector<HTMLElement>('[role="alert"]'))?.focus();
+                    (tile ?? root.querySelector<HTMLElement>('[role="alert"]'))?.focus();
                 });
             },
 

@@ -39,7 +39,9 @@ declare(strict_types=1);
                 <p class="nebula-alert nebula-alert--error mb-0" x-show="errorMessage" x-cloak x-text="errorMessage"></p>
             </div>
 
-            <?= /* @noEscape */ $block->getBrowserHtml() ?>
+            <div class="nebula-media-shell">
+                <?= /* @noEscape */ $block->getBrowserHtml() ?>
+            </div>
 
             <?= /* @noEscape */ $block->getDeleteDialogHtml() ?>
         </div>
