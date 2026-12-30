@@ -7,6 +7,7 @@ namespace Nebula\Merchandiser\Model\Search;
 use Magento\Catalog\Model\Product\Attribute\Source\Status;
 use Magento\Catalog\Model\Product\Visibility;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory as ProductCollectionFactory;
+use Nebula\Merchandiser\Model\Stock\Salability;
 use Nebula\Merchandiser\Model\Stock\StockColumns;
 use Nebula\Theme\ViewModel\ProductThumbnailResolver;
 
@@ -42,7 +43,8 @@ class ProductFinder
         private readonly ProductCollectionFactory $collectionFactory,
         private readonly ProductThumbnailResolver $thumbnailResolver,
         private readonly SeedCandidates $candidates,
-        private readonly StockColumns $stock
+        private readonly StockColumns $stock,
+        private readonly Salability $salability
     ) {
     }
 
@@ -245,6 +247,8 @@ class ProductFinder
                 'in_stock' => $stock['in_stock'],
             ];
         }
+
+        $items = $this->salability->mark($items, $storeId);
 
         return ['items' => $items, 'total' => $total, 'page' => $page, 'pageSize' => $pageSize];
     }

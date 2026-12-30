@@ -3,12 +3,13 @@
 declare(strict_types=1);
 
 /**
- * Creates or deletes the throwaway administrator of `specs/admin-first-login-journey.spec.ts`.
+ * Creates or deletes a throwaway administrator, see `support/journey.ts`.
  *
- *   NEBULA_JOURNEY_PASSWORD='…' php fixtures/journey-admin.php create <username>
+ *   NEBULA_JOURNEY_PASSWORD='…' [NEBULA_JOURNEY_TOTP_SECRET='…'] php fixtures/journey-admin.php create <username>
  *   php fixtures/journey-admin.php delete <username>
  *
- * The user has no second factor, so the spec meets the first-login journey of a fresh admin. It has
+ * Without a TOTP secret the user has no second factor and meets the first-login journey of a fresh
+ * admin. With one, Google Authenticator is active and sign-in is a password and a code. The user has
  * its own role, deleted after the user so no role is left without a member to explain it.
  */
 
@@ -79,5 +80,15 @@ $user->setData(array_merge($user->getData(), [
 ]));
 $user->setRoleId((int) $role->getId());
 $user->save();
+
+$secret = getenv('NEBULA_JOURNEY_TOTP_SECRET') ?: '';
+if ($secret !== '' && interface_exists(\Magento\TwoFactorAuth\Api\UserConfigManagerInterface::class)) {
+    $google = \Magento\TwoFactorAuth\Model\Provider\Engine\Google::class;
+    $userId = (int) $user->getId();
+    $om->get($google)->setSharedSecret($userId, $secret);
+    $configManager = $om->get(\Magento\TwoFactorAuth\Api\UserConfigManagerInterface::class);
+    $configManager->addProviderConfig($userId, $google::CODE, [$configManager::ACTIVE_CONFIG_KEY => true]);
+    $configManager->setDefaultProvider($userId, $google::CODE);
+}
 
 echo "created {$username}\n";
