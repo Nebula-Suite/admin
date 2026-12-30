@@ -15,6 +15,7 @@ use Magento\Framework\View\DesignInterface;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Nebula\EmailTemplateEditor\Model\Preview\PreviewStyles;
 use Nebula\EmailTemplateEditor\Model\Preview\Renderer;
 
 /**
@@ -57,7 +58,8 @@ class RendererPurifyTest extends TestCase
             $appState,
             new MaliciousCode($purifier),
             $this->createMock(DesignInterface::class),
-            $this->createMock(LoggerInterface::class)
+            $this->createMock(LoggerInterface::class),
+            new PreviewStyles()
         );
     }
 
@@ -85,5 +87,45 @@ class RendererPurifyTest extends TestCase
         self::assertStringNotContainsString('<script', $html);
         self::assertStringNotContainsString('onclick', $html);
         self::assertStringNotContainsString('onerror', $html);
+    }
+
+    public function testHeadStylesSurviveAndTheRestIsPurifiedAsBefore(): void
+    {
+        $this->template->method('isPlain')->willReturn(false);
+        $this->template->method('getProcessedTemplate')->willReturn(
+            '<html><head><title>t</title><style type="text/css">a:hover{color:#b4560f}'
+            . '@media only screen and (max-width:639px){.main{width:100%}}</style></head>'
+            . '<body><style>p{color:red}</style><p onclick="steal()">Hi</p></body></html>'
+        );
+
+        $html = $this->renderer->render(['type' => 'html', 'text' => '', 'storeId' => 1, 'vars' => []])['html'];
+
+        self::assertSame(
+            '<style>a:hover{color:#b4560f}@media only screen and (max-width:639px){.main{width:100%}}</style>'
+            . '<p>Hi</p>',
+            $html
+        );
+    }
+
+    public function testCustomCssComesAfterTheHeadStylesAndCannotCloseItsTag(): void
+    {
+        $this->template->method('isPlain')->willReturn(false);
+        $this->template->method('getProcessedTemplate')->willReturn(
+            '<html><head><style>a{color:red}</style></head><body><p>Hi</p></body></html>'
+        );
+
+        $html = $this->renderer->render([
+            'type' => 'html',
+            'text' => '',
+            'storeId' => 1,
+            'vars' => [],
+            'cssMode' => 'both',
+            'customCss' => 'a{color:blue}</style><script>steal()</script>',
+        ])['html'];
+
+        self::assertStringStartsWith('<style>a{color:red}</style><style>a{color:blue}', $html);
+        self::assertStringEndsWith('</style><p>Hi</p>', $html);
+        self::assertStringNotContainsString('<script', $html);
+        self::assertSame(2, substr_count($html, '</style'));
     }
 }

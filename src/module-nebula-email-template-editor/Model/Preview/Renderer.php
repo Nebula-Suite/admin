@@ -31,7 +31,8 @@ class Renderer
         private readonly State $appState,
         private readonly MaliciousCode $maliciousCode,
         private readonly DesignInterface $design,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly PreviewStyles $previewStyles
     ) {
     }
 
@@ -92,11 +93,14 @@ class Renderer
                     [$template, 'getProcessedTemplate'],
                     [$vars]
                 );
+                // The purifier drops the whole <head>, so its styles go back in after it.
+                $headStyles = $template->isPlain() ? '' : $this->previewStyles->fromHead($html);
                 $html = $this->maliciousCode->filter($html);
 
                 if ($cssMode !== 'theme' && $customCss !== '') {
                     $html = $this->injectCustomCss($html, $customCss);
                 }
+                $html = $headStyles . $html;
 
                 if ($template->isPlain()) {
                     $html = '<pre>' . htmlspecialchars($html, ENT_QUOTES, 'UTF-8') . '</pre>';
@@ -135,7 +139,7 @@ class Renderer
      */
     private function injectCustomCss(string $html, string $customCss): string
     {
-        $style = '<style>' . $customCss . '</style>';
+        $style = $this->previewStyles->tag($customCss);
 
         if (stripos($html, '</head>') !== false) {
             $replaced = preg_replace('/<\/head>/i', $style . '</head>', $html, 1);
