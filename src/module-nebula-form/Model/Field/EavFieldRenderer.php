@@ -97,7 +97,8 @@ class EavFieldRenderer
      * Render a field that is no attribute, with the markup, scripts and validation of the attribute fields.
      *
      * Takes `type` (text, textarea, select, multiselect, checkbox or date), `name`, `path`, `value`, `label`,
-     * `note`, `required`, `validationClass`, `disabled`, and by type `options`, `trueValue` and `falseValue`.
+     * `note`, `required`, `validationClass`, `disabled`, and by type `options`, `trueValue`,
+     * `falseValue` and `datePattern`, the ICU pattern a date posts in.
      * `useDefault` holds the `code` and start `value` of a "Use Default Value" checkbox, or null. A disabled
      * field posts its value, as core's form components do.
      *
@@ -142,6 +143,7 @@ class EavFieldRenderer
                 'falseValue' => $field['falseValue'] ?? null,
                 'options' => $type === 'select' ? $this->encodeOptions($options) : null,
                 'locale' => $type === 'date' ? str_replace('_', '-', (string) $this->localeResolver->getLocale()) : null,
+                'datePattern' => $field['datePattern'] ?? null,
             ], static fn (mixed $value): bool => $value !== null);
             $html = $this->renderFieldShell(
                 $type,

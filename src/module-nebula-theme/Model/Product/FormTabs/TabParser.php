@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Nebula\Theme\Model\Product\FormTabs;
 
 use Magento\Framework\Data\OptionSourceInterface;
+use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 use UnexpectedValueException;
 
 /**
@@ -56,9 +57,12 @@ class TabParser
 
     /**
      * @param \Nebula\Theme\Model\Product\FormTabs\PostedValue $postedValue
+     * @param \Magento\Framework\Stdlib\DateTime\TimezoneInterface $timezone
      */
-    public function __construct(private readonly PostedValue $postedValue)
-    {
+    public function __construct(
+        private readonly PostedValue $postedValue,
+        private readonly TimezoneInterface $timezone
+    ) {
     }
 
     /**
@@ -71,7 +75,7 @@ class TabParser
     public function parse(Fieldset $fieldset, array $node, array $values, array $attributeCodes): ModuleTab
     {
         $config = $this->config($node);
-        $scope = (string) ($config['dataScope'] ?? 'data.' . $fieldset->name);
+        $scope = (string) ($config['dataScope'] ?? '');
         $fields = [];
         $carried = [];
         $omitted = [];
@@ -128,8 +132,9 @@ class TabParser
             if (!empty($child['arguments']['data']['disabled']) || !empty($config['componentDisabled'])) {
                 continue;
             }
-            $own = (string) ($config['dataScope'] ?? $name);
-            $childScope = $own === '' ? $scope : $scope . '.' . $own;
+            // Core gives a field its own name as data scope, and a container none.
+            $own = (string) ($config['dataScope'] ?? ($config['componentType'] === 'field' ? $name : ''));
+            $childScope = implode('.', array_filter([$scope, $own], static fn (string $part): bool => $part !== ''));
             $childHidden = $hidden || $this->isHidden($config);
             if ($this->isPlainContainer($config)) {
                 array_push($leaves, ...$this->leaves($child, $childScope, $childHidden));
@@ -138,7 +143,7 @@ class TabParser
             $leaves[] = [
                 'name' => (string) $name,
                 'label' => $this->label($config, (string) $name),
-                'path' => $this->path($childScope),
+                'path' => $own === '' ? null : $this->path($childScope),
                 'hidden' => $childHidden || $this->element($config) === 'hidden',
                 'config' => $config,
             ];
@@ -486,14 +491,18 @@ class TabParser
         if (array_filter(array_intersect_key($settings, array_flip(self::DATE_SETTINGS)))) {
             return null;
         }
+        $pattern = (string) $this->timezone->getDateFormat();
+        if (preg_match('/^[yMd .\/-]+$/', $pattern) !== 1) {
+            return null;
+        }
         $value = $this->start($loaded, $config);
         if ($value === '') {
-            return ['type' => 'date', 'value' => ''];
+            return ['type' => 'date', 'value' => '', 'datePattern' => $pattern];
         }
 
         return preg_match('/^(\d{4})-(\d{2})-(\d{2})(?!\d)/', $value, $parts) === 1
             && checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])
-                ? ['type' => 'date', 'value' => substr($value, 0, 10)]
+                ? ['type' => 'date', 'value' => substr($value, 0, 10), 'datePattern' => $pattern]
                 : null;
     }
 
