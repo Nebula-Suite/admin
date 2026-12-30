@@ -101,7 +101,7 @@
     border: 0;
     background: none;
     color: inherit;
-    opacity: 0.7;
+    opacity: 0.75;
     cursor: pointer;
     transition: opacity 0.15s;
 }

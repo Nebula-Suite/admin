@@ -5,6 +5,7 @@
 ### Fixed
 
 - Success and info messages are readable in every skin: their text colour is computed from the skin's fill (`--nebula-on-success`, `--nebula-on-info`). The selected folder name in the media library is darker on light skins and Magento Classic's info blue is a shade deeper.
+- The pause and close buttons on an error message are easier to see before you hover them.
 
 ### Added
 
