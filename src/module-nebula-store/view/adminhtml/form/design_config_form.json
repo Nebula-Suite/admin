@@ -166,6 +166,7 @@
         "custom_instructions": {
           "label": "Edit custom instruction of robots.txt File",
           "type": "textarea",
+          "resetToConfig": "design/search_engine_robots/default_custom_instructions",
           "position": 20
         }
       }
