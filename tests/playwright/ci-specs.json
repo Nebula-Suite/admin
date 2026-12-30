@@ -24,6 +24,7 @@
         "content-buttons.spec.ts",
         "customer-create-order.spec.ts",
         "email-editor.spec.ts",
+        "form-delete-buttons.spec.ts",
         "form.spec.ts",
         "grid-security.spec.ts",
         "grid.spec.ts",

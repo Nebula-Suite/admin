@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { adminUrl } from '../support/env';
+import { adminUrl, env } from '../support/env';
 import { currentMessages } from '../support/admin-messages';
 import { postDelete } from '../support/cleanup';
 
@@ -24,8 +24,12 @@ interface Entity {
      * @returns {Promise<void>}
      */
     fill: (page: Page, stamp: string) => Promise<void>;
-    /** Set when saving returns to the grid: the form is then opened by the id in the row's link. */
-    editRoute?: string;
+    /** Set where saving returns to the grid: the record is then opened from its row. */
+    savesToGrid?: boolean;
+    /** The form's route, where the row's Edit link leads to another screen. */
+    formRoute?: string;
+    /** The button that saves, where the form has no Save & Continue. */
+    save?: string;
 }
 
 /**
@@ -82,7 +86,7 @@ const entities: Entity[] = [
         create: 'search/term/new',
         remove: 'search/term/delete',
         probe: 'query_text',
-        editRoute: 'search/term/edit/id',
+        savesToGrid: true,
         fill: async (page, stamp) => {
             await type(page, { query_text: `pw ${stamp}` });
             await field(page, 'store_id').selectOption({ label: 'Default Store View' });
@@ -113,7 +117,8 @@ const entities: Entity[] = [
         create: 'admin/email_template/new',
         remove: 'admin/email_template/delete',
         probe: 'template_code',
-        editRoute: 'admin/email_template/edit/id',
+        savesToGrid: true,
+        formRoute: 'admin/email_template/edit/id',
         fill: (page, stamp) => type(page, {
             template_code: `Pw ${stamp}`,
             template_subject: 'Pw subject',
@@ -136,6 +141,98 @@ const entities: Entity[] = [
             await type(page, { 'frontend_label[0]': `Pw ${stamp}`, attribute_code: `pw_${stamp}` });
             await page.getByRole('combobox', { name: 'Catalog Input Type' }).selectOption({ label: 'Text Field' });
         },
+    },
+    {
+        name: 'checkout agreement',
+        create: 'checkout/agreement/new',
+        remove: 'checkout/agreement/delete',
+        probe: 'name',
+        savesToGrid: true,
+        fill: async (page, stamp) => {
+            await type(page, { name: `Pw ${stamp}`, checkbox_text: 'Pw' });
+            await page.locator('.ql-editor').fill('Pw');
+        },
+    },
+    {
+        name: 'tax rule',
+        savesToGrid: true,
+        create: 'tax/rule/new',
+        remove: 'tax/rule/delete',
+        probe: 'code',
+        fill: async (page, stamp) => {
+            await type(page, { code: `Pw ${stamp}`, priority: '0', position: '0' });
+            for (const option of ['US-CA-*-Rate 1', 'Retail Customer', 'Taxable Goods']) {
+                await page.getByRole('checkbox', { name: option, exact: true }).check();
+            }
+        },
+    },
+    {
+        name: 'tax rate',
+        create: 'tax/rate/add',
+        remove: 'tax/rate/delete',
+        probe: 'code',
+        save: 'Save Rate',
+        savesToGrid: true,
+        fill: (page, stamp) => type(page, { code: `Pw ${stamp}`, tax_postcode: '*', rate: '1' }),
+    },
+    {
+        name: 'rating',
+        create: 'nebula/rating/new',
+        remove: 'review/rating/delete',
+        probe: 'rating_code',
+        save: 'Save Rating',
+        savesToGrid: true,
+        fill: (page, stamp) => type(page, { rating_code: `Pw ${stamp}` }),
+    },
+    {
+        name: 'newsletter template',
+        savesToGrid: true,
+        create: 'newsletter/template/new',
+        remove: 'newsletter/template/delete',
+        probe: 'code',
+        fill: async (page, stamp) => {
+            await type(page, {
+                code: `Pw ${stamp}`,
+                subject: 'Pw subject',
+                sender_name: 'Pw',
+                sender_email: 'pw@example.com',
+            });
+            await page.locator('.ql-editor').fill('Pw');
+        },
+    },
+    {
+        name: 'catalog price rule',
+        create: 'catalog_rule/promo_catalog/new',
+        remove: 'catalog_rule/promo_catalog/delete',
+        probe: 'name',
+        fill: async (page, stamp) => {
+            await type(page, { name: `Pw ${stamp}`, discount_amount: '1' });
+            await field(page, 'simple_action').selectOption({ index: 1 });
+            await page.getByRole('checkbox', { name: 'Main Website', exact: true }).check();
+            await page.getByRole('checkbox', { name: 'Retailer', exact: true }).check();
+        },
+    },
+    {
+        name: 'customer',
+        create: 'customer/index/new',
+        remove: 'customer/index/delete',
+        probe: 'nebula-eav-email',
+        fill: async (page, stamp) => {
+            await field(page, 'nebula-eav-firstname').fill('Pw');
+            await field(page, 'nebula-eav-lastname').fill('Delete');
+            await field(page, 'nebula-eav-email').fill(`pw-${stamp}@example.com`);
+            await page.locator('.nebula-panel__title', { hasText: 'Account Settings' }).click();
+            await field(page, 'nebula-eav-website_id').selectOption({ label: 'Main Website' });
+            await field(page, 'nebula-eav-group_id').selectOption({ label: 'General' });
+        },
+    },
+    {
+        name: 'admin role',
+        savesToGrid: true,
+        create: 'admin/user_role/editrole',
+        remove: 'admin/user_role/delete',
+        probe: 'rolename',
+        fill: (page, stamp) => type(page, { rolename: `Pw ${stamp}`, current_password: env.adminPassword }),
     },
 ];
 
@@ -162,21 +259,21 @@ test.describe('Form Delete buttons', () => {
             const probe = field(page, entity.probe);
             const value = await probe.inputValue();
 
-            await page.getByRole('button', { name: 'Save & Continue', exact: true }).click();
-            if (entity.editRoute) {
-                const href = await page.locator('tr', { hasText: value }).locator('a[href*="/id/"]')
-                    .first().getAttribute('href');
-                await page.goto(adminUrl(`${entity.editRoute}/${href!.match(/\/id\/(\d+)/)![1]}/`),
-                    { waitUntil: 'domcontentloaded' });
+            await page.getByRole('button', { name: entity.save ?? 'Save & Continue', exact: true }).first().click();
+            if (entity.savesToGrid) {
+                const href = (await page.locator('tr', { hasText: value })
+                    .getByRole('link', { name: 'Edit' }).getAttribute('href'))!;
+                const url = entity.formRoute ? adminUrl(`${entity.formRoute}/${href.match(/\/(\d+)\//)![1]}/`) : href;
+                await page.goto(url, { waitUntil: 'domcontentloaded' });
             }
-            await expect(page).toHaveURL(/\/edit\/(.*\/)?[a-z_]*id\/\d+/);
-            const [, key, id] = page.url().match(/\/([a-z_]*id)\/(\d+)/)!;
+            await expect(page).toHaveURL(/\/edit(role)?\/(.*\/)?([a-z_]*id|rate|rule)\/\d+/);
+            const [, key, id] = page.url().match(/\/([a-z_]*id|rate|rule)\/(\d+)/)!;
             leftover = { route: entity.remove, key, id };
             await expect(probe).toHaveValue(value);
             const editUrl = page.url();
 
-            await page.getByRole('button', { name: 'Delete', exact: true }).click();
-            await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+            await page.getByRole('button', { name: /^Delete( [A-Z][a-z]+)*$/ }).click();
+            await page.getByRole('dialog').getByRole('button', { name: /^(OK|Delete( [a-z]+)*)$/i }).click();
             await expect.poll(async () => (await currentMessages(page)).join(' '), { intervals: [100] })
                 .toMatch(/deleted|removed/i);
 
