@@ -107,7 +107,7 @@ $hintId = 'nebula-passkey-phone-hint-' . str_replace('.', '-', (string) $block->
     </button>
 
     <p id="<?= $escaper->escapeHtmlAttr($hintId) ?>" class="mt-2 nebula-passkey-phone-hint">
-        <?= $escaper->escapeHtml(__('No fingerprint reader or face scan on this computer? Use a passkey on your phone: choose your phone in the browser window, scan the QR code and confirm on the phone.')) ?>
+        <span><?= $escaper->escapeHtml(__('No fingerprint reader or face scan on this computer? Use a passkey on your phone: choose your phone in the browser window, scan the QR code and confirm on the phone.')) ?></span>
     </p>
 
     <p class="mt-2 text-sm text-red-600 nebula-passkey-hidden"

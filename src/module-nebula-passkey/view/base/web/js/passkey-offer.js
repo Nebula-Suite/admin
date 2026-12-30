@@ -28,6 +28,8 @@
     }
 
     /**
+     * Reads whether the offer was answered before.
+     *
      * @param {string} key
      * @returns {boolean} true when this account already answered here, or when an answer cannot be kept
      */
@@ -40,6 +42,8 @@
     }
 
     /**
+     * Remembers that the offer was answered.
+     *
      * @param {string} key
      * @returns {void}
      */
@@ -68,6 +72,19 @@
     }
 
     /**
+     * Writes the offer into the empty live region: unhiding text that is already there is not read out.
+     *
+     * @param {HTMLElement} offer
+     * @returns {void}
+     */
+    function announce(offer) {
+        var status = document.querySelector('[data-passkey-offer-status]');
+        status.textContent = offer.querySelector('p').textContent.trim();
+    }
+
+    /**
+     * Shows the offer when the last sign-in asks for it and wires its two answers.
+     *
      * @param {HTMLElement} offer
      * @returns {void}
      */
@@ -91,6 +108,9 @@
 
         credential.isUserVerifyingPlatformAuthenticatorAvailable().then(function (isAvailable) {
             offer.hidden = !isAvailable;
+            if (isAvailable) {
+                announce(offer);
+            }
         }).catch(function () {});
 
         offer.querySelector('[data-passkey-offer-accept]').addEventListener('click', function () {
@@ -103,7 +123,11 @@
         });
     }
 
-    /** @returns {void} */
+    /**
+     * Binds every offer on the page.
+     *
+     * @returns {void}
+     */
     function start() {
         document.querySelectorAll('[data-nebula-passkey-offer]').forEach(bind);
     }

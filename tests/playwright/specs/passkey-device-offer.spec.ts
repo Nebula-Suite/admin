@@ -50,6 +50,28 @@ async function openDashboard(page: Page, withNote: boolean): Promise<void> {
 }
 
 test.describe('Offer to add a passkey on this device', () => {
+    test('is written into a live region that is already on the page', async ({ page }) => {
+        await attachAuthenticator(page, 'internal');
+        await page.addInitScript(() => {
+            const announced: string[] = [];
+            (window as unknown as { announced: string[] }).announced = announced;
+            new MutationObserver((records) => {
+                for (const record of records) {
+                    const node = record.target instanceof Element ? record.target : record.target.parentElement;
+                    const region = node?.closest('[role="status"]');
+                    if (region && !region.closest('[hidden]') && record.addedNodes.length) {
+                        announced.push((region.textContent ?? '').trim());
+                    }
+                }
+            }).observe(document, { childList: true, subtree: true });
+        });
+        await openDashboard(page, true);
+        await expect(page.locator(OFFER)).toBeVisible();
+        const text = (await page.locator('#nebula-passkey-offer-text').innerText()).trim();
+        await expect.poll(() => page.evaluate(() => (window as unknown as { announced: string[] }).announced))
+            .toContain(text);
+    });
+
     test('shows once after a sign-in with another device, and stays away after "No, thanks"', async ({ page }) => {
         await attachAuthenticator(page, 'internal');
         await openDashboard(page, true);
@@ -114,6 +136,7 @@ test.describe('Phone line on the login pages', () => {
             await expect(page.locator(button)).toBeVisible();
             const id = await page.locator(button).getAttribute('aria-describedby');
             await expect(page.locator(`#${id}`)).toBeVisible();
+            await expect(page.locator(button)).toHaveAccessibleDescription(/QR code/);
         });
 
         test(`${area}: a phone does not get the line`, async ({ browser }) => {
@@ -128,6 +151,7 @@ test.describe('Phone line on the login pages', () => {
             await expect(page.locator(button)).toBeVisible();
             const id = await page.locator(button).getAttribute('aria-describedby');
             await expect(page.locator(`#${id}`)).toBeHidden();
+            await expect(page.locator(button)).toHaveAccessibleDescription('');
             await context.close();
         });
     }

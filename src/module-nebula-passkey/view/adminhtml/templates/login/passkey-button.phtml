@@ -34,7 +34,7 @@ declare(strict_types=1);
     </button>
 
     <p id="nebula-passkey-login-phone-hint" class="nebula-passkey-phone-hint">
-        <?= $escaper->escapeHtml(__('No fingerprint reader or face scan on this computer? Use a passkey on your phone: choose your phone in the browser window, scan the QR code and confirm on the phone.')) ?>
+        <span><?= $escaper->escapeHtml(__('No fingerprint reader or face scan on this computer? Use a passkey on your phone: choose your phone in the browser window, scan the QR code and confirm on the phone.')) ?></span>
     </p>
 
     <p x-show="error"
