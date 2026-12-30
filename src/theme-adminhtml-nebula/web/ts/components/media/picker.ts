@@ -495,8 +495,16 @@ export function registerMediaPicker(): void {
                 }
 
                 const target = this.moveTargetId;
+                const position = this.files.findIndex((file) => files.includes(file.id));
                 this.moveTargetId = '';
                 await this.moveFiles(files, target);
+
+                // A refused move leaves the files and the reason. A done one hides the selection bar.
+                if (this.errorMessage) {
+                    this.focusFile(files[0] ?? '', true);
+                } else {
+                    this.focusFile(this.files[Math.min(Math.max(position, 0), this.files.length - 1)]?.id ?? '');
+                }
             },
 
             /** The tree flattened to the nodes an expanded/collapsed state actually shows. */

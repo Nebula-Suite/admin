@@ -5,7 +5,8 @@ import { adminUrl } from '../support/env';
  * Keyboard focus around the delete confirmation and the details on the Media page.
  *
  * Requires at least three seeded images in one folder (fixtures/seed.php). The delete is faked:
- * the server is never asked, and the listing leaves the files out from then on.
+ * A move is faked the same way. The server is never asked, and the listing leaves the files out
+ * from then on.
  *
  * @param page
  * @returns The names of the listed files and a locator for a file's tile.
@@ -17,9 +18,25 @@ async function openMedia(page: Page) {
         deleted.push(route.request().postData()?.match(/name="file"\r\n\r\n(.*)\r\n/)?.[1] ?? '');
         await route.fulfill({ json: { success: true, data: { contents: {} } } });
     });
+    let tree: unknown;
+    let contents: { files: { id: string }[] };
+
+    await page.route(/nebulamedia\/browser\/tree/, async (route) => {
+        const response = await route.fetch();
+        tree = (await response.json()).data.tree;
+        await route.fulfill({ response });
+    });
+    await page.route(/nebulamedia\/browser\/move/, async (route) => {
+        for (const [, id] of route.request().postData()?.matchAll(/name="files\[\]"\r\n\r\n(.*)\r\n/g) ?? []) {
+            deleted.push(id);
+        }
+        const files = contents.files.filter((file) => !deleted.includes(file.id));
+        await route.fulfill({ json: { success: true, data: { moved: 1, tree, contents: { ...contents, files } } } });
+    });
     await page.route(/nebulamedia\/browser\/contents/, async (route) => {
         const response = await route.fetch();
         const body = await response.json();
+        contents = body.data;
         body.data.files = body.data.files.filter((file: { id: string }) => !deleted.includes(file.id));
         await route.fulfill({ response, json: body });
     });
@@ -86,4 +103,26 @@ test('closing the preview returns focus to the file', async ({ page }) => {
     await page.getByRole('button', { name: 'Close preview' }).press('Enter');
 
     await expect(tile(ids[1])).toBeFocused();
+});
+
+test('moving files moves focus to the file that took their place', async ({ page }) => {
+    const { ids, tile } = await openMedia(page);
+
+    await tile(ids[0]).getByRole('button', { name: 'Select image', exact: true }).press('Enter');
+    const target = page.getByRole('combobox', { name: 'Move to' });
+    await target.focus();
+    await target.selectOption({ index: 2 });
+
+    await expect(tile(ids[0])).toHaveCount(0);
+    await expect(tile(ids[1])).toBeFocused();
+});
+
+test('the delete confirmation is a named dialog', async ({ page }) => {
+    const { ids, tile } = await openMedia(page);
+
+    await tile(ids[0]).getByRole('button', { name: 'Delete image', exact: true }).press('Enter');
+    const dialog = page.getByRole('alertdialog', { name: 'Delete image', exact: true });
+
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAccessibleDescription(/cannot be undone/);
 });
