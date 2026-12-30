@@ -6,8 +6,8 @@ declare(strict_types=1);
 /** @var \Magento\Framework\Escaper $escaper */
 
 ?>
-<script src="<?= $escaper->escapeUrl($block->getPasskeyCoreUrl()) ?>"></script>
-<script src="<?= $escaper->escapeUrl($block->getViewFileUrl('Nebula_Passkey::js/passkey-login.js')) ?>"></script>
+<script defer src="<?= $escaper->escapeUrl($block->getPasskeyCoreUrl()) ?>"></script>
+<script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Nebula_Passkey::js/passkey-login.js')) ?>"></script>
 
 <?php /*
     Ships hidden and is revealed by the script once the browser proves it can do WebAuthn. A
