@@ -5,6 +5,7 @@
 ### Fixed
 
 - Primary button text stays readable at rest, on hover, on keyboard focus and while pressed, in every skin. This covers Magento's own buttons, page header buttons and links, and embedded legacy forms.
+- `--btn-primary-text` sets the label colour of Magento's own primary buttons. With a custom `--btn-primary-surface` or `--btn-primary-surface-hover` the label is still picked by `contrast-color()`, which cannot read a gradient, so set `--btn-primary-text` for one.
 
 ### Added
 
