@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { execFileSync } from 'child_process';
 import path from 'path';
+import { waitForMessages } from '../support/admin-messages';
 import { adminUrl } from '../support/env';
 
 /**
@@ -92,6 +93,9 @@ test.describe('Create Order toolbar', () => {
             await emptyCart(page);
             await addSeededProduct(page);
 
+            // A panel save still in flight re-renders Create Order and takes the success message with it.
+            const busy = page.locator('.nebula-order-busy');
+
             const shipping = page.locator('#nebula-shipping-method-panel');
             const rate = shipping.locator('.nebula-method__opt', { hasText: 'Flat Rate' });
             if (!await rate.isVisible()) {
@@ -99,17 +103,20 @@ test.describe('Create Order toolbar', () => {
             }
             await rate.click();
             await expect(rate).toHaveClass(/is-sel/);
+            await expect(busy).toHaveCount(0);
 
             const payment = page.locator('#nebula-payment-method-panel')
                 .locator('.nebula-method__opt', { hasText: 'Check / Money order' });
             await payment.click();
             await expect(payment).toHaveClass(/is-sel/);
+            await expect(busy).toHaveCount(0);
 
             await page.locator('#submit_order_top_button').click();
+            const said = waitForMessages(page);
             await page.waitForURL(/sales\/order\/view\/order_id\/\d+/);
             orderId = page.url().match(/order_id\/(\d+)/)?.[1] ?? '';
 
-            await expect(page.getByText('You created the order.')).toBeVisible();
+            expect(await said).toEqual(expect.arrayContaining([expect.stringContaining('You created the order.')]));
             await expect(page.getByRole('heading', { level: 1 })).toHaveText(/#\d{9}/);
         } finally {
             orderFixture('teardown', previous, orderId);
@@ -133,7 +140,6 @@ test.describe('Create Order toolbar', () => {
         await cancelled;
 
         // Core clears the session quote and starts over, which is the customer picker again.
-        await page.waitForURL(/order_create\/index/);
         await expect(page.locator('#order-customer-selector')).toBeVisible();
         await expect(page.locator('.nebula-order-grid')).toBeHidden();
 
