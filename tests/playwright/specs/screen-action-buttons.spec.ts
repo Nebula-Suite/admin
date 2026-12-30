@@ -28,12 +28,12 @@ test.describe('Screen action buttons', () => {
         await page.locator('#nebula-import-file').setInputFiles({
             name: 'customers.csv',
             mimeType: 'text/csv',
-            buffer: Buffer.from('email,_website,_store,firstname,lastname\npw-import@example.com,base,default,Pw,Import\n'),
+            buffer: Buffer.from('email,_website,_store,firstname,lastname,group_id\npw-import@example.com,base,default,Pw,Import,1\n'),
         });
         await page.getByRole('button', { name: 'Check Data' }).click();
 
         await expect(page.getByText('Validation Results')).toBeVisible();
-        await expect(page.locator('.nebula-import__result')).toContainText(/Checked rows: 1/);
+        await expect(page.locator('.nebula-import__result')).toContainText(/Checked rows: 1, checked entities: 1, invalid rows: 0/);
         // Offered for a valid file. Not clicked, so the shop gains no customer.
         await expect(page.getByRole('button', { name: 'Import', exact: true })).toBeVisible();
     });
@@ -56,16 +56,17 @@ test.describe('Screen action buttons', () => {
     test('Delete removes a store', async ({ page }) => {
         const name = `Pw ${Date.now()}`;
         await page.goto(adminUrl('admin/system_store/newGroup'), { waitUntil: 'domcontentloaded' });
-        await page.locator('[name="group[name]"]').fill(name);
-        await page.locator('[name="group[code]"]').fill(name.replace(' ', '_').toLowerCase());
-        await page.locator('[name="group[root_category_id]"]').selectOption({ index: 1 });
-        await page.getByRole('button', { name: 'Save Store', exact: true }).click();
+        const field = (id: string) => page.locator(`[id="nebula-field-group[${id}]"]`);
+        await field('website_id').selectOption({ label: 'Main Website' });
+        await field('name').fill(name);
+        await field('code').fill(name.replace(' ', '_').toLowerCase());
+        await field('root_category_id').selectOption({ index: 1 });
+        await page.getByRole('button', { name: 'Save', exact: true }).click();
         await expectMessage(page, 'You saved the store');
 
         await page.getByRole('link', { name, exact: true }).click();
         await page.getByRole('button', { name: 'Delete Store', exact: true }).click();
-        await page.locator('[name="create_backup"]').selectOption('0');
-        await page.getByRole('button', { name: 'Delete Store', exact: true }).click();
+        await page.getByRole('button', { name: 'Delete', exact: true }).click();
 
         await expect.poll(async () => (await currentMessages(page)).join(' '), { intervals: [100] })
             .toContain('You deleted the store');

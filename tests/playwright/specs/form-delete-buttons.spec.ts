@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { adminUrl, env } from '../support/env';
+import { readAdminSession, writeAdminSession } from '../support/admin-secret-key';
 import { currentMessages } from '../support/admin-messages';
 import { postDelete } from '../support/cleanup';
 
@@ -53,6 +54,21 @@ function field(page: Page, name: string) {
 async function type(page: Page, values: Record<string, string>): Promise<void> {
     for (const [name, value] of Object.entries(values)) {
         await field(page, name).fill(value);
+    }
+}
+
+/**
+ * Records the session's form key again. Saving a role changes it, and every keyed URL built later
+ * in the run would otherwise land on the Dashboard.
+ *
+ * @param {Page} page An admin page rendered after the change.
+ * @returns {Promise<void>}
+ */
+async function recordFormKey(page: Page): Promise<void> {
+    const formKey = await page.evaluate(() => (window as unknown as { FORM_KEY?: string }).FORM_KEY);
+    const session = readAdminSession();
+    if (session && formKey) {
+        writeAdminSession({ ...session, formKey });
     }
 }
 
@@ -234,6 +250,30 @@ const entities: Entity[] = [
         probe: 'rolename',
         fill: (page, stamp) => type(page, { rolename: `Pw ${stamp}`, current_password: env.adminPassword }),
     },
+    {
+        name: 'landing page',
+        create: 'nebula_landing/page/new',
+        remove: 'nebula_landing/page/delete',
+        probe: 'title',
+        fill: async (page, stamp) => {
+            // The new page opens with its guide drawer over the form.
+            const guide = page.getByRole('dialog', { name: 'How to build this page' });
+            await expect(guide).toBeVisible();
+            await page.keyboard.press('Escape');
+            await expect(guide).toBeHidden();
+            await type(page, { title: `Pw ${stamp}`, url_key: `pw-${stamp}` });
+        },
+    },
+    {
+        name: 'product label',
+        create: 'nebula_product/label/new',
+        remove: 'nebula_product/label/delete',
+        probe: 'name',
+        fill: async (page, stamp) => {
+            await type(page, { name: `Pw ${stamp}`, text: 'Pw' });
+            await field(page, 'type').selectOption({ index: 1 });
+        },
+    },
 ];
 
 test.describe('Form Delete buttons', () => {
@@ -248,6 +288,7 @@ test.describe('Form Delete buttons', () => {
             leftover = null;
             await postDelete(page, `${route}/${key}/${id}/`, { [key]: id });
         }
+        await recordFormKey(page);
     });
 
     for (const entity of entities) {
