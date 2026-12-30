@@ -317,7 +317,6 @@ The tables Nebula adds. All are declared in `etc/db_schema.xml` and created by
 | `nebula_media_asset` | The media listing index, one row per file, with path hashes, size, MIME, dimensions, mtime and a browsable flag. | `Nebula_Media` |
 | `nebula_media_directory` | Per-directory freshness, so an unchanged directory is skipped without being read. | `Nebula_Media` |
 | `nebula_media_derivative` | Generated derivatives (thumbnails and their state). | `Nebula_Media` |
-| `nebula_media_alias` | Media path aliases, so a renamed file stays reachable by its old path. | `Nebula_Media` |
 | `nebula_media_trash` | Soft-deleted media awaiting purge or restore. | `Nebula_Media` |
 | `nebula_media_path_journal` | Path mutations pending replay by path subscribers. | `Nebula_Media` |
 | `nebula_email_document` | Email builder JSON documents, keyed to a Magento `email_template.template_id`, with a content hash. | `Nebula_EmailTemplateEditor` |
