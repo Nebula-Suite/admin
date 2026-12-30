@@ -3,11 +3,9 @@
  *
  * The modal body is a native form that posts to the stock create controller
  * (`review/product/post`); this component owns only open/close state and a
- * pre-submit guard. Native `required` covers the text fields; the product is
- * chosen with a nested `nebulaSelection` picker whose single hidden
- * `product_id` input only exists once a product is picked, so the guard checks
- * for it explicitly (an empty product would otherwise post a review against
- * product 0).
+ * pre-submit guard. Native `required` covers the text fields; the product picker always
+ * posts a `product_id`, blank until a product is chosen, so the guard looks for a value
+ * (an empty product would otherwise post a review against product 0).
  */
 
 import { t } from '../i18n';
@@ -31,6 +29,7 @@ interface ReviewModalState {
     ratings: RatingDimension[];
     ratingValues: Record<number, number>;
     $refs: Record<string, HTMLElement>;
+    init(): void;
     open(): void;
     close(): void;
     setRating(ratingId: number, value: number): void;
@@ -50,6 +49,14 @@ export function registerReviewModal(): void {
                 acc[r.id] = 0;
                 return acc;
             }, {}),
+
+            /** Drops `new_review` from the address, so a filter or reload does not reopen the modal. */
+            init(): void {
+                if (config.open) {
+                    const path = location.pathname.replace(/\/new_review\/1(?=\/|$)/, '');
+                    history.replaceState(history.state, '', path + location.search + location.hash);
+                }
+            },
 
             open(): void {
                 this.modalOpen = true;

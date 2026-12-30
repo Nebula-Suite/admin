@@ -6,7 +6,9 @@ namespace Nebula\Theme\Plugin\Review;
 
 use Magento\Backend\Model\View\Result\Redirect;
 use Magento\Backend\Model\View\Result\RedirectFactory;
+use Magento\Framework\Controller\ResultInterface;
 use Magento\Review\Controller\Adminhtml\Product\NewAction;
+use Nebula\Core\Api\V1\AdminThemeStateInterface;
 use Nebula\Theme\ViewModel\Review\NewReview;
 
 /**
@@ -15,12 +17,18 @@ use Nebula\Theme\ViewModel\Review\NewReview;
  */
 class RedirectNewReviewToModal
 {
-    public function __construct(private readonly RedirectFactory $redirectFactory)
-    {
+    public function __construct(
+        private readonly RedirectFactory $redirectFactory,
+        private readonly AdminThemeStateInterface $adminThemeState
+    ) {
     }
 
-    public function aroundExecute(NewAction $subject, callable $proceed): Redirect
+    public function aroundExecute(NewAction $subject, callable $proceed): ResultInterface|Redirect
     {
+        if (!$this->adminThemeState->isNebulaRendering()) {
+            return $proceed();
+        }
+
         return $this->redirectFactory->create()->setPath('review/product/index', [NewReview::OPEN_PARAM => 1]);
     }
 }

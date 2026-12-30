@@ -13,6 +13,8 @@ require (require __DIR__ . '/magento-root.php');
 
 use Magento\Framework\App\Bootstrap;
 use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\Registry;
+use Magento\Review\Model\Review;
 
 [, $mode, $title] = $argv + [null, '', ''];
 if (!in_array($mode, ['find', 'teardown'], true) || $title === '') {
@@ -20,7 +22,8 @@ if (!in_array($mode, ['find', 'teardown'], true) || $title === '') {
     exit(2);
 }
 
-$resource = Bootstrap::create(BP, $_SERVER)->getObjectManager()->get(ResourceConnection::class);
+$objectManager = Bootstrap::create(BP, $_SERVER)->getObjectManager();
+$resource = $objectManager->get(ResourceConnection::class);
 $db = $resource->getConnection();
 $table = static fn (string $name): string => $resource->getTableName($name);
 
@@ -34,7 +37,10 @@ $row = $db->fetchRow(
 
 if ($mode === 'teardown') {
     if ($row) {
-        $db->delete($table('review'), ['review_id = ?' => $row['review_id']]);
+        // Core refuses model deletes outside a secure area.
+        $objectManager->get(Registry::class)->register('isSecureArea', true);
+        // Deleting through the model recounts the product's review summary.
+        $objectManager->create(Review::class)->load($row['review_id'])->delete();
     }
     exit(0);
 }

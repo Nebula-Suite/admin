@@ -3,16 +3,25 @@ import * as path from 'path';
 import { test, expect, type Page } from '@playwright/test';
 import { adminUrl } from '../support/env';
 import { currentMessages } from '../support/admin-messages';
+import { NebulaGridPage } from '../pages/NebulaGridPage';
 
 const FIXTURE = path.join(__dirname, '..', 'fixtures', 'review-row.php');
 const TITLE = `Playwright review ${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-/** Runs the review fixture and returns what it printed. */
+/**
+ * Runs the review fixture and returns what it printed.
+ * @param mode - `find` prints the saved row as JSON, `teardown` removes it
+ * @returns the fixture's standard output
+ */
 function review(mode: 'find' | 'teardown'): string {
   return execFileSync('php', [FIXTURE, mode, TITLE], { encoding: 'utf8' });
 }
 
-/** Picks the first product in the dialog, fills every field and saves. */
+/**
+ * Picks the first product in the dialog, fills every field and saves.
+ * @param page - a page with the New Review dialog open
+ * @returns the text of the picked product row
+ */
 async function saveReview(page: Page): Promise<string> {
   const dialog = page.locator('.nebula-review-actions form');
   await dialog.getByRole('button', { name: 'Select Product' }).click();
@@ -33,6 +42,20 @@ async function saveReview(page: Page): Promise<string> {
 test.describe('New Review', () => {
   test.afterEach(() => {
     review('teardown');
+  });
+
+  test('filtering after the old New Review page does not reopen the dialog', async ({ page }) => {
+    await page.goto(adminUrl('review/product/new'), { waitUntil: 'domcontentloaded' });
+    const dialog = page.locator('.nebula-review-actions form');
+    await expect(dialog).toBeVisible();
+    await expect(page).not.toHaveURL(/new_review/);
+    await page.keyboard.press('Escape');
+
+    const grid = new NebulaGridPage(page);
+    await grid.applyTextFilter('sku', TITLE);
+    await page.waitForURL(/filters/);
+    await grid.expectLoaded();
+    await expect(dialog).toBeHidden();
   });
 
   test('the old New Review page opens the dialog, and it saves the picked product', async ({ page }) => {
