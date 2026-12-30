@@ -61,7 +61,7 @@ async function groupNames(page: Page): Promise<string[]> {
  */
 async function saveAndReopen(page: Page, setId: string): Promise<void> {
     await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page).toHaveURL(/catalog\/product_set\/(index\/)?$/);
+    await expect(page).toHaveURL(/catalog\/product_set\/(index\/|$)/);
     await page.goto(adminUrl(`catalog/product_set/edit/id/${setId}/`), { waitUntil: 'domcontentloaded' });
 }
 
@@ -163,12 +163,15 @@ test.describe('Attribute set buttons', () => {
 
         await expect(group(page, renamed)).toHaveCount(0);
         await page.getByRole('textbox', { name: 'Search unassigned attributes' }).fill(second);
-        await expect(page.getByText(second, { exact: true }).last()).toBeVisible();
+        const unassigned = page.locator('.nebula-tree__node')
+            .filter({ has: page.getByTitle('Assign to group') })
+            .filter({ has: page.getByText(second, { exact: true }) });
+        await expect(unassigned).toBeVisible();
 
         await page.getByRole('button', { name: 'Delete', exact: true }).click();
         await page.getByRole('dialog').getByRole('button', { name: 'Delete set' }).click();
         await expectMessage(page, 'The attribute set has been removed.');
-        await expect(page).toHaveURL(/catalog\/product_set\/(index\/)?$/);
+        await expect(page).toHaveURL(/catalog\/product_set\/(index\/|$)/);
 
         await page.goto(adminUrl(`catalog/product_set/edit/id/${setId}/`), { waitUntil: 'domcontentloaded' });
         await expect(page.locator('#attribute_set_name')).toHaveCount(0);
