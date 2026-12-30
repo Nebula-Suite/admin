@@ -21,6 +21,7 @@
 
 ### Fixed
 
+- A role with only "All Reviews" sees the grid on Pending Reviews, as Magento lets it open that page. The pending reviews menu badge runs no count for a role without a review right (Nebula-Suite/admin#200).
 - Media library: after a refused delete the confirm dialog now closes, so the reason is readable. A bulk delete also reloads the listing, so files removed before the refusal no longer show. The reason stays in view in a scrolled image picker, is announced to screen readers, and focus returns to the refused file.
 
 - The Type column of the email template list names the type, and its filter no longer swaps HTML and Text.
