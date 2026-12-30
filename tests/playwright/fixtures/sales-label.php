@@ -11,7 +11,7 @@ declare(strict_types=1);
  * setup places a PayPal Express "Order" payment without authorisation, a UPS shipment with one
  * package and a placeholder label, an unshipped UPS order and a flat rate shipment. It points
  * PayPal at a closed local port, so Authorize cannot reach the gateway. teardown removes the
- * orders and the product and restores the PayPal settings.
+ * orders and the product and restores the settings.
  */
 
 require (require __DIR__ . '/magento-root.php');
@@ -21,7 +21,14 @@ use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\App\State;
 
 const SKU = 'nebula-pw-label';
-const PROXY = ['paypal/wpp/use_proxy' => '1', 'paypal/wpp/proxy_host' => '127.0.0.1', 'paypal/wpp/proxy_port' => '9'];
+// Core offers Authorize only under the "Order" payment action, and labels only for an active carrier.
+const SETTINGS = [
+    'payment/paypal_express/payment_action' => 'Order',
+    'carriers/ups/active' => '1',
+    'paypal/wpp/use_proxy' => '1',
+    'paypal/wpp/proxy_host' => '127.0.0.1',
+    'paypal/wpp/proxy_port' => '9',
+];
 
 [, $mode, $snapshotJson] = $argv + [null, '', ''];
 if (!in_array($mode, ['setup', 'teardown'], true)) {
@@ -50,7 +57,7 @@ if ($mode === 'teardown') {
     $db->delete($table('inventory_reservation'), ['sku = ?' => SKU]);
     $om->get(\Magento\Framework\Registry::class)->register('isSecureArea', true);
     $products->deleteById(SKU);
-    foreach (PROXY as $path => $unused) {
+    foreach (SETTINGS as $path => $unused) {
         $config->delete($path);
     }
     foreach ($snapshot['config'] as $path => $value) {
@@ -63,9 +70,9 @@ if ($mode === 'teardown') {
 
 $previous = $db->fetchPairs(
     $db->select()->from($table('core_config_data'), ['path', 'value'])
-        ->where('scope = ?', 'default')->where('path IN (?)', array_keys(PROXY))
+        ->where('scope = ?', 'default')->where('path IN (?)', array_keys(SETTINGS))
 );
-foreach (PROXY as $path => $value) {
+foreach (SETTINGS as $path => $value) {
     $config->save($path, $value);
 }
 $flushConfig();
