@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+**The first cron run after this update permanently deletes every file that has been in the hidden media trash (`pub/media/nebula/trash/`) for more than 30 days.** Copy that folder first if you want to keep any of them.
+
 ### Added
 
 - A new email template can start from one of Magento's default texts, and templates link to the footer editor (Nebula-Suite/admin#139).
@@ -20,6 +22,8 @@
 - `Nebula\Theme\Api\V1\ProductGridFilterInterface` lets a module own a filter on the product grid (Nebula-Suite/admin#53). Bind handlers on the `filterHandlers` argument of `ProductProvider`; a handler claims a request filter field and applies it to the product collection, for example stock status across all product types. With none bound the grid is unchanged.
 
 ### Fixed
+
+- The hidden media trash is now emptied: a daily cron job (`nebula_media_purge_trash`) deletes files older than 30 days (Nebula-Suite/admin#166).
 
 - Media library: after a refused delete the confirm dialog now closes, so the reason is readable. A bulk delete also reloads the listing, so files removed before the refusal no longer show. The reason stays in view in a scrolled image picker, is announced to screen readers, and focus returns to the refused file.
 
