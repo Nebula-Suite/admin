@@ -34,6 +34,7 @@
         "merchandiser.spec.ts",
         "order-create-toolbar.spec.ts",
         "passkey-admin-routes.spec.ts",
+        "passkey-device-offer.spec.ts",
         "upgrade-catalogue.spec.ts",
         "product-gallery-scope.spec.ts",
         "product-hidden-tab-save.spec.ts",

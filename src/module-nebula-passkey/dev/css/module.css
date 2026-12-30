@@ -493,11 +493,10 @@
     color: var(--nebula-pk-on-fill);
 }
 
-/* Toward the text colour by a little, which darkens on a light scheme and
-   lightens on a dark one, because both tokens flip. */
+/* The theme's hover token moves away from the label colour. A mix with the text colour can move toward it. */
 .nebula-pk-btn-primary:hover {
-    background: color-mix(in srgb, var(--nebula-pk-fill) 85%, var(--nebula-pk-text));
-    border-color: color-mix(in srgb, var(--nebula-pk-fill) 85%, var(--nebula-pk-text));
+    background: var(--color-primary-hover, var(--nebula-pk-fill));
+    border-color: var(--color-primary-hover, var(--nebula-pk-fill));
     color: var(--nebula-pk-on-fill);
 }
 
