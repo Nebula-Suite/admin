@@ -65,6 +65,18 @@ async function openOrderForSeededCustomer(page: Page): Promise<void> {
  * @returns {Promise<void>}
  */
 async function addSeededProduct(page: Page): Promise<void> {
+    await addProductWithoutWaiting(page);
+    await expect(cartRemoveButtons(page)).toHaveCount(1);
+    await expect(page.locator('.nebula-cart').getByText(PRODUCT_SKU, { exact: true })).toBeVisible();
+}
+
+/**
+ * Picks the seeded product and presses Add to Order, without waiting for the save.
+ *
+ * @param {Page} page The admin page, on Create Order.
+ * @returns {Promise<void>}
+ */
+async function addProductWithoutWaiting(page: Page): Promise<void> {
     const picker = page.locator('.nebula-order-add-products');
     await picker.getByRole('button', { name: 'Add Products' }).click();
     const search = picker.getByRole('textbox', { name: 'Search', exact: true });
@@ -72,8 +84,6 @@ async function addSeededProduct(page: Page): Promise<void> {
     await picker.locator('.nebula-picker-row', { hasText: PRODUCT_SKU }).click();
     await picker.getByRole('button', { name: 'Done' }).click();
     await picker.getByRole('button', { name: 'Add to Order' }).click();
-    await expect(cartRemoveButtons(page)).toHaveCount(1);
-    await expect(page.locator('.nebula-cart').getByText(PRODUCT_SKU, { exact: true })).toBeVisible();
 }
 
 /**
@@ -135,6 +145,49 @@ test.describe('Create Order toolbar', () => {
 
         expect(await said).toEqual(expect.arrayContaining([expect.stringContaining('You created the order.')]));
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(/#\d{9}/);
+    });
+
+    test('Submit Order waits while a panel is saving', async ({ page }) => {
+        await openOrderForSeededCustomer(page);
+        await emptyCart(page);
+
+        // Hold the panel save's answer back until the buttons have been tried.
+        let answer = (): void => {};
+        const held = new Promise<void>((resolve) => {
+            answer = resolve;
+        });
+        await page.route(/\/order_?create\/(?!save\/)/i, async (route) => {
+            if (route.request().method() === 'POST') await held;
+            await route.continue();
+        });
+        const posted: string[] = [];
+        page.on('request', (request) => {
+            if (/sales\/order_create\/save\//.test(request.url())) posted.push(request.url());
+        });
+
+        const toolbar = page.locator('#submit_order_top_button');
+        const rail = page.locator('#nebula-order-rail').getByRole('button', { name: 'Submit Order' });
+        const saving = page.waitForRequest((request) => request.method() === 'POST'
+            && /\/order_?create\//i.test(request.url()));
+        await addProductWithoutWaiting(page);
+        await saving;
+
+        for (const button of [toolbar, rail]) {
+            await expect(button).toHaveAttribute('aria-disabled', 'true');
+        }
+        await toolbar.focus();
+        await page.keyboard.press('Enter');
+        await expect(toolbar).toBeFocused();
+        expect(posted).toEqual([]);
+
+        answer();
+
+        await expect(cartRemoveButtons(page)).toHaveCount(1);
+        for (const button of [toolbar, rail]) {
+            await expect(button).not.toHaveAttribute('aria-disabled', 'true');
+        }
+        await expect(toolbar).toBeFocused();
+        await emptyCart(page);
     });
 
     test('Cancel asks first, then cancels the order in progress', async ({ page }) => {
