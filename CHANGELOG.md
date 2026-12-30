@@ -5,6 +5,7 @@
 ### Changed
 
 - Command palette: records appear as each source answers instead of after the last one, below the rows already shown, and screen readers hear one result count when the search is done (Nebula-Suite/admin#176).
+- Command palette: the search field is a combobox over a list of options, so screen readers hear the highlighted row, and pinned rows say so (Nebula-Suite/admin#186).
 
 ### Added
 
@@ -36,6 +37,10 @@
 - A passkey added under My Passkeys, in the admin or in the customer account, shows its Created date straight away instead of only after a reload (Nebula-Suite/admin#169).
 - Storefront: the passkey module no longer adds its stylesheet to the head of every page, and the passkey button scripts are deferred. Nebula Storefront still links every module stylesheet itself (Nebula-Suite/nebula-admin#372).
 - Dashboard: a role without the sales right (`Magento_Sales::sales`) no longer sees Recent Orders, the Sales Overview chart or the Bestsellers & Stats tabs, and Magento's addresses behind the chart and the tabs (`adminhtml/dashboard_chart/*`, `dashboard/productsViewed`, `customersNewest`, `customersMost`, `ajaxBlock`) answer 403 for it (Nebula-Suite/admin#138). This differs from stock Magento in the whole admin: a shop that uses the stock Magento admin theme gets an empty block or an error there for these roles, and still shows them what that theme renders into the page itself.
+- Command palette: the highlighted result now scrolls fully into view when you move with the arrow keys, also when the selection wraps from one end of the list to the other.
+- Saving a cart price rule keeps its conditions. The form's second condition list, for matching cart items, replaced the first one on save, so the rule applied to every cart, and its own conditions were not saved either. Conditions already lost cannot be restored: open every cart price rule that was saved in the Nebula admin with 1.6.0 or older and check both lists by hand.
+- Saving a price rule keeps every setting of its conditions. Before, a group set to FALSE was saved as TRUE, "not found" as "found", a products subselection lost its attribute, operator, value and conditions, an attribute limited to the parent or children item lost that limit, and a condition added to a saved rule without conditions was dropped. Check rules that use any of these by hand too. A FALSE group now also reads FALSE in the editor.
+- Condition value fields in cart price rules, catalog price rules and widget conditions keep focus while typing. The field was redrawn on every key, so typing 100 left 1.
 
 - The visual editor saves bulleted lists as bulleted lists, and nested lists stay nested. It stored every list as `<ol>` with a `data-list` attribute, which the storefront shows as a numbered list (Nebula-Suite/admin#178). Texts saved that way are not changed by the update. Find them by searching your product and category descriptions and CMS pages and blocks for `data-list="bullet"`, then open each one in the store view it was saved in and save it. A list with anything between its items, such as a directive or a comment, or with attributes of its own is left as it is and has to be changed in the HTML view.
 - The email template preview opened by its address is no longer blank (Nebula-Suite/admin#179).

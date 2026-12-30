@@ -57,7 +57,7 @@ test.describe('the Cmd-K palette limits a search to one source', () => {
         });
 
         const dialog = await openPalette(page);
-        const input = dialog.getByRole('textbox', { name: 'Search commands' });
+        const input = dialog.getByRole('combobox', { name: 'Search commands' });
         await input.fill(`${orders!.prefix}: 000`);
 
         await expect(dialog.locator('.nebula-palette__hint:visible', { hasText: orders!.label })).toBeVisible();
@@ -71,7 +71,7 @@ test.describe('the Cmd-K palette limits a search to one source', () => {
 
     test('a prefix with too short a term asks for more rather than saying nothing matches', async ({ page }) => {
         const dialog = await openPalette(page);
-        await dialog.getByRole('textbox', { name: 'Search commands' }).fill(`${prefixed[0].prefix}:`);
+        await dialog.getByRole('combobox', { name: 'Search commands' }).fill(`${prefixed[0].prefix}:`);
 
         await expect(dialog.locator('.nebula-palette__hint', { hasText: 'at least' })).toBeVisible();
         await expect(dialog.getByText('Nothing matches that.')).toBeHidden();
@@ -79,7 +79,7 @@ test.describe('the Cmd-K palette limits a search to one source', () => {
 
     test('an unknown prefix is searched as plain text', async ({ page }) => {
         const dialog = await openPalette(page);
-        await dialog.getByRole('textbox', { name: 'Search commands' }).fill('zz: dashboard');
+        await dialog.getByRole('combobox', { name: 'Search commands' }).fill('zz: dashboard');
 
         await expect(dialog.locator('.nebula-palette__hint')).toHaveCount(2);
         await expect(dialog.locator('.nebula-palette__hint:visible')).toHaveCount(0);
@@ -110,7 +110,7 @@ test.describe('the Cmd-K palette limits a search to one source', () => {
         });
 
         const dialog = await openPalette(page);
-        const input = dialog.getByRole('textbox', { name: 'Search commands' });
+        const input = dialog.getByRole('combobox', { name: 'Search commands' });
 
         await input.fill(`${products!.prefix}:${sku}`);
         await expect.poll(async () => (await recordKeys())?.[0]).toBe(`r:catalog_product:${sku}`);
