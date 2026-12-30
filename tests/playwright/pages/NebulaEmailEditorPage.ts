@@ -29,9 +29,9 @@ import { adminUrl, emailEditorEditRoute, env } from '../support/env';
  *   [data-testid="email-record-option"]  one picker row's pick button
  *   [data-testid="email-insert-variable|widget|image"]  insert helpers
  *   [data-testid="email-tab-code|styles|css|visual"]    left-pane tabs
- *   [data-testid="email-visual"]         Visual (Quill) pane
- *   [data-testid="email-visual-host"]    Quill mount point (holds .ql-editor once opened)
- *   [data-testid="email-visual-warning"] "this template is read only here" strip
+ *   [data-testid="email-visual"]         Visual pane, one field per text
+ *   [data-testid="email-visual-host"]    the text fields and locked bars
+ *   [data-testid="email-visual-warning"] "this template cannot be edited here" strip
  *   [data-testid="email-nav-template|header|footer"]    sidebar mode nav
  *   [data-testid="email-reset-default"]  reset header/footer to the theme default
  *   [data-testid="email-save"]           save button
@@ -78,7 +78,7 @@ export class NebulaEmailEditorPage {
     readonly dirtyIndicator: Locator = this.root.locator('[data-testid="email-dirty"]');
     readonly warnings: Locator = this.root.locator('[data-testid="email-warnings"]');
 
-    // ── Visual (Quill) tab ────────────────────────────────────────────────────
+    // ── Visual tab ────────────────────────────────────────────────────────────
     readonly visualTab: Locator = this.root.locator('[data-testid="email-tab-visual"]');
     readonly visualPane: Locator = this.root.locator('[data-testid="email-visual"]');
     readonly visualHost: Locator = this.root.locator('[data-testid="email-visual-host"]');
@@ -217,52 +217,22 @@ export class NebulaEmailEditorPage {
         await this.expectLoaded();
     }
 
-    // ── Visual (Quill) tab ────────────────────────────────────────────────────
+    // ── Visual tab ───────────────────────────────────────────────────────────
 
-    /** The Quill editable surface, present only after the Visual tab is opened. */
-    quillEditor(): Locator {
-        return this.visualHost.locator('.ql-editor');
+    /** One field per text of the template, in the order the mail shows them. */
+    visualFields(): Locator {
+        return this.visualHost.getByRole('textbox');
     }
 
-    /** Switch to the Visual tab and wait for Quill to mount. */
+    /** The bars that stand for the parts of the template that cannot be edited here. */
+    lockedBars(): Locator {
+        return this.visualHost.getByRole('listitem').filter({ hasText: /^Locked:/ });
+    }
+
+    /** Switch to the Visual tab and wait for it to show. */
     async openVisual(): Promise<void> {
         await this.visualTab.click();
-        await expect(this.quillEditor()).toBeVisible({ timeout: 10_000 });
-    }
-
-    /** The Quill editor's current HTML — for asserting what content it holds. */
-    async visualHtml(): Promise<string> {
-        return (await this.quillEditor().innerHTML()) ?? '';
-    }
-
-    /** Append text at the end of the Quill document (a real user edit). */
-    async typeInVisual(text: string): Promise<void> {
-        await this.quillEditor().click();
-        await this.page.keyboard.press('ControlOrMeta+End');
-        await this.page.keyboard.type(text);
-    }
-
-    // ── Token editor (the tokenized Visual surface) ───────────────────────────
-    readonly transPopup: Locator = this.root.locator('[data-testid="email-trans-popup"]');
-    readonly transPopupText: Locator = this.root.locator('[data-testid="email-trans-text"]');
-    readonly transPopupSave: Locator = this.root.locator('[data-testid="email-trans-save"]');
-
-    /** All rendered token boxes/chips of a given `data-token` type inside the editor. */
-    visualToken(type: string): Locator {
-        return this.quillEditor().locator(`[data-token="${type}"]`);
-    }
-
-    /** True if any raw `{{…}}` directive text is still visible in the editor (it should not be). */
-    async visualHasRawDirectives(): Promise<boolean> {
-        return /\{\{/.test((await this.quillEditor().textContent()) ?? '');
-    }
-
-    /** Double-click the nth trans box, replace its text via the popup, and save. */
-    async editTransBox(text: string, index = 0): Promise<void> {
-        await this.visualToken('trans').nth(index).dblclick();
-        await expect(this.transPopup).toBeVisible();
-        await this.transPopupText.fill(text);
-        await this.transPopupSave.click();
+        await expect(this.visualPane).toBeVisible();
     }
 
     // ── Save ─────────────────────────────────────────────────────────────────

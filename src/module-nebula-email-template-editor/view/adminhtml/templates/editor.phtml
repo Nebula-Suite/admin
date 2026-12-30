@@ -247,7 +247,8 @@ $textareaValue = static fn (string $value): string => "\n" . $escaper->escapeHtm
                     <?= $escaper->escapeHtml((string) __('Visual')) ?>
                 </button>
             </div>
-            <div class="flex items-center gap-2">
+            <?php // The Visual tab edits words only, so inserting belongs to the source. ?>
+            <div class="flex items-center gap-2" x-show="activeTab !== 'visual'">
                 <button type="button"
                         data-testid="email-insert-variable"
                         class="nebula-btn nebula-btn--ghost nebula-btn--xs"
@@ -263,9 +264,7 @@ $textareaValue = static fn (string $value): string => "\n" . $escaper->escapeHtm
             </div>
         </div>
 
-        <?php // Every tab is an edit|preview split — including Visual: the token editor (styled with
-              // the store's email CSS) on the left, the full rendered email (header, footer, resolved
-              // values) on the right.?>
+        <?php // Every tab is an edit|preview split, so an edit shows in the rendered email beside it.?>
         <?php
         /*
          * The three source panes. `rows="24"` sizes them; the `style="min-height:28rem;
@@ -311,19 +310,14 @@ $textareaValue = static fn (string $value): string => "\n" . $escaper->escapeHtm
                     <?php // Outside the panel and always shown, so that a screen reader announces the message. ?>
                     <div role="status">
                         <div data-testid="email-visual-warning" x-show="activeTab === 'visual' && visualReadOnly" x-cloak class="nebula-alert nebula-alert--warning text-xs mb-3">
-                            <?= $escaper->escapeHtml((string) __('This template is read only here, because the visual editor would change parts of its HTML that you did not edit. Use the Source tab to edit it.')) ?>
+                            <?= $escaper->escapeHtml((string) __('This template cannot be edited here, because a tag, comment or directive in it is not closed. Use the Source tab to edit it.')) ?>
                         </div>
                     </div>
                     <div data-testid="email-visual" id="nebula-email-panel-visual" role="tabpanel" aria-labelledby="nebula-email-tab-visual" x-show="activeTab === 'visual'" x-cloak class="flex flex-col gap-3">
                         <p class="text-xs nebula-email-visual-hint" x-show="!visualReadOnly">
-                            <?= $escaper->escapeHtml((string) __('Edit the content here — styled with the store\'s email CSS. The full rendered email (header, footer and resolved values) is on the right.')) ?>
+                            <?= $escaper->escapeHtml((string) __('A changed sentence shows as typed in every store view that uses this template.')) ?>
                         </p>
-                        <?php // The editable middle, styled by the store's real email CSS (applyEmailStyles
-                      // injects it scoped to .nebula-email-canvas .ql-editor). The header/footer and
-                      // the resolved values live in the live preview on the right.?>
-                        <div class="nebula-email-canvas w-full">
-                            <div data-testid="email-visual-host" x-ref="visualHost" class="nebula-email-body"></div>
-                        </div>
+                        <div data-testid="email-visual-host" x-ref="visualHost" class="nebula-email-texts"></div>
                     </div>
                 </div>
             </div>
@@ -523,114 +517,12 @@ $recordPicker->setData('trigger_class', 'nebula-btn nebula-btn--ghost nebula-btn
         </div>
     </div>
 
-    <?php
-    /*
-     * Trans (⇄) popup — double-clicking a trans box in Visual mode opens this to edit its
-     * base text.
-     *
-     * It was `x-show` + `fixed inset-0` + `z-[60]` + a `bg-black/30` scrim div wrapping a
-     * hand-rolled panel in `bg-white shadow-xl border-gray-200`, with its own
-     * `@keydown.escape.window`. That is verbatim the pattern components/dialog.css says
-     * the native <dialog> primitive replaced, and it was the last overlay in the email
-     * surface still using it — the block builder's five panels were converted on
-     * 2026-08-24 and the record picker is a <dialog> too.
-     *
-     * What the primitive supplies for free, and what therefore goes: the top layer (so
-     * z-[60] is gone, and with it any future stacking fight with the sticky action bar),
-     * ::backdrop (so the scrim div is gone), Esc via `cancel` (so the window-level key
-     * handler is gone), focus into the panel and focus return on close.
-     *
-     * The panel look comes from .nebula-modal--sheet and the .nebula-modal__* vocabulary
-     * rather than utilities. That is not tidying: `bg-white`, `border-gray-200`,
-     * `text-gray-500` and `text-gray-400` are light-only values that only survived dark
-     * mode through the tailwind bridge, which is exactly the readability trap
-     * components/picker.css documents. The fields use .nebula-field, the shape every
-     * other Nebula modal already uses (see grid/mass-action-modal.phtml).
-     *
-     * `<template x-if>` + `x-init="$el.showModal()"` is the estate's existing way to open
-     * an Alpine-driven dialog — see eav/snippet/category_navigation_tree.phtml. The draft
-     * is populated before `transPopupOpen` flips, so recreating the textarea on each open
-     * is correct rather than merely acceptable.
-     */
-?>
-    <template x-if="transPopupOpen">
-        <dialog class="nebula-modal nebula-modal--sheet max-w-md"
-                data-testid="email-trans-popup"
-                x-init="$el.showModal()"
-                aria-labelledby="email-trans-title"
-                @cancel.prevent="cancelTransPopup()"
-                @click.self="cancelTransPopup()">
-            <div class="nebula-modal__body">
-                <div class="nebula-modal__row">
-                    <span class="nebula-chip nebula-chip--warning" aria-hidden="true">⇄</span>
-                    <div class="nebula-modal__copy">
-                        <h2 id="email-trans-title" class="nebula-modal__title">
-                            <?= $escaper->escapeHtml((string) __('Edit translation')) ?>
-                        </h2>
-                        <p class="nebula-modal__text">
-                            <?= $escaper->escapeHtml((string) __('Per-language translations are coming soon.')) ?>
-                        </p>
-                    </div>
-                </div>
-
-                <div class="nebula-modal__fields">
-                    <div class="nebula-field">
-                        <label for="email-trans-text"><?= $escaper->escapeHtml((string) __('Text')) ?></label>
-                        <textarea id="email-trans-text"
-                                  data-testid="email-trans-text"
-                                  x-model="transDraft.text"
-                                  rows="3"
-                                  spellcheck="false"
-                                  class="nebula-control"></textarea>
-                    </div>
-                    <p x-show="transDraft.bindings" x-cloak class="nebula-modal__text">
-                        <?= $escaper->escapeHtml((string) __('Variables:')) ?>
-                        <span class="nebula-modal__strong font-mono" x-text="transDraft.bindings"></span>
-                    </p>
-                </div>
-            </div>
-
-            <div class="nebula-modal__footer">
-                <button type="button" class="nebula-btn nebula-btn--ghost" @click="cancelTransPopup()">
-                    <?= $escaper->escapeHtml((string) __('Cancel')) ?>
-                </button>
-                <button type="button" data-testid="email-trans-save" class="nebula-btn nebula-btn--primary"
-                        @click="saveTransPopup()">
-                    <?= $escaper->escapeHtml((string) __('Save')) ?>
-                </button>
-            </div>
-        </dialog>
-    </template>
 </div>
 </div>
 
 <?php
-/*
- * The Visual tab's email canvas is styled by the theme, not by this template.
- *
- * 141 lines of <style> lived here. That is the one place Nebula's CSS is not allowed to
- * be: nothing can override it from a higher ownership layer, the class gate counted it as
- * "defined" so `.nebula-email-*` looked like part of the design system when it was not,
- * and the one value in it that is admin chrome rather than email paper — the hint colour
- * under the canvas — was a hard `#6b7280` no theme could reach.
- *
- * It is now src/theme-adminhtml-nebula/web/css/source/components/email-canvas.css.
- * Nothing renders differently except that hint, which takes a token. The email paper keeps
- * its fixed light palette on purpose; the reasoning is in that file's header.
- */
-?>
-
-<?php
-/*
- * Nebula's Quill (the CMS WYSIWYG), reused for the Visual tab via window.NebulaQuill.createEmail()
- * — NOT create(). createEmail builds the token-blot editor in ts/fields/emailTokenBlots.ts; this
- * comment named the wrong factory and a reviewer following it converted the wrong wrapper for #221.
- *
- * Nebula_Quill renders the same pair globally from its default.xml, but only when `shouldUseQuill()`.
- * The Visual tab needs Quill whatever the merchant picked for CMS content, so it asks for it
- * unconditionally here, and this page's layout removes the global block (`nebula.quill.scripts`)
- * so the bundle is never loaded twice.
- */
+// An insert in the Source tab is written by Nebula_Quill's own rules. This page's layout removes the
+// global block (`nebula.quill.scripts`), so the bundle is loaded once.
 ?>
 <link rel="stylesheet" href="<?= $escaper->escapeUrl($block->getViewFileUrl('js/dist/nebula-quill.css')) ?>">
 <script src="<?= $escaper->escapeUrl($block->getViewFileUrl('js/dist/nebula-quill.js')) ?>"></script>
