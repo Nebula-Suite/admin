@@ -30,13 +30,12 @@ button.action-primary {
   --_btn-primary-surface: var(--btn-primary-surface,
     var(--nebula-button-primary-gradient, var(--nebula-button-primary-bg)));
   --_btn-primary-surface-hover: var(--btn-primary-surface-hover,
-    var(--nebula-button-primary-gradient-hover,
-      color-mix(in srgb, var(--_btn-primary-surface), white 18%)));
+    var(--nebula-button-primary-gradient-hover, var(--nebula-primary-fill-hover)));
 
   @apply border-none;
   background: var(--_btn-primary-surface);
-  color: white; /* fallback */
-  color: contrast-color(var(--_btn-primary-surface));
+  /* Not contrast-color(): it rejects a skin's gradient. */
+  color: var(--btn-primary-text, var(--nebula-on-primary));
   box-shadow: var(--nebula-shadow-sm);
   border-radius: var(--nebula-radius-lg);
 }
@@ -44,8 +43,7 @@ button.action-primary {
 button.primary:hover,
 button.action-primary:hover {
   background: var(--_btn-primary-surface-hover);
-  color: white; /* fallback */
-  color: contrast-color(var(--_btn-primary-surface-hover));
+  color: var(--btn-primary-text, var(--nebula-on-primary));
   box-shadow: var(--nebula-shadow-md);
 }
 

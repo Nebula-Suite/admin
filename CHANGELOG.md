@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Primary button text stays readable at rest, on hover, on keyboard focus and while pressed, in every skin. This covers Magento's own buttons, page header buttons and links, and embedded legacy forms.
+
 ### Added
 
 - A new email template can start from one of Magento's default texts, and templates link to the footer editor (Nebula-Suite/admin#139).
