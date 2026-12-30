@@ -50,6 +50,7 @@
 - A new CMS page or block starts enabled, as in Magento. The Enable toggle started on No, so a saved page answered 404 until someone switched it on.
 - The hidden media trash is now emptied: a daily cron job (`nebula_media_purge_trash`) deletes files older than 30 days (Nebula-Suite/admin#166).
 - Dashboard, Today tab: a role without the "Sales" right no longer gets sales figures. Low stock keeps its list, ordered by quantity and without the units sold per day. The headline now asks for the same right as the figures on the Dashboard tab (Nebula-Suite/admin#180).
+- Insert Widget dialog: help texts that contain a `<br/>` now break the line instead of showing the tag (Nebula-Suite/admin#196).
 - Media library: after a refused delete the confirm dialog now closes, so the reason is readable. A bulk delete also reloads the listing, so files removed before the refusal no longer show. The reason stays in view in a scrolled image picker, is announced to screen readers, and focus returns to the refused file.
 
 - New product form: clearing Meta Title, Meta Keywords or Meta Description leaves the field empty until the name changes, so a product can be saved without them. They filled themselves again at once (Nebula-Suite/admin#191).
