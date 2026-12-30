@@ -55,6 +55,7 @@ $PRODUCT_NAME = 'Nebula Playwright Product';
 $PRODUCT_PRICE = 19.99;
 
 $CUSTOMER_EMAIL = 'nebula-playwright-customer@example.com';
+$RESET_EMAIL = 'nebula-playwright-reset@example.test';
 
 /**
  * Create an active super-admin if it is not already there, and make sure it has a role and the
@@ -241,6 +242,20 @@ try {
         ->setAddresses([$address]);
     $customer = $customerRepository->save($customer);
     echo "Created customer: {$CUSTOMER_EMAIL} id={$customer->getId()}\n";
+}
+
+// A customer of its own for the reset email spec, on a domain no mail server delivers to.
+try {
+    $customerRepository->get($RESET_EMAIL, 1);
+    echo "Customer already exists: {$RESET_EMAIL}\n";
+} catch (\Magento\Framework\Exception\NoSuchEntityException $e) {
+    $customerRepository->save($om->get(\Magento\Customer\Api\Data\CustomerInterfaceFactory::class)->create()
+        ->setEmail($RESET_EMAIL)
+        ->setFirstname('Nebula')
+        ->setLastname('Reset')
+        ->setWebsiteId(1)
+        ->setGroupId(1));
+    echo "Created customer: {$RESET_EMAIL}\n";
 }
 
 /*
