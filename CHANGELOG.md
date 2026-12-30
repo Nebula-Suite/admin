@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The Visual tab of the email template editor shows one field per text, with the layout between the texts locked (Nebula-Suite/admin#140). An edit changes only that text in the template source. A template with an unclosed tag, comment or directive cannot be edited there. The insert buttons work on the Source tab only.
+
 ### Added
 
 - A new email template can start from one of Magento's default texts, and templates link to the footer editor (Nebula-Suite/admin#139).
