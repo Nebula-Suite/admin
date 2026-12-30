@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Command palette: records appear as each source answers instead of after the last one, below the rows already shown, and screen readers hear one result count when the search is done (Nebula-Suite/admin#176).
+
 ### Added
 
 - A new email template can start from one of Magento's default texts, and templates link to the footer editor (Nebula-Suite/admin#139).
