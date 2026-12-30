@@ -21,6 +21,8 @@
 
 ### Fixed
 
+- The Flush Cache Storage dialog, and other confirmations raised by core's `deleteConfirm` and `confirmSetLocation` that delete nothing, show "Confirm" instead of "Delete".
+- New Attribute Set shows its title once.
 - Media library: after a refused delete the confirm dialog now closes, so the reason is readable. A bulk delete also reloads the listing, so files removed before the refusal no longer show. The reason stays in view in a scrolled image picker, is announced to screen readers, and focus returns to the refused file.
 
 - The Type column of the email template list names the type, and its filter no longer swaps HTML and Text.

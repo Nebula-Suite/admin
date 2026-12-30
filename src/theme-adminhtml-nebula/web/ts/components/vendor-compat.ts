@@ -58,6 +58,8 @@ function setDisabled(search: string, disabled: boolean): void {
     });
 }
 
+const DELETE_URL = /\/(delete|remove)(\/|\?|$)/i;
+
 export function installVendorCompat(): void {
     const w = window as unknown as LegacyWindow;
 
@@ -79,6 +81,8 @@ export function installVendorCompat(): void {
                     title: t('Please confirm'),
                     message,
                     danger: true,
+                    // Core sends cancels, emails and cache flushes through here too.
+                    confirmText: DELETE_URL.test(url) ? t('Delete') : t('Confirm'),
                 }) ?? Promise.resolve(false));
 
                 if (!ok || !url) return;

@@ -35,7 +35,7 @@ $variantClass = static function (string $variant): string {
     ?>
     <?php if ($confirm !== '') : ?>
         <button type="button"
-                @click.prevent="window.Nebula.confirm({ title: '<?= $escaper->escapeJs($label) ?>', message: '<?= $escaper->escapeJs($confirm) ?>', danger: <?= $variant === 'danger' ? 'true' : 'false' ?> }).then((ok) => { if (ok) { window.location.href = '<?= $escaper->escapeJs($url) ?>'; } })"
+                @click.prevent="window.Nebula.confirm({ title: '<?= $escaper->escapeJs($label) ?>', message: '<?= $escaper->escapeJs($confirm) ?>', danger: <?= $variant === 'danger' ? 'true' : 'false' ?>, confirmText: '<?= $escaper->escapeJs((string) __('Confirm')) ?>' }).then((ok) => { if (ok) { window.location.href = '<?= $escaper->escapeJs($url) ?>'; } })"
                 class="<?= $escaper->escapeHtmlAttr($classes) ?>">
             <?= $escaper->escapeHtml($label) ?>
         </button>
