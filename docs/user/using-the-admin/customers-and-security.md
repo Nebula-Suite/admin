@@ -216,7 +216,7 @@ On System > Permissions > All Users, the role is **Assigned Role**, one dropdown
 
 Some permissions protect a single field rather than a whole page. Price and inventory on the product screen work this way.
 
-If your role does not hold the permission, the field is not shown to you at all. It is not greyed out and there is no message, because there is nothing for you to decide. The same rule is enforced when the product is saved from the admin form and when it is written through the REST API. It does not cover a CSV import or anything run on the server from the command line, so whoever can run an import can still change the field.
+If your role does not hold the permission, the field is not shown to you at all. For inventory that is the whole Inventory section, Advanced Inventory and stock per source included. It is not greyed out and there is no message, because there is nothing for you to decide. The same rule is enforced when the product is saved from the admin form and when it is written through the REST API. It also covers a CSV import run from the admin: a file with a row that would change the field fails validation. It does not cover an import or anything else run on the server from the command line.
 
 If a product field you expect is missing, that is the reason. Ask whoever manages your roles.
 

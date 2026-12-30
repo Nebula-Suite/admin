@@ -81,6 +81,9 @@ class Translations implements ArgumentInterface
             __('Replace the order you arranged?'),
             __('Applying an automatic order replaces the order you arranged.'),
             __('Replace order'),
+            __('Replace your text?'),
+            __('Loading a default text replaces the subject, content and styles you have typed.'),
+            __('Replace'),
             __('Delete this email template?'),
             __('This cannot be undone.'),
             __("Loading this store's header and footer will replace what you have edited."),
@@ -247,7 +250,7 @@ class Translations implements ArgumentInterface
             // --- Rule conditions tree (cart price rules, catalog rules) ---
             // The tree is built as HTML strings in ts/rule-editor.ts, so every
             // word an admin reads on a cart price rule's Conditions tab came
-            // from here and nowhere else. ALL/ANY/TRUE are listed because they
+            // from here and nowhere else. ALL/ANY/TRUE/FALSE are listed because they
             // are read as words in the sentence "If ALL of these conditions are
             // TRUE", not as enum values — core translates them too.
             __('Loading conditions...'),
@@ -256,6 +259,7 @@ class Translations implements ArgumentInterface
             __('ANY'),
             __('of these conditions are'),
             __('TRUE'),
+            __('FALSE'),
             __('-- select --'),
             __('Condition'),
             __('Group'),

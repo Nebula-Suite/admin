@@ -6,13 +6,15 @@ namespace Nebula\Theme\Test\Unit\Template;
 
 use Magento\Backend\Model\Auth\Session;
 use Magento\Framework\App\ObjectManager;
+use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\ObjectManagerInterface;
 use Nebula\Theme\ViewModel\HeaderDate;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
 /**
- * A layout cached before an upgrade lacks newer block arguments, and the dashboard still has to load.
+ * The dashboard loads from a layout cached before an upgrade, and leaves its sales panels out for a
+ * role without the sales right.
  */
 class DashboardTemplateTest extends TestCase
 {
@@ -43,17 +45,50 @@ class DashboardTemplateTest extends TestCase
         self::assertStringNotContainsString('nebula-dashboard-lifetime-card', $html);
     }
 
+    public function testShowsTheSalesPanelsWithTheSalesRight(): void
+    {
+        $html = $this->render();
+
+        self::assertStringContainsString('Sales Overview', $html);
+        self::assertStringContainsString('Recent Orders', $html);
+        self::assertStringContainsString('nebulaDashboardTabs', $html);
+        self::assertStringNotContainsString('lg:col-span-3', $html);
+    }
+
+    public function testLeavesOutTheSalesPanelsWithoutTheSalesRight(): void
+    {
+        $html = $this->render(false);
+
+        self::assertStringNotContainsString('Sales Overview', $html);
+        self::assertStringNotContainsString('Recent Orders', $html);
+        self::assertStringNotContainsString('Bestsellers', $html);
+        self::assertStringNotContainsString('nebulaDashboardTabs', $html);
+        self::assertStringContainsString('space-y-6 lg:col-span-3', $html);
+        self::assertStringContainsString('Quick Links', $html);
+    }
+
     /**
+     * @param bool $canSeeSales
      * @return string
      */
-    private function render(): string
+    private function render(bool $canSeeSales = true): string
     {
         $headerDate = $this->createStub(HeaderDate::class);
         $headerDate->method('hour')->willReturn(9);
 
-        $block = new class ($headerDate) {
-            public function __construct(private readonly HeaderDate $headerDate)
+        $authorization = $this->createStub(AuthorizationInterface::class);
+        $authorization->method('isAllowed')->willReturn($canSeeSales);
+
+        $block = new class ($headerDate, $authorization) {
+            public function __construct(
+                private readonly HeaderDate $headerDate,
+                private readonly AuthorizationInterface $authorization,
+            ) {
+            }
+
+            public function getAuthorization(): AuthorizationInterface
             {
+                return $this->authorization;
             }
 
             public function getData(string $key): ?HeaderDate
@@ -68,7 +103,7 @@ class DashboardTemplateTest extends TestCase
 
             public function getChildHtml(string $alias): string
             {
-                return '';
+                return $alias === 'diagrams' ? 'chart' : '';
             }
 
             public function getRequest(): object

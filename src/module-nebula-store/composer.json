@@ -2,16 +2,12 @@
     "name": "nebula/module-store",
     "description": "Nebula_Store — Part of the Nebula admin theme for Magento Open Source and MageOS.",
     "type": "magento2-module",
-    "version": "1.6.0",
+    "version": "1.6.1",
     "license": ["OSL-3.0", "AFL-3.0"],
     "authors": [
         {
-            "name": "Qoliber",
-            "homepage": "https://qoliber.com"
-        },
-        {
-            "name": "Siteation",
-            "homepage": "https://siteation.dev"
+            "name": "Nebula",
+            "homepage": "https://nebula-suite.io"
         }
     ],
     "require": {
@@ -33,7 +29,7 @@
         ]
     },
     "extra": {
-        "nebula-release": "1.6.0"
+        "nebula-release": "1.6.1"
     },
     "conflict": {
         "qoliber/module-nebula-store": "*"

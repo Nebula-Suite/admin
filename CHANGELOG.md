@@ -2,8 +2,13 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Command palette: records appear as each source answers instead of after the last one, below the rows already shown, and screen readers hear one result count when the search is done (Nebula-Suite/admin#176).
+
 ### Added
 
+- A new email template can start from one of Magento's default texts, and templates link to the footer editor (Nebula-Suite/admin#139).
 - Order view: the Edit button, on orders Magento lets you edit and for roles with both the "Edit" and "Create" sales rights. It asks first, because editing cancels the order and places a new one (Nebula-Suite/admin#36).
 - Order address page: Validate VAT Number under the VAT field, as New Order already had. Both pages now share `Nebula_Theme::order/partials/vat-check.phtml`; `AddressForm::getVatValidateUrl()` is gone (Nebula-Suite/admin#36).
 - Dashboard figures for any module: `KpiCardsProvider`, `SalesOverviewProvider`, `BestsellersStatsProvider`, `NewCustomersProvider`, `ReturningCustomersProvider` and `SalesByStoreProvider` in `Nebula\Theme\Model\Dashboard`, with the period, store view, order state and currency rules they share in `Service` (Nebula-Suite/admin#108). The first four come from the Nebula Pro dashboard. All take one store view, a list or every store view, use the store's timezone, and convert mixed currencies to the main currency at the rate on each order.
@@ -26,6 +31,14 @@
 
 ### Fixed
 
+- The variations editor follows the "Edit product price" permission: a role without it sees variation prices but cannot set or change them. With a restricted role, the attributes sent for a variation may only be ones a product can be configured by.
+- Media: Enter and Space on a tile's select and delete buttons now work those buttons and no longer open the image details. The delete confirmation takes focus on Cancel and gives it back to the button that opened it.
+- The default link of the upgrade button now points to the Nebula Pro page, `https://nebula-suite.io/pro/`.
+- A passkey added under My Passkeys, in the admin or in the customer account, shows its Created date straight away instead of only after a reload (Nebula-Suite/admin#169).
+- Storefront: the passkey module no longer adds its stylesheet to the head of every page, and the passkey button scripts are deferred. Nebula Storefront still links every module stylesheet itself (Nebula-Suite/nebula-admin#372).
+- Dashboard: a role without the sales right (`Magento_Sales::sales`) no longer sees Recent Orders, the Sales Overview chart or the Bestsellers & Stats tabs, and Magento's addresses behind the chart and the tabs (`adminhtml/dashboard_chart/*`, `dashboard/productsViewed`, `customersNewest`, `customersMost`, `ajaxBlock`) answer 403 for it (Nebula-Suite/admin#138). This differs from stock Magento in the whole admin: a shop that uses the stock Magento admin theme gets an empty block or an error there for these roles, and still shows them what that theme renders into the page itself.
+
+- The visual editor saves bulleted lists as bulleted lists, and nested lists stay nested. It stored every list as `<ol>` with a `data-list` attribute, which the storefront shows as a numbered list (Nebula-Suite/admin#178). Texts saved that way are not changed by the update. Find them by searching your product and category descriptions and CMS pages and blocks for `data-list="bullet"`, then open each one in the store view it was saved in and save it. A list with anything between its items, such as a directive or a comment, or with attributes of its own is left as it is and has to be changed in the HTML view.
 - Media library: after a refused delete the confirm dialog now closes, so the reason is readable. A bulk delete also reloads the listing, so files removed before the refusal no longer show. The reason stays in view in a scrolled image picker, is announced to screen readers, and focus returns to the refused file.
 
 - The Type column of the email template list names the type, and its filter no longer swaps HTML and Text.
@@ -37,6 +50,7 @@
 - With the menu on top, the header date is hidden below 1280px, where it covered the section icons, and the sidebar toggle no longer shows at any width (Nebula-Suite/admin#111).
 - With the menu position set to top, the top bar and every sticky bar below it (page actions, form action bars, the two column menu, order, document and bundle rails) now stay in view while scrolling (Nebula-Suite/admin#109). The layout wrapper clips instead of hiding horizontal overflow, which had made it the scroll container, and the bars read one `--nebula-topbar-height` property. The side menu layout is unchanged. The attribute set and product form side panels clear it too, and the offset follows the real bar height. A config deep link (`#row_...`) lands below the bars on page load too.
 - Choosing a website, store or All Store Views in the store switcher after another choice no longer leaves the earlier one in the URL (Nebula-Suite/admin#108). In Stores > Configuration, a store view followed by its website stayed on the store view, and a website followed by Default Config stayed on the website.
+- Saving Stores > Configuration for a website or store view keeps that scope selected (Nebula-Suite/admin#141). Before, the page came back on Default Config, so a second save changed the default. The store switcher now puts the scope in the path, as Magento's own does. An older bookmark that holds the scope as a query parameter keeps it too.
 - Media library: a picture that CMS pages, blocks, categories or products show is no longer deleted, moved or renamed when Magento has not recorded that use. The content fields are read at the moment of the click, in every store view and disabled entities too, and the refusal names the content. Configuration, email templates, widget instances and theme design are not searched.
 - Editing an email template in the Visual tab no longer rewrites markup nobody touched. A template opens for editing there only when the untouched editor rebuilds its source byte for byte. Any other template, such as one with tables, opens read only with a pointer to the Source tab. Directives inside attributes (`href="{{var ...}}"`) stay intact, bullet lists stay `<ul>`, an unedited `{{trans}}` keeps its own quoting, and a header template no longer makes the tab fail. Text, variables and images added in Visual can be edited there again after a save. A variable or image goes in at the caret of the open tab, and one inserted between two blocks in Source gets its own paragraph. Text with inline HTML in the `{{trans}}` popup gets `|raw`, so the mail shows the formatting.
 - Opening an email template no longer decodes entities in its source. `&nbsp;`, `&amp;` and `&lt;` came back as plain characters, so the next save changed the mail.
@@ -47,6 +61,7 @@
 - Product form: switching the special price on at a store view and saving without a price no longer stores an empty price for that store view, so a special price set later for all store views still applies there.
 - Product form: saving a product no longer clears the start and end date of its special price. At a store view the special price and both dates have a "Use Default Value" box, so an untouched save no longer writes them as store view values.
 - Menu pages picked in the command palette (Cmd K) open that page instead of the dashboard when admin URL secret keys are on, which is the default. The palette now fills in the session's secret key, as the sidebar does.
+- The "Edit product inventory" permission is enforced on save. A role without it no longer sees the Inventory section, and a change to quantity, stock status, Advanced Inventory, stock per source or a variation's quantity is refused. Mass actions and admin imports, Stock Sources included, follow the same rule.
 - A select filter in a grid is as wide as the value chosen in it. The Status filter on Sales > Orders could read "Proces".
 - The selected item in a dropdown menu, such as the current store view in the store switcher, reaches 4.5:1 in all 19 admin skins, light and dark. Nord, amber, amber-large, qoliber-fire and magento-classic fell short in light mode.
 - Product form: a tier price quantity below 1, such as `0.5`, can be saved, as in stock Magento. The arrows no longer round a decimal quantity to a whole number.
@@ -60,6 +75,16 @@
 
 - Rendered contrast on all 19 skins, light and dark, now clears 4.5:1 for the active menu item, header avatar, Quill source toggle and primary button hover (Nebula-Suite/admin#64). The active menu text is black on the High Contrast orange and light green on Siteation. The avatar sits on a tint of the skin's ramp with the skin's primary text colour. `SkinLoader` emits `--nebula-primary-fill-hover` beside `--nebula-on-primary`, pushed away from the label colour, and the primary button and Quill toggle use it. A skin with a gradient primary states its own hover (Nostalgia does).
 - The new cart rule form keeps what the merchant typed after a refused save, such as an end date before the start date (Nebula-Suite/admin#67). `SalesRuleProvider` reads the `sale_rule` DataPersistor key for a new rule, returns it and clears it, as core's form provider does.
+
+## [1.6.1] - 2026-12-29
+
+Only fixes for the condition editor in price rules. Everything else is 1.6.0.
+
+### Fixed
+
+- Saving a cart price rule keeps its conditions. The form's second condition list, for matching cart items, replaced the first one on save, so the rule applied to every cart, and its own conditions were not saved either. Conditions already lost cannot be restored: open every cart price rule that was saved in the Nebula admin with 1.6.0 or older and check both lists by hand.
+- Saving a price rule keeps every setting of its conditions. Before, a group set to FALSE was saved as TRUE, "not found" as "found", a products subselection lost its attribute, operator, value and conditions, an attribute limited to the parent or children item lost that limit, and a condition added to a saved rule without conditions was dropped. Check rules that use any of these by hand too. A FALSE group now also reads FALSE in the editor.
+- Condition value fields in cart price rules, catalog price rules and widget conditions keep focus while typing. The field was redrawn on every key, so typing 100 left 1.
 
 ## [1.6.0] - 2026-12-18
 

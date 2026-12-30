@@ -1,18 +1,32 @@
 import { test, expect, type Page } from '@playwright/test';
-import { adminUrl, env } from '../support/env';
+import { journeyAdmin, ownUrl, passwordLogin } from '../support/journey';
 
 /**
  * The Save & Activate button on the integration form saves the integration and activates it,
  * which core only does through a popup chain this form does not render.
+ *
+ * The spec signs in as its own user. Confirming the current password makes core drop the form key of
+ * the session (Magento\PageCache\Observer\FlushFormKey), and with it every admin URL the other specs
+ * derive for the shared session: those would land on the dashboard.
  */
+test.use({ storageState: { cookies: [], origins: [] } });
+
+const admin = journeyAdmin('integration', true);
 const NAME = `nebula_probe_${Date.now().toString(36)}`;
 
 let probeId = '';
 
+test.beforeAll(() => admin.create());
+test.afterEach(({ page }) => removeProbe(page));
+test.afterAll(() => admin.remove());
+
 test('Save & Activate creates an active integration', async ({ page }) => {
-    await page.goto(adminUrl('admin/integration/new/'));
+    await passwordLogin(page, admin);
+    await expect(page.locator('#username'), 'the probe user could not sign in').toHaveCount(0);
+
+    await page.goto(await ownUrl(page, 'admin/integration/new/'));
     await page.locator('#nebula-field-name').fill(NAME);
-    await page.locator('#nebula-field-current_password').fill(env.adminPassword);
+    await page.locator('#nebula-field-current_password').fill(admin.password);
 
     await page.getByRole('button', { name: /Save & Activate/ }).click();
     await page.waitForURL(/\/admin\/integration\/(?!new)/);
@@ -46,12 +60,12 @@ async function probeIdFromGrid(page: Page): Promise<string> {
  * @returns {Promise<void>}
  */
 async function removeProbe(page: Page): Promise<void> {
-    await page.goto(adminUrl('admin/integration/'));
+    await page.goto(await ownUrl(page, 'admin/integration/'));
     const id = probeId || (await probeIdFromGrid(page));
     if (!id) {
         return;
     }
-    await page.request.post(adminUrl('admin/integration/delete/'), {
+    await page.request.post(await ownUrl(page, 'admin/integration/delete/'), {
         form: { id, form_key: await page.locator('input[name="form_key"]').first().inputValue() },
     });
 }

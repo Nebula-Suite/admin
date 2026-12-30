@@ -77,7 +77,7 @@ If your role has the sales right, three more parts follow the same period and st
 - **Top products** lists the five products that sold the most pieces. The amounts include tax and are before discounts, so they do not add up to total sales.
 - **Total sales by store view** shows the amount and the share of each store view. It is not shown when you select one store view, or when the shop has only one.
 
-Below that are **Recent Orders**, **Bestsellers and Stats** (tabs for Bestsellers, Most Viewed Products, New Customers and Customers), **Needs Attention** cards for things waiting on someone, **Quick Links**, and **Search Intelligence** with **Recent Searches** and **Trending**. Named dashboard views and configurable widgets are part of Nebula Pro.
+Below that are **Recent Orders**, **Bestsellers and Stats** (tabs for Bestsellers, Most Viewed Products, New Customers and Customers), **Needs Attention** cards for things waiting on someone, **Quick Links**, and **Search Intelligence** with **Recent Searches** and **Trending**. **Recent Orders** and **Bestsellers and Stats** only show if your role has the sales right. Named dashboard views and configurable widgets are part of Nebula Pro.
 
 </section>
 

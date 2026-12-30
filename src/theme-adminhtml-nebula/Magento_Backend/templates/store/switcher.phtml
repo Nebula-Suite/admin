@@ -124,7 +124,8 @@ $scopeSwitcherScript = <<<'SCRIPT'
             open: false,
             /**
              * Magento reads one of the scope parameters and ignores the others, so the earlier
-             * choice has to leave the URL.
+             * choice has to leave the URL. The new one goes in the path, because the redirect after
+             * a configuration save drops query parameters.
              *
              * @param {string} param
              * @param {string} value Empty for every store view.
@@ -134,7 +135,9 @@ $scopeSwitcherScript = <<<'SCRIPT'
             switchScope(param, value, baseUrl) {
                 const url = new URL(baseUrl);
                 scopeParams.forEach((name) => url.searchParams.delete(name));
-                url.searchParams.set(param, value);
+                if (value) {
+                    url.pathname = `${url.pathname.replace(/\/$/, '')}/${param}/${value}/`;
+                }
                 window.location.href = url.toString();
             }
         }

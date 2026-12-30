@@ -7,16 +7,19 @@
         "admin-sync.spec.ts",
         "catalog-product-buttons.spec.ts",
         "cart-rule-free-shipping.spec.ts",
+        "rule-editor.spec.ts",
         "cms-edit-no-nebula-enabled.spec.ts",
         "command-palette-jump.spec.ts",
         "command-palette-limiters.spec.ts",
         "command-palette-menu-page.spec.ts",
         "command-palette-open-event.spec.ts",
+        "command-palette-progressive.spec.ts",
         "command-palette-recents.spec.ts",
         "command-palette-records.spec.ts",
         "command-palette-store-records.spec.ts",
         "compiled-layout.spec.ts",
         "config-region-reload.spec.ts",
+        "config-save-scope.spec.ts",
         "config-validate-vat.spec.ts",
         "content-buttons.spec.ts",
         "customer-create-order.spec.ts",
@@ -24,10 +27,12 @@
         "form.spec.ts",
         "grid-security.spec.ts",
         "grid.spec.ts",
+        "integration-save-activate.spec.ts",
         "landing-page-create.spec.ts",
         "landing-page-window.spec.ts",
         "marketing-buttons.spec.ts",
         "media-gallery.spec.ts",
+        "media-tile-keys.spec.ts",
         "media-picker-modal.spec.ts",
         "merchandiser.spec.ts",
         "order-create-toolbar.spec.ts",
@@ -36,6 +41,7 @@
         "product-gallery-scope.spec.ts",
         "product-hidden-tab-save.spec.ts",
         "quill-escape.spec.ts",
+        "quill-lists.spec.ts",
         "quill-roundtrip.spec.ts",
         "sales-order-acl.spec.ts",
         "sales-pickup-notify.spec.ts",
@@ -46,10 +52,6 @@
         "window-form-key.spec.ts"
     ],
     "excluded": [
-        {
-            "spec": "integration-save-activate.spec.ts",
-            "why": "Passes, but the next specs (landing-page-create, marketing-buttons, media-gallery) then fail on pages missing markup; green without it on both e2e runners"
-        },
         {
             "spec": "admin-inline-handler-sweep.spec.ts",
             "why": "Needs an order: order view, invoice and shipment screens redirect to the grid without order id 1"

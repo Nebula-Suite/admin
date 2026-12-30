@@ -33,6 +33,12 @@
         <plugin name="nebula_roles_protect_product_attributes_form"
                 type="Nebula\Roles\Plugin\ProtectProductAttributes"
                 sortOrder="10"/>
+        <plugin name="nebula_roles_protect_variation_attributes"
+                type="Nebula\Roles\Plugin\ProtectVariationAttributes"
+                sortOrder="10"/>
+        <plugin name="nebula_roles_protect_variation_prices"
+                type="Nebula\Roles\Plugin\ProtectVariationPrices"
+                sortOrder="10"/>
     </type>
 
     <!-- Still covers anything in adminhtml that does go through the repository. -->
@@ -54,6 +60,38 @@
         <plugin name="nebula_roles_require_product_acl_for_import_delete"
                 type="Nebula\Roles\Plugin\RequireProductAclForImportDelete"
                 sortOrder="20"/>
+    </type>
+    <type name="Magento\Catalog\Controller\Adminhtml\Product\Save">
+        <plugin name="nebula_roles_protect_product_stock"
+                type="Nebula\Roles\Plugin\ProtectProductStock"
+                sortOrder="-10"/>
+    </type>
+
+    <type name="Magento\InventoryImportExport\Model\Import\Sources">
+        <plugin name="nebula_roles_protect_stock_sources_import"
+                type="Nebula\Roles\Plugin\ProtectStockSourcesImport"/>
+    </type>
+
+    <!-- Magento guards these with product access only. -->
+    <type name="Magento\Catalog\Controller\Adminhtml\Product\Action\Attribute\Save">
+        <plugin name="nebula_roles_require_inventory_permission"
+                type="Nebula\Roles\Plugin\RequireInventoryPermission"
+                sortOrder="-10"/>
+    </type>
+    <type name="Magento\InventoryCatalogAdminUi\Controller\Adminhtml\Source\BulkAssignPost">
+        <plugin name="nebula_roles_require_inventory_permission"
+                type="Nebula\Roles\Plugin\RequireInventoryPermission"
+                sortOrder="-10"/>
+    </type>
+    <type name="Magento\InventoryCatalogAdminUi\Controller\Adminhtml\Source\BulkUnassignPost">
+        <plugin name="nebula_roles_require_inventory_permission"
+                type="Nebula\Roles\Plugin\RequireInventoryPermission"
+                sortOrder="-10"/>
+    </type>
+    <type name="Magento\InventoryCatalogAdminUi\Controller\Adminhtml\Inventory\BulkTransferPost">
+        <plugin name="nebula_roles_require_inventory_permission"
+                type="Nebula\Roles\Plugin\RequireInventoryPermission"
+                sortOrder="-10"/>
     </type>
 
 </config>

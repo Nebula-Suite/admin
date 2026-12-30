@@ -8,8 +8,10 @@ interface ScopeSwitcher {
     switchScope(param: string, value: string, baseUrl: string): void;
 }
 
-/** Runs the inline script of the template and returns the query after one choice. */
-function choose(current: string, param: string, value: string): Record<string, string> {
+const BASE = 'https://shop.test/admin/dashboard/index/key/abc';
+
+/** Runs the inline script of the template and returns the address after one choice. */
+function choose(baseUrl: string, param: string, value: string): string {
     const script = /<<<'SCRIPT'\n([\s\S]*?)\nSCRIPT;/.exec(readFileSync(TEMPLATE, 'utf8'))?.[1];
     if (!script) throw new Error('No inline script in store/switcher.phtml');
 
@@ -17,33 +19,36 @@ function choose(current: string, param: string, value: string): Record<string, s
     const create = new Function('window', `${script}\nreturn nebulaScopeSwitcher;`)(fakeWindow) as (
         params: string[],
     ) => ScopeSwitcher;
-    create(['store', 'group', 'website']).switchScope(
-        param,
-        value,
-        `https://shop.test/admin/dashboard/index/key/abc/?dashboard_period=90${current}`,
-    );
+    create(['store', 'group', 'website']).switchScope(param, value, baseUrl);
 
-    return Object.fromEntries(new URL(fakeWindow.location.href).searchParams);
+    return fakeWindow.location.href;
 }
 
 describe('store/switcher.phtml', () => {
     const scopes = ['store', 'group', 'website'];
 
+    it.each(scopes)('puts a %s in the path and keeps the other query parameters', (to) => {
+        expect(choose(`${BASE}/?dashboard_period=90`, to, '1')).toBe(`${BASE}/${to}/1/?dashboard_period=90`);
+    });
+
+    it('adds the missing slash before the scope', () => {
+        expect(choose(BASE, 'website', '1')).toBe(`${BASE}/website/1/`);
+    });
+
     it.each(scopes.flatMap((from) => scopes.map((to) => [from, to])))(
-        'a %s followed by a %s leaves only the last choice',
+        'a %s in the query followed by a %s leaves only the last choice',
         (from, to) => {
-            expect(choose(`&${from}=2`, to, '1')).toEqual({ dashboard_period: '90', [to]: '1' });
+            expect(choose(`${BASE}/?dashboard_period=90&${from}=2`, to, '1')).toBe(
+                `${BASE}/${to}/1/?dashboard_period=90`,
+            );
         },
     );
 
-    it.each(scopes)('a %s followed by All Store Views leaves no choice', (from) => {
-        expect(choose(`&${from}=2`, 'store', '')).toEqual({ dashboard_period: '90', store: '' });
+    it.each(scopes)('a %s in the query followed by All Store Views leaves no choice', (from) => {
+        expect(choose(`${BASE}/?dashboard_period=90&${from}=2`, 'store', '')).toBe(`${BASE}/?dashboard_period=90`);
     });
 
     it('cleans a URL that already carries several choices', () => {
-        expect(choose('&store=2&group=3&website=1', 'website', '4')).toEqual({
-            dashboard_period: '90',
-            website: '4',
-        });
+        expect(choose(`${BASE}/?store=2&group=3&website=1`, 'website', '4')).toBe(`${BASE}/website/4/`);
     });
 });

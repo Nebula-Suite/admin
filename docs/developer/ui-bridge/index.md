@@ -625,7 +625,7 @@ See [Generators](/admin/developer/extending/generators/) for its arguments and o
 
 ## Status and known compatibility issues
 
-Version **1.0.0**, maintained by Qoliber. It is a separate package and is **not** installed
+Version **1.0.0**, maintained by Nebula. It is a separate package and is **not** installed
 by the Nebula Admin metapackage. It requires PHP 8.3, 8.4 or 8.5 (`~8.3.0 || ~8.4.0 || ~8.5.0`)
 and `magento/framework ~103.0.9`, like the rest of Nebula Admin. It ships with
 `nebula/ui_bridge/enabled` set to `0`.
