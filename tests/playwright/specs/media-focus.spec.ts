@@ -1,0 +1,89 @@
+import { test, expect, Page } from '@playwright/test';
+import { adminUrl } from '../support/env';
+
+/**
+ * Keyboard focus around the delete confirmation and the details on the Media page.
+ *
+ * Requires at least three seeded images in one folder (fixtures/seed.php). The delete is faked:
+ * the server is never asked, and the listing leaves the files out from then on.
+ *
+ * @param page
+ * @returns The names of the listed files and a locator for a file's tile.
+ */
+async function openMedia(page: Page) {
+    const deleted: string[] = [];
+
+    await page.route(/nebulamedia\/browser\/deleteFile/, async (route) => {
+        deleted.push(route.request().postData()?.match(/name="file"\r\n\r\n(.*)\r\n/)?.[1] ?? '');
+        await route.fulfill({ json: { success: true, data: { contents: {} } } });
+    });
+    await page.route(/nebulamedia\/browser\/contents/, async (route) => {
+        const response = await route.fetch();
+        const body = await response.json();
+        body.data.files = body.data.files.filter((file: { id: string }) => !deleted.includes(file.id));
+        await route.fulfill({ response, json: body });
+    });
+    await page.goto(adminUrl('nebulamedia/gallery'), { waitUntil: 'domcontentloaded' });
+
+    const tiles = page.locator('[data-file-id]');
+    await expect(tiles.first()).toBeVisible({ timeout: 30_000 });
+    const ids = await tiles.evaluateAll((all) => all.map((tile) => tile.getAttribute('data-file-id') ?? ''));
+    expect(ids.length, 'the folder needs at least three images').toBeGreaterThanOrEqual(3);
+
+    return { ids, tile: (id: string) => page.locator(`[data-file-id="${id}"]`) };
+}
+
+/**
+ * @param page
+ */
+async function confirmDelete(page: Page): Promise<void> {
+    const cancel = page.getByRole('button', { name: 'Cancel', exact: true });
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(cancel).toBeHidden();
+}
+
+test('a confirmed delete moves focus to the file that took its place', async ({ page }) => {
+    const { ids, tile } = await openMedia(page);
+
+    await tile(ids[0]).getByRole('button', { name: 'Delete image', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await confirmDelete(page);
+
+    await expect(tile(ids[0])).toHaveCount(0);
+    await expect(tile(ids[1])).toBeFocused();
+});
+
+test('deleting the last file in the list moves focus to the one before it', async ({ page }) => {
+    const { ids, tile } = await openMedia(page);
+
+    await tile(ids[ids.length - 1]).press('Enter');
+    await page.getByRole('button', { name: 'Delete', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await confirmDelete(page);
+
+    await expect(tile(ids[ids.length - 2])).toBeFocused();
+});
+
+test('deleting every listed file moves focus to the empty list', async ({ page }) => {
+    const { ids, tile } = await openMedia(page);
+
+    for (const id of ids) {
+        await tile(id).getByRole('button', { name: 'Select image', exact: true }).press('Enter');
+    }
+    await page.getByRole('button', { name: 'Delete selected' }).press('Enter');
+    await confirmDelete(page);
+
+    await expect.poll(() => page.evaluate(() => document.activeElement?.textContent ?? '')).toContain('No images in this folder');
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
+});
+
+test('closing the preview returns focus to the file', async ({ page }) => {
+    const { ids, tile } = await openMedia(page);
+
+    await tile(ids[1]).press('Enter');
+    await page.getByRole('button', { name: 'Close preview' }).press('Enter');
+
+    await expect(tile(ids[1])).toBeFocused();
+});
