@@ -69,7 +69,7 @@ class FormReader
         return new ModuleForm(
             array_replace_recursive((array) ($config['children'] ?? []), $meta),
             $data[$id],
-            $added,
+            array_map(fn (array $ofModule): array => $this->current($ofModule, $data[$id]), $added),
             array_keys($failed)
         );
     }
@@ -94,5 +94,24 @@ class FormReader
         }
 
         return $added;
+    }
+
+    /**
+     * A later modifier can change or remove what an earlier one added, and core's form posts the end result.
+     *
+     * @param array<int|string, mixed> $added
+     * @param array<int|string, mixed> $final
+     * @return array<int|string, mixed> The keys of `$added` that `$final` still has, with its values.
+     */
+    private function current(array $added, array $final): array
+    {
+        $current = [];
+        foreach (array_intersect_key($added, $final) as $key => $value) {
+            $current[$key] = is_array($value) && is_array($final[$key])
+                ? $this->current($value, $final[$key])
+                : $final[$key];
+        }
+
+        return $current;
     }
 }
