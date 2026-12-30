@@ -7,11 +7,17 @@ namespace Nebula\Roles\Test\Unit\Plugin;
 use Magento\Authorization\Model\UserContextInterface;
 use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Api\ProductRepositoryInterface;
+use Magento\Catalog\Model\Attribute\ScopeOverriddenValue;
 use Magento\Catalog\Model\Product;
+use Magento\Catalog\Model\ResourceModel\Eav\Attribute;
 use Magento\CatalogInventory\Model\Stock\Item;
+use Magento\Eav\Model\Config as EavConfig;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Exception\AuthorizationException;
 use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Store\Api\Data\StoreInterface;
+use Magento\Store\Model\StoreManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Nebula\Form\Model\Field\FieldAclGuard;
 use Nebula\Roles\Model\StockValues;
@@ -73,7 +79,14 @@ class ProtectProductAttributesTest extends TestCase
         $userContext = $this->createMock(UserContextInterface::class);
         $userContext->method('getUserId')->willReturn($userId);
 
-        return [new ProtectProductAttributes($guard, $repository, $userContext), $product];
+        return [new ProtectProductAttributes(
+            $guard,
+            $repository,
+            $userContext,
+            $this->createMock(ScopeOverriddenValue::class),
+            $this->createMock(EavConfig::class),
+            $this->storeManager()
+        ), $product];
     }
 
     public function testASaveWithoutAUserIsNotGated(): void
@@ -234,7 +247,14 @@ class ProtectProductAttributesTest extends TestCase
         $userContext = $this->createMock(UserContextInterface::class);
         $userContext->method('getUserId')->willReturn(1);
 
-        $plugin = new ProtectProductAttributes($guard, $repository, $userContext);
+        $plugin = new ProtectProductAttributes(
+            $guard,
+            $repository,
+            $userContext,
+            $this->createMock(ScopeOverriddenValue::class),
+            $this->createMock(EavConfig::class),
+            $this->storeManager()
+        );
 
         $this->expectException(AuthorizationException::class);
         $this->expectExceptionMessageMatches('/qty/');
@@ -303,7 +323,112 @@ class ProtectProductAttributesTest extends TestCase
         $userContext = $this->createMock(UserContextInterface::class);
         $userContext->method('getUserId')->willReturn(1);
 
-        return [new ProtectProductAttributes($guard, $repository, $userContext), $withStock($sent)];
+        return [new ProtectProductAttributes(
+            $guard,
+            $repository,
+            $userContext,
+            $this->createMock(ScopeOverriddenValue::class),
+            $this->createMock(EavConfig::class),
+            $this->storeManager()
+        ), $withStock($sent)];
+    }
+
+    /**
+     * "Use Default Value" reaches the check as null for a price and as false for a date.
+     */
+    #[DataProvider('useDefaultProvider')]
+    public function testUseDefaultPassesOnlyWhereNothingIsLost(
+        mixed $sent,
+        int $storeId,
+        string $attributeScope,
+        ?int $overriddenAt,
+        bool $refused
+    ): void {
+        $authorization = $this->createMock(AuthorizationInterface::class);
+        $authorization->method('isAllowed')->willReturn(false);
+
+        $product = $this->createMock(Product::class);
+        $product->method('getSku')->willReturn('SKU-1');
+        $product->method('getStoreId')->willReturn('posted-store');
+        $product->method('hasData')->willReturnCallback(static fn (string $k): bool => $k === 'special_price');
+        $product->method('getData')->willReturn($sent);
+
+        $old = $this->createMock(Product::class);
+        $old->method('getData')->willReturn(['special_price' => '8.0000']);
+        $repository = $this->createMock(ProductRepositoryInterface::class);
+        $repository->expects(self::once())->method('get')->with('SKU-1', false, $storeId, true)->willReturn($old);
+
+        $userContext = $this->createMock(UserContextInterface::class);
+        $userContext->method('getUserId')->willReturn(1);
+
+        $scope = $this->createMock(ScopeOverriddenValue::class);
+        $scope->method('containsValue')
+            ->willReturnCallback(static fn (string $type, Product $entity, string $code, int $id): bool
+                => $entity === $old && $code === 'special_price' && $id === $overriddenAt);
+
+        $attribute = $this->createMock(Attribute::class);
+        $attribute->method('isScopeGlobal')->willReturn($attributeScope === 'global');
+        $attribute->method('isScopeWebsite')->willReturn($attributeScope === 'website');
+        $eavConfig = $this->createMock(EavConfig::class);
+        $eavConfig->method('getAttribute')->with(Product::ENTITY, 'special_price')->willReturn($attribute);
+
+        $plugin = new ProtectProductAttributes(
+            new FieldAclGuard($authorization, ['Nebula_Roles::product_price' => ['special_price']]),
+            $repository,
+            $userContext,
+            $scope,
+            $eavConfig,
+            $this->storeManager($storeId, 'posted-store')
+        );
+
+        if ($refused) {
+            $this->expectException(AuthorizationException::class);
+            $this->expectExceptionMessageMatches('/special_price/');
+        }
+
+        $plugin->assertMayChange($product);
+        $this->addToAssertionCount(1);
+    }
+
+    /**
+     * Store views 1 and 2 are on one website, 3 on another.
+     *
+     * @return array<string, array{mixed, int, string, ?int, bool}>
+     */
+    public static function useDefaultProvider(): array
+    {
+        return [
+            'inherited price' => [null, 2, 'website', null, false],
+            'inherited date' => [false, 2, 'website', null, false],
+            'inherited, another website has its own' => [null, 2, 'website', 3, false],
+            'inherited per store view, a sibling has its own' => [null, 2, 'store', 1, false],
+            'drops the website\'s own price' => [null, 2, 'website', 2, true],
+            'drops the website\'s own date' => [false, 2, 'website', 2, true],
+            'drops the price a sibling store view holds' => [null, 2, 'website', 1, true],
+            'drops the store view\'s own price' => [null, 2, 'store', 2, true],
+            'deletes a global price' => [null, 2, 'global', null, true],
+            'deletes the default value itself' => [null, 0, 'website', null, true],
+            'an emptied field is stored as empty' => ['', 2, 'website', null, true],
+            'another price' => ['3', 2, 'website', null, true],
+        ];
+    }
+
+    private function storeManager(int $id = 0, ?string $posted = null): StoreManagerInterface
+    {
+        $stores = [];
+        foreach ([0 => 0, 1 => 1, 2 => 1, 3 => 2] as $storeId => $websiteId) {
+            $stores[$storeId] = $this->createMock(StoreInterface::class);
+            $stores[$storeId]->method('getId')->willReturn($storeId);
+            $stores[$storeId]->method('getWebsiteId')->willReturn($websiteId);
+        }
+        $manager = $this->createMock(StoreManagerInterface::class);
+        $manager->method('getStore')->willReturnCallback(
+            static fn (mixed $asked = null): StoreInterface => $stores[$asked === $posted ? $id : $asked]
+        );
+        unset($stores[0]);
+        $manager->method('getStores')->willReturn($stores);
+
+        return $manager;
     }
 
     public function testUnprotectedAttributesAreNeverConsidered(): void

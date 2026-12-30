@@ -4,11 +4,17 @@ declare(strict_types=1);
 
 namespace Nebula\Roles\Plugin;
 
-use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Authorization\Model\UserContextInterface;
+use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Api\ProductRepositoryInterface;
+use Magento\Catalog\Model\Attribute\ScopeOverriddenValue;
+use Magento\Catalog\Model\Product;
+use Magento\Catalog\Model\ResourceModel\Eav\Attribute;
+use Magento\Eav\Model\Config as EavConfig;
 use Magento\Framework\Exception\AuthorizationException;
 use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Store\Model\Store;
+use Magento\Store\Model\StoreManagerInterface;
 use Nebula\Form\Model\Field\FieldAclGuard;
 use Nebula\Roles\Model\StockValues;
 use Nebula\Roles\Model\ValueComparator;
@@ -35,7 +41,10 @@ class ProtectProductAttributes
     public function __construct(
         private readonly FieldAclGuard $guard,
         private readonly ProductRepositoryInterface $productRepository,
-        private readonly UserContextInterface $userContext
+        private readonly UserContextInterface $userContext,
+        private readonly ScopeOverriddenValue $scopeOverriddenValue,
+        private readonly EavConfig $eavConfig,
+        private readonly StoreManagerInterface $storeManager
     ) {
     }
 
@@ -113,7 +122,9 @@ class ProtectProductAttributes
      */
     private function firstChanged(ProductInterface $product, array $protected): ?string
     {
-        $stored = $this->storedValues($product);
+        $storeId = $this->storeIdOf($product);
+        $old = $this->storedProduct($product, $storeId);
+        $stored = $old === null ? null : $this->storedValues($old);
 
         foreach ($protected as $code) {
             if (!$this->carriesValueFor($product, $code)) {
@@ -124,7 +135,7 @@ class ProtectProductAttributes
 
             $new = $this->newValue($product, $code);
 
-            if ($stored === null) {
+            if ($old === null || $stored === null) {
                 // A new product: any value at all for a protected attribute is
                 // an attempt to set one. Empty is not, so a form that simply
                 // omits the field still saves.
@@ -137,6 +148,7 @@ class ProtectProductAttributes
             if (
                 !ValueComparator::same($new, $stored[$code] ?? null)
                 && !$this->followsConfig($product, $stored, $code)
+                && !$this->staysInherited($old, $code, $new, $storeId)
             ) {
                 return $code;
             }
@@ -161,11 +173,65 @@ class ProtectProductAttributes
     }
 
     /**
-     * Values as currently stored, or null for a product that does not exist yet.
+     * "Use Default Value" on a store view that has no value of its own. Core turns it into null or false,
+     * which deletes the store view's value: nothing there to lose. A global attribute has only the one
+     * value, so there the same null deletes it for every store view, and a website attribute loses the
+     * values of all store views of that website.
      *
-     * @return array<string, mixed>|null
+     * @param ProductInterface $old the product as stored
      */
-    private function storedValues(ProductInterface $product): ?array
+    private function staysInherited(ProductInterface $old, string $code, mixed $new, int $storeId): bool
+    {
+        if (($new !== null && $new !== false) || $storeId === Store::DEFAULT_STORE_ID || !$old instanceof Product) {
+            return false;
+        }
+
+        $attribute = $this->eavConfig->getAttribute(Product::ENTITY, $code);
+        if (!$attribute instanceof Attribute || $attribute->isScopeGlobal()) {
+            return false;
+        }
+
+        // It remembers its answers for the whole process, and a queue consumer saves many times in one.
+        $this->scopeOverriddenValue->clearAttributesValues(ProductInterface::class, $old);
+
+        foreach ($attribute->isScopeWebsite() ? $this->websiteStoreIds($storeId) : [$storeId] as $id) {
+            if ($this->scopeOverriddenValue->containsValue(ProductInterface::class, $old, $code, $id)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function websiteStoreIds(int $storeId): array
+    {
+        $websiteId = (int) $this->storeManager->getStore($storeId)->getWebsiteId();
+        $ids = [];
+        foreach ($this->storeManager->getStores() as $store) {
+            if ((int) $store->getWebsiteId() === $websiteId) {
+                $ids[] = (int) $store->getId();
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
+     * The store view this save writes to. The product's own store id decides, not the current store: a
+     * request can post `product[store_id]`, as an id or as a store code.
+     */
+    private function storeIdOf(ProductInterface $product): int
+    {
+        return (int) $this->storeManager->getStore($product->getStoreId())->getId();
+    }
+
+    /**
+     * The product as stored for that store view, or null when it does not exist yet.
+     */
+    private function storedProduct(ProductInterface $product, int $storeId): ?ProductInterface
     {
         $sku = (string) $product->getSku();
 
@@ -177,11 +243,17 @@ class ProtectProductAttributes
             // forceReload, because the repository's identity map may already
             // hold the very instance being saved — comparing a product to
             // itself would find no change and wave everything through.
-            $old = $this->productRepository->get($sku, false, null, true);
+            return $this->productRepository->get($sku, false, $storeId, true);
         } catch (NoSuchEntityException) {
             return null;
         }
+    }
 
+    /**
+     * @return array<string, mixed>
+     */
+    private function storedValues(ProductInterface $old): array
+    {
         $values = $old->getData();
 
         /** @var \Magento\CatalogInventory\Api\Data\StockItemInterface|null $stockItem */
