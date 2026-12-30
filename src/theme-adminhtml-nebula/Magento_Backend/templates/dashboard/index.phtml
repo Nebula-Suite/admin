@@ -24,7 +24,13 @@ if ($hour < 12) {
     $greeting = __('Good evening');
 }
 ?>
-<?php $lifetimeSales = $block->getData('lifetime_sales')->getTotal($block->getChildBlock('sales')); ?>
+<?php
+// A layout cached before an upgrade does not pass this argument.
+$lifetimeSalesCard = $block->getData('lifetime_sales');
+$lifetimeSales = $lifetimeSalesCard instanceof \Nebula\Theme\ViewModel\Dashboard\LifetimeSales
+    ? $lifetimeSalesCard->getTotal($block->getChildBlock('sales'))
+    : null;
+?>
 <div class="nebula-dashboard-page">
     <!-- Welcome row: greeting (left ~40%) + Lifetime Sales feature card (right ~60%) -->
     <div class="nebula-dashboard-welcome">

@@ -1,0 +1,6 @@
+"Preview data","Gegevens voor voorbeeld"
+"Real record","Echt record"
+"Test emails always use sample data, not the chosen record.","Testmails gebruiken altijd voorbeeldgegevens, niet het gekozen record."
+"Test email sent to %1 (sample data)","Testmail verzonden naar %1 (voorbeeldgegevens)"
+"The test email was not sent. Test emails always use sample data, and this template could not be rendered with it.","De testmail is niet verzonden. Testmails gebruiken altijd voorbeeldgegevens en dit sjabloon kon daarmee niet worden weergegeven."
+"This template is read only here, because the visual editor would change parts of its HTML that you did not edit. Use the Source tab to edit it.","Dit sjabloon is hier alleen-lezen, omdat de visuele editor delen van de HTML zou wijzigen die u niet hebt bewerkt. Gebruik het tabblad Source om het te bewerken."
