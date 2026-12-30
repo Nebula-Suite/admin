@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 /**
  * Catch an admin message before it disappears.
@@ -49,4 +49,13 @@ export async function waitForMessages(page: Page, timeoutMs = 20_000): Promise<s
         if (Date.now() > deadline) return [];
         await page.waitForTimeout(100);
     }
+}
+
+/**
+ * Polls from the click until the admin says `text`. An unrelated alert can answer first, so this
+ * waits for the named message and not for any.
+ */
+export async function expectMessage(page: Page, text: string): Promise<void> {
+    await expect.poll(async () => (await currentMessages(page)).join(' '), { timeout: 20_000, intervals: [100] })
+        .toContain(text);
 }

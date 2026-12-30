@@ -22,6 +22,7 @@
 ### Fixed
 
 - Category page: the Root button opens an empty new root category form. It reopened the default category, so saving a new name renamed that category instead of creating one. Present since 1.5.0.
+- Category page: the Subcategory button saved the new category as a root category. The form did not post the chosen parent.
 - Media library: after a refused delete the confirm dialog now closes, so the reason is readable. A bulk delete also reloads the listing, so files removed before the refusal no longer show. The reason stays in view in a scrolled image picker, is announced to screen readers, and focus returns to the refused file.
 
 - The Type column of the email template list names the type, and its filter no longer swaps HTML and Text.
