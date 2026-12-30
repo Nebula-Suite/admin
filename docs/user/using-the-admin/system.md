@@ -71,7 +71,7 @@ The dashboard greets you by name and shows lifetime sales if your role has the s
 
 **Total sales** adds up the grand total of every order in the period, whatever its status, except cancelled orders. Orders that are not paid yet count too. The amount includes tax and shipping, after discounts, and refunds are not deducted. The average order value is that amount divided by the number of orders. Amounts are in the base currency of the store views you selected. For all store views, or store views with different base currencies, they are converted to the main currency, the base currency of the default configuration, at the rate stored on each order. An order in another currency without a stored rate counts as zero.
 
-Below that are a **Sales Overview** chart with its own period, **Recent Orders**, **Bestsellers and Stats** (tabs for Bestsellers, Most Viewed Products, New Customers and Customers), **Needs Attention** cards for things waiting on someone, **Quick Links**, and **Search Intelligence** with **Recent Searches** and **Trending**. Named dashboard views and configurable widgets are part of Nebula Pro.
+Below that are a **Sales Overview** chart with its own period, **Recent Orders**, **Bestsellers and Stats** (tabs for Bestsellers, Most Viewed Products, New Customers and Customers), **Needs Attention** cards for things waiting on someone, **Quick Links**, and **Search Intelligence** with **Recent Searches** and **Trending**. The chart, **Recent Orders** and **Bestsellers and Stats** only show if your role has the sales right. Named dashboard views and configurable widgets are part of Nebula Pro.
 
 </section>
 
