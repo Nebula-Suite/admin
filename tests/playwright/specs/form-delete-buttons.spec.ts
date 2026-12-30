@@ -237,7 +237,7 @@ const entities: Entity[] = [
             await field(page, 'nebula-eav-firstname').fill('Pw');
             await field(page, 'nebula-eav-lastname').fill('Delete');
             await field(page, 'nebula-eav-email').fill(`pw-${stamp}@example.com`);
-            await page.locator('.nebula-panel__title', { hasText: 'Account Settings' }).click();
+            await page.locator('summary', { hasText: 'Account Settings' }).click();
             await field(page, 'nebula-eav-website_id').selectOption({ label: 'Main Website' });
             await field(page, 'nebula-eav-group_id').selectOption({ label: 'General' });
         },

@@ -33,7 +33,7 @@ test.describe('Screen action buttons', () => {
         await page.getByRole('button', { name: 'Check Data' }).click();
 
         await expect(page.getByText('Validation Results')).toBeVisible();
-        await expect(page.locator('.nebula-import__result')).toContainText(/Checked rows: 1, checked entities: 1, invalid rows: 0/);
+        await expect(page.locator('[x-html="resultHtml"]')).toContainText(/Checked rows: 1, checked entities: 1, invalid rows: 0/);
         // Offered for a valid file. Not clicked, so the shop gains no customer.
         await expect(page.getByRole('button', { name: 'Import', exact: true })).toBeVisible();
     });
