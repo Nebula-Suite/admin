@@ -10,6 +10,7 @@ use Magento\Framework\Controller\Result\JsonFactory;
 use Psr\Log\LoggerInterface;
 use Nebula\Merchandiser\Controller\Adminhtml\AbstractJsonAction;
 use Nebula\Merchandiser\Model\Assignment\Reader;
+use Nebula\Merchandiser\Model\Card\CardBadgePool;
 use Nebula\Merchandiser\Model\Preference\UserPreferences;
 use Nebula\Merchandiser\Model\Search\ProductFinder;
 use Nebula\Merchandiser\Model\Search\SeedCandidates;
@@ -44,7 +45,8 @@ class Search extends AbstractJsonAction implements HttpGetActionInterface
         LoggerInterface $logger,
         private readonly ProductFinder $finder,
         private readonly Reader $reader,
-        private readonly UserPreferences $preferences
+        private readonly UserPreferences $preferences,
+        private readonly CardBadgePool $badgePool
     ) {
         parent::__construct($context, $jsonFactory, $logger);
     }
@@ -104,6 +106,13 @@ class Search extends AbstractJsonAction implements HttpGetActionInterface
 
         $scope = $result['seedScope'] ?? null;
         unset($result['seedScope']);
+
+        // A picked row becomes a card as it is, so it carries the card's badges.
+        $badges = $this->badgePool->forPage(array_column($result['items'], 'id'), $categoryId, $this->storeId());
+        foreach ($result['items'] as &$item) {
+            $item['badges'] = $badges[$item['id']] ?? [];
+        }
+        unset($item);
 
         return $result + [
             // The picker's "Load more" is driven by `hasMore`, not by a total.
