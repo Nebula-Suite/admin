@@ -58,9 +58,11 @@ test('a refused save of a new landing page keeps what was typed', async ({ page 
         await expect(guide).toBeHidden();
     }
 
-    const allViews = page.locator('[data-scope-all]');
-    await reveal(page, allViews);
-    await allViews.check();
+    // A shop with one store view has no "All store views" switch, only that view, already ticked.
+    const views = page.locator('.nebula-scope-input');
+    const storeScope = (await views.count()) === 1 ? views : page.locator('[data-scope-all]');
+    await reveal(page, storeScope);
+    await storeScope.check();
 
     for (const [field, value] of Object.entries(SELECTS)) {
         await reveal(page, page.locator(`#nebula-field-${field}`));
@@ -87,7 +89,7 @@ test('a refused save of a new landing page keeps what was typed', async ({ page 
         await expect(page.locator(`#nebula-field-${field}`), field).toHaveValue(value);
     }
     await expect(enabled).toHaveAttribute('aria-checked', 'false');
-    await expect(allViews, 'store view').toBeChecked();
+    await expect(storeScope, 'store view').toBeChecked();
     await expect(editor).toContainText(BODY);
 
     await page.reload({ waitUntil: 'domcontentloaded' });
