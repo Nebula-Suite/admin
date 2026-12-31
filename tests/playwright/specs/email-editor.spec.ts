@@ -725,375 +725,122 @@ test.describe('Nebula email editor', () => {
         });
     });
 
-    test.describe('Visual (WYSIWYG) tab', () => {
-        // The header/footer includes that wrap a transactional body. The Visual
-        // editor must carve these off (edit only the middle) and splice them back.
+    test.describe('Visual tab', () => {
         const HEADER = '{{template config_path="design/email/header_template"}}';
         const FOOTER = '{{template config_path="design/email/footer_template"}}';
 
-        test('mounts Quill with only the middle content — the header/footer includes are excluded', async ({
-            editor,
-            page,
-        }) => {
+        /** Save a new template holding `text`, open it and switch to the Visual tab. */
+        async function openText(editor: NebulaEmailEditorPage, page: Page, code: string, text: string): Promise<number> {
             const id = await createTemplate(editor, page, {
-                code: `pw-visual-scope-${Date.now()}`,
-                subject: 'Visual scope',
-                text: `${HEADER}\n<p>VISUAL-BODY-MARKER</p>\n${FOOTER}`,
+                code: `pw-visual-${code}-${Date.now()}`,
+                subject: 'Visual',
+                text,
             });
             await editor.goto(id);
             await editor.openVisual();
 
-            const html = await editor.visualHtml();
-            expect(html).toContain('VISUAL-BODY-MARKER');
-            // The include directives are edited in their own modes and must never
-            // reach Quill (which would flatten/reformat them).
-            expect(html).not.toContain('design/email/header_template');
-            expect(html).not.toContain('design/email/footer_template');
+            return id;
+        }
 
-            await editor.delete();
-        });
-
-        test('a template Visual cannot rebuild exactly opens read only and keeps its source', async ({ editor, page }) => {
-            const id = await createTemplate(editor, page, {
-                code: `pw-visual-table-${Date.now()}`,
-                subject: 'Table',
-                text: `${HEADER}<table><tr><td>hi {{var name}}</td></tr></table>${FOOTER}`,
-            });
-            await editor.goto(id);
-            await editor.openVisual();
-            await expect(editor.visualWarning).toBeVisible();
-            await expect(editor.quillEditor()).toHaveAttribute('contenteditable', 'false');
-            await expect(editor.visualPane.locator('.ql-toolbar')).toBeHidden();
-
-            await editor.typeInVisual('X');
-            await expect(editor.dirtyIndicator).toBeHidden();
-            await editor.openTab('code');
-            await expect(editor.sourceContent).toContainText('<table><tr><td>hi {{var name}}</td></tr></table>');
-            await editor.delete();
-        });
-
-        test('one edit leaves the link directive and the list alone', async ({ editor, page }) => {
-            const link = '<a href="{{var this.getUrl($store,\'customer/account/\',[_nosid:1])}}">account</a>';
-            const id = await createTemplate(editor, page, {
-                code: `pw-visual-exact-${Date.now()}`,
-                subject: 'Exact',
-                text: `${HEADER}<p>Your ${link}</p><ul><li>one</li></ul><p>end</p>${FOOTER}`,
-            });
-            await editor.goto(id);
-            await editor.openVisual();
-            await expect(editor.visualWarning).toBeHidden();
-            await editor.quillEditor().getByText('end', { exact: true }).click();
-            await page.keyboard.press('End');
-            await page.keyboard.type('X');
-            await expect(editor.dirtyIndicator).toBeVisible();
-            await editor.openTab('code');
-            await expect(editor.sourceContent).toContainText(
-                `${HEADER}<p>Your ${link}</p><ul><li>one</li></ul><p>endX</p>${FOOTER}`,
+        test('shows a field per text and locks the layout around it', async ({ editor, page }) => {
+            await openText(
+                editor,
+                page,
+                'fields',
+                `${HEADER}<table><tr><td><p>{{trans "Hi %name," name=$customer.name}}</p></td></tr></table>${FOOTER}`,
             );
-            await editor.delete();
-        });
 
-        test('what is typed and inserted in Visual can be edited again after a save', async ({ editor, page }) => {
-            const id = await createTemplate(editor, page, {
-                code: `pw-visual-reopen-${Date.now()}`,
-                subject: 'Reopen',
-                text: '<p>1 &lt; 2 &amp;amp; end</p>',
-            });
-            await editor.goto(id);
-            await expect(editor.sourceContent).toContainText('<p>1 &lt; 2 &amp;amp; end</p>');
-
-            await editor.openVisual();
-            await expect(editor.visualWarning).toBeHidden();
-            await editor.quillEditor().getByText('end').click();
-            await page.keyboard.press('End');
-            await page.keyboard.press('Enter');
-            await page.keyboard.type('Dear  ');
-            await page.evaluate(() => {
-                const pickers = window as unknown as {
-                    NebulaDirective: { openVariable: () => Promise<string> };
-                    NebulaMedia: { open: () => Promise<{ src: string }> };
-                };
-                pickers.NebulaDirective.openVariable = () => Promise.resolve('{{var customer.name}}');
-                pickers.NebulaMedia.open = () => Promise.resolve({ src: '/media/a.png?a=1&b=2' });
-            });
-            await editor.insertVariable.click();
-            await expect(editor.visualToken('var')).toBeVisible();
-            await editor.insertImage.click();
-            await expect(editor.quillEditor().locator('img')).toHaveCount(1);
-            await page.keyboard.press('Enter');
-
-            const written = '<p>1 &lt; 2 &amp;amp; end</p><p>Dear &nbsp;{{var customer.name}}'
-                + '<img src="/media/a.png?a=1&amp;b=2" alt=""></p><p><br></p>';
-            await editor.save();
-            await expect(page.getByText('Email template saved.')).toBeVisible();
-            await editor.goto(id);
-            await expect(editor.sourceContent).toContainText(written);
-            await editor.openVisual();
-            await expect(editor.visualWarning).toBeHidden();
+            await expect(editor.visualFields()).toHaveCount(2);
+            await expect(editor.visualFields().first()).toHaveValue('Hi');
+            await expect(editor.visualFields().last()).toHaveValue(',');
+            await expect(editor.visualHost).toContainText('variable name');
+            await expect(editor.lockedBars().first()).toContainText('email header');
+            await expect(editor.lockedBars().last()).toContainText('email footer');
+            await expect(editor.visualHost).not.toContainText('{{');
+            await expect(editor.insertVariable).toBeHidden();
+            await expect(editor.insertImage).toBeHidden();
             await expect(editor.dirtyIndicator).toBeHidden();
+
             await editor.delete();
         });
 
-        test('does not warn for simple (non-table) content', async ({ editor, page }) => {
-            const id = await createTemplate(editor, page, {
-                code: `pw-visual-simple-${Date.now()}`,
-                subject: 'Simple',
-                text: '<p>just a paragraph, no tables</p>',
-            });
-            await editor.goto(id);
-            await editor.openVisual();
-            await expect(editor.visualWarning).toBeHidden();
-            await editor.delete();
-        });
-
-        test('opening the Visual tab without editing never rewrites the source (the guard)', async ({
+        test('an edited order text changes only that text, in the preview and in the saved source', async ({
             editor,
             page,
         }) => {
-            const id = await createTemplate(editor, page, {
-                code: `pw-visual-guard-${Date.now()}`,
-                subject: 'Guard',
-                text: `${HEADER}<p>untouched body</p>${FOOTER}`,
-            });
-            await editor.goto(id);
-            await expect(editor.dirtyIndicator).toBeHidden();
+            const link = '<a href="{{var this.getUrl($store,\'customer/account/\',[_nosid:1])}}">account</a>';
+            const source = (greeting: string): string =>
+                `${HEADER}<table><tr><td><p>{{trans "${greeting}"}}</p><p>Your ${link}</p></td></tr></table>`
+                + `{{layout handle="sales_email_order_items" order_id=$order_id}}${FOOTER}`;
+            const id = await openText(editor, page, 'order', source('Thank you for your order'));
+            await expect(editor.previewBody()).toContainText('Thank you for your order');
+            const before = await editor.previewBody().innerText();
 
-            await editor.openVisual();
-            // Quill normalises HTML on load, but its onChange fires only on a REAL
-            // edit — so merely opening Visual must not dirty the document.
-            await page.waitForTimeout(700);
-            await expect(editor.dirtyIndicator).toBeHidden();
+            const marker = `Edited ${Date.now()}`;
+            await editor.visualFields().first().fill(marker);
 
-            await editor.delete();
-        });
-
-        test('a visual edit dirties the document and flows into the live preview', async ({
-            editor,
-            page,
-        }) => {
-            const id = await createTemplate(editor, page, {
-                code: `pw-visual-edit-${Date.now()}`,
-                subject: 'Visual edit',
-                text: `${HEADER}<p>original</p>${FOOTER}`,
-            });
-            await editor.goto(id);
-            await editor.openVisual();
-
-            const marker = `VISUAL-EDIT-${Date.now()}`;
-            await editor.typeInVisual(marker);
-
-            // A real edit marks dirty…
             await expect(editor.dirtyIndicator).toBeVisible();
-            // …and propagates through the source into the (now hidden) preview.
             await expect(editor.previewBody()).toContainText(marker);
-
-            await editor.delete();
-        });
-
-        test('Visual mode keeps the live preview beside the editor and styles the content', async ({
-            editor,
-            page,
-        }) => {
-            const id = await createTemplate(editor, page, {
-                code: `pw-visual-split-${Date.now()}`,
-                subject: 'Visual split',
-                text: `${HEADER}<p>{{trans "Thanks for your order"}}</p>${FOOTER}`,
-            });
-            await editor.goto(id);
-            await editor.openVisual();
-
-            // Edit-left / preview-right: the full rendered email preview stays visible in
-            // Visual mode (the inline header/footer chrome is gone), and the token editor
-            // shows its content.
-            await expect(editor.previewFrameEl).toBeVisible();
-            await expect(editor.visualToken('trans').first()).toBeVisible();
-
-            // The store's real email CSS is injected, scoped to the editor canvas, so the
-            // content reads like the email rather than a bare approximation.
-            // Thirty seconds, not eight. This waits for the store's email CSS to be FETCHED and
-            // injected — a server round trip, not a render — and under parallel workers on one
-            // PHP-FPM eight seconds is not enough. It went red on a loaded run while passing
-            // alone, which is the signature of a bound rather than a defect. The assertion is
-            // unchanged: the scoped stylesheet must appear.
             await expect
-                .poll(() => page.locator('#nebula-email-scoped-styles').count(), { timeout: 30_000 })
-                .toBeGreaterThan(0);
+                .poll(() => editor.previewBody().innerText())
+                .toBe(before.replace('Thank you for your order', marker));
 
-            await editor.delete();
-        });
-    });
-
-    test.describe('Token editor (typed boxes + round-trip)', () => {
-        const HEADER = '{{template config_path="design/email/header_template"}}';
-        const FOOTER = '{{template config_path="design/email/footer_template"}}';
-
-        test('renders each directive as its own typed token, never raw {{…}}', async ({ editor, page }) => {
-            const id = await createTemplate(editor, page, {
-                code: `pw-tok-render-${Date.now()}`,
-                subject: 'Token render',
-                text:
-                    `${HEADER}<p>{{trans "Hi %name," name=$customer.name}} {{var store.email}}</p>` +
-                    `{{depend order.note}}<p>{{var order.note}}</p>{{/depend}}` +
-                    `{{layout handle="sales_email_order_items" order_id=$order_id}}${FOOTER}`,
-            });
+            await editor.save();
+            await expect(page.getByText('Email template saved.')).toBeVisible();
             await editor.goto(id);
-            await editor.openVisual();
-
-            // No raw directive text leaks into the editor…
-            expect(await editor.visualHasRawDirectives()).toBe(false);
-            // …and each family renders as its own distinct token.
-            await expect(editor.visualToken('trans').first()).toBeVisible();
-            await expect(editor.visualToken('var').first()).toBeVisible();
-            await expect(editor.visualToken('region-open')).toBeVisible();
-            await expect(editor.visualToken('region-close')).toBeVisible();
-            await expect(editor.visualToken('block')).toBeVisible();
-            // The collapse bug: every token must NOT render as the same "end" chip.
-            const labels = await editor.quillEditor().locator('[data-token]').allInnerTexts();
-            expect(labels.filter((t) => t.trim() === 'end').length).toBeLessThan(labels.length);
+            await expect(editor.sourceContent).toContainText(source(marker));
 
             await editor.delete();
         });
 
-        test('a trans box shows its text with a locked %placeholder marker', async ({ editor, page }) => {
-            const id = await createTemplate(editor, page, {
-                code: `pw-tok-trans-${Date.now()}`,
-                subject: 'Trans render',
-                text: `${HEADER}<p>{{trans "Hi %name," name=$customer.name}}</p>${FOOTER}`,
-            });
-            await editor.goto(id);
-            await editor.openVisual();
+        test('names the condition around a text and keeps both branches', async ({ editor, page }) => {
+            const id = await openText(editor, page, 'if', '<p>{{if customer.name}}hi{{else}}hello{{/if}}</p>');
 
-            const box = editor.visualToken('trans').first();
-            await expect(box).toContainText('Hi');
-            await expect(box.locator('[data-token="ph"]')).toContainText('%name');
-
-            await editor.delete();
-        });
-
-        test('a {{layout}} renders a labelled, read-only block card', async ({ editor, page }) => {
-            const id = await createTemplate(editor, page, {
-                code: `pw-tok-block-${Date.now()}`,
-                subject: 'Block card',
-                text: `${HEADER}<p>x</p>{{layout handle="sales_email_order_items" order_id=$order_id}}${FOOTER}`,
-            });
-            await editor.goto(id);
-            await editor.openVisual();
-
-            const card = editor.visualToken('block');
-            await expect(card).toBeVisible();
-            await expect(card).toHaveAttribute('data-label', 'sales_email_order_items');
-
-            await editor.delete();
-        });
-
-        test('double-clicking a variable chip opens the picker', async ({ editor, page }) => {
-            const id = await createTemplate(editor, page, {
-                code: `pw-tok-varpick-${Date.now()}`,
-                subject: 'Var pick',
-                text: `${HEADER}<p>{{var store.email}}</p>${FOOTER}`,
-            });
-            await editor.goto(id);
-            await editor.openVisual();
-
-            await editor.visualToken('var').first().dblclick();
-            await expect(page.locator('[x-ref="nebulaVariablePickerModal"]')).toBeVisible();
-
-            // Close the picker before cleanup, else its modal intercepts the delete click.
-            await page.keyboard.press('Escape');
-            await expect(page.locator('[x-ref="nebulaVariablePickerModal"]')).toBeHidden();
-            await editor.delete();
-        });
-
-        test('editing a trans box round-trips the new text back to the saved source', async ({ editor, page }) => {
-            const marker = `ROUNDTRIP-${Date.now()}`;
-            const id = await createTemplate(editor, page, {
-                code: `pw-tok-rt-${Date.now()}`,
-                subject: 'Round trip',
-                text: `${HEADER}<p>{{trans "Original copy"}}</p>${FOOTER}`,
-            });
-            await editor.goto(id);
-            await editor.openVisual();
-
-            await editor.editTransBox(marker);
-            await expect(editor.dirtyIndicator).toBeVisible();
+            const shown = editor.visualHost.getByRole('group', { name: 'Shown only when customer.name is set' });
+            await expect(shown.getByRole('textbox')).toHaveValue('hi');
+            await editor.visualFields().last().fill('good day');
             await editor.save();
             await expect(page.getByText('Email template saved.')).toBeVisible();
 
-            // Reopen from the DB and confirm the edit + the header/footer includes survived.
             await editor.goto(id);
-            await expect(editor.sourceContent).toContainText(`{{trans "${marker}"}}`);
-            await expect(editor.sourceContent).toContainText('design/email/header_template');
-            await expect(editor.sourceContent).toContainText('design/email/footer_template');
+            await expect(editor.sourceContent).toContainText('<p>{{if customer.name}}hi{{else}}good day{{/if}}</p>');
 
             await editor.delete();
         });
 
-        test('opening Visual on a saved template never dirties it (guard holds with tokens + block)', async ({
-            editor,
-            page,
-        }) => {
-            const id = await createTemplate(editor, page, {
-                code: `pw-tok-guard-${Date.now()}`,
-                subject: 'Guard',
-                text:
-                    `${HEADER}<p>{{trans "Hi %name," name=$customer.name}} {{var store.email}}</p>` +
-                    `{{layout handle="sales_email_order_items" order_id=$order_id}}${FOOTER}`,
-            });
-            await editor.goto(id);
-            await expect(editor.dirtyIndicator).toBeHidden();
+        test('typed braces stay text and never become a directive', async ({ editor, page }) => {
+            await openText(editor, page, 'braces', '<p>{{trans "Safe copy"}}</p>');
 
-            await editor.openVisual();
-            // Tokenising, chrome and block-card painting must not rewrite the source.
-            await page.waitForTimeout(1200);
+            await editor.visualFields().first().fill('Use {{coupon}} now');
+
+            await expect(editor.dirtyIndicator).toBeVisible();
+            await expect(editor.previewBody()).toContainText('Use {{coupon}} now');
+            await editor.openTab('code');
+            await expect(editor.sourceContent).not.toContainText('{{coupon}}');
+
+            await editor.delete();
+        });
+
+        test('refuses an empty text, says why and leaves the source alone', async ({ editor, page }) => {
+            await openText(editor, page, 'empty', '<p>Keep me</p>');
+            const field = editor.visualFields().first();
+
+            await field.fill('');
+
+            await expect(field).toHaveAttribute('aria-invalid', 'true');
+            await expect(field).toHaveAccessibleDescription('Not changed. This text cannot be empty.');
             await expect(editor.dirtyIndicator).toBeHidden();
 
             await editor.delete();
         });
 
-        test('an {{if}}/{{else}} region survives a round-trip edit', async ({ editor, page }) => {
-            const id = await createTemplate(editor, page, {
-                code: `pw-tok-if-${Date.now()}`,
-                subject: 'If region',
-                text: `${HEADER}<p>{{if customer.name}}hi{{else}}hello{{/if}} there</p>${FOOTER}`,
-            });
-            await editor.goto(id);
-            await editor.openVisual();
+        test('a template with an unclosed directive cannot be edited here', async ({ editor, page }) => {
+            await openText(editor, page, 'unclosed', '<p>hi {{var name</p>');
 
-            // The region renders as open/else/close markers, interior editable.
-            await expect(editor.visualToken('region-open')).toBeVisible();
-            await expect(editor.visualToken('region-else')).toBeVisible();
-
-            // A real edit, then save/reopen: the control-flow directives must be intact.
-            await editor.typeInVisual('edited');
-            await expect(editor.dirtyIndicator).toBeVisible();
-            await editor.save();
-            await expect(page.getByText('Email template saved.')).toBeVisible();
-
-            await editor.goto(id);
-            await expect(editor.sourceContent).toContainText('{{if customer.name}}');
-            await expect(editor.sourceContent).toContainText('{{else}}');
-            await expect(editor.sourceContent).toContainText('{{/if}}');
-
-            await editor.delete();
-        });
-
-        test('a trans edit containing braces cannot break out of the directive', async ({ editor, page }) => {
-            const id = await createTemplate(editor, page, {
-                code: `pw-tok-brace-${Date.now()}`,
-                subject: 'Brace safety',
-                text: `${HEADER}<p>{{trans "Safe copy"}}</p>${FOOTER}`,
-            });
-            await editor.goto(id);
-            await editor.openVisual();
-
-            // Typing directive braces into the popup must not split into a broken
-            // {{trans + var chip + "}} — the braces are stripped to keep one directive.
-            await editor.editTransBox('Use {{coupon}} now');
-            await editor.save();
-            await expect(page.getByText('Email template saved.')).toBeVisible();
-
-            await editor.goto(id);
-            await expect(editor.sourceContent).toContainText('{{trans "Use coupon now"}}');
+            await expect(editor.visualWarning).toBeVisible();
+            await expect(editor.visualFields()).toHaveCount(0);
+            await editor.openTab('code');
+            await expect(editor.sourceContent).toContainText('<p>hi {{var name</p>');
 
             await editor.delete();
         });

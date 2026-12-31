@@ -152,6 +152,7 @@
 @import "./components/merchandiser-tab.css" layer(components);
 @import "./components/email-canvas.css" layer(components);
 @import "./components/email-editor.css" layer(components);
+@import "./components/email-texts.css" layer(components);
 @import "./components/record-picker.css" layer(components);
 @import "./components/unsupported-node.css" layer(components);
 @import "./components/pro-badge.css" layer(components);
