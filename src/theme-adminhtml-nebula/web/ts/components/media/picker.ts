@@ -304,6 +304,8 @@ export function registerMediaPicker(): void {
             deleteOpener: null as HTMLElement | null,
             deleteCandidate: null as MediaFile | null,
             deleteCandidateCount: 0,
+            /** The files the open dialog names. The selection can change behind it. */
+            deleteCandidateIds: [] as string[],
 
             resolver: null as ((selection: MediaSelection | null) => void) | null,
             scrollLockCount: 0,
@@ -1209,6 +1211,7 @@ export function registerMediaPicker(): void {
              */
             openDeleteDialog(file: MediaFile, opener?: HTMLElement): void {
                 this.deleteCandidate = file;
+                this.deleteCandidateIds = [file.id];
                 this.deleteCandidateCount = 1;
                 this.showDeleteDialog(opener);
             },
@@ -1219,7 +1222,8 @@ export function registerMediaPicker(): void {
                 }
 
                 this.deleteCandidate = null;
-                this.deleteCandidateCount = this.bulkSelectedCount;
+                this.deleteCandidateIds = Object.keys(this.bulkSelected).filter((id) => this.bulkSelected[id]);
+                this.deleteCandidateCount = this.deleteCandidateIds.length;
                 this.showDeleteDialog(opener);
             },
 
@@ -1248,6 +1252,7 @@ export function registerMediaPicker(): void {
                 this.deleteDialogOpen = false;
                 this.deleteCandidate = null;
                 this.deleteCandidateCount = 0;
+                this.deleteCandidateIds = [];
             },
 
             async confirmDanger(message: string): Promise<boolean> {
@@ -1264,9 +1269,7 @@ export function registerMediaPicker(): void {
             },
 
             async confirmDeleteFile(): Promise<void> {
-                const ids = this.deleteCandidate
-                    ? [this.deleteCandidate.id]
-                    : Object.keys(this.bulkSelected).filter((id) => this.bulkSelected[id]);
+                const ids = [...this.deleteCandidateIds];
 
                 if (ids.length === 0) {
                     return;
@@ -1289,11 +1292,14 @@ export function registerMediaPicker(): void {
                     }
 
                     // Same page, not page 1: the server clamps if this page no longer exists.
-                    await this.load(this.currentPath.id, this.page);
+                    const page = this.page;
+                    await this.load(this.currentPath.id, page);
+                    // On an earlier page, the file before the deleted ones is its last.
+                    const next = this.page < page ? this.files.length - 1 : Math.min(Math.max(position, 0), this.files.length - 1);
                     // The button that asked is gone or hidden, so the file that moved up gets focus.
                     this.deleteOpener = null;
                     this.closeDeleteDialog();
-                    this.focusFile(this.files[Math.min(Math.max(position, 0), this.files.length - 1)]?.id ?? '');
+                    this.focusFile(this.files[next]?.id ?? '');
                 } catch (error) {
                     const message = error instanceof Error ? error.message : t('Unable to delete the image.');
 

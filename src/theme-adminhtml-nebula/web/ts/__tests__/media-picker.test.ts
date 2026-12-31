@@ -399,6 +399,28 @@ describe('a refused delete', () => {
     });
 });
 
+describe('the delete confirmation', () => {
+    it('deletes the files it asked about, not a selection changed behind it', async () => {
+        const component = mount();
+        const deleted: unknown[] = [];
+        vi.stubGlobal('fetch', vi.fn(async (input: string, init?: RequestInit) => {
+            if (input === CONFIG.deleteFileUrl) {
+                deleted.push((init?.body as FormData).get('file'));
+            }
+
+            return jsonResponse(contents([]));
+        }));
+        component.bulkSelected = { a: true, b: true };
+        component.openBulkDeleteDialog();
+
+        component.bulkSelected = { b: true, c: true, d: true };
+        await component.confirmDeleteFile();
+
+        expect(deleted).toEqual(['a', 'b']);
+        expect(component.bulkSelected).toEqual({ c: true, d: true });
+    });
+});
+
 describe('focus after a delete or a closed preview', () => {
     /**
      * Mounts a component whose page shows the given tiles, all of them visible.
@@ -450,6 +472,20 @@ describe('focus after a delete or a closed preview', () => {
 
     it('goes to the list when no file is left', async () => {
         expect(await focusAfterDelete(['a'], ['a'])).toBe('list');
+    });
+
+    it('goes to the last file of the page before when the only file on a page is deleted', async () => {
+        const { component, root } = mountWithTiles(['a', 'b']);
+        const earlier = contents([file('a'), file('b')]);
+        vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(earlier)));
+        component.applyContents(contents([file('c')]));
+        component.page = 2;
+
+        component.openDeleteDialog(file('c'));
+        await component.confirmDeleteFile();
+
+        expect(document.activeElement?.getAttribute('data-file-id')).toBe('b');
+        root.remove();
     });
 
     it('returns to the pressed button on cancel, also when that button never had focus', () => {

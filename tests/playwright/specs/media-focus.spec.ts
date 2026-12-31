@@ -1,12 +1,16 @@
 import { test, expect, Page } from '@playwright/test';
 import { adminUrl } from '../support/env';
 
+// A test that ends while the listing is still being fetched must not fail on that request.
+test.afterEach(async ({ page }) => {
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
 /**
- * Keyboard focus around the delete confirmation and the details on the Media page.
+ * Opens the Media page with its three seeded files (fixtures/seed.php).
  *
- * Requires at least three seeded images in one folder (fixtures/seed.php). The delete is faked:
- * A move is faked the same way. The server is never asked, and the listing leaves the files out
- * from then on.
+ * Delete and move are faked: the server never changes a file, and the listing leaves those files
+ * out from then on.
  *
  * @param page
  * @returns The names of the listed files and a locator for a file's tile.
@@ -111,7 +115,8 @@ test('moving files moves focus to the file that took their place', async ({ page
     await tile(ids[0]).getByRole('button', { name: 'Select image', exact: true }).press('Enter');
     const target = page.getByRole('combobox', { name: 'Move to' });
     await target.focus();
-    await target.selectOption({ index: 2 });
+    const used = target.locator('option:enabled', { hasText: 'nebula-used' });
+    await target.selectOption(await used.getAttribute('value'));
 
     await expect(tile(ids[0])).toHaveCount(0);
     await expect(tile(ids[1])).toBeFocused();
