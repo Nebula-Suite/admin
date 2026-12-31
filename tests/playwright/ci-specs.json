@@ -7,6 +7,7 @@
         "admin-real-submit.spec.ts",
         "admin-sync.spec.ts",
         "catalog-product-buttons.spec.ts",
+        "category-root-button.spec.ts",
         "cart-rule-free-shipping.spec.ts",
         "rule-editor.spec.ts",
         "cms-edit-no-nebula-enabled.spec.ts",
