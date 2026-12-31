@@ -233,6 +233,10 @@ A test that fails and then passes on retry (one retry in CI) is reported as a
 `::warning` and in the step summary, so flaky tests stay visible without failing the
 job.
 
+The sales specs and the inline handler sweep need orders. `fixtures/seed-orders.php` places
+them (run it after `seed.php`) and prints `SWEEP_ORDER_ID` and `SWEEP_CREDITMEMO_ORDER_ID`,
+which the sweeps read from the environment.
+
 That workflow covers the default projects only. The `roles` project needs seeded demo
 users and a seed-time password on top of a reachable install, which is why it stays a
 manual gate. See the section above. Adding `--project=roles` to a workflow without
