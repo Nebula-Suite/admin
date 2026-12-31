@@ -62,3 +62,53 @@ test('a click on a partly covered textarea does not scroll the page', async ({ p
     await page.keyboard.type('typed');
     expect(await page.evaluate(() => window.scrollY)).toBe(before);
 });
+
+/** Puts probe 5 at a height in the window, then lays an element over it that is not a top bar. */
+async function coverProbe(page: Page, y: number, style: string, inFlow = false): Promise<void> {
+    await openForm(page, 1440);
+    await probe(page, 5).evaluate(
+        (field, { y, style, inFlow }) => {
+            window.scrollBy(0, field.getBoundingClientRect().top - y);
+            const cover = document.createElement('div');
+            cover.style.cssText = `z-index: 2000; background: white; ${style}`;
+            if (inFlow) field.before(cover);
+            else document.body.append(cover);
+        },
+        { y, style, inFlow },
+    );
+}
+
+const covers = [
+    { name: 'a side drawer', y: 360, style: 'position: fixed; top: 0; bottom: 0; right: 0; width: 80%' },
+    { name: 'a full overlay', y: 360, style: 'position: fixed; inset: 0' },
+    { name: 'a bottom notice', y: 625, style: 'position: fixed; bottom: 0; left: 0; width: 100%; height: 80px' },
+    {
+        name: 'a sticky left column',
+        y: 300,
+        style: 'position: sticky; left: 0; height: 60px; margin-bottom: -60px',
+        inFlow: true,
+    },
+];
+
+for (const { name, y, style, inFlow } of covers) {
+    test(`focus under ${name} does not scroll the page`, async ({ page }) => {
+        await coverProbe(page, y, style, inFlow);
+        const before = await page.evaluate(() => window.scrollY);
+        const after = await probe(page, 5).evaluate(async (field) => {
+            field.focus({ preventScroll: true });
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+            return window.scrollY;
+        });
+        expect(after).toBe(before);
+    });
+}
+
+test('a swallowed pointerup does not switch keyboard uncovering off', async ({ page }) => {
+    await openForm(page, 1440);
+    await probe(page, 19).focus();
+    await probe(page, 19).dispatchEvent('pointerdown');
+    for (let i = 18; i >= 0; i--) {
+        await page.keyboard.press('Shift+Tab');
+        await expect.poll(() => hiddenPixels(page, i)).toBeLessThanOrEqual(1);
+    }
+});
