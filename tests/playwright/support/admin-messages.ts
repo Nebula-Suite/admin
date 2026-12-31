@@ -54,6 +54,10 @@ export async function waitForMessages(page: Page, timeoutMs = 20_000): Promise<s
 /**
  * Polls from the click until the admin says `text`. An unrelated alert can answer first, so this
  * waits for the named message and not for any.
+ *
+ * @param {Page} page The admin page.
+ * @param {string} text Part of the message to wait for.
+ * @returns {Promise<void>}
  */
 export async function expectMessage(page: Page, text: string): Promise<void> {
     await expect.poll(async () => (await currentMessages(page)).join(' '), { timeout: 20_000, intervals: [100] })

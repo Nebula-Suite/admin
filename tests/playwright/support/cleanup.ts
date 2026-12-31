@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { adminUrl } from './env';
 
 /**
@@ -13,5 +13,6 @@ import { adminUrl } from './env';
 export async function postDelete(page: Page, route: string, params: Record<string, string>): Promise<void> {
     await page.goto(adminUrl('admin/dashboard/'), { waitUntil: 'domcontentloaded' });
     const formKey = await page.evaluate(() => (window as unknown as { FORM_KEY: string }).FORM_KEY);
-    await page.request.post(adminUrl(route), { form: { form_key: formKey, ...params } });
+    const response = await page.request.post(adminUrl(route), { form: { form_key: formKey, ...params } });
+    expect(response.ok(), `cleanup post to ${route}`).toBe(true);
 }

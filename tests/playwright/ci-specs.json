@@ -20,6 +20,8 @@
         "command-palette-records.spec.ts",
         "command-palette-store-records.spec.ts",
         "compiled-layout.spec.ts",
+        "attribute-set-buttons.spec.ts",
+        "cache-buttons.spec.ts",
         "config-region-reload.spec.ts",
         "config-save-scope.spec.ts",
         "config-validate-vat.spec.ts",
