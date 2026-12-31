@@ -96,6 +96,10 @@
 - Rendered contrast on all 19 skins, light and dark, now clears 4.5:1 for the active menu item, header avatar, Quill source toggle and primary button hover (Nebula-Suite/admin#64). The active menu text is black on the High Contrast orange and light green on Siteation. The avatar sits on a tint of the skin's ramp with the skin's primary text colour. `SkinLoader` emits `--nebula-primary-fill-hover` beside `--nebula-on-primary`, pushed away from the label colour, and the primary button and Quill toggle use it. A skin with a gradient primary states its own hover (Nostalgia does).
 - The new cart rule form keeps what the merchant typed after a refused save, such as an end date before the start date (Nebula-Suite/admin#67). `SalesRuleProvider` reads the `sale_rule` DataPersistor key for a new rule, returns it and clears it, as core's form provider does.
 
+### Removed
+
+- The email template editor no longer loads Quill. `window.NebulaQuill.createEmail` and `window.NebulaQuill.rebuildEmailSource` are removed. A variable or image inserted on the Source tab now goes in exactly at the caret, without an added paragraph or list item (Nebula-Suite/admin#140).
+
 ## [1.6.1] - 2026-12-29
 
 Only fixes for the condition editor in price rules. Everything else is 1.6.0.

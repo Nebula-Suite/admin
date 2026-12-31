@@ -151,7 +151,6 @@
 @import "./components/consent-history.css" layer(components);
 @import "./components/scope-picker.css" layer(components);
 @import "./components/merchandiser-tab.css" layer(components);
-@import "./components/email-canvas.css" layer(components);
 @import "./components/email-editor.css" layer(components);
 @import "./components/email-texts.css" layer(components);
 @import "./components/record-picker.css" layer(components);
