@@ -120,13 +120,13 @@ magento/module-sales/Block/Adminhtml/Order/Create/Sidebar/Cart.php :: removed on
 magento/module-shipping/Block/Adminhtml/Create/Items.php :: New Shipment, Submit Shipment. Nebula's shipment template rebuilds it.
 magento/module-shipping/Block/Adminhtml/Order/Tracking.php :: Add Tracking Number on a new shipment.
 magento/module-shipping/Block/Adminhtml/Order/Tracking/View.php :: Save Tracking Information on an existing shipment.
-magento/module-shipping/Block/Adminhtml/View/Form.php :: The shipping-label packaging dialog, which is the one screen still allowlisted for RequireJS. Same exception, same reason.
+magento/module-shipping/Block/Adminhtml/View/Form.php :: Shipment view Create Shipping Label, Print Shipping Label and Show Packages. Rebuilt: Nebula's shipment view renders its own buttons (specs/sales-label-actions.spec.ts); the core form template is not rendered.
 magento/module-customer/Block/Adminhtml/Sales/Order/Address/Form/Renderer/Vat.php :: Validate VAT Number inside the address form of Create Order and of the order address page. Rebuilt: both render Nebula_Theme::order/partials/vat-check.phtml (specs/sales-conditional-rows.spec.ts, specs/sales-order-acl.spec.ts); this renderer is no longer used.
 magento/module-inventory-in-store-pickup-sales-admin-ui/Block/Adminhtml/Order/View/ReadyForPickup.php :: Notify Order is Ready for Pickup on order view, built with sprintf() so the shape is opaque. Rebuilt: Nebula's order view renders its own button for store pickup orders (specs/sales-pickup-notify.spec.ts); this block is not rendered.
-magento/module-paypal/Block/Adminhtml/Order/View.php :: PayPal review-payment Accept and Deny on order view.
+magento/module-paypal/Block/Adminhtml/Order/View.php :: PayPal Authorize on order view. Rebuilt: Nebula_Theme::order/view/actions/authorize.phtml (specs/sales-label-actions.spec.ts); the core toolbar is not rendered.
 magento/module-paypal/Block/Adminhtml/Billing/Agreement/View.php :: Billing agreement Cancel.
 magento/module-paypal/Block/Adminhtml/Settlement/Report.php :: removed on purpose (admin#26 verdict): PayPal settlement Fetch Updates needs PayPal SFTP credentials and the cron job does the same; the grid is replaced by NebulaReports paypal_settlement_report.json without the button.
-paypal/module-braintree-core/Block/Adminhtml/Virtual/Form.php :: Braintree virtual terminal Take Payment, `button.event = takePayment`. Third party. OPENED 2026-08-22 by the phase 3.2 marker: braintree/virtual/ answers 200 without gateway credentials and the button renders, so the second half of this reason was wrong. It is a `data-mage-init` event this template does not convert, and nothing reads it.
+paypal/module-braintree-core/Block/Adminhtml/Virtual/Form.php :: Braintree virtual terminal Take Payment, a `data-mage-init` event (`takePayment`) that nothing reads. Third party. The whole screen is unusable: without gateway credentials the card fields stay empty and the button renders but does nothing.
 
 # --- Media browser and WYSIWYG dialogs ---
 # Every one of these calls a global that core's RequireJS used to define

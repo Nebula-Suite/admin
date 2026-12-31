@@ -12,6 +12,7 @@
 
 ### Added
 
+- Order view: PayPal Authorize. Shipment view: Create Shipping Label, Print Shipping Label and Show Packages (Nebula-Suite/admin#36).
 - A new email template can start from one of Magento's default texts, and templates link to the footer editor (Nebula-Suite/admin#139).
 - Order view: the Edit button, on orders Magento lets you edit and for roles with both the "Edit" and "Create" sales rights. It asks first, because editing cancels the order and places a new one (Nebula-Suite/admin#36).
 - Order address page: Validate VAT Number under the VAT field, as New Order already had. Both pages now share `Nebula_Theme::order/partials/vat-check.phtml`; `AddressForm::getVatValidateUrl()` is gone (Nebula-Suite/admin#36).
@@ -56,6 +57,7 @@
 - Dashboard, Needs Attention: a role without the "Pending Reviews" or "All Reviews" right no longer gets the number of pending reviews, and it is no longer counted for that role.
 - A role with only "All Reviews" sees the grid on Pending Reviews, as Magento lets it open that page. The pending reviews menu badge runs no count for a role without a review right (Nebula-Suite/admin#200).
 - Email template preview shows the email without the admin's stylesheet and scripts, so headings, links, lists and the background look as the customer gets them (Nebula-Suite/admin#193).
+- The shipping label packaging dialog opens as a styled dialog with focus inside it, on New Shipment too (Nebula-Suite/admin#36).
 - Media library: after a refused delete the confirm dialog now closes, so the reason is readable. A bulk delete also reloads the listing, so files removed before the refusal no longer show. The reason stays in view in a scrolled image picker, is announced to screen readers, and focus returns to the refused file.
 
 - New product form: clearing Meta Title, Meta Keywords or Meta Description leaves the field empty until the name changes, so a product can be saved without them. They filled themselves again at once (Nebula-Suite/admin#191).

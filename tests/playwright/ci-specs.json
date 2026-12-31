@@ -49,6 +49,7 @@
         "sales-conditional-rows.spec.ts",
         "sales-document-actions.spec.ts",
         "sales-documents-requirejs.spec.ts",
+        "sales-label-actions.spec.ts",
         "sales-order-acl.spec.ts",
         "sales-pickup-notify.spec.ts",
         "saved-views.spec.ts",
