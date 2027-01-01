@@ -21,7 +21,14 @@ if ($labelsByPosition === []) {
         <?php foreach ($labels as $label) : ?>
             <span class="<?= $escaper->escapeHtmlAttr($label['class']) ?>">
                 <?php if ($label['image'] !== '') : ?>
-                    <img src="<?= $escaper->escapeUrl($label['image']) ?>" alt="<?= $escaper->escapeHtmlAttr($label['text']) ?>">
+                    <img src="<?= $escaper->escapeUrl($label['image']) ?>" alt="<?= $escaper->escapeHtmlAttr($label['text']) ?>"
+                        <?php if (isset($label['width'])) : ?>
+                            width="<?= (int) $label['width'] ?>" height="<?= (int) $label['height'] ?>"
+                        <?php endif; ?>
+                        <?php if ($label['tall'] ?? false) : ?>
+                            class="is-tall"
+                        <?php endif; ?>
+                    >
                 <?php else : ?>
                     <?= $escaper->escapeHtml($label['text']) ?>
                 <?php endif; ?>
