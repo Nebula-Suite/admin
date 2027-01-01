@@ -27,6 +27,45 @@
         <plugin name="nebula_roles_protect_product_attributes"
                 type="Nebula\Roles\Plugin\ProtectProductAttributes"
                 sortOrder="10"/>
+        <plugin name="nebula_roles_protect_product_price_rows"
+                type="Nebula\Roles\Plugin\ProtectProductPriceRows"
+                sortOrder="10"/>
+    </type>
+    <type name="Magento\Catalog\Api\BasePriceStorageInterface">
+        <plugin name="nebula_roles_protect_price_storage"
+                type="Nebula\Roles\Plugin\ProtectPriceStorages"/>
+    </type>
+    <type name="Magento\Catalog\Api\SpecialPriceStorageInterface">
+        <plugin name="nebula_roles_protect_price_storage"
+                type="Nebula\Roles\Plugin\ProtectPriceStorages"/>
+    </type>
+    <type name="Magento\Catalog\Api\CostStorageInterface">
+        <plugin name="nebula_roles_protect_price_storage"
+                type="Nebula\Roles\Plugin\ProtectPriceStorages"/>
+    </type>
+    <type name="Magento\Catalog\Api\TierPriceStorageInterface">
+        <plugin name="nebula_roles_protect_price_storage"
+                type="Nebula\Roles\Plugin\ProtectPriceStorages"/>
+    </type>
+    <type name="Magento\Catalog\Api\ProductCustomOptionRepositoryInterface">
+        <plugin name="nebula_roles_protect_custom_option_prices"
+                type="Nebula\Roles\Plugin\ProtectCustomOptionPrices"
+                sortOrder="10"/>
+    </type>
+    <type name="Magento\Bundle\Api\ProductLinkManagementInterface">
+        <plugin name="nebula_roles_protect_bundle_item_prices"
+                type="Nebula\Roles\Plugin\ProtectBundleItemPrices"
+                sortOrder="10"/>
+    </type>
+    <type name="Magento\Bundle\Api\ProductOptionManagementInterface">
+        <plugin name="nebula_roles_protect_bundle_option_prices"
+                type="Nebula\Roles\Plugin\ProtectBundleOptionPrices"
+                sortOrder="10"/>
+    </type>
+    <type name="Magento\Bundle\Api\ProductOptionRepositoryInterface">
+        <plugin name="nebula_roles_protect_bundle_item_prices"
+                type="Nebula\Roles\Plugin\ProtectBundleItemPrices"
+                sortOrder="10"/>
     </type>
 
 </config>
