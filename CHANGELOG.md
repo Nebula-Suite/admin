@@ -39,6 +39,7 @@
 
 ### Fixed
 
+- CMS block form: a role with the block right sees and saves its fields. The form asked for the right to save pages, so it was empty without that right, and a role with only the page right got the form on the page that refused it (Nebula-Suite/admin#256).
 - Landing pages: a page that a hub lists for the first time leaves the page cache when the hub is saved, so its breadcrumb shows the hub.
 - Admin components no longer start twice: "+ Condition" in a widget's conditions adds one row, and signing in with a passkey asks for it once and keeps "Use passkey" after a cancel.
 - A landing page whose Live Until date passed stayed visible from the full page cache until that expired, a day by default. Hub pages and breadcrumbs kept listing it, and missed a page that had just started. A job every five minutes now clears the cached pages when a date passes, and catches up after a missed run.
