@@ -33,6 +33,7 @@
 
 ### Fixed
 
+- Landing pages: a hub's cached page is purged when a listed page it did not show, because it was off or not in the store view, is saved. The same holds for the breadcrumb of a listed page when a hub that was not live is saved.
 - Grid date columns show a bare four-digit value as that year, not as the current year.
 - Product form: a role without the "Edit product price" permission can save a product at a store view again when its special price or special price dates use the default value. A changed price is still refused.
 - The variations editor follows the "Edit product price" permission: a role without it sees variation prices but cannot set or change them. With a restricted role, the attributes sent for a variation may only be ones a product can be configured by.

@@ -43,18 +43,17 @@ class Page extends Template implements IdentityInterface
 
         $identities = [self::CACHE_TAG . '_' . (int) $page->getPageId()];
 
-        // A hub is stale the moment one of the pages it lists is renamed, disabled or deleted, so
-        // it carries their tags too. Saving a listed page then purges the hub as well as itself.
-        foreach ($this->getHubIdentities() as $identity) {
-            $identities[] = $identity;
+        // Tagged from the stored list, not the rendered one: a listed page that is off or outside
+        // this store view is missing from the hub, and saving it has to purge the hub all the same.
+        foreach ($page->getHubPageIds() as $childId) {
+            $identities[] = self::CACHE_TAG . '_' . $childId;
         }
 
-        // The breadcrumb names the hub the page sits under, so renaming that hub purges it as well.
+        // Likewise every hub listing this page, as any of them can become the breadcrumb's parent.
         $viewModel = $this->getData('view_model');
         if ($viewModel instanceof \Nebula\LandingPage\ViewModel\LandingPage) {
-            $parent = $viewModel->getParentHub();
-            if ($parent !== null) {
-                $identities[] = self::CACHE_TAG . '_' . $parent['page_id'];
+            foreach ($viewModel->getListingHubIds() as $hubId) {
+                $identities[] = self::CACHE_TAG . '_' . $hubId;
             }
         }
 
@@ -63,25 +62,6 @@ class Page extends Template implements IdentityInterface
         }
 
         return array_values(array_unique($identities));
-    }
-
-    /**
-     * @return string[]
-     */
-    private function getHubIdentities(): array
-    {
-        $viewModel = $this->getData('view_model');
-
-        if (!$viewModel instanceof \Nebula\LandingPage\ViewModel\LandingPage) {
-            return [];
-        }
-
-        $identities = [];
-        foreach ($viewModel->getHubPages() as $child) {
-            $identities[] = self::CACHE_TAG . '_' . (int) $child['page_id'];
-        }
-
-        return $identities;
     }
 
     /**
