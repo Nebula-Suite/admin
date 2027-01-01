@@ -180,6 +180,84 @@ final class ProtectProductPriceRowsTest extends TestCase
     }
 
     /**
+     * @return array<string, array{0: array<string, mixed>, 1: array<int, int>, 2: bool, 3?: string, 4?: bool}>
+     */
+    public static function bundleTypes(): array
+    {
+        return [
+            'no type sent' => [[], [4 => 1], true],
+            'the same type' => [['type_id' => 'bundle'], [4 => 1], true],
+            'no value as the type' => [['type_id' => null], [4 => 1], true],
+            'an empty type' => [['type_id' => ''], [4 => 1], true],
+            'made virtual' => [['type_id' => 'virtual'], [4 => 1], false],
+            'made simple' => [['type_id' => 'simple'], [4 => 1], false],
+            'made configurable' => [['type_id' => 'configurable'], [4 => 1], false],
+            'made virtual, a priced item that is not listed' => [['type_id' => 'virtual'], [9 => 1], false],
+            'made virtual, no item with a price' => [['type_id' => 'virtual'], [], true],
+            'was not a bundle' => [['type_id' => 'simple'], [4 => 1], true, 'virtual'],
+            'with the price right' => [['type_id' => 'virtual'], [4 => 1], true, 'bundle', true],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $sent
+     * @param array<int, int> $priced option id by item id, as stored
+     */
+    #[DataProvider('bundleTypes')]
+    public function testARepositorySaveKeepsTheTypeThatSellsPricedItems(
+        array $sent,
+        array $priced,
+        bool $allowed,
+        string $storedType = 'bundle',
+        bool $editable = false
+    ): void {
+        [$plugin, $products] = $this->bundleTypeCheck($priced, $allowed, $storedType, $editable);
+
+        $plugin->beforeSave($products, $this->bundle([])->setData($sent));
+    }
+
+    /**
+     * @param array<string, mixed> $sent
+     * @param array<int, int> $priced option id by item id, as stored
+     */
+    #[DataProvider('bundleTypes')]
+    public function testAFormSaveKeepsTheTypeThatSellsPricedItems(
+        array $sent,
+        array $priced,
+        bool $allowed,
+        string $storedType = 'bundle',
+        bool $editable = false
+    ): void {
+        [$plugin] = $this->bundleTypeCheck($priced, $allowed, $storedType, $editable);
+        $product = $this->bundle([])->setData($sent);
+        $product->setOrigData('type_id', $storedType);
+
+        $plugin->afterProcessProduct($this->createStub(TypeTransitionManager::class), null, $product);
+    }
+
+    /**
+     * @param array<int, int> $priced option id by item id, as stored
+     * @return array{0: ProtectProductPriceRows, 1: ProductRepositoryInterface}
+     */
+    private function bundleTypeCheck(array $priced, bool $allowed, string $storedType, bool $editable): array
+    {
+        if ($allowed) {
+            $this->expectNotToPerformAssertions();
+        } else {
+            $this->expectExceptionObject(new AuthorizationException(
+                __('Not enough permissions to edit the product field "%1".', 'bundle_selections')
+            ));
+        }
+
+        $products = $this->createStub(ProductRepositoryInterface::class);
+        $products->method('getById')->willReturn($this->bundle([[1, [4, 5]]])->setData('type_id', $storedType));
+        $pricedItems = $this->createStub(PricedBundleItems::class);
+        $pricedItems->method('get')->willReturn($priced);
+
+        return [$this->plugin($this->createStub(Http::class), $editable, $products, $pricedItems), $products];
+    }
+
+    /**
      * @return array<string, array{0: array<int, int>, 1: bool}>
      */
     public static function swappedItems(): array
@@ -281,6 +359,7 @@ final class ProtectProductPriceRowsTest extends TestCase
             ])
             ->getStub();
         $product->method('getId')->willReturn(1);
+        $product->method('getTypeId')->willReturnCallback(static fn (): mixed => $product->getData('type_id'));
         $product->method('getExtensionAttributes')->willReturn($extension);
 
         return $product->setData(['type_id' => 'bundle', 'price_type' => 1]);

@@ -88,7 +88,8 @@ class ProtectProductPriceRows
 
     /**
      * The admin form settles the product type here, after the helper. A downloadable product keeps its priced
-     * links: without any link row they are deleted, and as another type it no longer sells them.
+     * links: without any link row they are deleted, and as another type it no longer sells them. A bundle as
+     * another type no longer sells its priced items.
      *
      * @param TypeTransitionManager $subject
      * @param mixed $result
@@ -98,7 +99,17 @@ class ProtectProductPriceRows
      */
     public function afterProcessProduct(TypeTransitionManager $subject, mixed $result, Product $product): void
     {
-        if ($product->getOrigData('type_id') !== DownloadableType::TYPE_DOWNLOADABLE || !$this->isRestricted()) {
+        $storedType = $product->getOrigData('type_id');
+        if (
+            !in_array($storedType, [DownloadableType::TYPE_DOWNLOADABLE, BundleType::TYPE_CODE], true)
+            || !$this->isRestricted()
+        ) {
+            return;
+        }
+
+        if ($storedType === BundleType::TYPE_CODE) {
+            $this->assertBundleTypeKept($product, $this->storedProduct($product));
+
             return;
         }
 
@@ -202,8 +213,7 @@ class ProtectProductPriceRows
         $links = $this->downloadableLinks($product) ?? [];
         $storedLinks = $stored === null ? [] : $this->downloadableLinks($stored) ?? [];
 
-        // Core keeps the stored type when an empty one is sent.
-        if (($product->getData('type_id') ?: $stored?->getTypeId()) !== DownloadableType::TYPE_DOWNLOADABLE) {
+        if ($this->savedType($product, $stored) !== DownloadableType::TYPE_DOWNLOADABLE) {
             $this->linkPrices->assertPricedKept([], $storedLinks);
 
             return;
@@ -215,13 +225,33 @@ class ProtectProductPriceRows
         }
     }
 
+    /** Core keeps the stored type when an empty one is sent. */
+    private function savedType(Product $product, ?Product $stored): ?string
+    {
+        return $product->getData('type_id') ?: $stored?->getTypeId();
+    }
+
+    /** As another type the product no longer sells its items, whose rows stay behind. */
+    private function assertBundleTypeKept(Product $product, ?Product $stored): void
+    {
+        if (
+            $stored?->getTypeId() === BundleType::TYPE_CODE
+            && $this->savedType($product, $stored) !== BundleType::TYPE_CODE
+            && $this->pricedBundleItems->get($stored) !== []
+        ) {
+            $this->refuse('bundle_selections');
+        }
+    }
+
     private function assertBundleUnchanged(Product $product, ?Product $stored): void
     {
+        $this->assertBundleTypeKept($product, $stored);
+
         $options = $this->bundleOptions($product);
 
         // The same condition core's save handler writes the items under.
         if (
-            ($product->getData('type_id') ?? $stored?->getTypeId()) !== BundleType::TYPE_CODE
+            $this->savedType($product, $stored) !== BundleType::TYPE_CODE
             || ($options === null || $options === []) && !$product->getDropOptions()
         ) {
             return;
