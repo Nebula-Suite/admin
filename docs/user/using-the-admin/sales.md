@@ -85,7 +85,7 @@ Changing an address is the **Edit** link on the address panel, shown if your rol
 
 ### Creating documents
 
-Invoice, Ship and Credit Memo on the order open their own create screens. Nothing is billed, despatched or refunded until you submit. A credit memo is always started from the order, because the invoice view has no refund button. A shipment view is shorter than the other two: no payment panel, no totals and no **Customer Notified** mark.
+Invoice, Ship and Credit Memo on the order open their own create screens. Nothing is billed, despatched or refunded until you submit. To send money back through the payment provider, open the invoice and use **Credit Memo** there: only that way the credit memo page offers **Refund** next to **Refund Offline**. A credit memo started from the order is always offline. A shipment view is shorter than the other two: no payment panel, no totals and no **Customer Notified** mark.
 
 </section>
 
