@@ -35,3 +35,7 @@
 # The Newsletter line is worth a second look by whoever does the metapackage conversion: it is used
 # by four NebulaTheme classes and was NOT among the three couplings the #214 reading measured as
 # fatal, so it is a use site with no measured failure rather than a known break.
+
+# Browser test modules in tests/playwright/fixtures. Copied into a test shop by hand, never installed by Composer.
+Acme_Rows Magento_Catalog magento/module-catalog
+Acme_Tabs Magento_Catalog magento/module-catalog
