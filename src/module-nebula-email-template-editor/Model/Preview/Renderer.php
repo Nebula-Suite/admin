@@ -31,7 +31,8 @@ class Renderer
         private readonly State $appState,
         private readonly MaliciousCode $maliciousCode,
         private readonly DesignInterface $design,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly PreviewStyles $previewStyles
     ) {
     }
 
@@ -40,9 +41,11 @@ class Renderer
      *                    `PreviewRequest` in ts/email/types.ts, plus a `vars`
      *                    array the controller has already resolved (sample
      *                    data or a real record) and merged in.
+     * @param bool $forSending Keeps the CSS as written, external files included, for
+     *                         a mail that is sent. Never taken from the request.
      * @return array{html: string, warnings: string[], error: string|null}
      */
-    public function render(array $req): array
+    public function render(array $req, bool $forSending = false): array
     {
         $storeId = (int) ($req['storeId'] ?? 0);
         $cssMode = (string) ($req['cssMode'] ?? 'theme');
@@ -92,11 +95,17 @@ class Renderer
                     [$template, 'getProcessedTemplate'],
                     [$vars]
                 );
+                // The purifier drops the whole <head>, so its styles go back in after it.
+                $headStyles = $template->isPlain() ? '' : $this->previewStyles->fromHead($html, !$forSending);
                 $html = $this->maliciousCode->filter($html);
 
                 if ($cssMode !== 'theme' && $customCss !== '') {
-                    $html = $this->injectCustomCss($html, $customCss);
+                    $html = $this->injectCustomCss(
+                        $html,
+                        $this->previewStyles->tag($customCss, sanitize: !$forSending)
+                    );
                 }
+                $html = $headStyles . $html;
 
                 if ($template->isPlain()) {
                     $html = '<pre>' . htmlspecialchars($html, ENT_QUOTES, 'UTF-8') . '</pre>';
@@ -129,14 +138,12 @@ class Renderer
     }
 
     /**
-     * Inject the author's custom CSS as a <style> block so the preview reflects
+     * Inject the author's custom CSS as a <style> block so the render reflects
      * cssMode=custom|both even though the theme's own template rendering has no
      * notion of it.
      */
-    private function injectCustomCss(string $html, string $customCss): string
+    private function injectCustomCss(string $html, string $style): string
     {
-        $style = '<style>' . $customCss . '</style>';
-
         if (stripos($html, '</head>') !== false) {
             $replaced = preg_replace('/<\/head>/i', $style . '</head>', $html, 1);
             return $replaced ?? ($style . $html);
