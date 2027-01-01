@@ -52,7 +52,6 @@ Pick the card for what you want to do.
 | Newsletter "Convert to Plain Text" | Not provided, by choice | The stock button is destructive server-side and has no route back. Create the template as text instead. |
 | Shipping label packaging dialog | Loads RequireJS | The one core dialog still on RequireJS, loaded only when the carrier can print labels. |
 | Sidebar footer links | Placeholder in 1.0 | With Menu Position set to Sidebar, **Help & Support** opens Adobe's Commerce admin workspace documentation in a new tab, not Nebula's. The Top and Magento rail positions have no sidebar footer. |
-| Quill loads twice on the email template editor | Accepted | That screen requests the Quill bundle itself, because its Visual tab needs Quill whichever editor the store has selected. The global request fires when the WYSIWYG editor is both enabled and set to the Nebula Quill adapter, which is what a fresh install configures, so on most stores both requests fire. The browser fetches each file once and parses and executes it twice on that one screen, roughly 229 KB of JavaScript and 27 KB of CSS. The console stays clean and nothing else is affected. Removing the editor's own request would break the Visual tab silently for every store that selected a different editor. |
 
 The version you are actually running is printed on the footer line at the bottom of every admin page, beside the distribution name. It appears again under **Nebula Admin** in the ShopInfo popover that the button in that same footer opens, next to the Magento version and the deploy mode.
 

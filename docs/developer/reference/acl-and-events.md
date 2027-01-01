@@ -343,17 +343,20 @@ The tables Nebula adds. All are declared in `etc/db_schema.xml` and created by
 
 ## Cron jobs
 
-One job, in the `default` group.
+Four jobs, in the `default` group.
 
 | Job name | Schedule | Class | What it does |
 |---|---|---|---|
 | `nebula_passkey_clean_challenges` | `0 * * * *` | `Nebula\Passkey\Cron\CleanChallenges` | Deletes expired rows from `admin_passkey_challenge`. |
+| `nebula_landing_page_window_boundaries` | `*/5 * * * *` | `Nebula\LandingPage\Cron\CleanWindowBoundaries` | Cleans the full page cache of landing pages whose Live From or Live Until passed since the last run. |
+| `nebula_product_label_window_boundaries` | `*/15 * * * *` | `Nebula\ProductLabel\Cron\CleanWindowBoundaries` | Cleans the pages whose product labels changed because a date passed. |
+| `nebula_bfcache_check` | `17 4 * * *` | `Nebula\System\Cron\CheckBfcache` | Checks whether the browser's back and forward cache works for the shop. |
 
-Hourly, and deliberately not on the ceremony path. A challenge lives five minutes, so an hour
+The passkey job is hourly, and deliberately not on the ceremony path. A challenge lives five minutes, so an hour
 of expired rows is a small table, and doing the delete inline on every login attempt would put
 a write nobody is waiting for in front of somebody trying to sign in.
 
-*Source: `Nebula/Passkey/etc/crontab.xml`.*
+*Source: every `etc/crontab.xml` under `src/`.*
 
 </section>
 

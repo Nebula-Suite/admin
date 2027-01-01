@@ -472,3 +472,17 @@ test.describe('a picture that content still shows', () => {
         await expectRefusal(media, 'Cannot move');
     });
 });
+
+test('the page asks for its folder tree and file list once', async ({ page }) => {
+    const asked: string[] = [];
+    page.on('request', (request) => {
+        const endpoint = request.url().match(/nebulamedia\/browser\/(tree|contents)/)?.[1];
+        if (endpoint) {
+            asked.push(endpoint);
+        }
+    });
+
+    await openMedia(page);
+
+    expect(asked.sort()).toEqual(['contents', 'tree']);
+});

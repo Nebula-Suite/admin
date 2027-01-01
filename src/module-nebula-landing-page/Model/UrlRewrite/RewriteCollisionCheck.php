@@ -86,13 +86,13 @@ class RewriteCollisionCheck
         }
     }
 
-    private function describe(string $entityType): string
+    private function describe(string $entityType): Phrase|string
     {
         return match ($entityType) {
-            'product' => 'product',
-            'category' => 'category',
-            'cms-page' => 'CMS page',
-            RewriteSync::ENTITY_TYPE => 'landing page',
+            'product' => __('product'),
+            'category' => __('category'),
+            'cms-page' => __('CMS page'),
+            RewriteSync::ENTITY_TYPE => __('landing page'),
             default => $entityType,
         };
     }
