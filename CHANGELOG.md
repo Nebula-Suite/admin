@@ -31,6 +31,7 @@
 
 ### Fixed
 
+- Grid date columns show a bare four-digit value as that year, not as the current year.
 - The variations editor follows the "Edit product price" permission: a role without it sees variation prices but cannot set or change them. With a restricted role, the attributes sent for a variation may only be ones a product can be configured by.
 - Media: Enter and Space on a tile's select and delete buttons now work those buttons and no longer open the image details. The delete confirmation takes focus on Cancel and gives it back to the button that opened it.
 - The default link of the upgrade button now points to the Nebula Pro page, `https://nebula-suite.io/pro/`.
