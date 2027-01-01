@@ -9,14 +9,10 @@ use Magento\Bundle\Api\ProductLinkManagementInterface;
 use Magento\Bundle\Model\Link;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Model\Product;
-use Magento\Framework\App\ResourceConnection;
-use Magento\Framework\DB\Adapter\AdapterInterface;
-use Magento\Framework\DB\Select;
-use Magento\Framework\EntityManager\EntityMetadataInterface;
-use Magento\Framework\EntityManager\MetadataPool;
 use Magento\Framework\Exception\AuthorizationException;
 use Nebula\Form\Model\Field\FieldAclGuard;
 use Nebula\Roles\Model\BundleItemPriceCheck;
+use Nebula\Roles\Model\PricedBundleItems;
 use Nebula\Roles\Model\PriceRows;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -98,13 +94,6 @@ final class BundleItemPriceCheckTest extends TestCase
         $this->check(false, [6 => 2])->assertOptionRemovable('bundle', 1);
     }
 
-    public function testADynamicBundleHasNoItemPrices(): void
-    {
-        $this->expectNotToPerformAssertions();
-
-        $this->check(false, [4 => 1], 0)->assertOptionRemovable('bundle', 1);
-    }
-
     public function testThePriceRightAllowsEverything(): void
     {
         $this->expectNotToPerformAssertions();
@@ -116,7 +105,7 @@ final class BundleItemPriceCheckTest extends TestCase
     /**
      * @param array<int, int> $priced option id by item id, as stored
      */
-    private function check(bool $editable, array $priced = [4 => 1], int $priceType = 1): BundleItemPriceCheck
+    private function check(bool $editable, array $priced = [4 => 1]): BundleItemPriceCheck
     {
         $guard = $this->createStub(FieldAclGuard::class);
         $guard->method('isEditable')->willReturn($editable);
@@ -128,25 +117,12 @@ final class BundleItemPriceCheckTest extends TestCase
             $this->link(['id' => '5', 'option_id' => '1', 'sku' => 'free', 'price' => '0.0000', 'price_type' => '0']),
         ]);
 
-        $product = $this->createStub(Product::class);
-        $product->method('getData')->willReturnMap([['price_type', null, $priceType], ['entity_id', null, 9]]);
         $products = $this->createStub(ProductRepositoryInterface::class);
-        $products->method('get')->willReturn($product);
-        $select = $this->createStub(Select::class);
-        $select->method('from')->willReturnSelf();
-        $select->method('joinLeft')->willReturnSelf();
-        $select->method('where')->willReturnSelf();
-        $connection = $this->createStub(AdapterInterface::class);
-        $connection->method('select')->willReturn($select);
-        $connection->method('fetchPairs')->willReturn($priced);
-        $resource = $this->createStub(ResourceConnection::class);
-        $resource->method('getConnection')->willReturn($connection);
-        $metadata = $this->createStub(EntityMetadataInterface::class);
-        $metadata->method('getLinkField')->willReturn('entity_id');
-        $pool = $this->createStub(MetadataPool::class);
-        $pool->method('getMetadata')->willReturn($metadata);
+        $products->method('get')->willReturn($this->createStub(Product::class));
+        $pricedItems = $this->createStub(PricedBundleItems::class);
+        $pricedItems->method('get')->willReturn($priced);
 
-        return new BundleItemPriceCheck($guard, $user, $links, new PriceRows(), $products, $resource, $pool);
+        return new BundleItemPriceCheck($guard, $user, $links, new PriceRows(), $products, $pricedItems);
     }
 
     /**

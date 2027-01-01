@@ -6,12 +6,8 @@ namespace Nebula\Roles\Model;
 
 use Magento\Authorization\Model\UserContextInterface;
 use Magento\Bundle\Api\ProductLinkManagementInterface;
-use Magento\Bundle\Model\Product\Price as BundlePrice;
-use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Model\Product;
-use Magento\Framework\App\ResourceConnection;
-use Magento\Framework\EntityManager\MetadataPool;
 use Magento\Framework\Exception\AuthorizationException;
 use Nebula\Form\Model\Field\FieldAclGuard;
 
@@ -26,8 +22,7 @@ class BundleItemPriceCheck
         private readonly ProductLinkManagementInterface $linkManagement,
         private readonly PriceRows $priceRows,
         private readonly ProductRepositoryInterface $productRepository,
-        private readonly ResourceConnection $resource,
-        private readonly MetadataPool $metadataPool
+        private readonly PricedBundleItems $pricedBundleItems
     ) {
     }
 
@@ -98,33 +93,14 @@ class BundleItemPriceCheck
     }
 
     /**
-     * Read from the tables, so that every stored item counts at any store view.
-     *
      * @return array<int, int> option id by item id
      */
     private function pricedItems(string $sku): array
     {
         /** @var Product $product */
         $product = $this->productRepository->get($sku, true);
-        if ((int) $product->getData('price_type') === BundlePrice::PRICE_TYPE_DYNAMIC) {
-            return [];
-        }
 
-        $connection = $this->resource->getConnection();
-        $select = $connection->select()
-            ->from(['item' => $this->resource->getTableName('catalog_product_bundle_selection')], ['selection_id', 'option_id'])
-            ->joinLeft(
-                ['website' => $this->resource->getTableName('catalog_product_bundle_selection_price')],
-                'website.selection_id = item.selection_id',
-                []
-            )
-            ->where(
-                'item.parent_product_id = ?',
-                (int) $product->getData($this->metadataPool->getMetadata(ProductInterface::class)->getLinkField())
-            )
-            ->where('item.selection_price_value <> 0 OR website.selection_price_value <> 0');
-
-        return array_map(intval(...), $connection->fetchPairs($select));
+        return $this->pricedBundleItems->get($product);
     }
 
     private function isRestricted(): bool

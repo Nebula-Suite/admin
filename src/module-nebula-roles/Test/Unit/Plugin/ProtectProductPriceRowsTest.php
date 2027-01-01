@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Nebula\Roles\Test\Unit\Plugin;
 
 use Magento\Authorization\Model\UserContextInterface;
+use Magento\Bundle\Model\Link;
+use Magento\Bundle\Model\Option;
+use Magento\Catalog\Api\Data\ProductExtension;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Controller\Adminhtml\Product\Initialization\Helper;
 use Magento\Catalog\Model\Product;
@@ -13,6 +16,7 @@ use Magento\Framework\Exception\AuthorizationException;
 use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Nebula\Form\Model\Field\FieldAclGuard;
+use Nebula\Roles\Model\PricedBundleItems;
 use Nebula\Roles\Model\PriceRows;
 use Nebula\Roles\Plugin\ProtectProductPriceRows;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -123,6 +127,43 @@ final class ProtectProductPriceRowsTest extends TestCase
         $this->assertNull($product->getData('tier_price'));
     }
 
+    /**
+     * @return array<string, array{0: array<int, int[]>, 1: array<int, int>, 2: bool}>
+     */
+    public static function savedBundles(): array
+    {
+        return [
+            'unchanged, with a priced item that is not listed' => [[1 => [4, 5], 2 => [6]], [9 => 1], true],
+            'an item gone, nothing priced' => [[1 => [4], 2 => [6]], [], true],
+            'an item gone, with a priced one not listed in another option' => [[1 => [4], 2 => [6]], [9 => 2], false],
+            'an option gone, with a priced item not listed in it' => [[2 => [6]], [9 => 1], false],
+            'an item moved to another option' => [[1 => [4], 2 => [5, 6]], [5 => 1], false],
+            'an option without listed items gone' => [[1 => [4, 5], 2 => [6]], [9 => 3], false],
+        ];
+    }
+
+    /**
+     * @param array<int, int[]> $options item ids by option id
+     * @param array<int, int> $priced option id by item id, as stored
+     */
+    #[DataProvider('savedBundles')]
+    public function testABundleSaveRemovesNoPricedItem(array $options, array $priced, bool $allowed): void
+    {
+        if ($allowed) {
+            $this->expectNotToPerformAssertions();
+        } else {
+            $this->expectException(AuthorizationException::class);
+        }
+
+        $products = $this->createStub(ProductRepositoryInterface::class);
+        $products->method('getById')->willReturn($this->bundle([1 => [4, 5], 2 => [6]]));
+        $pricedItems = $this->createStub(PricedBundleItems::class);
+        $pricedItems->method('get')->willReturn($priced);
+
+        $this->plugin($this->createStub(Http::class), false, $products, $pricedItems)
+            ->beforeSave($products, $this->bundle($options));
+    }
+
     public function testThePriceRightAllowsAnyRows(): void
     {
         $product = $this->createMock(Product::class);
@@ -145,8 +186,57 @@ final class ProtectProductPriceRowsTest extends TestCase
         return $product->setData($data);
     }
 
-    private function plugin(Http $request, bool $editable): ProtectProductPriceRows
+    /**
+     * @param array<int, int[]> $options item ids by option id
+     */
+    private function bundle(array $options): Product
     {
+        $bundleOptions = [];
+        foreach ($options as $optionId => $itemIds) {
+            $links = array_map(
+                fn (int $id): Link => $this->bare(Link::class)->setData(['id' => $id, 'price' => 0]),
+                $itemIds
+            );
+            $bundleOptions[] = $this->bare(Option::class)->setData(['option_id' => $optionId, 'product_links' => $links]);
+        }
+
+        $extension = new class ($bundleOptions) extends ProductExtension {
+            /** @param Option[] $options */
+            public function __construct(private readonly array $options)
+            {
+            }
+
+            public function getBundleProductOptions(): array
+            {
+                return $this->options;
+            }
+        };
+        $product = $this->getStubBuilder(Product::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['getId', 'getSku', 'getStoreId', 'getTypeId', 'getExtensionAttributes'])
+            ->getStub();
+        $product->method('getId')->willReturn(1);
+        $product->method('getExtensionAttributes')->willReturn($extension);
+
+        return $product->setData(['type_id' => 'bundle', 'price_type' => 1]);
+    }
+
+    /**
+     * @template T of object
+     * @param class-string<T> $class
+     * @return T
+     */
+    private function bare(string $class): object
+    {
+        return (new \ReflectionClass($class))->newInstanceWithoutConstructor();
+    }
+
+    private function plugin(
+        Http $request,
+        bool $editable,
+        ?ProductRepositoryInterface $products = null,
+        ?PricedBundleItems $pricedItems = null
+    ): ProtectProductPriceRows {
         $guard = $this->createStub(FieldAclGuard::class);
         $guard->method('isEditable')->willReturn($editable);
         $user = $this->createStub(UserContextInterface::class);
@@ -161,11 +251,12 @@ final class ProtectProductPriceRowsTest extends TestCase
 
         return new ProtectProductPriceRows(
             $guard,
-            $this->createStub(ProductRepositoryInterface::class),
+            $products ?? $this->createStub(ProductRepositoryInterface::class),
             $user,
             $stores,
             $request,
-            new PriceRows()
+            new PriceRows(),
+            $pricedItems ?? $this->createStub(PricedBundleItems::class)
         );
     }
 }

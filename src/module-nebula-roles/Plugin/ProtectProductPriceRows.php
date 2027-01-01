@@ -16,6 +16,7 @@ use Magento\Framework\Exception\AuthorizationException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Store\Model\StoreManagerInterface;
 use Nebula\Form\Model\Field\FieldAclGuard;
+use Nebula\Roles\Model\PricedBundleItems;
 use Nebula\Roles\Model\PriceRows;
 
 /**
@@ -30,7 +31,8 @@ class ProtectProductPriceRows
         private readonly UserContextInterface $userContext,
         private readonly StoreManagerInterface $storeManager,
         private readonly RequestInterface $request,
-        private readonly PriceRows $priceRows
+        private readonly PriceRows $priceRows,
+        private readonly PricedBundleItems $pricedBundleItems
     ) {
     }
 
@@ -163,9 +165,54 @@ class ProtectProductPriceRows
             $this->hasItemPrices($stored->getData('price_type'))
         );
 
-        if (!$this->priceRows->same($new, $old)) {
+        if (
+            !$this->priceRows->same($new, $old)
+            || $stored !== null && $this->removesPricedItem((array) $options, $stored)
+        ) {
             $this->refuse('bundle_selections');
         }
+    }
+
+    /**
+     * Core removes an item together with every item it does not list, in any option of the bundle, and an
+     * option together with all items in it.
+     *
+     * @param \Magento\Bundle\Api\Data\OptionInterface[] $options
+     */
+    private function removesPricedItem(array $options, Product $stored): bool
+    {
+        $priced = $this->pricedBundleItems->get($stored);
+        if ($priced === []) {
+            return false;
+        }
+
+        $kept = $this->itemOptions($options);
+        if (array_diff_assoc($this->itemOptions((array) $this->bundleOptions($stored)), $kept) !== []) {
+            return array_diff_assoc($priced, $kept) !== [];
+        }
+
+        $keptOptions = array_map(static fn (object $option): int => (int) $option->getOptionId(), $options);
+
+        return array_diff($priced, $keptOptions) !== [];
+    }
+
+    /**
+     * @param \Magento\Bundle\Api\Data\OptionInterface[] $options
+     * @return array<int, int> option id by item id
+     */
+    private function itemOptions(array $options): array
+    {
+        $items = [];
+
+        foreach ($options as $option) {
+            foreach ($option->getProductLinks() ?? [] as $link) {
+                if ($link->getId()) {
+                    $items[(int) $link->getId()] = (int) $option->getOptionId();
+                }
+            }
+        }
+
+        return $items;
     }
 
     /**
