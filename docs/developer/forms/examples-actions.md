@@ -195,7 +195,7 @@ password out of the form it was posted from.
 ```json title="Nebula_User/view/adminhtml/form/admin_user_edit.json"
 {
   "id": "admin_user_edit",
-  "acl": "Magento_User::user",
+  "acl": "Magento_User::acl_users",
   "route": "adminhtml_user_edit",
   "replaces": ["adminhtml.user.edit.tabs", "adminhtml.user.edit", "adminhtml.user.roles.grid.js"],
   "dataSource": {
@@ -214,7 +214,7 @@ password out of the form it was posted from.
         "method": "post",
         "class": "ghost",
         "showWhen": "existing",
-        "acl": "Magento_User::user",
+        "acl": "Magento_User::acl_users",
         "confirmTitle": "Revoke this user's tokens?",
         "confirm": "They will be signed out of the admin and any API session, and will need to sign in again."
       },

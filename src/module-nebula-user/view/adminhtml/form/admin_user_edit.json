@@ -1,6 +1,6 @@
 {
   "id": "admin_user_edit",
-  "acl": "Magento_User::user",
+  "acl": "Magento_User::acl_users",
   "route": "adminhtml_user_edit",
   "replaces": ["adminhtml.user.edit.tabs", "adminhtml.user.edit", "adminhtml.user.roles.grid.js"],
   "dataSource": {

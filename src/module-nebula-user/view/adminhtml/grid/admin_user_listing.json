@@ -1,6 +1,6 @@
 {
   "id": "admin_user_listing",
-  "acl": "Magento_User::user",
+  "acl": "Magento_User::acl_users",
   "dataSource": {
     "provider": "grid.collection",
     "config": {

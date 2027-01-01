@@ -45,12 +45,7 @@ use Psr\Log\LoggerInterface;
  */
 class Invite extends Action implements HttpPostActionInterface
 {
-    /**
-     * Inviting somebody else to enrol is an act of user administration, so it is
-     * gated on the resource that already governs admin accounts rather than on
-     * `Magento_TwoFactorAuth::tfa`, which is about one's own second factor.
-     */
-    public const ADMIN_RESOURCE = 'Magento_User::user';
+    public const ADMIN_RESOURCE = 'Magento_User::acl_users';
 
     public function __construct(
         Action\Context $context,
@@ -127,5 +122,13 @@ class Invite extends Action implements HttpPostActionInterface
         }
 
         return $redirect;
+    }
+
+    /**
+     * The same two rights as core's `Tfa\Reset`, its own action on somebody else's second factor.
+     */
+    protected function _isAllowed(): bool
+    {
+        return parent::_isAllowed() && $this->_authorization->isAllowed('Magento_TwoFactorAuth::tfa');
     }
 }
