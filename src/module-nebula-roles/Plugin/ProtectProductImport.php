@@ -28,11 +28,34 @@ class ProtectProductImport
 {
     private const ERROR_CODE = 'nebulaRolesProtectedField';
 
+    /** @var \WeakMap<ImportProduct, array<string, array<string, mixed>|null>> stored values by SKU, per running Replace */
+    private \WeakMap $replacing;
+
     public function __construct(
         private readonly FieldAclGuard $guard,
         private readonly ProductResource $productResource,
         private readonly StockRegistryInterface $stockRegistry
     ) {
+        $this->replacing = new \WeakMap();
+    }
+
+    /**
+     * Replace deletes the products and then validates every row again. Each row must still be compared with
+     * the values from before the delete, or an unchanged price counts as new and the product is not put back.
+     */
+    public function aroundImportData(ImportProduct $subject, callable $proceed): mixed
+    {
+        if ($subject->getBehavior() !== Import::BEHAVIOR_REPLACE) {
+            return $proceed();
+        }
+
+        $this->replacing[$subject] = [];
+
+        try {
+            return $proceed();
+        } finally {
+            unset($this->replacing[$subject]);
+        }
     }
 
     /**
@@ -56,7 +79,11 @@ class ProtectProductImport
         }
 
         $replace = $subject->getBehavior() === Import::BEHAVIOR_REPLACE;
-        $changed = $this->changedAttributes($sku, $this->submittedValues($rowData, $protected, $replace));
+        $submitted = $this->submittedValues($rowData, $protected, $replace);
+        $stored = isset($this->replacing[$subject])
+            ? $this->valuesBeforeReplace($subject, $sku, $protected)
+            : ($submitted === [] ? null : $this->storedValues($sku, array_keys($submitted)));
+        $changed = $this->changedAttributes($submitted, $stored);
 
         if ($changed === []) {
             return true;
@@ -111,16 +138,11 @@ class ProtectProductImport
 
     /**
      * @param array<string, string> $submitted
+     * @param array<string, mixed>|null $stored null when the product does not exist yet
      * @return array<int, string> attribute codes whose stored value differs, in submitted order
      */
-    private function changedAttributes(string $sku, array $submitted): array
+    private function changedAttributes(array $submitted, ?array $stored): array
     {
-        if ($submitted === []) {
-            return [];
-        }
-
-        $stored = $this->storedValues($sku, array_keys($submitted));
-
         if ($stored === null) {
             return array_keys(array_filter($submitted, static fn (string $value): bool => $value !== ''));
         }
@@ -130,6 +152,23 @@ class ProtectProductImport
             static fn (string $value, string $code): bool => !ValueComparator::same($value, $stored[$code] ?? null),
             ARRAY_FILTER_USE_BOTH
         ));
+    }
+
+    /**
+     * Read at a product's first row, for every protected attribute, as a later row may carry other columns.
+     *
+     * @param array<int, string> $protected
+     * @return array<string, mixed>|null null when the product did not exist
+     */
+    private function valuesBeforeReplace(ImportProduct $subject, string $sku, array $protected): ?array
+    {
+        $key = mb_strtolower($sku);
+
+        if (!array_key_exists($key, $this->replacing[$subject])) {
+            $this->replacing[$subject][$key] = $this->storedValues($sku, $protected);
+        }
+
+        return $this->replacing[$subject][$key];
     }
 
     /**
@@ -149,7 +188,8 @@ class ProtectProductImport
         $values = [];
 
         if ($eav !== []) {
-            $raw = $this->productResource->getAttributeRawValue((int) $id, $eav, 0);
+            // With the SKU, because core answers a single stored value without its attribute code.
+            $raw = $this->productResource->getAttributeRawValue((int) $id, ['sku', ...$eav], 0);
             $values = is_array($raw) ? $raw : [];
         }
 

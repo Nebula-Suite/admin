@@ -26,11 +26,18 @@ class ProtectProductImportTest extends TestCase
     /** sku => stored default scope values. */
     private const STORED = [
         'A' => ['id' => 1, 'price' => '9.9900', 'special_price' => null, 'cost' => '4.0000', 'qty' => 10.0, 'is_in_stock' => 1],
+        'P' => ['id' => 3, 'price' => '7.0000', 'special_price' => null, 'cost' => null, 'qty' => 3.0, 'is_in_stock' => 1],
         'B' => ['id' => 2, 'price' => '5.0000', 'special_price' => null, 'cost' => '2.0000', 'qty' => 0.0, 'is_in_stock' => 0],
     ];
 
     /** @var array<int, array{string, ?string, ?string}> */
     private array $errors = [];
+
+    /** @var array<string, array<string, mixed>> */
+    private array $stored = self::STORED;
+
+    /** What core sets for the pass it is in, null outside one. */
+    private ?string $passBehavior = null;
 
     /**
      * @param array<int, string> $deniedResources
@@ -39,40 +46,8 @@ class ProtectProductImportTest extends TestCase
      */
     private function validate(array $deniedResources, array $rows, string $behavior = 'append'): array
     {
-        $authorization = $this->createMock(AuthorizationInterface::class);
-        $authorization->method('isAllowed')->willReturnCallback(
-            static fn (string $resource): bool => !in_array($resource, $deniedResources, true)
-        );
-
-        $resource = $this->createMock(ProductResource::class);
-        $resource->method('getIdBySku')->willReturnCallback(
-            static fn (string $sku): int|false => self::STORED[$sku]['id'] ?? false
-        );
-        $resource->method('getAttributeRawValue')->willReturnCallback(
-            static function (int $id, array $codes): array {
-                $row = current(array_filter(self::STORED, static fn (array $r): bool => $r['id'] === $id));
-                return array_intersect_key($row, array_flip($codes));
-            }
-        );
-
-        $stock = $this->createMock(StockRegistryInterface::class);
-        $stock->method('getStockItemBySku')->willReturnCallback(function (string $sku): StockItemInterface {
-            $item = $this->createMock(StockItemInterface::class);
-            $item->method('getQty')->willReturn(self::STORED[$sku]['qty'] ?? 0.0);
-            $item->method('getIsInStock')->willReturn(self::STORED[$sku]['is_in_stock'] ?? 0);
-            return $item;
-        });
-
-        $subject = $this->createMock(ImportProduct::class);
-        $subject->method('getBehavior')->willReturn($behavior);
-        $subject->method('addRowError')->willReturnCallback(
-            function (string $code, int $row, ?string $col = null, ?string $message = null) use ($subject) {
-                $this->errors[$row] = [$code, $col, $message];
-                return $subject;
-            }
-        );
-
-        $plugin = new ProtectProductImport(new FieldAclGuard($authorization, self::MAP), $resource, $stock);
+        $subject = $this->subject($behavior);
+        $plugin = $this->plugin($deniedResources);
 
         $results = [];
         foreach ($rows as $number => $row) {
@@ -80,6 +55,84 @@ class ProtectProductImportTest extends TestCase
         }
 
         return $results;
+    }
+
+    /**
+     * @param array<int, string> $deniedResources
+     */
+    private function plugin(array $deniedResources): ProtectProductImport
+    {
+        $authorization = $this->createMock(AuthorizationInterface::class);
+        $authorization->method('isAllowed')->willReturnCallback(
+            static fn (string $resource): bool => !in_array($resource, $deniedResources, true)
+        );
+
+        $resource = $this->createMock(ProductResource::class);
+        $resource->method('getIdBySku')->willReturnCallback(
+            fn (string $sku): int|false => $this->stored[strtoupper($sku)]['id'] ?? false
+        );
+        // As core: only stored values, and a bare value when there is just one.
+        $resource->method('getAttributeRawValue')->willReturnCallback(
+            function (int $id, array $codes): mixed {
+                $sku = array_search($id, array_column($this->stored, 'id', null), true);
+                $row = ['sku' => array_keys($this->stored)[$sku]] + array_values($this->stored)[$sku];
+                $values = array_filter(array_intersect_key($row, array_flip($codes)), static fn ($v): bool => $v !== null);
+
+                return count($values) === 1 ? current($values) : ($values ?: false);
+            }
+        );
+
+        $stock = $this->createMock(StockRegistryInterface::class);
+        $stock->method('getStockItemBySku')->willReturnCallback(function (string $sku): StockItemInterface {
+            $item = $this->createMock(StockItemInterface::class);
+            $item->method('getQty')->willReturn($this->stored[$sku]['qty'] ?? 0.0);
+            $item->method('getIsInStock')->willReturn($this->stored[$sku]['is_in_stock'] ?? 0);
+            return $item;
+        });
+
+        return new ProtectProductImport(new FieldAclGuard($authorization, self::MAP), $resource, $stock);
+    }
+
+    private function subject(string $behavior): ImportProduct
+    {
+        $subject = $this->createMock(ImportProduct::class);
+        $subject->method('getBehavior')->willReturnCallback(fn (): string => $this->passBehavior ?? $behavior);
+        $subject->method('addRowError')->willReturnCallback(
+            function (string $code, int $row, ?string $col = null, ?string $message = null) use ($subject) {
+                $this->errors[$row] = [$code, $col, $message];
+                return $subject;
+            }
+        );
+
+        return $subject;
+    }
+
+    /**
+     * Runs an import as core's Replace does: every row is validated, the products are deleted, and every
+     * row is validated again before it is written.
+     *
+     * @param array<int, array<string, mixed>> $rows
+     * @return array{0: array<int, bool>, 1: array<int, bool>} results before and after the delete
+     */
+    private function replaceRun(ProtectProductImport $plugin, ImportProduct $subject, array $rows): array
+    {
+        $stored = $this->stored;
+        $passes = [];
+        $plugin->aroundImportData($subject, function () use ($plugin, $subject, $rows, &$passes): bool {
+            foreach (['delete', 'append'] as $pass => $behavior) {
+                $this->passBehavior = $behavior;
+                foreach ($rows as $number => $row) {
+                    $passes[$pass][$number] = $plugin->afterValidateRow($subject, true, $row, $number);
+                }
+                $this->stored = [];
+            }
+
+            return true;
+        });
+        $this->stored = $stored;
+        $this->passBehavior = null;
+
+        return $passes;
     }
 
     public function testFullAccessAdminChangesAnything(): void
@@ -182,6 +235,95 @@ class ProtectProductImportTest extends TestCase
 
         $this->assertSame([true, false, true, false], $result);
         $this->assertSame([1, 3], array_keys($this->errors));
+    }
+
+    public function testAPriceThatIsTheOnlyStoredValueCanBeRepeated(): void
+    {
+        $result = $this->validate(['Nebula_Roles::product_price'], [
+            ['sku' => 'P', 'price' => '7'],
+            ['sku' => 'P', 'price' => '8'],
+        ]);
+
+        $this->assertSame([true, false], $result);
+    }
+
+    public function testReplaceAcceptsTheSameRowsAfterTheProductsAreDeleted(): void
+    {
+        $rows = [
+            ['sku' => 'A', 'price' => '9.99', 'cost' => '4', 'qty' => '10', 'is_in_stock' => '1'],
+            ['sku' => 'a', 'store_view_code' => 'default', 'name' => 'Store name'],
+            ['sku' => 'P', 'price' => '7', 'qty' => '3', 'is_in_stock' => '1'],
+        ];
+
+        foreach ([['Nebula_Roles::product_price'], ['Nebula_Roles::product_inventory'], []] as $denied) {
+            $passes = $this->replaceRun($this->plugin($denied), $this->subject('replace'), $rows);
+
+            $this->assertSame([[true, true, true], [true, true, true]], $passes);
+        }
+
+        $this->assertSame([], $this->errors);
+    }
+
+    public function testReplaceComparesARowReadAfterItsProductWasDeleted(): void
+    {
+        $plugin = $this->plugin(['Nebula_Roles::product_price']);
+        $subject = $this->subject('replace');
+        $results = [];
+
+        $plugin->aroundImportData($subject, function () use ($plugin, $subject, &$results): void {
+            $this->passBehavior = 'delete';
+            $results[] = $plugin->afterValidateRow($subject, true, ['sku' => 'A', 'name' => 'First part', 'price' => '9.99'], 0);
+            $this->stored = [];
+            $results[] = $plugin->afterValidateRow($subject, true, ['sku' => 'a', 'price' => '9.99'], 1);
+            $results[] = $plugin->afterValidateRow($subject, true, ['sku' => 'A', 'price' => '10'], 2);
+        });
+
+        $this->assertSame([true, true, false], $results);
+    }
+
+    public function testReplaceRefusesAChangedPriceBeforeAndAfterTheDelete(): void
+    {
+        $passes = $this->replaceRun(
+            $this->plugin(['Nebula_Roles::product_price']),
+            $this->subject('replace'),
+            [['sku' => 'A', 'price' => '1', 'cost' => '4'], ['sku' => 'NEW', 'price' => '1']]
+        );
+
+        $this->assertSame([[false, false], [false, false]], $passes);
+    }
+
+    public function testASecondImportReadsTheStoredValuesAgain(): void
+    {
+        $plugin = $this->plugin(['Nebula_Roles::product_price']);
+        $subject = $this->subject('replace');
+        $rows = [['sku' => 'A', 'price' => '9.99', 'cost' => '4']];
+
+        $this->assertSame([[true], [true]], $this->replaceRun($plugin, $subject, $rows));
+
+        $this->stored['A']['price'] = '12.0000';
+
+        $this->assertSame([[false], [false]], $this->replaceRun($plugin, $subject, $rows));
+    }
+
+    public function testAFailedImportLeavesNothingBehind(): void
+    {
+        $plugin = $this->plugin(['Nebula_Roles::product_price']);
+        $subject = $this->subject('replace');
+        $row = ['sku' => 'A', 'price' => '9.99', 'cost' => '4'];
+
+        try {
+            $plugin->aroundImportData($subject, function () use ($plugin, $subject, $row): void {
+                $plugin->afterValidateRow($subject, true, $row, 0);
+                throw new \RuntimeException('stopped');
+            });
+            $this->fail('The exception must reach the caller.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('stopped', $e->getMessage());
+        }
+
+        $this->stored['A']['price'] = '12.0000';
+
+        $this->assertFalse($plugin->afterValidateRow($subject, true, $row, 0));
     }
 
     public function testRowAlreadyRejectedByCoreIsLeftAlone(): void
