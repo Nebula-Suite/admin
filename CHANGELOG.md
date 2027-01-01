@@ -36,7 +36,7 @@
 
 ### Fixed
 
-- A role without the "Edit product price" permission can no longer change tier prices, custom option prices or bundle item prices on the product form or the REST product routes, and can no longer write or delete prices through the REST price routes (base price, special price, cost, tier prices). Values sent back unchanged are still accepted.
+- A role without the "Edit product price" permission can no longer change tier prices, custom option prices or bundle item prices on the product form or the REST product, custom option and bundle routes, and can no longer write or delete prices through the REST price routes (base price, special price, cost, tier prices). Values sent back unchanged are still accepted.
 - Admin components no longer start twice: "+ Condition" in a widget's conditions adds one row, and signing in with a passkey asks for it once and keeps "Use passkey" after a cancel.
 - Grid date columns show a bare four-digit value as that year, not as the current year.
 - Product form: a role without the "Edit product price" permission can save a product at a store view again when its special price or special price dates use the default value. A changed price is still refused.

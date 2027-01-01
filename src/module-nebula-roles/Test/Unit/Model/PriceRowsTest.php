@@ -76,6 +76,11 @@ final class PriceRowsTest extends TestCase
             'priced option added' => [[$stored, self::option(null, '4.00', 'fixed', null)], false],
             'priced value removed' => [[self::option(3, null, null, [])], false],
             'priced option removed' => [[], false],
+            'unpriced value with an id of elsewhere' => [
+                [self::option(3, null, null, [self::value(7, '2.00'), self::value(99, '0')])],
+                false,
+            ],
+            'price set to zero' => [[self::option(3, null, null, [self::value(7, '0')])], false],
         ];
     }
 
@@ -118,7 +123,17 @@ final class PriceRowsTest extends TestCase
             }
         };
 
-        $this->assertSame(['4.3' => ['2', 'fixed']], (new PriceRows())->customOptions([$option]));
+        $this->assertSame(
+            ['4' => [null, 'fixed'], '4.3' => ['2', 'fixed']],
+            (new PriceRows())->customOptions([$option])
+        );
+    }
+
+    public function testAnUnpricedOptionMayBeRemoved(): void
+    {
+        $rows = new PriceRows();
+
+        $this->assertTrue($rows->same([], $rows->customOptions([self::option(3, '0.00', 'fixed', null)])));
     }
 
     public function testBundleItemPrices(): void
@@ -170,6 +185,7 @@ final class PriceRowsTest extends TestCase
         $this->assertFalse($rows->same($bundle([4, '3', 0]), $stored));
         $this->assertFalse($rows->same($bundle([4, '2.5', 1]), $stored));
         $this->assertFalse($rows->same($bundle(), $stored));
+        $this->assertFalse($rows->same($bundle([4, '2.5', 0], [99, '0', 0]), $stored));
         $this->assertFalse($rows->same($bundle([4, '2.5', 0], [null, '1', 0]), $stored));
     }
 

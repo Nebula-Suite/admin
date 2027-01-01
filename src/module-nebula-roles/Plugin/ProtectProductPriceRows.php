@@ -137,12 +137,14 @@ class ProtectProductPriceRows
             return;
         }
 
-        $new = $this->hasItemPrices($product->getData('price_type') ?? $stored?->getData('price_type'))
-            ? $this->priceRows->bundleItems((array) $options)
-            : [];
-        $old = $stored !== null && $this->hasItemPrices($stored->getData('price_type'))
-            ? $this->priceRows->bundleItems((array) $this->bundleOptions($stored))
-            : [];
+        $new = $this->priceRows->bundleItems(
+            (array) $options,
+            $this->hasItemPrices($product->getData('price_type') ?? $stored?->getData('price_type'))
+        );
+        $old = $stored === null ? [] : $this->priceRows->bundleItems(
+            (array) $this->bundleOptions($stored),
+            $this->hasItemPrices($stored->getData('price_type'))
+        );
 
         if (!$this->priceRows->same($new, $old)) {
             $this->refuse('bundle_selections');

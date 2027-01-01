@@ -10,10 +10,13 @@ use Magento\Framework\DataObject;
  * Reduces tier, custom option and bundle item prices to `key => [amount, type]` rows, so that what a save
  * carries can be compared with what is stored, whether it arrives as arrays or as data objects.
  *
- * Option and bundle items without an amount are left out: adding or removing one changes no price.
+ * New option and bundle items without an amount are left out: adding one changes no price. Stored ones
+ * are kept, because an id that is not among them belongs to another product.
  */
 class PriceRows
 {
+    private const NO_PRICE = [null, 'fixed'];
+
     /**
      * @param array<int, array<string, mixed>> $tierPrices the product's `tier_price` data
      * @return array<string, array{0: mixed, 1: string}>
@@ -52,7 +55,7 @@ class PriceRows
 
         foreach ($options as $index => $option) {
             $optionId = $option->getOptionId() ?: 'new' . $index;
-            $this->add($rows, (string) $optionId, $option->getPrice(), $option->getPriceType());
+            $this->add($rows, (string) $optionId, $option->getPrice(), $option->getPriceType(), (bool) $option->getOptionId());
 
             // An option built from the product form still holds its values as plain data.
             $values = $option->getValues() ?: ($option instanceof DataObject ? $option->getData('values') : null);
@@ -62,7 +65,7 @@ class PriceRows
                     ? [$value['option_type_id'] ?? null, $value['price'] ?? null, $value['price_type'] ?? null]
                     : [$value->getOptionTypeId(), $value->getPrice(), $value->getPriceType()];
 
-                $this->add($rows, $optionId . '.' . ($valueId ?: 'new' . $valueIndex), $amount, $type);
+                $this->add($rows, $optionId . '.' . ($valueId ?: 'new' . $valueIndex), $amount, $type, (bool) $valueId);
             }
         }
 
@@ -71,20 +74,41 @@ class PriceRows
 
     /**
      * @param array<int, \Magento\Bundle\Api\Data\OptionInterface> $options
+     * @param bool $priced false when the bundle takes its prices from the products in it
      * @return array<string, array{0: mixed, 1: string}>
      */
-    public function bundleItems(array $options): array
+    public function bundleItems(array $options, bool $priced = true): array
     {
         $rows = [];
 
         foreach ($options as $optionIndex => $option) {
             foreach ($option->getProductLinks() ?? [] as $linkIndex => $link) {
                 $key = $link->getId() ?: 'new' . $optionIndex . '.' . $linkIndex;
-                $this->add($rows, (string) $key, $link->getPrice(), $link->getPriceType());
+                $amount = $priced ? $link->getPrice() : null;
+                $this->add($rows, (string) $key, $amount, $link->getPriceType(), (bool) $link->getId());
             }
         }
 
         return $rows;
+    }
+
+    /**
+     * @return array<string, array{0: mixed, 1: string}>
+     */
+    public function bundleItem(object $link): array
+    {
+        $rows = [];
+        $this->add($rows, (string) ($link->getId() ?: 'new'), $link->getPrice(), $link->getPriceType(), (bool) $link->getId());
+
+        return $rows;
+    }
+
+    /**
+     * @param array<string, array{0: mixed, 1: string}> $rows
+     */
+    public function hasPrice(array $rows): bool
+    {
+        return array_filter($rows, static fn (array $row): bool => $row !== self::NO_PRICE) !== [];
     }
 
     /**
@@ -94,7 +118,7 @@ class PriceRows
      */
     public function same(array $new, array $stored): bool
     {
-        if (array_diff_key($new, $stored) !== [] || array_diff_key($stored, $new) !== []) {
+        if (array_diff_key($new, $stored) !== [] || $this->hasPrice(array_diff_key($stored, $new))) {
             return false;
         }
 
@@ -110,9 +134,13 @@ class PriceRows
     /**
      * @param array<string, array{0: mixed, 1: string}> $rows
      */
-    private function add(array &$rows, string $key, mixed $amount, mixed $type): void
+    private function add(array &$rows, string $key, mixed $amount, mixed $type, bool $identified): void
     {
         if ($amount === null || $amount === '' || (is_numeric($amount) && (float) $amount === 0.0)) {
+            if ($identified) {
+                $rows[$key] = self::NO_PRICE;
+            }
+
             return;
         }
 
