@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Nebula\Roles\Test\Unit\Model;
 
+use Magento\Framework\DataObject;
 use Nebula\Roles\Model\PriceRows;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -91,6 +92,33 @@ final class PriceRowsTest extends TestCase
             $unchanged,
             $rows->same($rows->customOptions($submitted), $rows->customOptions($stored))
         );
+    }
+
+    public function testValuesOfAnOptionBuiltFromTheFormAreRead(): void
+    {
+        $option = new class (['values' => [['option_type_id' => 3, 'price' => '2', 'price_type' => 'fixed']]]) extends DataObject {
+            public function getOptionId(): int
+            {
+                return 4;
+            }
+
+            public function getPrice(): ?string
+            {
+                return null;
+            }
+
+            public function getPriceType(): ?string
+            {
+                return null;
+            }
+
+            public function getValues(): ?array
+            {
+                return null;
+            }
+        };
+
+        $this->assertSame(['4.3' => ['2', 'fixed']], (new PriceRows())->customOptions([$option]));
     }
 
     public function testBundleItemPrices(): void

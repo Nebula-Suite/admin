@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Nebula\Roles\Model;
 
+use Magento\Framework\DataObject;
+
 /**
  * Reduces tier, custom option and bundle item prices to `key => [amount, type]` rows, so that what a save
  * carries can be compared with what is stored, whether it arrives as arrays or as data objects.
@@ -52,7 +54,10 @@ class PriceRows
             $optionId = $option->getOptionId() ?: 'new' . $index;
             $this->add($rows, (string) $optionId, $option->getPrice(), $option->getPriceType());
 
-            foreach ($option->getValues() ?? [] as $valueIndex => $value) {
+            // An option built from the product form still holds its values as plain data.
+            $values = $option->getValues() ?: ($option instanceof DataObject ? $option->getData('values') : null);
+
+            foreach ($values ?? [] as $valueIndex => $value) {
                 [$valueId, $amount, $type] = is_array($value)
                     ? [$value['option_type_id'] ?? null, $value['price'] ?? null, $value['price_type'] ?? null]
                     : [$value->getOptionTypeId(), $value->getPrice(), $value->getPriceType()];

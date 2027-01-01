@@ -62,6 +62,39 @@ final class ProtectProductPriceRowsTest extends TestCase
             ->beforeSave($this->createStub(ProductRepositoryInterface::class), $product);
     }
 
+    public function testAFormSaveChecksOptionsWithoutTheSaveOptionsFlag(): void
+    {
+        $option = new class {
+            public function getOptionId(): int
+            {
+                return 1;
+            }
+
+            public function getPrice(): string
+            {
+                return '2';
+            }
+
+            public function getPriceType(): string
+            {
+                return 'fixed';
+            }
+
+            public function getValues(): ?array
+            {
+                return null;
+            }
+        };
+        $product = $this->createStub(Product::class);
+        $product->method('hasData')->willReturn(true);
+        $product->method('getOptions')->willReturn([$option]);
+
+        $this->expectException(AuthorizationException::class);
+
+        $this->plugin($this->createStub(Http::class), false)
+            ->afterInitialize($this->createStub(Helper::class), $product);
+    }
+
     public function testThePriceRightAllowsAnyRows(): void
     {
         $product = $this->createMock(Product::class);

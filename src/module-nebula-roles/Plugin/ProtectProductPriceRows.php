@@ -66,7 +66,7 @@ class ProtectProductPriceRows
     public function afterInitialize(Helper $subject, Product $result): Product
     {
         if ($this->isRestricted()) {
-            $this->assertUnchanged($result, (bool) $result->getCanSaveCustomOptions());
+            $this->assertUnchanged($result);
         }
 
         return $result;
@@ -83,7 +83,7 @@ class ProtectProductPriceRows
         mixed $saveOptions = null
     ): array {
         if ($this->isRestricted()) {
-            $this->assertUnchanged($product, $product instanceof Product && $product->hasData('options'));
+            $this->assertUnchanged($product);
         }
 
         return [$product, $saveOptions];
@@ -94,7 +94,7 @@ class ProtectProductPriceRows
         return (bool) $this->userContext->getUserId() && !$this->guard->isEditable('price');
     }
 
-    private function assertUnchanged(ProductInterface $product, bool $savesOptions): void
+    private function assertUnchanged(ProductInterface $product): void
     {
         if (!$product instanceof Product) {
             return;
@@ -112,8 +112,9 @@ class ProtectProductPriceRows
             $this->refuse('tier_price');
         }
 
+        // Not getCanSaveCustomOptions(): core saves whatever options the product carries.
         if (
-            $savesOptions && !$this->priceRows->same(
+            $product->hasData('options') && !$this->priceRows->same(
                 $this->priceRows->customOptions((array) $product->getOptions()),
                 $this->priceRows->customOptions((array) $stored?->getOptions())
             )
