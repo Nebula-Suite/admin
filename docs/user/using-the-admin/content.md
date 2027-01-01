@@ -73,7 +73,7 @@ Content, Landing Pages holds campaign pages with their own address, content and 
 
 **URL Key** is the address the page answers on. Two pages in different store views may share a key. A key that clashes with a category, product or CMS page in the same store is refused on save. **Canonical** can point at this page, at another address you type, or be left off.
 
-**Live From** and **Live Until** use the store's timezone. Empty Live From means live as soon as it is enabled, empty Live Until means no end. Outside the window the page shows *page not found*, unless **Outside the Window** says to redirect: a temporary redirect (302) for a campaign that comes back, a permanent one (301) for a campaign that is over, to a CMS page or category chosen under **Send Shoppers To**. A destination that is disabled, deleted or not in the shopper's store view falls back to page not found. A disabled page never redirects.
+**Live From** and **Live Until** use the store's timezone. Empty Live From means live as soon as it is enabled, empty Live Until means no end. Outside the window the page shows *page not found*, unless **Outside the Window** says to redirect: a temporary redirect (302) for a campaign that comes back, a permanent one (301) for a campaign that is over, to a CMS page or category chosen under **Send Shoppers To**. A destination that is disabled, deleted or not in the shopper's store view falls back to page not found. A disabled page never redirects. With the page cache on, the change shows within about five minutes of the time you set, as long as Magento's cron runs.
 
 The list's **View** button opens the page on the storefront. Shows, Source and Live From are hidden at first; turn them on under **Columns**.
 
