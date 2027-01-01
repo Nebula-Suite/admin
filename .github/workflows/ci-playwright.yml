@@ -240,7 +240,7 @@ jobs:
           set -a; . "$NEBULA_E2E_ENV_FILE"; set +a
           cd "$NEBULA_E2E_SHOP_ROOT"
           php "$CLONE/tests/playwright/fixtures/seed.php" | tee seed.log
-          grep '^MERCH_CATEGORY_ID=' seed.log >> "$GITHUB_ENV"
+          grep -E '^(MERCH_CATEGORY_ID|NEWSLETTER_TEMPLATE_ID|EMAIL_TEMPLATE_ID)=' seed.log >> "$GITHUB_ENV"
           rm seed.log
 
       - name: Install the suite

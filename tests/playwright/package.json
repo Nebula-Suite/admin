@@ -13,6 +13,7 @@
     "install:browsers": "npx playwright install --with-deps chromium"
   },
   "devDependencies": {
-    "@playwright/test": "^1.42.0"
+    "@playwright/test": "^1.42.0",
+    "axe-core": "^4.14.1"
   }
 }

@@ -537,5 +537,18 @@ if (!$newsletterQueue->getId()) {
         ->save();
 }
 echo 'NEWSLETTER_QUEUE_ID=' . (int) $newsletterQueue->getId() . "\n";
+echo 'NEWSLETTER_TEMPLATE_ID=' . (int) $newsletterTemplate->getId() . "\n";
+
+$EMAIL_CODE = 'nebula-pw-email';
+$emailTemplate = $om->create(\Magento\Email\Model\BackendTemplate::class)->load($EMAIL_CODE, 'template_code');
+if (!$emailTemplate->getId()) {
+    $emailTemplate->setTemplateCode($EMAIL_CODE)
+        ->setTemplateSubject('Nebula Playwright email')
+        ->setTemplateType(\Magento\Email\Model\BackendTemplate::TYPE_HTML)
+        ->setTemplateText('<p>Seeded email body for the preview test.</p>')
+        ->setTemplateStyles('')
+        ->save();
+}
+echo 'EMAIL_TEMPLATE_ID=' . (int) $emailTemplate->getId() . "\n";
 
 echo "Nebula Playwright seed complete.\n";

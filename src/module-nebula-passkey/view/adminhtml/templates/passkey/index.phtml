@@ -142,7 +142,7 @@ declare(strict_types=1);
 
             formatDate(dateStr) {
                 if (!dateStr) return '';
-                return new Date(dateStr).toLocaleDateString(undefined, {year: 'numeric', month: 'short', day: 'numeric'});
+                return new Date(dateStr.replace(' ', 'T') + 'Z').toLocaleDateString(undefined, {year: 'numeric', month: 'short', day: 'numeric'});
             },
 
             startEdit(credential) {
