@@ -84,6 +84,7 @@
 - Reviews: the address of Magento's own New Review page, where clicking a product did nothing, now opens that dialog (Nebula-Suite/admin#212).
 - The delete dialogs for a website, store and store view now say what is removed and what is kept: orders and customers stay (Nebula-Suite/admin#210). With database backup switched on, Delete opens Magento's confirmation screen with its "Create DB Backup" choice.
 - Design Configuration: the robots.txt instructions field has Reset to Default again (Nebula-Suite/admin#211).
+- Customer edit: "Send Reset Email" sends the email again. Confirming the dialog did nothing.
 - Media library: after a refused delete the confirm dialog now closes, so the reason is readable. A bulk delete also reloads the listing, so files removed before the refusal no longer show. The reason stays in view in a scrolled image picker, is announced to screen readers, and focus returns to the refused file.
 
 - New product form: clearing Meta Title, Meta Keywords or Meta Description leaves the field empty until the name changes, so a product can be saved without them. They filled themselves again at once (Nebula-Suite/admin#191).
