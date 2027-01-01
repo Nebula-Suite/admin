@@ -20,6 +20,11 @@ import { NebulaGridPage } from '../pages/NebulaGridPage';
 
 const EDITOR_ROUTE = 'cms/page/new';
 
+// A test can end while a routed listing request is still in flight, which would fail it.
+test.afterEach(async ({ page }) => {
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
 /**
  * The PICKER's dialog, not whichever `<dialog.nebula-modal>` happens to be first in the document.
  *
