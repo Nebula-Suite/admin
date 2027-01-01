@@ -25,6 +25,7 @@
         "customer-create-order.spec.ts",
         "email-editor.spec.ts",
         "form.spec.ts",
+        "form-actions-bar.spec.ts",
         "grid-security.spec.ts",
         "grid.spec.ts",
         "integration-save-activate.spec.ts",
