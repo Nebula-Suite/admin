@@ -10,19 +10,12 @@
 - Command palette: records appear as each source answers instead of after the last one, below the rows already shown, and screen readers hear one result count when the search is done (Nebula-Suite/admin#176).
 - Command palette: the search field is a combobox over a list of options, so screen readers hear the highlighted row, and pinned rows say so (Nebula-Suite/admin#186).
 - The Visual tab of the email template editor shows one field per text, with the layout between the texts locked (Nebula-Suite/admin#140). An edit changes only that text in the template source. A template with an unclosed tag, comment or directive cannot be edited there. The insert buttons work on the Source tab only.
-### Fixed
-
-- Success and info messages are readable in every skin: their text colour is computed from the skin's fill (`--nebula-on-success`, `--nebula-on-info`). The selected folder name in the media library is darker on light skins and Magento Classic's info blue is a shade deeper.
-- The pause and close buttons on an error message are easier to see before you hover them.
-### Fixed
-
-- Primary button text stays readable at rest, on hover, on keyboard focus and while pressed, in every skin. This covers Magento's own buttons, page header buttons and links, and embedded legacy forms.
-- `--btn-primary-text` sets the label colour of Magento's own primary buttons. With a custom `--btn-primary-surface` or `--btn-primary-surface-hover` the label is still picked by `contrast-color()`, which cannot read a gradient, so set `--btn-primary-text` for one.
 
 ### Added
 
-- Order view: PayPal Authorize. Shipment view: Create Shipping Label, Print Shipping Label and Show Packages (Nebula-Suite/admin#36).
+- Passkey sign-in, admin and storefront: a line under the button tells people without a fingerprint reader or face scan to use their phone, and how. It is hidden on phones and tablets. After a sign-in with a passkey from another device, a notice offers once to add a passkey on this device, when the browser reports that this device can hold one (Nebula-Suite/admin#223).
 - A place for buttons on each picture of the product form (slot `gallery_image_actions`), so an extension can offer an action there. A changed picture file keeps its record, label and roles. Without an extension nothing changes on screen.
+- Order view: PayPal Authorize. Shipment view: Create Shipping Label, Print Shipping Label and Show Packages (Nebula-Suite/admin#36).
 - A new email template can start from one of Magento's default texts, and templates link to the footer editor (Nebula-Suite/admin#139).
 - Order view: the Edit button, on orders Magento lets you edit and for roles with both the "Edit" and "Create" sales rights. It asks first, because editing cancels the order and places a new one (Nebula-Suite/admin#36).
 - Order address page: Validate VAT Number under the VAT field, as New Order already had. Both pages now share `Nebula_Theme::order/partials/vat-check.phtml`; `AddressForm::getVatValidateUrl()` is gone (Nebula-Suite/admin#36).
@@ -45,10 +38,23 @@
 - Validation messages on Nebula forms are tied to their field for screen readers, with `aria-invalid` and `aria-describedby`, and a multiselect shown as checkboxes is a named group.
 - A form fragment `#section-<id>` opens the tab, attribute group or collapsed panel carrying that id on EAV forms such as the product form, and switching a tab writes its fragment with `history.replaceState` (Nebula-Suite/admin#59). Tabs, attribute groups and panels carry `data-nebula-section`; attribute groups left over by the layout now also have button and panel ids and `data-nebula-tab-panel`, so the validator marks them like any tab.
 - `Nebula\Theme\Api\V1\ProductGridFilterInterface` lets a module own a filter on the product grid (Nebula-Suite/admin#53). Bind handlers on the `filterHandlers` argument of `ProductProvider`; a handler claims a request filter field and applies it to the product collection, for example stock status across all product types. With none bound the grid is unchanged.
-- Passkey sign-in, admin and storefront: a line under the button tells people without a fingerprint reader or face scan to use their phone, and how. It is hidden on phones and tablets. After a sign-in with a passkey from another device, a notice offers once to add a passkey on this device, when the browser reports that this device can hold one (Nebula-Suite/admin#223).
 
 ### Fixed
 
+- Create Order: both Submit Order buttons wait while a panel is saving, so the order page no longer opens without "You created the order." (Nebula-Suite/admin#36).
+- The Flush Cache Storage dialog, and other confirmations raised by core's `deleteConfirm` and `confirmSetLocation` that delete nothing, show "Confirm" instead of "Delete".
+- New Attribute Set shows its title once.
+- Reviews: Save Review in the New Review dialog works. It answered "Select a product for this review." even with a product picked (Nebula-Suite/admin#212).
+- Reviews: the address of Magento's own New Review page, where clicking a product did nothing, now opens that dialog (Nebula-Suite/admin#212).
+- The delete dialogs for a website, store and store view now say what is removed and what is kept: orders and customers stay (Nebula-Suite/admin#210). With database backup switched on, Delete opens Magento's confirmation screen with its "Create DB Backup" choice.
+- Design Configuration: the robots.txt instructions field has Reset to Default again (Nebula-Suite/admin#211).
+- Customer edit: "Send Reset Email" sends the email again. Confirming the dialog did nothing.
+- Success and info messages are readable in every skin: their text colour is computed from the skin's fill (`--nebula-on-success`, `--nebula-on-info`). The selected folder name in the media library is darker on light skins and Magento Classic's info blue is a shade deeper.
+- The pause and close buttons on an error message are easier to see before you hover them.
+- Primary button text stays readable at rest, on hover, on keyboard focus and while pressed, in every skin. This covers Magento's own buttons, page header buttons and links, and embedded legacy forms.
+- `--btn-primary-text` sets the label colour of Magento's own primary buttons. With a custom `--btn-primary-surface` or `--btn-primary-surface-hover` the label is still picked by `contrast-color()`, which cannot read a gradient, so set `--btn-primary-text` for one.
+- The email template editor preview and its test email keep the styles from the email's `<head>`: the theme's `email.css`, Template Styles and saved colours, media queries and hover included. The preview leaves out external files in CSS, such as web fonts and background pictures. The test email keeps the CSS as written.
+- Storefront passkey and two-step pages: the label of a primary button stays readable on hover in every skin. In a skin with a dark label on an orange button it dropped to 4.27:1.
 - Landing pages: a page that a hub lists for the first time leaves the page cache when the hub is saved, so its breadcrumb shows the hub.
 - Admin components no longer start twice: "+ Condition" in a widget's conditions adds one row, and signing in with a passkey asks for it once and keeps "Use passkey" after a cancel.
 - A landing page whose Live Until date passed stayed visible from the full page cache until that expired, a day by default. Hub pages and breadcrumbs kept listing it, and missed a page that had just started. A job every five minutes now clears the cached pages when a date passes, and catches up after a missed run.
@@ -87,19 +93,10 @@
 - Category page: the Root button opens an empty new root category form. It reopened the default category, so saving a new name renamed that category instead of creating one. Present since 1.5.0.
 - Category page: the Subcategory button saved the new category as a root category. The form did not post the chosen parent.
 - `doctor` no longer asks for `nebula/storefront-pro` because `Nebula_CmsFrontend` is enabled. The storefront companion check looks for `Nebula_CmsPro` instead.
-- Create Order: both Submit Order buttons wait while a panel is saving, so the order page no longer opens without "You created the order." (Nebula-Suite/admin#36).
-- The Flush Cache Storage dialog, and other confirmations raised by core's `deleteConfirm` and `confirmSetLocation` that delete nothing, show "Confirm" instead of "Delete".
-- New Attribute Set shows its title once.
-- Reviews: Save Review in the New Review dialog works. It answered "Select a product for this review." even with a product picked (Nebula-Suite/admin#212).
-- Reviews: the address of Magento's own New Review page, where clicking a product did nothing, now opens that dialog (Nebula-Suite/admin#212).
-- The delete dialogs for a website, store and store view now say what is removed and what is kept: orders and customers stay (Nebula-Suite/admin#210). With database backup switched on, Delete opens Magento's confirmation screen with its "Create DB Backup" choice.
-- Design Configuration: the robots.txt instructions field has Reset to Default again (Nebula-Suite/admin#211).
-- Customer edit: "Send Reset Email" sends the email again. Confirming the dialog did nothing.
 - Media library: after a refused delete the confirm dialog now closes, so the reason is readable. A bulk delete also reloads the listing, so files removed before the refusal no longer show. The reason stays in view in a scrolled image picker, is announced to screen readers, and focus returns to the refused file.
 
 - New product form: clearing Meta Title, Meta Keywords or Meta Description leaves the field empty until the name changes, so a product can be saved without them. They filled themselves again at once (Nebula-Suite/admin#191).
 - The Type column of the email template list names the type, and its filter no longer swaps HTML and Text.
-- The email template editor preview and its test email keep the styles from the email's `<head>`: the theme's `email.css`, Template Styles and saved colours, media queries and hover included. The preview leaves out external files in CSS, such as web fonts and background pictures. The test email keeps the CSS as written.
 - The email template editor calls the preview choice "Preview data" with "Sample" and "Real record", the same words its guidance message uses. Sending a test email says that it used sample data, a hint shows this while a real record is chosen, and a template that cannot be rendered with sample data gets a message that says so.
 - Product form: price, cost, special price, MSRP and tier price inputs show at least two decimals instead of six, keeping every significant digit. The SEO tab's Google preview no longer shows a made up rating or points to fields "above"; `show_rating` on `snippet.seo_preview` is now ignored.
 
@@ -133,7 +130,6 @@
 
 - Rendered contrast on all 19 skins, light and dark, now clears 4.5:1 for the active menu item, header avatar, Quill source toggle and primary button hover (Nebula-Suite/admin#64). The active menu text is black on the High Contrast orange and light green on Siteation. The avatar sits on a tint of the skin's ramp with the skin's primary text colour. `SkinLoader` emits `--nebula-primary-fill-hover` beside `--nebula-on-primary`, pushed away from the label colour, and the primary button and Quill toggle use it. A skin with a gradient primary states its own hover (Nostalgia does).
 - The new cart rule form keeps what the merchant typed after a refused save, such as an end date before the start date (Nebula-Suite/admin#67). `SalesRuleProvider` reads the `sale_rule` DataPersistor key for a new rule, returns it and clears it, as core's form provider does.
-- Storefront passkey and two-step pages: the label of a primary button stays readable on hover in every skin. In a skin with a dark label on an orange button it dropped to 4.27:1.
 
 ### Removed
 
