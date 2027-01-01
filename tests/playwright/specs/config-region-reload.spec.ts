@@ -16,6 +16,11 @@ const TAX_REGION = '#tax_defaults_region';
 /** Core's region_id for California. */
 const CALIFORNIA = '12';
 
+// A test can end while a routed request is still in flight, which would fail it.
+test.afterEach(async ({ page }) => {
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
 /**
  * Serves the page with the country and region saved as US and California, which the test
  * database never has, so the load-time state does not depend on what an earlier run saved.

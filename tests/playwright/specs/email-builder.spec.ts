@@ -137,6 +137,11 @@ async function storeViewCount(page: Page): Promise<number> {
     return select.locator('option').count();
 }
 
+// A test can end while a routed request is still in flight, which would fail it.
+test.afterEach(async ({ page }) => {
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
 test.describe('Nebula email block builder', () => {
     test.beforeEach(async ({ builder }) => {
         await builder.goto();

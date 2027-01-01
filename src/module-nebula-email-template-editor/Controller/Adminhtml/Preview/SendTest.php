@@ -93,7 +93,7 @@ class SendTest extends Action implements HttpPostActionInterface, CsrfAwareActio
 
             $renderRequest = $body;
             $renderRequest['vars'] = $vars;
-            $rendered = $this->renderer->render($renderRequest);
+            $rendered = $this->renderer->render($renderRequest, forSending: true);
 
             if ($rendered['error'] !== null && $entityType !== '') {
                 // Core templates call methods on real records, which sample values do not have.

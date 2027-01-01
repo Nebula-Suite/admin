@@ -91,6 +91,12 @@
     display: block;
     max-block-size: var(--product-label-image-size, 2.5rem);
     max-inline-size: 100%;
+    object-fit: scale-down;
+}
+/* The width and height attributes stop at the default size, so a skin's larger one needs the height. */
+.nebula-product-label--image img.is-tall {
+    inline-size: auto;
+    block-size: var(--product-label-image-size, 2.5rem);
 }
 
 .nebula-product-labels {

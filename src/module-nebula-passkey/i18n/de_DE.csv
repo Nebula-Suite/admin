@@ -233,3 +233,6 @@
 "%1 h %2 min","%1 Std. %2 Min."
 "Two-factor setup grace period (hours)","Schonfrist für die Zwei-Faktor-Einrichtung (Stunden)"
 "How long a new administrator may sign in with a password alone before setting up a passkey or an authenticator app, counted from when the account was created. Every admin page shows the time left. 0 requires setup at the first sign-in.","Wie lange sich ein neuer Administrator nur mit einem Passwort anmelden darf, bevor ein Passkey oder eine Authenticator-App eingerichtet werden muss, gerechnet ab der Erstellung des Kontos. Jede Admin-Seite zeigt die verbleibende Zeit. 0 verlangt die Einrichtung bei der ersten Anmeldung."
+"No fingerprint reader or face scan on this computer? Use a passkey on your phone: choose your phone in the browser window, scan the QR code and confirm on the phone.","Kein Fingerabdruckleser und keine Gesichtserkennung an diesem Computer? Verwenden Sie einen Passkey auf Ihrem Smartphone: Wählen Sie im Browserfenster Ihr Smartphone aus, scannen Sie den QR-Code und bestätigen Sie auf dem Smartphone."
+"You signed in with a passkey from another device. Add one on this device to sign in faster next time.","Sie haben sich mit einem Passkey von einem anderen Gerät angemeldet. Fügen Sie auf diesem Gerät einen hinzu, um sich beim nächsten Mal schneller anzumelden."
+"No, thanks","Nein, danke"

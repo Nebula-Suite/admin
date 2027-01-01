@@ -460,6 +460,7 @@
                 <item name="Nebula_Passkey" xsi:type="array">
                     <item name="customer_account.xml" xsi:type="array">
                         <item name="nebula.passkey.security.prompt" xsi:type="boolean">true</item>
+                        <item name="nebula.passkey.device.offer" xsi:type="boolean">true</item>
                         <item name="customer-account-navigation-nebula-passkey-link" xsi:type="boolean">true</item>
                         <item name="customer-account-navigation-nebula-totp-link" xsi:type="boolean">true</item>
                     </item>

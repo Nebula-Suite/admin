@@ -233,3 +233,6 @@
 "%1 h %2 min","%1 u %2 min"
 "Two-factor setup grace period (hours)","Respijtperiode voor tweefactorinstelling (uren)"
 "How long a new administrator may sign in with a password alone before setting up a passkey or an authenticator app, counted from when the account was created. Every admin page shows the time left. 0 requires setup at the first sign-in.","Hoe lang een nieuwe beheerder alleen met een wachtwoord mag inloggen voordat een passkey of authenticator-app moet worden ingesteld, gerekend vanaf het aanmaken van het account. Elke adminpagina toont de resterende tijd. 0 vereist instellen bij de eerste keer inloggen."
+"No fingerprint reader or face scan on this computer? Use a passkey on your phone: choose your phone in the browser window, scan the QR code and confirm on the phone.","Geen vingerafdruklezer of gezichtsscan op deze computer? Gebruik een passkey op je telefoon: kies je telefoon in het venster van de browser, scan de QR-code en bevestig op de telefoon."
+"You signed in with a passkey from another device. Add one on this device to sign in faster next time.","Je bent aangemeld met een passkey van een ander apparaat. Voeg er een toe op dit apparaat om je de volgende keer sneller aan te melden."
+"No, thanks","Nee, bedankt"
