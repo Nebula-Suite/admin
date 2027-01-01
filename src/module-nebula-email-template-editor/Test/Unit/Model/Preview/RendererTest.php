@@ -13,6 +13,7 @@ use Magento\Framework\View\DesignInterface;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Nebula\EmailTemplateEditor\Model\Preview\PreviewStyles;
 use Nebula\EmailTemplateEditor\Model\Preview\Renderer;
 use RuntimeException;
 
@@ -53,7 +54,8 @@ class RendererTest extends TestCase
             $this->appState,
             $this->maliciousCode,
             $this->design,
-            $this->logger
+            $this->logger,
+            new PreviewStyles()
         );
     }
 
@@ -118,7 +120,8 @@ class RendererTest extends TestCase
             $this->appState,
             $this->maliciousCode,
             $this->design,
-            $this->logger
+            $this->logger,
+            new PreviewStyles()
         );
 
         $result = $renderer->render([

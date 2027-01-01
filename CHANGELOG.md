@@ -99,6 +99,7 @@
 
 - New product form: clearing Meta Title, Meta Keywords or Meta Description leaves the field empty until the name changes, so a product can be saved without them. They filled themselves again at once (Nebula-Suite/admin#191).
 - The Type column of the email template list names the type, and its filter no longer swaps HTML and Text.
+- The email template editor preview and its test email keep the styles from the email's `<head>`: the theme's `email.css`, Template Styles and saved colours, media queries and hover included. The preview leaves out external files in CSS, such as web fonts and background pictures. The test email keeps the CSS as written.
 - The email template editor calls the preview choice "Preview data" with "Sample" and "Real record", the same words its guidance message uses. Sending a test email says that it used sample data, a hint shows this while a real record is chosen, and a template that cannot be rendered with sample data gets a message that says so.
 - Product form: price, cost, special price, MSRP and tier price inputs show at least two decimals instead of six, keeping every significant digit. The SEO tab's Google preview no longer shows a made up rating or points to fields "above"; `show_rating` on `snippet.seo_preview` is now ignored.
 
