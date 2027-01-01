@@ -28,7 +28,15 @@
         "idParam": "item_id",
         "class": "danger",
         "confirmTitle": "Delete this store view?",
-        "confirm": "Its orders, customers and configuration values go with it. This cannot be undone."
+        "confirm": "Its settings and shopping carts are removed. Orders and customers are kept, but lose their link to this store view. This cannot be undone.",
+        "unlessConfig": "system/backup/functionality_enabled"
+      },
+      {
+        "label": "Delete Store View",
+        "url": "adminhtml/system_store/deleteStore",
+        "idParam": "item_id",
+        "class": "danger",
+        "ifConfig": "system/backup/functionality_enabled"
       }
     ]
   },

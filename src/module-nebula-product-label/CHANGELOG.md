@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- An image label on the product page has a width and height, so its space is there before the file loads, and an SVG with only a viewBox shows.
 - A text label now ends in an ellipsis when it is too wide for its corner, instead of losing letters on both sides.
 - The Red tone paints from `--color-sale` when a skin sets it, so a skin can recolour its sale labels without changing the colour of form errors. Without it the tone still follows `--color-error`.
 

@@ -44,6 +44,8 @@ CSS against these rather than against literal colours, and it follows every skin
 | `--nebula-primary-hover` | `var(--color-nebula-500)` |
 | `--nebula-primary-fill-hover` | `color-mix(in srgb, var(--nebula-primary) 88%, #000)` |
 | `--nebula-on-primary` | `#ffffff` |
+| `--nebula-on-success` | `#111827` |
+| `--nebula-on-info` | `#111827` |
 | `--nebula-on-warning` | `#111827` |
 | `--nebula-on-error` | `#ffffff` |
 | `--nebula-link` | `light-dark(var(--nebula-primary), var(--color-nebula-300))` |
@@ -226,6 +228,16 @@ CSS against these rather than against literal colours, and it follows every skin
 | `--nebula-chart-tooltip-bg` | `#f3f4f6` |
 | `--nebula-chart-tooltip-text` | `#111827` |
 | `--nebula-chart-point-border` | `#1f2937` |
+
+### Primary button overrides
+
+For Magento's own `.action-primary` and `button.primary`. Unset by default.
+
+| Variable | Sets |
+|---|---|
+| `--btn-primary-surface` | The background, a colour or a gradient |
+| `--btn-primary-surface-hover` | The background on hover |
+| `--btn-primary-text` | The label colour. Needed with a gradient surface |
 
 ## Component classes, `.nebula-*` (1125 in the shipped stylesheet)
 
