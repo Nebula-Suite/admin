@@ -126,11 +126,11 @@ class ProtectProductPriceRows
 
     private function assertBundleUnchanged(Product $product, ?Product $stored): void
     {
-        $options = $product->getExtensionAttributes()?->getBundleProductOptions();
+        $options = $this->bundleOptions($product);
 
         // The same condition core's save handler writes the items under.
         if (
-            ($product->getTypeId() ?? $stored?->getTypeId()) !== BundleType::TYPE_CODE
+            ($product->getData('type_id') ?? $stored?->getTypeId()) !== BundleType::TYPE_CODE
             || ($options === null || $options === []) && !$product->getDropOptions()
         ) {
             return;
@@ -140,12 +140,23 @@ class ProtectProductPriceRows
             ? $this->priceRows->bundleItems((array) $options)
             : [];
         $old = $stored !== null && $this->hasItemPrices($stored->getData('price_type'))
-            ? $this->priceRows->bundleItems((array) $stored->getExtensionAttributes()?->getBundleProductOptions())
+            ? $this->priceRows->bundleItems((array) $this->bundleOptions($stored))
             : [];
 
         if (!$this->priceRows->same($new, $old)) {
             $this->refuse('bundle_selections');
         }
+    }
+
+    /**
+     * @return \Magento\Bundle\Api\Data\OptionInterface[]|null
+     */
+    private function bundleOptions(Product $product): ?array
+    {
+        /** @var \Magento\Catalog\Api\Data\ProductExtensionInterface|null $extension */
+        $extension = $product->getExtensionAttributes();
+
+        return $extension?->getBundleProductOptions();
     }
 
     /** A dynamic bundle takes its prices from the products in it. */

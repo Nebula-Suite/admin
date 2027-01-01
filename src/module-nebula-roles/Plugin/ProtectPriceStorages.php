@@ -47,7 +47,7 @@ class ProtectPriceStorages
         return $this->assertMayChange();
     }
 
-    private function assertMayChange(): ?array
+    private function assertMayChange(): null
     {
         if ($this->userContext->getUserId() && !$this->guard->isEditable('price')) {
             throw new AuthorizationException(__('Not enough permissions to edit the product field "%1".', 'price'));
