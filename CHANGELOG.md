@@ -38,6 +38,7 @@
 
 - Admin components no longer start twice: "+ Condition" in a widget's conditions adds one row, and signing in with a passkey asks for it once and keeps "Use passkey" after a cancel.
 - A landing page whose Live Until date passed stayed visible from the full page cache until that expired, a day by default. Hub pages and breadcrumbs kept listing it, and missed a page that had just started. A job every five minutes now clears the cached pages when a date passes, and catches up after a missed run.
+- Media page: the folder tree and file list are fetched once when the page opens, not twice.
 - Grid date columns show a bare four-digit value as that year, not as the current year.
 - Product form: a role without the "Edit product price" permission can save a product at a store view again when its special price or special price dates use the default value. A changed price is still refused.
 - A role without the "Edit product price" permission can change a product's SKU again. A price changed in the same save is still refused.
@@ -59,6 +60,7 @@
 - Dashboard, Today tab: a role without the "Sales" right no longer gets sales figures. Low stock keeps its list, ordered by quantity and without the units sold per day. The headline now asks for the same right as the figures on the Dashboard tab (Nebula-Suite/admin#180).
 - Insert Widget dialog: help texts that contain a `<br/>` now break the line instead of showing the tag (Nebula-Suite/admin#196).
 - The media page and the image picker work on a narrow screen: folders sit above the files, the details of a file open in their place, and on touch screens the folder and file buttons are always shown. The delete confirmation opens inside the window and a refused delete from a tile brings its reason into view. Escape closes the delete confirmation on the media page.
+- Media library: keyboard focus is no longer lost. After a delete it moves to the file that took the place of the deleted one, and after "Close preview" it returns to the file. In Safari the delete confirmation now takes focus when it opens, and Cancel returns it to the button that was clicked. After a move with "Move to" focus goes to the file that took the moved one's place, and screen readers now announce the delete confirmation as a dialog with its title and warning. The delete confirmation now deletes exactly the files it names, also when the selection changes while it is open.
 - `doctor` no longer asks for `nebula/storefront-pro` because `Nebula_CmsFrontend` is enabled. The storefront companion check looks for `Nebula_CmsPro` instead.
 - Media library: after a refused delete the confirm dialog now closes, so the reason is readable. A bulk delete also reloads the listing, so files removed before the refusal no longer show. The reason stays in view in a scrolled image picker, is announced to screen readers, and focus returns to the refused file.
 
