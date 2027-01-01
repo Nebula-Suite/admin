@@ -82,6 +82,8 @@
 - Create Order: both Submit Order buttons wait while a panel is saving, so the order page no longer opens without "You created the order." (Nebula-Suite/admin#36).
 - The Flush Cache Storage dialog, and other confirmations raised by core's `deleteConfirm` and `confirmSetLocation` that delete nothing, show "Confirm" instead of "Delete".
 - New Attribute Set shows its title once.
+- Reviews: Save Review in the New Review dialog works. It answered "Select a product for this review." even with a product picked (Nebula-Suite/admin#212).
+- Reviews: the address of Magento's own New Review page, where clicking a product did nothing, now opens that dialog (Nebula-Suite/admin#212).
 - Media library: after a refused delete the confirm dialog now closes, so the reason is readable. A bulk delete also reloads the listing, so files removed before the refusal no longer show. The reason stays in view in a scrolled image picker, is announced to screen readers, and focus returns to the refused file.
 
 - New product form: clearing Meta Title, Meta Keywords or Meta Description leaves the field empty until the name changes, so a product can be saved without them. They filled themselves again at once (Nebula-Suite/admin#191).
