@@ -452,6 +452,78 @@ class ProtectProductAttributesTest extends TestCase
         return $manager;
     }
 
+    /**
+     * Product 7 is stored as SKU-1 at 9.99, product 8 as SKU-2 at 5.00.
+     */
+    #[DataProvider('renameProvider')]
+    public function testTheProductWithTheIdIsComparedWhateverSkuIsSent(
+        mixed $id,
+        string $sku,
+        ?string $price,
+        bool $refused
+    ): void {
+        $authorization = $this->createMock(AuthorizationInterface::class);
+        $authorization->method('isAllowed')->willReturn(false);
+        $userContext = $this->createMock(UserContextInterface::class);
+        $userContext->method('getUserId')->willReturn(1);
+
+        $stored = [];
+        foreach (['7' => ['SKU-1', '9.99'], '8' => ['SKU-2', '5.00']] as $storedId => [$storedSku, $storedPrice]) {
+            $old = $this->createMock(Product::class);
+            $old->method('getData')->willReturn(['price' => $storedPrice]);
+            $stored[$storedId] = $stored[$storedSku] = $old;
+        }
+        $find = static fn (mixed $key): Product
+            => $stored[$key] ?? throw new NoSuchEntityException(__('nope'));
+        $repository = $this->createMock(ProductRepositoryInterface::class);
+        $repository->method('get')->willReturnCallback($find);
+        $repository->method('getById')->willReturnCallback($find);
+
+        $product = $this->createMock(Product::class);
+        $product->method('getId')->willReturn($id);
+        $product->method('getSku')->willReturn($sku);
+        $product->method('hasData')->willReturnCallback(
+            static fn (string $k): bool => $k === 'price' && $price !== null
+        );
+        $product->method('getData')->willReturn($price);
+
+        $plugin = new ProtectProductAttributes(
+            new FieldAclGuard($authorization, self::MAP),
+            $repository,
+            $userContext,
+            $this->createMock(ScopeOverriddenValue::class),
+            $this->createMock(EavConfig::class),
+            $this->storeManager()
+        );
+
+        if ($refused) {
+            $this->expectException(AuthorizationException::class);
+            $this->expectExceptionMessageMatches('/price/');
+        }
+
+        self::assertSame($product, $plugin->beforeSave($repository, $product)[0]);
+    }
+
+    /**
+     * @return array<string, array{mixed, string, ?string, bool}>
+     */
+    public static function renameProvider(): array
+    {
+        return [
+            'new SKU, same price' => ['7', 'SKU-NEW', '9.9900', false],
+            'new SKU, no price sent' => ['7', 'SKU-NEW', null, false],
+            'new SKU and another price' => ['7', 'SKU-NEW', '5.00', true],
+            'new SKU and an emptied price' => ['7', 'SKU-NEW', '', true],
+            'another product\'s SKU with that product\'s price' => ['7', 'SKU-2', '5.00', true],
+            'no SKU, another price' => ['7', '', '5.00', true],
+            'new product with a price' => [null, 'SKU-NEW', '9.99', true],
+            'new product without a price' => [null, 'SKU-NEW', null, false],
+            'an id that does not exist, with the SKU and price of one that does' => ['99', 'SKU-1', '9.99', true],
+            'no id, found by SKU, same price' => [null, 'SKU-1', '9.99', false],
+            'no id, found by SKU, another price' => [null, 'SKU-1', '5.00', true],
+        ];
+    }
+
     public function testUnprotectedAttributesAreNeverConsidered(): void
     {
         [$plugin, $product] = $this->plugin(false, ['name' => 'A', 'description' => 'B'], ['name' => 'Z']);

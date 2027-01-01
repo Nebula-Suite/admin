@@ -275,13 +275,16 @@ class ProtectProductAttributes
     }
 
     /**
-     * The product as stored for that store view, or null when it does not exist yet.
+     * The product as stored for that store view, or null when it does not exist yet. The id decides when
+     * there is one, because that is the product core writes to: the SKU can be a new one, or another
+     * product's.
      */
     private function storedProduct(ProductInterface $product, int $storeId): ?ProductInterface
     {
+        $id = $product->getId();
         $sku = (string) $product->getSku();
 
-        if ($sku === '') {
+        if (!$id && $sku === '') {
             return null;
         }
 
@@ -289,7 +292,9 @@ class ProtectProductAttributes
             // forceReload, because the repository's identity map may already
             // hold the very instance being saved — comparing a product to
             // itself would find no change and wave everything through.
-            return $this->productRepository->get($sku, false, $storeId, true);
+            return $id
+                ? $this->productRepository->getById($id, false, $storeId, true)
+                : $this->productRepository->get($sku, false, $storeId, true);
         } catch (NoSuchEntityException) {
             return null;
         }
