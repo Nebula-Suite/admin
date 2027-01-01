@@ -32,7 +32,15 @@ class LandingPage extends AbstractModel implements LandingPageInterface, Identit
     {
         $pageId = (int) $this->getId();
 
-        return $pageId > 0 ? [self::CACHE_TAG . '_' . $pageId] : [];
+        if ($pageId <= 0) {
+            return [];
+        }
+
+        // A page cached before this hub listed it carries no tag of the hub, yet its breadcrumb changes.
+        return array_map(
+            static fn (int $id): string => self::CACHE_TAG . '_' . $id,
+            [$pageId, ...$this->getHubPageIds()]
+        );
     }
 
     public function getPageId(): ?int
