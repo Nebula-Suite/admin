@@ -1,6 +1,6 @@
 {
   "id": "report_sales_tax",
-  "acl": "Magento_Reports::salesroot_tax",
+  "acl": "Magento_Reports::tax",
   "dataSource": {
     "provider": "grid.collection",
     "config": {

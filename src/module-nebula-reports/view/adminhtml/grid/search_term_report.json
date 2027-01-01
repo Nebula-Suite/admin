@@ -1,6 +1,6 @@
 {
   "id": "search_term_report",
-  "acl": "Magento_Search::search",
+  "acl": "Magento_Reports::report_search",
   "dataSource": {
     "provider": "grid.collection",
     "config": {

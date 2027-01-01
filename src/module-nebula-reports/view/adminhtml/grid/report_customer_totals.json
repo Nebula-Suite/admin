@@ -1,6 +1,6 @@
 {
   "id": "report_customer_totals",
-  "acl": "Magento_Reports::customers_totals",
+  "acl": "Magento_Reports::totals",
   "dataSource": {
     "provider": "grid.collection",
     "config": {

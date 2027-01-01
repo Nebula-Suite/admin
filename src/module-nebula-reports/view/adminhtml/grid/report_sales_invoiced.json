@@ -1,6 +1,6 @@
 {
   "id": "report_sales_invoiced",
-  "acl": "Magento_Reports::salesroot_invoiced",
+  "acl": "Magento_Reports::invoiced",
   "dataSource": {
     "provider": "grid.collection",
     "config": {
