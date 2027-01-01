@@ -10,6 +10,7 @@
         "category-root-button.spec.ts",
         "cart-rule-free-shipping.spec.ts",
         "rule-editor.spec.ts",
+        "review-new.spec.ts",
         "cms-edit-no-nebula-enabled.spec.ts",
         "command-palette-jump.spec.ts",
         "command-palette-limiters.spec.ts",
