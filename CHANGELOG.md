@@ -6,6 +6,7 @@
 
 ### Changed
 
+- A field, link or button reached by keyboard no longer stays hidden behind the sticky top and action bars (WCAG 2.4.11).
 - Command palette: records appear as each source answers instead of after the last one, below the rows already shown, and screen readers hear one result count when the search is done (Nebula-Suite/admin#176).
 - Command palette: the search field is a combobox over a list of options, so screen readers hear the highlighted row, and pinned rows say so (Nebula-Suite/admin#186).
 - The Visual tab of the email template editor shows one field per text, with the layout between the texts locked (Nebula-Suite/admin#140). An edit changes only that text in the template source. A template with an unclosed tag, comment or directive cannot be edited there. The insert buttons work on the Source tab only.
@@ -39,9 +40,16 @@
 ### Fixed
 
 - Admin components no longer start twice: "+ Condition" in a widget's conditions adds one row, and signing in with a passkey asks for it once and keeps "Use passkey" after a cancel.
+- A landing page whose Live Until date passed stayed visible from the full page cache until that expired, a day by default. Hub pages and breadcrumbs kept listing it, and missed a page that had just started. A job every five minutes now clears the cached pages when a date passes, and catches up after a missed run.
+- Media page: the folder tree and file list are fetched once when the page opens, not twice.
+- Landing pages: a hub's cached page is purged when a listed page it did not show, because it was off or not in the store view, is saved. The same holds for the breadcrumb of a listed page when a hub that was not live is saved.
 - Grid date columns show a bare four-digit value as that year, not as the current year.
 - Product form: a role without the "Edit product price" permission can save a product at a store view again when its special price or special price dates use the default value. A changed price is still refused.
 - A role without the "Edit product price" permission can change a product's SKU again. A price changed in the same save is still refused.
+- The action bar on edit and view pages wraps its buttons when they do not fit, so Save stays on screen with long labels. The order view no longer scrolls sideways at 640px.
+- German, Dutch and French rows for the remaining texts of the media library and the email template editor.
+- German, Dutch and French rows for "Confirm", the default button of the confirmation dialog.
+- German, Dutch and French rows for the remaining texts of the component module (product editor, media, email templates, dashboard and order screens), which stayed English in those admins. Developer error messages stay English.
 - The variations editor follows the "Edit product price" permission: a role without it sees variation prices but cannot set or change them. With a restricted role, the attributes sent for a variation may only be ones a product can be configured by.
 - Media: Enter and Space on a tile's select and delete buttons now work those buttons and no longer open the image details. The delete confirmation takes focus on Cancel and gives it back to the button that opened it.
 - The default link of the upgrade button now points to the Nebula Pro page, `https://nebula-suite.io/pro/`.
@@ -60,6 +68,7 @@
 - Dashboard, Today tab: a role without the "Sales" right no longer gets sales figures. Low stock keeps its list, ordered by quantity and without the units sold per day. The headline now asks for the same right as the figures on the Dashboard tab (Nebula-Suite/admin#180).
 - Insert Widget dialog: help texts that contain a `<br/>` now break the line instead of showing the tag (Nebula-Suite/admin#196).
 - The media page and the image picker work on a narrow screen: folders sit above the files, the details of a file open in their place, and on touch screens the folder and file buttons are always shown. The delete confirmation opens inside the window and a refused delete from a tile brings its reason into view. Escape closes the delete confirmation on the media page.
+- Media library: keyboard focus is no longer lost. After a delete it moves to the file that took the place of the deleted one, and after "Close preview" it returns to the file. In Safari the delete confirmation now takes focus when it opens, and Cancel returns it to the button that was clicked. After a move with "Move to" focus goes to the file that took the moved one's place, and screen readers now announce the delete confirmation as a dialog with its title and warning. The delete confirmation now deletes exactly the files it names, also when the selection changes while it is open.
 - Dashboard, Needs Attention: a role without the "Pending Reviews" or "All Reviews" right no longer gets the number of pending reviews, and it is no longer counted for that role.
 - A role with only "All Reviews" sees the grid on Pending Reviews, as Magento lets it open that page. The pending reviews menu badge runs no count for a role without a review right (Nebula-Suite/admin#200).
 - Email template preview shows the email without the admin's stylesheet and scripts, so headings, links, lists and the background look as the customer gets them (Nebula-Suite/admin#193).

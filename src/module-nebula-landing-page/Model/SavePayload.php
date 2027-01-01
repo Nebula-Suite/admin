@@ -102,7 +102,7 @@ class SavePayload
                 continue;
             }
             $value = trim((string) $data[$key]);
-            $data[$key] = $value === '' ? null : $this->campaignTime->toUtc($value, $label);
+            $data[$key] = $value === '' ? null : $this->campaignTime->toUtc($value, (string) __($label));
         }
 
         if (array_key_exists(LandingPageInterface::WINDOW_REDIRECT_TYPE, $data)) {
