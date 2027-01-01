@@ -39,6 +39,7 @@ declare(strict_types=1);
  * @var \Magento\Framework\Escaper $escaper
  */
 
+$hintId = 'nebula-passkey-phone-hint-' . str_replace('.', '-', (string) $block->getNameInLayout());
 ?>
 <?php /*
     The two scripts, carried over from the Luma template rather than moved to layout.
@@ -77,6 +78,7 @@ declare(strict_types=1);
     */ ?>
     <button type="button"
             class="btn btn-secondary w-full inline-flex items-center justify-center gap-2"
+            aria-describedby="<?= $escaper->escapeHtmlAttr($hintId) ?>"
             data-passkey-submit>
         <?php /*
             The same glyph the Luma template and the admin login button carry, sized by this
@@ -103,6 +105,10 @@ declare(strict_types=1);
         */ ?>
         <span data-passkey-label><?= $escaper->escapeHtml(__('Sign in with a passkey')) ?></span>
     </button>
+
+    <p id="<?= $escaper->escapeHtmlAttr($hintId) ?>" class="mt-2 nebula-passkey-phone-hint">
+        <span><?= $escaper->escapeHtml(__('No fingerprint reader or face scan on this computer? Use a passkey on your phone: choose your phone in the browser window, scan the QR code and confirm on the phone.')) ?></span>
+    </p>
 
     <p class="mt-2 text-sm text-red-600 nebula-passkey-hidden"
        role="alert"

@@ -13,6 +13,26 @@
                 typeof navigator.credentials.get === 'function');
         },
 
+        /**
+         * Notes for passkey-offer.js whether a sign-in used a passkey from another device.
+         *
+         * @param {PublicKeyCredential} credential
+         * @param {string} scope 'admin' or 'customer', which share one origin
+         * @returns {void}
+         */
+        rememberSignIn: function (credential, scope) {
+            try {
+                var key = 'nebula-passkey-other-device-' + scope;
+                if (credential.authenticatorAttachment === 'cross-platform') {
+                    sessionStorage.setItem(key, String(Date.now()));
+                } else {
+                    sessionStorage.removeItem(key);
+                }
+            } catch (e) {
+                // Without storage there is no offer. The sign-in goes on.
+            }
+        },
+
         base64urlToBuffer: function (base64url) {
             var base64 = base64url.replace(/-/g, '+').replace(/_/g, '/');
             var padded = base64.padEnd(base64.length + (4 - (base64.length % 4)) % 4, '=');
