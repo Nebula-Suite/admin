@@ -44,6 +44,7 @@
 - Product form: a role without the "Edit product price" permission can save a product at a store view again when its special price or special price dates use the default value. A changed price is still refused.
 - A role without the "Edit product price" permission can change a product's SKU again. A price changed in the same save is still refused.
 - The action bar on edit and view pages wraps its buttons when they do not fit, so Save stays on screen with long labels. The order view no longer scrolls sideways at 640px.
+- German, Dutch and French rows for the remaining texts of the component module (product editor, media, email templates, dashboard and order screens), which stayed English in those admins. Developer error messages stay English.
 - The variations editor follows the "Edit product price" permission: a role without it sees variation prices but cannot set or change them. With a restricted role, the attributes sent for a variation may only be ones a product can be configured by.
 - Media: Enter and Space on a tile's select and delete buttons now work those buttons and no longer open the image details. The delete confirmation takes focus on Cancel and gives it back to the button that opened it.
 - The default link of the upgrade button now points to the Nebula Pro page, `https://nebula-suite.io/pro/`.
