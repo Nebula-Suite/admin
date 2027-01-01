@@ -74,7 +74,7 @@
     "--nebula-color-warning-light": "#fdeee4",
     "--nebula-color-error": "#e22626",
     "--nebula-color-error-light": "#fbe5e5",
-    "--nebula-color-info": "#007bdb",
+    "--nebula-color-info": "#0072cc",
     "--nebula-color-info-light": "#e0f6fe",
     "--nebula-grid-row-alt-bg": "#f6f5f5",
     "--nebula-boolean-yes-bg": "#ecf2e2",
