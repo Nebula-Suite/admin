@@ -31,6 +31,7 @@
         "grid.spec.ts",
         "integration-save-activate.spec.ts",
         "landing-page-create.spec.ts",
+        "landing-page-refused-save.spec.ts",
         "landing-page-window.spec.ts",
         "marketing-buttons.spec.ts",
         "media-focus.spec.ts",
