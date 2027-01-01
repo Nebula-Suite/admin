@@ -94,4 +94,17 @@
                 sortOrder="-10"/>
     </type>
 
+    <!-- After core's bundle plugin (sortOrder 60), which puts the posted items on the product. -->
+    <type name="Magento\Catalog\Controller\Adminhtml\Product\Initialization\Helper">
+        <plugin name="nebula_roles_protect_product_price_rows_form"
+                type="Nebula\Roles\Plugin\ProtectProductPriceRows"
+                sortOrder="100"/>
+    </type>
+
+    <type name="Magento\Catalog\Api\ProductRepositoryInterface">
+        <plugin name="nebula_roles_protect_product_price_rows"
+                type="Nebula\Roles\Plugin\ProtectProductPriceRows"
+                sortOrder="10"/>
+    </type>
+
 </config>

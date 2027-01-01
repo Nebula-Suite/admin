@@ -29,4 +29,26 @@
                 sortOrder="10"/>
     </type>
 
+    <type name="Magento\Catalog\Api\ProductRepositoryInterface">
+        <plugin name="nebula_roles_protect_product_price_rows"
+                type="Nebula\Roles\Plugin\ProtectProductPriceRows"
+                sortOrder="10"/>
+    </type>
+    <type name="Magento\Catalog\Api\BasePriceStorageInterface">
+        <plugin name="nebula_roles_protect_price_storage"
+                type="Nebula\Roles\Plugin\ProtectPriceStorages"/>
+    </type>
+    <type name="Magento\Catalog\Api\SpecialPriceStorageInterface">
+        <plugin name="nebula_roles_protect_price_storage"
+                type="Nebula\Roles\Plugin\ProtectPriceStorages"/>
+    </type>
+    <type name="Magento\Catalog\Api\CostStorageInterface">
+        <plugin name="nebula_roles_protect_price_storage"
+                type="Nebula\Roles\Plugin\ProtectPriceStorages"/>
+    </type>
+    <type name="Magento\Catalog\Api\TierPriceStorageInterface">
+        <plugin name="nebula_roles_protect_price_storage"
+                type="Nebula\Roles\Plugin\ProtectPriceStorages"/>
+    </type>
+
 </config>
