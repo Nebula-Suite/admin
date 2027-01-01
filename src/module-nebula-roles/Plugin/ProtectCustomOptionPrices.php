@@ -9,7 +9,7 @@ use Magento\Catalog\Api\Data\ProductCustomOptionInterface;
 use Magento\Catalog\Api\ProductCustomOptionRepositoryInterface;
 use Magento\Framework\Exception\AuthorizationException;
 use Nebula\Form\Model\Field\FieldAclGuard;
-use Nebula\Roles\Model\PriceRows;
+use Nebula\Roles\Model\CustomOptionPriceCheck;
 
 /**
  * Asks for the price permission when one custom option is saved or deleted on its own. Core writes an
@@ -20,7 +20,7 @@ class ProtectCustomOptionPrices
     public function __construct(
         private readonly FieldAclGuard $guard,
         private readonly UserContextInterface $userContext,
-        private readonly PriceRows $priceRows
+        private readonly CustomOptionPriceCheck $check
     ) {
     }
 
@@ -38,7 +38,7 @@ class ProtectCustomOptionPrices
                 ? $this->stored($subject, $option->getProductSku(), $option->getOptionId())
                 : [];
 
-            if (!$this->priceRows->same($this->priceRows->customOptions([$option]), $stored)) {
+            if ($this->check->changesPrice([$option], $stored)) {
                 $this->refuse();
             }
         }
@@ -55,7 +55,7 @@ class ProtectCustomOptionPrices
         mixed $sku,
         mixed $optionId
     ): ?array {
-        if ($this->isRestricted() && $this->priceRows->hasPrice($this->stored($subject, $sku, $optionId))) {
+        if ($this->isRestricted() && $this->check->changesPrice([], $this->stored($subject, $sku, $optionId))) {
             $this->refuse();
         }
 
@@ -63,14 +63,14 @@ class ProtectCustomOptionPrices
     }
 
     /**
-     * @return array<string, array{0: mixed, 1: string, 2: string}>
+     * @return ProductCustomOptionInterface[]
      */
     private function stored(ProductCustomOptionRepositoryInterface $subject, mixed $sku, mixed $optionId): array
     {
-        return $this->priceRows->customOptions(array_filter(
+        return array_filter(
             $subject->getList($sku),
             static fn (ProductCustomOptionInterface $option): bool => (int) $option->getOptionId() === (int) $optionId
-        ));
+        );
     }
 
     private function isRestricted(): bool

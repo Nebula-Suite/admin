@@ -57,7 +57,7 @@ class PriceRows
 
         foreach ($options as $index => $option) {
             $optionId = $option->getOptionId() ?: 'new' . $index;
-            $kind = (string) ($option instanceof Option ? $option->getGroupByType() : $option->getType());
+            $kind = $this->kind($option);
             $this->add(
                 $rows,
                 (string) $optionId,
@@ -67,10 +67,7 @@ class PriceRows
                 (bool) $option->getOptionId()
             );
 
-            // An option built from the product form still holds its values as plain data.
-            $values = $option->getValues() ?: ($option instanceof DataObject ? $option->getData('values') : null);
-
-            foreach ($values ?? [] as $valueIndex => $value) {
+            foreach ($this->optionValues($option) as $valueIndex => $value) {
                 [$valueId, $amount, $type] = is_array($value)
                     ? [$value['option_type_id'] ?? null, $value['price'] ?? null, $value['price_type'] ?? null]
                     : [$value->getOptionTypeId(), $value->getPrice(), $value->getPriceType()];
@@ -81,6 +78,28 @@ class PriceRows
         }
 
         return $rows;
+    }
+
+    /**
+     * @param array<int, object> $options custom options, as for customOptions()
+     * @return array<int|string, string> the kind of every option and value that has an id
+     */
+    public function customOptionKinds(array $options): array
+    {
+        $kinds = [];
+
+        foreach ($options as $option) {
+            $optionId = (string) $option->getOptionId();
+            $kind = $this->kind($option);
+            $kinds[$optionId] = $kind;
+
+            foreach ($this->optionValues($option) as $value) {
+                $valueId = is_array($value) ? $value['option_type_id'] ?? '' : $value->getOptionTypeId();
+                $kinds[$optionId . '.' . $valueId] = $kind;
+            }
+        }
+
+        return $kinds;
     }
 
     /**
@@ -116,7 +135,7 @@ class PriceRows
     /**
      * @param array<string, array{0: mixed, 1: string, 2: string}> $rows
      */
-    public function hasPrice(array $rows): bool
+    private function hasPrice(array $rows): bool
     {
         return array_filter($rows, static fn (array $row): bool => $row !== self::NO_PRICE) !== [];
     }
@@ -143,6 +162,21 @@ class PriceRows
         }
 
         return true;
+    }
+
+    private function kind(object $option): string
+    {
+        return (string) ($option instanceof Option ? $option->getGroupByType() : $option->getType());
+    }
+
+    /**
+     * An option built from the product form still holds its values as plain data.
+     *
+     * @return array<int, array<string, mixed>|object>
+     */
+    private function optionValues(object $option): array
+    {
+        return $option->getValues() ?: ($option instanceof DataObject ? $option->getData('values') : null) ?? [];
     }
 
     /**

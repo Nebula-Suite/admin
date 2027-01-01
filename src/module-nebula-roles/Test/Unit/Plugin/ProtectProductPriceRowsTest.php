@@ -12,10 +12,12 @@ use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Controller\Adminhtml\Product\Initialization\Helper;
 use Magento\Catalog\Model\Product;
 use Magento\Framework\App\Request\Http;
+use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Exception\AuthorizationException;
 use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Nebula\Form\Model\Field\FieldAclGuard;
+use Nebula\Roles\Model\CustomOptionPriceCheck;
 use Nebula\Roles\Model\PricedBundleItems;
 use Nebula\Roles\Model\PriceRows;
 use Nebula\Roles\Plugin\ProtectProductPriceRows;
@@ -256,7 +258,8 @@ final class ProtectProductPriceRowsTest extends TestCase
             $stores,
             $request,
             new PriceRows(),
-            $pricedItems ?? $this->createStub(PricedBundleItems::class)
+            $pricedItems ?? $this->createStub(PricedBundleItems::class),
+            new CustomOptionPriceCheck(new PriceRows(), $this->createStub(ResourceConnection::class))
         );
     }
 }

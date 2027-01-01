@@ -16,6 +16,7 @@ use Magento\Framework\Exception\AuthorizationException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Store\Model\StoreManagerInterface;
 use Nebula\Form\Model\Field\FieldAclGuard;
+use Nebula\Roles\Model\CustomOptionPriceCheck;
 use Nebula\Roles\Model\PricedBundleItems;
 use Nebula\Roles\Model\PriceRows;
 
@@ -32,7 +33,8 @@ class ProtectProductPriceRows
         private readonly StoreManagerInterface $storeManager,
         private readonly RequestInterface $request,
         private readonly PriceRows $priceRows,
-        private readonly PricedBundleItems $pricedBundleItems
+        private readonly PricedBundleItems $pricedBundleItems,
+        private readonly CustomOptionPriceCheck $customOptions
     ) {
     }
 
@@ -133,10 +135,8 @@ class ProtectProductPriceRows
 
         // Not getCanSaveCustomOptions(): core saves whatever options the product carries.
         if (
-            $product->hasData('options') && !$this->priceRows->same(
-                $this->priceRows->customOptions((array) $product->getOptions()),
-                $this->priceRows->customOptions((array) $stored?->getOptions())
-            )
+            $product->hasData('options')
+            && $this->customOptions->changesPrice((array) $product->getOptions(), (array) $stored?->getOptions())
         ) {
             $this->refuse('options');
         }

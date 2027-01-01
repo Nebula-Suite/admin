@@ -7,8 +7,12 @@ namespace Nebula\Roles\Test\Unit\Plugin;
 use Magento\Authorization\Model\UserContextInterface;
 use Magento\Catalog\Api\Data\ProductCustomOptionInterface;
 use Magento\Catalog\Api\ProductCustomOptionRepositoryInterface;
+use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\DB\Adapter\AdapterInterface;
+use Magento\Framework\DB\Select;
 use Magento\Framework\Exception\AuthorizationException;
 use Nebula\Form\Model\Field\FieldAclGuard;
+use Nebula\Roles\Model\CustomOptionPriceCheck;
 use Nebula\Roles\Model\PriceRows;
 use Nebula\Roles\Plugin\ProtectCustomOptionPrices;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -69,7 +73,19 @@ final class ProtectCustomOptionPricesTest extends TestCase
         $user = $this->createStub(UserContextInterface::class);
         $user->method('getUserId')->willReturn(5);
 
-        return new ProtectCustomOptionPrices($guard, $user, new PriceRows());
+        $select = $this->createStub(Select::class);
+        $select->method('from')->willReturnSelf();
+        $select->method('join')->willReturnSelf();
+        $select->method('where')->willReturnSelf();
+        $connection = $this->createStub(AdapterInterface::class);
+        $connection->method('select')->willReturn($select);
+        $connection->method('fetchCol')->willReturn([]);
+        $connection->method('fetchPairs')->willReturn([]);
+        $resource = $this->createStub(ResourceConnection::class);
+        $resource->method('getConnection')->willReturn($connection);
+        $check = new CustomOptionPriceCheck(new PriceRows(), $resource);
+
+        return new ProtectCustomOptionPrices($guard, $user, $check);
     }
 
     private function repository(): ProductCustomOptionRepositoryInterface
