@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<form xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
+    <fieldset name="acme_notes" sortOrder="95">
+        <settings>
+            <label translate="true">Acme Notes</label>
+            <collapsible>true</collapsible>
+            <dataScope>data.acme_notes</dataScope>
+        </settings>
+        <field name="note" formElement="input">
+            <settings>
+                <dataType>text</dataType>
+                <label translate="true">Internal note</label>
+            </settings>
+        </field>
+    </fieldset>
+</form>
