@@ -15,7 +15,7 @@ test('a menu page picked in the palette opens that page', async ({ page }) => {
     await expect(dialog).toBeVisible();
     await dialog.locator('input').first().fill('blocks');
     await dialog
-        .getByRole('button')
+        .getByRole('option')
         .filter({ has: page.getByText('Blocks', { exact: true }) })
         .first()
         .click();
