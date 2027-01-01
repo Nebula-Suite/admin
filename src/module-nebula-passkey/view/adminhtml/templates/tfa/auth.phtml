@@ -10,8 +10,7 @@ declare(strict_types=1);
 <script src="<?= $escaper->escapeUrl($block->getPasskeyCoreUrl()) ?>"></script>
 
 <div class="flex min-h-full flex-col justify-center px-8 py-12 lg:px-16"
-     x-data="passkeyChallenge()"
-     x-init="init()">
+     x-data="passkeyChallenge()">
 
     <?= $block->getChildHtml('messages') ?>
 

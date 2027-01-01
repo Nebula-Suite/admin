@@ -60,8 +60,7 @@ $config = [
     </div>
 <?php else : ?>
 <div data-testid="merchandiser"
-     x-data="nebulaMerchandiser(<?= $escaper->escapeHtmlAttr(json_encode($config)) ?>)"
-     x-init="init()">
+     x-data="nebulaMerchandiser(<?= $escaper->escapeHtmlAttr(json_encode($config)) ?>)">
 
     <div class="nebula-merch__sr-only" aria-live="polite" aria-atomic="true" x-text="announcement"></div>
 
