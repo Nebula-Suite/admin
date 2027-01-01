@@ -25,13 +25,16 @@
 
 - The Lifetime Sales card on the dashboard only shows to a role with the sales right (`Magento_Sales::sales`), the same right the sales tiles ask for (Nebula-Suite/admin#108). This differs from stock Magento, which shows Lifetime Sales and Average Order to every role that can open the dashboard.
 
-- The Nebula product form lists the tabs other modules add to core's product form, with "Not shown by Nebula: <label> (<module>)" above the form (Nebula-Suite/admin#58, phase 1). It reads top level fieldsets in each module's `product_form.xml` and the `modifyMeta` output of every modifier in the product form pool. Magento, Nebula and MageOS modules are left out. Converting those tabs into form sections is not part of this change.
+- The Nebula product form lists the tabs other modules add to core's product form, with "Not shown by Nebula: <label> (<module>)" above the form (Nebula-Suite/admin#58, phase 1). It reads top level fieldsets in each module's `product_form.xml` and the `modifyMeta` output of every modifier in the product form pool. Magento, Nebula and MageOS modules are left out.
+- Product form tabs of other modules that hold only text, choice lists, checkboxes and dates are now sections of the Nebula product form, and save under the names Magento's own form posts (Nebula-Suite/admin#58, phase 2). A field that needs its own JavaScript stays in the "Not shown by Nebula" line, by name. When a value in any tab of a module cannot be posted back as Magento does, for example a table of rows, all tabs of that module stay in the line and nothing is posted for them. No scripts of those modules are loaded.
+- Validation messages on Nebula forms are tied to their field for screen readers, with `aria-invalid` and `aria-describedby`, and a multiselect shown as checkboxes is a named group.
 - A form fragment `#section-<id>` opens the tab, attribute group or collapsed panel carrying that id on EAV forms such as the product form, and switching a tab writes its fragment with `history.replaceState` (Nebula-Suite/admin#59). Tabs, attribute groups and panels carry `data-nebula-section`; attribute groups left over by the layout now also have button and panel ids and `data-nebula-tab-panel`, so the validator marks them like any tab.
 - `Nebula\Theme\Api\V1\ProductGridFilterInterface` lets a module own a filter on the product grid (Nebula-Suite/admin#53). Bind handlers on the `filterHandlers` argument of `ProductProvider`; a handler claims a request filter field and applies it to the product collection, for example stock status across all product types. With none bound the grid is unchanged.
 
 ### Fixed
 
 - Grid date columns show a bare four-digit value as that year, not as the current year.
+- Product form: a role without the "Edit product price" permission can save a product at a store view again when its special price or special price dates use the default value. A changed price is still refused.
 - The variations editor follows the "Edit product price" permission: a role without it sees variation prices but cannot set or change them. With a restricted role, the attributes sent for a variation may only be ones a product can be configured by.
 - Media: Enter and Space on a tile's select and delete buttons now work those buttons and no longer open the image details. The delete confirmation takes focus on Cancel and gives it back to the button that opened it.
 - The default link of the upgrade button now points to the Nebula Pro page, `https://nebula-suite.io/pro/`.
