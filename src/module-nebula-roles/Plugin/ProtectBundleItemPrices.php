@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Nebula\Roles\Plugin;
 
 use Magento\Bundle\Api\Data\LinkInterface;
+use Magento\Bundle\Api\Data\OptionInterface;
 use Magento\Bundle\Api\ProductLinkManagementInterface;
 use Magento\Bundle\Api\ProductOptionRepositoryInterface;
 use Magento\Framework\Exception\AuthorizationException;
@@ -60,7 +61,7 @@ class ProtectBundleItemPrices
         mixed $optionId,
         mixed $childSku
     ): ?array {
-        $this->check->assertRemovable((string) $sku, (int) $optionId, (string) $childSku);
+        $this->check->assertItemRemovable((string) $sku, (int) $optionId, (string) $childSku);
 
         return null;
     }
@@ -69,9 +70,9 @@ class ProtectBundleItemPrices
      * @return null
      * @throws AuthorizationException
      */
-    public function beforeDeleteById(ProductOptionRepositoryInterface $subject, mixed $sku, mixed $optionId): ?array
+    public function beforeDelete(ProductOptionRepositoryInterface $subject, OptionInterface $option): ?array
     {
-        $this->check->assertRemovable((string) $sku, (int) $optionId);
+        $this->check->assertOptionRemovable((string) $option->getSku(), (int) $option->getOptionId());
 
         return null;
     }

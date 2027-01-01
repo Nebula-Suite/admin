@@ -81,6 +81,7 @@ final class PriceRowsTest extends TestCase
                 false,
             ],
             'price set to zero' => [[self::option(3, null, null, [self::value(7, '0')])], false],
+            'another kind of option' => [[self::option(3, null, null, [self::value(7, '2.00')], 'field')], false],
         ];
     }
 
@@ -117,6 +118,11 @@ final class PriceRowsTest extends TestCase
                 return null;
             }
 
+            public function getType(): string
+            {
+                return 'drop_down';
+            }
+
             public function getValues(): ?array
             {
                 return null;
@@ -124,7 +130,7 @@ final class PriceRowsTest extends TestCase
         };
 
         $this->assertSame(
-            ['4' => [null, 'fixed'], '4.3' => ['2', 'fixed']],
+            ['4' => [null, 'fixed', ''], '4.3' => ['2', 'fixed', 'drop_down']],
             (new PriceRows())->customOptions([$option])
         );
     }
@@ -150,14 +156,20 @@ final class PriceRowsTest extends TestCase
                     return array_map(static fn (array $link): object => self::link(...$link), $this->links);
                 }
 
-                private static function link(?int $id, mixed $price, mixed $type): object
+                private static function link(?int $id, mixed $price, mixed $type, string $sku = 'item'): object
                 {
-                    return new class ($id, $price, $type) {
+                    return new class ($id, $price, $type, $sku) {
                         public function __construct(
                             private readonly ?int $id,
                             private readonly mixed $price,
-                            private readonly mixed $type
+                            private readonly mixed $type,
+                            private readonly string $sku
                         ) {
+                        }
+
+                        public function getSku(): string
+                        {
+                            return $this->sku;
                         }
 
                         public function getId(): ?int
@@ -182,6 +194,8 @@ final class PriceRowsTest extends TestCase
 
         $this->assertTrue($rows->same($bundle([4, 2.5, 0]), $stored));
         $this->assertTrue($rows->same($bundle([4, '2.5', 0], [null, '0', 0]), $stored));
+        $this->assertTrue($rows->same($bundle([4, '2.5', 0, 'ITEM']), $stored));
+        $this->assertFalse($rows->same($bundle([4, '2.5', 0, 'other']), $stored));
         $this->assertFalse($rows->same($bundle([4, '3', 0]), $stored));
         $this->assertFalse($rows->same($bundle([4, '2.5', 1]), $stored));
         $this->assertFalse($rows->same($bundle(), $stored));
@@ -216,15 +230,26 @@ final class PriceRowsTest extends TestCase
         };
     }
 
-    private static function option(?int $id, ?string $price, ?string $type, ?array $values): object
-    {
-        return new class ($id, $price, $type, $values) {
+    private static function option(
+        ?int $id,
+        ?string $price,
+        ?string $type,
+        ?array $values,
+        string $kind = 'drop_down'
+    ): object {
+        return new class ($id, $price, $type, $values, $kind) {
             public function __construct(
                 private readonly ?int $id,
                 private readonly ?string $price,
                 private readonly ?string $type,
-                private readonly ?array $values
+                private readonly ?array $values,
+                private readonly string $kind
             ) {
+            }
+
+            public function getType(): string
+            {
+                return $this->kind;
             }
 
             public function getOptionId(): ?int

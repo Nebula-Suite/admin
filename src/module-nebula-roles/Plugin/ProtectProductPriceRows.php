@@ -66,7 +66,10 @@ class ProtectProductPriceRows
     public function afterInitialize(Helper $subject, Product $result): Product
     {
         if ($this->isRestricted()) {
+            $this->keepOptionsNotShown($result);
             $this->assertUnchanged($result);
+            // The form shows an all websites row as one of the opened website, and core would store it as that.
+            $result->unsetData('tier_price');
         }
 
         return $result;
@@ -92,6 +95,20 @@ class ProtectProductPriceRows
     private function isRestricted(): bool
     {
         return (bool) $this->userContext->getUserId() && !$this->guard->isEditable('price');
+    }
+
+    /**
+     * A form without the options section posts none, which core takes as all of them being removed.
+     */
+    private function keepOptionsNotShown(Product $product): void
+    {
+        if (
+            !$this->request->getPost('affect_product_custom_options')
+            && !isset($this->request->getPost('product')['options'])
+        ) {
+            $product->unsetData('options');
+            $product->setData('options_saved', true);
+        }
     }
 
     private function assertUnchanged(ProductInterface $product): void

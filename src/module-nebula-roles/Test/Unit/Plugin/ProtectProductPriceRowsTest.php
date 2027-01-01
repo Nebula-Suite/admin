@@ -65,6 +65,11 @@ final class ProtectProductPriceRowsTest extends TestCase
     public function testAFormSaveChecksOptionsWithoutTheSaveOptionsFlag(): void
     {
         $option = new class {
+            public function getType(): string
+            {
+                return 'field';
+            }
+
             public function getOptionId(): int
             {
                 return 1;
@@ -91,8 +96,31 @@ final class ProtectProductPriceRowsTest extends TestCase
 
         $this->expectException(AuthorizationException::class);
 
+        $request = $this->createStub(Http::class);
+        $request->method('getPost')->willReturnMap([['affect_product_custom_options', null, '1']]);
+
+        $this->plugin($request, false)->afterInitialize($this->createStub(Helper::class), $product);
+    }
+
+    public function testAFormWithoutTheOptionsSectionKeepsTheStoredOptions(): void
+    {
+        $product = $this->formProduct(['options' => []]);
+
         $this->plugin($this->createStub(Http::class), false)
             ->afterInitialize($this->createStub(Helper::class), $product);
+
+        $this->assertFalse($product->hasData('options'));
+        $this->assertTrue($product->getData('options_saved'));
+    }
+
+    public function testAFormSaveLeavesTheStoredTierPricesAlone(): void
+    {
+        $product = $this->formProduct(['tier_price' => []]);
+
+        $this->plugin($this->createStub(Http::class), false)
+            ->afterInitialize($this->createStub(Helper::class), $product);
+
+        $this->assertNull($product->getData('tier_price'));
     }
 
     public function testThePriceRightAllowsAnyRows(): void
@@ -102,6 +130,19 @@ final class ProtectProductPriceRowsTest extends TestCase
 
         $this->plugin($this->createStub(Http::class), true)
             ->beforeSave($this->createStub(ProductRepositoryInterface::class), $product);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function formProduct(array $data): Product
+    {
+        $product = $this->getStubBuilder(Product::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['getId', 'getSku', 'getStoreId', 'getExtensionAttributes'])
+            ->getStub();
+
+        return $product->setData($data);
     }
 
     private function plugin(Http $request, bool $editable): ProtectProductPriceRows

@@ -63,7 +63,7 @@ class ProtectCustomOptionPrices
     }
 
     /**
-     * @return array<string, array{0: mixed, 1: string}>
+     * @return array<string, array{0: mixed, 1: string, 2: string}>
      */
     private function stored(ProductCustomOptionRepositoryInterface $subject, mixed $sku, mixed $optionId): array
     {

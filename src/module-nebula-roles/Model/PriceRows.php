@@ -4,22 +4,24 @@ declare(strict_types=1);
 
 namespace Nebula\Roles\Model;
 
+use Magento\Catalog\Model\Product\Option;
 use Magento\Framework\DataObject;
 
 /**
- * Reduces tier, custom option and bundle item prices to `key => [amount, type]` rows, so that what a save
- * carries can be compared with what is stored, whether it arrives as arrays or as data objects.
+ * Reduces tier, custom option and bundle item prices to `key => [amount, type, subject]` rows, so that what a
+ * save carries can be compared with what is stored, whether it arrives as arrays or as data objects. The
+ * subject is what the price is for: the product in a bundle item, the kind of a custom option.
  *
  * New option and bundle items without an amount are left out: adding one changes no price. Stored ones
  * are kept, because an id that is not among them belongs to another product.
  */
 class PriceRows
 {
-    private const NO_PRICE = [null, 'fixed'];
+    private const NO_PRICE = [null, 'fixed', ''];
 
     /**
      * @param array<int, array<string, mixed>> $tierPrices the product's `tier_price` data
-     * @return array<string, array{0: mixed, 1: string}>
+     * @return array<string, array{0: mixed, 1: string, 2: string}>
      */
     public function tierPrices(array $tierPrices): array
     {
@@ -38,8 +40,8 @@ class PriceRows
             $percent = $price['percentage_value'] ?? null;
 
             $rows[$key] = is_numeric($percent)
-                ? [$percent, 'percent']
-                : [$price['price'] ?? null, 'fixed'];
+                ? [$percent, 'percent', '']
+                : [$price['price'] ?? null, 'fixed', ''];
         }
 
         return $rows;
@@ -47,7 +49,7 @@ class PriceRows
 
     /**
      * @param array<int, object> $options custom options; their values are arrays when built from the form
-     * @return array<string, array{0: mixed, 1: string}>
+     * @return array<string, array{0: mixed, 1: string, 2: string}>
      */
     public function customOptions(array $options): array
     {
@@ -55,7 +57,15 @@ class PriceRows
 
         foreach ($options as $index => $option) {
             $optionId = $option->getOptionId() ?: 'new' . $index;
-            $this->add($rows, (string) $optionId, $option->getPrice(), $option->getPriceType(), (bool) $option->getOptionId());
+            $kind = (string) ($option instanceof Option ? $option->getGroupByType() : $option->getType());
+            $this->add(
+                $rows,
+                (string) $optionId,
+                $option->getPrice(),
+                $option->getPriceType(),
+                $kind,
+                (bool) $option->getOptionId()
+            );
 
             // An option built from the product form still holds its values as plain data.
             $values = $option->getValues() ?: ($option instanceof DataObject ? $option->getData('values') : null);
@@ -65,7 +75,8 @@ class PriceRows
                     ? [$value['option_type_id'] ?? null, $value['price'] ?? null, $value['price_type'] ?? null]
                     : [$value->getOptionTypeId(), $value->getPrice(), $value->getPriceType()];
 
-                $this->add($rows, $optionId . '.' . ($valueId ?: 'new' . $valueIndex), $amount, $type, (bool) $valueId);
+                $key = $optionId . '.' . ($valueId ?: 'new' . $valueIndex);
+                $this->add($rows, $key, $amount, $type, $kind, (bool) $valueId);
             }
         }
 
@@ -75,7 +86,7 @@ class PriceRows
     /**
      * @param array<int, \Magento\Bundle\Api\Data\OptionInterface> $options
      * @param bool $priced false when the bundle takes its prices from the products in it
-     * @return array<string, array{0: mixed, 1: string}>
+     * @return array<string, array{0: mixed, 1: string, 2: string}>
      */
     public function bundleItems(array $options, bool $priced = true): array
     {
@@ -84,8 +95,7 @@ class PriceRows
         foreach ($options as $optionIndex => $option) {
             foreach ($option->getProductLinks() ?? [] as $linkIndex => $link) {
                 $key = $link->getId() ?: 'new' . $optionIndex . '.' . $linkIndex;
-                $amount = $priced ? $link->getPrice() : null;
-                $this->add($rows, (string) $key, $amount, $link->getPriceType(), (bool) $link->getId());
+                $this->addBundleItem($rows, (string) $key, $link, $priced ? $link->getPrice() : null);
             }
         }
 
@@ -93,18 +103,18 @@ class PriceRows
     }
 
     /**
-     * @return array<string, array{0: mixed, 1: string}>
+     * @return array<string, array{0: mixed, 1: string, 2: string}>
      */
     public function bundleItem(object $link): array
     {
         $rows = [];
-        $this->add($rows, (string) ($link->getId() ?: 'new'), $link->getPrice(), $link->getPriceType(), (bool) $link->getId());
+        $this->addBundleItem($rows, (string) ($link->getId() ?: 'new'), $link, $link->getPrice());
 
         return $rows;
     }
 
     /**
-     * @param array<string, array{0: mixed, 1: string}> $rows
+     * @param array<string, array{0: mixed, 1: string, 2: string}> $rows
      */
     public function hasPrice(array $rows): bool
     {
@@ -112,8 +122,8 @@ class PriceRows
     }
 
     /**
-     * @param array<string, array{0: mixed, 1: string}> $new
-     * @param array<string, array{0: mixed, 1: string}> $stored
+     * @param array<string, array{0: mixed, 1: string, 2: string}> $new
+     * @param array<string, array{0: mixed, 1: string, 2: string}> $stored
      * @return bool true when saving $new would not change a price
      */
     public function same(array $new, array $stored): bool
@@ -122,8 +132,12 @@ class PriceRows
             return false;
         }
 
-        foreach ($new as $key => [$amount, $type]) {
-            if ($type !== $stored[$key][1] || !ValueComparator::same($amount, $stored[$key][0])) {
+        foreach ($new as $key => [$amount, $type, $subject]) {
+            if (
+                $type !== $stored[$key][1]
+                || $subject !== $stored[$key][2]
+                || !ValueComparator::same($amount, $stored[$key][0])
+            ) {
                 return false;
             }
         }
@@ -132,10 +146,25 @@ class PriceRows
     }
 
     /**
-     * @param array<string, array{0: mixed, 1: string}> $rows
+     * @param array<string, array{0: mixed, 1: string, 2: string}> $rows
      */
-    private function add(array &$rows, string $key, mixed $amount, mixed $type, bool $identified): void
+    private function addBundleItem(array &$rows, string $key, object $link, mixed $amount): void
     {
+        $sku = strtolower((string) $link->getSku());
+        $this->add($rows, $key, $amount, $link->getPriceType(), $sku, (bool) $link->getId());
+    }
+
+    /**
+     * @param array<string, array{0: mixed, 1: string, 2: string}> $rows
+     */
+    private function add(
+        array &$rows,
+        string $key,
+        mixed $amount,
+        mixed $type,
+        string $subject,
+        bool $identified
+    ): void {
         if ($amount === null || $amount === '' || (is_numeric($amount) && (float) $amount === 0.0)) {
             if ($identified) {
                 $rows[$key] = self::NO_PRICE;
@@ -145,6 +174,6 @@ class PriceRows
         }
 
         // Bundle items say 0 or 1 where custom options say fixed or percent.
-        $rows[$key] = [$amount, in_array($type, [null, '', 0, '0', 'fixed'], true) ? 'fixed' : 'percent'];
+        $rows[$key] = [$amount, in_array($type, [null, '', 0, '0', 'fixed'], true) ? 'fixed' : 'percent', $subject];
     }
 }

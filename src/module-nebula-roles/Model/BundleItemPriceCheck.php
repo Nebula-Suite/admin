@@ -6,6 +6,12 @@ namespace Nebula\Roles\Model;
 
 use Magento\Authorization\Model\UserContextInterface;
 use Magento\Bundle\Api\ProductLinkManagementInterface;
+use Magento\Bundle\Model\Product\Price as BundlePrice;
+use Magento\Catalog\Api\Data\ProductInterface;
+use Magento\Catalog\Api\ProductRepositoryInterface;
+use Magento\Catalog\Model\Product;
+use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\EntityManager\MetadataPool;
 use Magento\Framework\Exception\AuthorizationException;
 use Nebula\Form\Model\Field\FieldAclGuard;
 
@@ -18,7 +24,10 @@ class BundleItemPriceCheck
         private readonly FieldAclGuard $guard,
         private readonly UserContextInterface $userContext,
         private readonly ProductLinkManagementInterface $linkManagement,
-        private readonly PriceRows $priceRows
+        private readonly PriceRows $priceRows,
+        private readonly ProductRepositoryInterface $productRepository,
+        private readonly ResourceConnection $resource,
+        private readonly MetadataPool $metadataPool
     ) {
     }
 
@@ -56,23 +65,66 @@ class BundleItemPriceCheck
     }
 
     /**
-     * @param string|null $childSku null for every item in the option
+     * Every stored item with a price has to be among the ones that are kept.
+     *
      * @throws AuthorizationException
      */
-    public function assertRemovable(string $sku, int $optionId, ?string $childSku = null): void
+    public function assertItemRemovable(string $sku, int $optionId, string $childSku): void
     {
         if (!$this->isRestricted()) {
             return;
         }
 
-        foreach ($this->linkManagement->getChildren($sku, $optionId) as $link) {
-            if (
-                ($childSku === null || strcasecmp((string) $link->getSku(), $childSku) === 0)
-                && $this->priceRows->hasPrice($this->priceRows->bundleItem($link))
-            ) {
-                $this->refuse();
+        $kept = [];
+        foreach ($this->linkManagement->getChildren($sku) as $link) {
+            if ((int) $link->getOptionId() !== $optionId || strcasecmp((string) $link->getSku(), $childSku) !== 0) {
+                $kept[] = (int) $link->getId();
             }
         }
+
+        if (array_diff(array_keys($this->pricedItems($sku)), $kept) !== []) {
+            $this->refuse();
+        }
+    }
+
+    /**
+     * @throws AuthorizationException
+     */
+    public function assertOptionRemovable(string $sku, int $optionId): void
+    {
+        if ($this->isRestricted() && in_array($optionId, $this->pricedItems($sku), true)) {
+            $this->refuse();
+        }
+    }
+
+    /**
+     * Read from the tables, so that every stored item counts at any store view.
+     *
+     * @return array<int, int> option id by item id
+     */
+    private function pricedItems(string $sku): array
+    {
+        /** @var Product $product */
+        $product = $this->productRepository->get($sku, true);
+        if ((int) $product->getData('price_type') === BundlePrice::PRICE_TYPE_DYNAMIC) {
+            return [];
+        }
+
+        $connection = $this->resource->getConnection();
+        $select = $connection->select()
+            ->from(['item' => $this->resource->getTableName('catalog_product_bundle_selection')], ['selection_id', 'option_id'])
+            ->joinLeft(
+                ['website' => $this->resource->getTableName('catalog_product_bundle_selection_price')],
+                'website.selection_id = item.selection_id',
+                []
+            )
+            ->where(
+                'item.parent_product_id = ?',
+                (int) $product->getData($this->metadataPool->getMetadata(ProductInterface::class)->getLinkField())
+            )
+            ->where('item.selection_price_value <> 0 OR website.selection_price_value <> 0');
+
+        return array_map(intval(...), $connection->fetchPairs($select));
     }
 
     private function isRestricted(): bool
