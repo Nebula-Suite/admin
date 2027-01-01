@@ -8,7 +8,9 @@ use Magento\Catalog\Model\ResourceModel\Product as ProductResource;
 use Magento\CatalogImportExport\Model\Import\Product as ImportProduct;
 use Magento\CatalogInventory\Api\Data\StockItemInterface;
 use Magento\CatalogInventory\Api\StockRegistryInterface;
+use Magento\Eav\Model\Entity\Attribute\AbstractAttribute;
 use Magento\Framework\AuthorizationInterface;
+use Magento\ImportExport\Model\Import;
 use Nebula\Form\Model\Field\FieldAclGuard;
 use Nebula\Roles\Plugin\ProtectProductImport;
 use PHPUnit\Framework\TestCase;
@@ -44,14 +46,19 @@ class ProtectProductImportTest extends TestCase
      * @param array<int, array<string, mixed>> $rows
      * @return array<int, bool> row number => validation result after the plugin
      */
-    private function validate(array $deniedResources, array $rows, string $behavior = 'append'): array
-    {
-        $subject = $this->subject($behavior);
+    private function validate(
+        array $deniedResources,
+        array $rows,
+        string $behavior = 'append',
+        string $separator = ',',
+        bool $enclosed = false
+    ): array {
+        $subject = $this->subject($behavior, $separator, $enclosed);
         $plugin = $this->plugin($deniedResources);
 
         $results = [];
         foreach ($rows as $number => $row) {
-            $results[$number] = $plugin->afterValidateRow($subject, true, $row, $number);
+            $results[$number] = $plugin->afterValidateRow($subject, true, $row + ['product_type' => 'simple'], $number);
         }
 
         return $results;
@@ -93,9 +100,19 @@ class ProtectProductImportTest extends TestCase
         return new ProtectProductImport(new FieldAclGuard($authorization, self::MAP), $resource, $stock);
     }
 
-    private function subject(string $behavior): ImportProduct
+    /**
+     * Core's own reading of additional_attributes is private, so it runs for real on this mock.
+     */
+    private function subject(string $behavior, string $separator = ',', bool $enclosed = false): ImportProduct
     {
+        $attribute = $this->createMock(AbstractAttribute::class);
+        $attribute->method('getFrontendInput')->willReturn('text');
+
         $subject = $this->createMock(ImportProduct::class);
+        $subject->method('getMultipleValueSeparator')->willReturn($separator);
+        $subject->method('retrieveAttributeByCode')->willReturn($attribute);
+        (new \ReflectionProperty(ImportProduct::class, '_parameters'))
+            ->setValue($subject, [Import::FIELDS_ENCLOSURE => $enclosed ? '1' : '0']);
         $subject->method('getBehavior')->willReturnCallback(fn (): string => $this->passBehavior ?? $behavior);
         $subject->method('addRowError')->willReturnCallback(
             function (string $code, int $row, ?string $col = null, ?string $message = null) use ($subject) {
@@ -200,6 +217,55 @@ class ProtectProductImportTest extends TestCase
         ]);
 
         $this->assertSame([false, false, false, true], $result);
+    }
+
+    public function testAdditionalAttributesAreReadWithTheSeparatorOfTheImport(): void
+    {
+        $denied = ['Nebula_Roles::product_price', 'Nebula_Roles::product_inventory'];
+        $result = $this->validate($denied, [
+            ['sku' => 'A', 'price' => '9.99', 'additional_attributes' => 'name=x,price=20|cost=4'],
+            ['sku' => 'A', 'qty' => '10', 'additional_attributes' => 'name=x,qty=3|color=red'],
+            ['sku' => 'A', 'additional_attributes' => 'name=x|price=9.99|qty=10'],
+            ['sku' => 'A', 'price' => '20', 'additional_attributes' => 'name=x,price=9.99'],
+            ['sku' => 'A', 'qty' => '11', 'additional_attributes' => 'name=x,qty=10'],
+            ['sku' => 'A', 'additional_attributes' => 'name=x|price=20'],
+        ], 'append', '|');
+
+        $this->assertSame([true, true, true, false, false, false], $result);
+    }
+
+    public function testEnclosedAdditionalAttributesAreReadWithoutTheirQuotes(): void
+    {
+        $denied = ['Nebula_Roles::product_price', 'Nebula_Roles::product_inventory'];
+        $result = $this->validate($denied, [
+            ['sku' => 'A', 'additional_attributes' => 'name="x, y",price="9.99",cost="4",qty="10"'],
+            ['sku' => 'A', 'price' => '9.99', 'additional_attributes' => 'name="x,price=20,z=1"'],
+            ['sku' => 'A', 'price' => '20', 'additional_attributes' => 'name="x,price=9.99,z=1"'],
+            ['sku' => 'A', 'qty' => '11', 'additional_attributes' => 'name="x,qty=10,z=1"'],
+            ['sku' => 'A', 'additional_attributes' => 'name="x",price="20"'],
+        ], 'append', ',', true);
+
+        $this->assertSame([true, true, false, false, false], $result);
+    }
+
+    public function testACodeThatCoreDoesNotKnowDoesNotReplaceTheColumn(): void
+    {
+        $result = $this->validate(['Nebula_Roles::product_price'], [
+            ['sku' => 'A', 'price' => '20', 'additional_attributes' => 'price =9.99'],
+            ['sku' => 'A', 'price' => '9.99', 'additional_attributes' => 'price =20'],
+        ]);
+
+        $this->assertSame([false, true], $result);
+    }
+
+    public function testARowThatCoreCannotReadIsRefused(): void
+    {
+        $result = $this->validate(['Nebula_Roles::product_price'], [
+            ['sku' => 'A', 'product_type' => null, 'additional_attributes' => 'color=red'],
+        ]);
+
+        $this->assertSame([false], $result);
+        $this->assertSame('additional_attributes', $this->errors[0][1]);
     }
 
     public function testReplaceTreatsBlankOrAbsentProtectedColumnAsAWipe(): void

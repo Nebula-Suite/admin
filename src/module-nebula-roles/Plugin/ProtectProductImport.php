@@ -27,6 +27,7 @@ use Nebula\Roles\Model\ValueComparator;
 class ProtectProductImport
 {
     private const ERROR_CODE = 'nebulaRolesProtectedField';
+    private const ADDITIONAL_ATTRIBUTES = 'additional_attributes';
 
     /** @var \WeakMap<ImportProduct, array<string, array<string, mixed>|null>> stored values by SKU, per running Replace */
     private \WeakMap $replacing;
@@ -78,8 +79,21 @@ class ProtectProductImport
             return true;
         }
 
+        $written = $this->readAsCore($subject, $rowData);
+
+        if ($written === null) {
+            $subject->addRowError(
+                self::ERROR_CODE,
+                (int) $rowNum,
+                self::ADDITIONAL_ATTRIBUTES,
+                (string) __('The additional attributes of this row cannot be read, so your permissions cannot be checked.')
+            );
+
+            return false;
+        }
+
         $replace = $subject->getBehavior() === Import::BEHAVIOR_REPLACE;
-        $submitted = $this->submittedValues($rowData, $protected, $replace);
+        $submitted = $this->submittedValues($written, $protected, $replace);
         $stored = isset($this->replacing[$subject])
             ? $this->valuesBeforeReplace($subject, $sku, $protected)
             : ($submitted === [] ? null : $this->storedValues($sku, array_keys($submitted)));
@@ -100,9 +114,26 @@ class ProtectProductImport
     }
 
     /**
-     * The value the row ends up with for each protected attribute, resolved as core does: codes are
-     * lowercased and additional_attributes overrides the column of the same name.
+     * The row with additional_attributes taken apart by core itself. How it is split depends on the separator
+     * and enclosure chosen for the import, so a reading of our own could judge other values than core writes.
      *
+     * @param array<string, mixed> $rowData
+     * @return array<string, mixed>|null null when core cannot read it
+     */
+    private function readAsCore(ImportProduct $subject, array $rowData): ?array
+    {
+        if (empty($rowData[self::ADDITIONAL_ATTRIBUTES])) {
+            return $rowData;
+        }
+
+        try {
+            return (new \ReflectionMethod(ImportProduct::class, '_parseAdditionalAttributes'))->invoke($subject, $rowData);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
      * Replace deletes and recreates the product, so there a blank or absent column is a real value
      * (empty) and is kept. Otherwise blank means not submitted and is dropped.
      *
@@ -112,22 +143,10 @@ class ProtectProductImport
      */
     private function submittedValues(array $rowData, array $protected, bool $replace): array
     {
-        $values = [];
-
-        foreach ($rowData as $code => $value) {
-            if (is_scalar($value)) {
-                $values[strtolower((string) $code)] = trim((string) $value);
-            }
-        }
-
-        foreach (explode(',', (string) ($rowData['additional_attributes'] ?? '')) as $pair) {
-            [$code, $value] = array_pad(explode('=', $pair, 2), 2, '');
-            $values[strtolower(trim($code))] = trim($value);
-        }
-
         $effective = [];
         foreach ($protected as $code) {
-            $value = $values[strtolower($code)] ?? '';
+            $value = $rowData[$code] ?? '';
+            $value = is_scalar($value) ? trim((string) $value) : (string) json_encode($value);
             if ($replace || $value !== '') {
                 $effective[$code] = $value;
             }

@@ -39,6 +39,7 @@
 
 ### Fixed
 
+- Product import: the check on the price and stock permissions reads `additional_attributes` with the separator and the fields enclosure chosen for that import. A file that uses either and leaves those values unchanged is no longer refused.
 - Product import: with "Replace", a product whose price and stock fields are unchanged in the file is put back for every role that may import, and a product with only one of the price fields filled accepts its own stored value.
 - Landing pages: a page that a hub lists for the first time leaves the page cache when the hub is saved, so its breadcrumb shows the hub.
 - Admin components no longer start twice: "+ Condition" in a widget's conditions adds one row, and signing in with a passkey asks for it once and keeps "Use passkey" after a cancel.
