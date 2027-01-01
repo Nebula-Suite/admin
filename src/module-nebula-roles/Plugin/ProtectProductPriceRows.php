@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Nebula\Roles\Plugin;
 
-use Magento\Authorization\Model\UserContextInterface;
 use Magento\Bundle\Api\Data\OptionInterface;
 use Magento\Bundle\Model\Product\Price as BundlePrice;
 use Magento\Bundle\Model\Product\Type as BundleType;
@@ -12,30 +11,36 @@ use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Controller\Adminhtml\Product\Initialization\Helper;
 use Magento\Catalog\Model\Product;
+use Magento\Downloadable\Model\Product\Type as DownloadableType;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Exception\AuthorizationException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Store\Model\StoreManagerInterface;
 use Nebula\Form\Model\Field\FieldAclGuard;
+use Nebula\Roles\Model\ActingUser;
 use Nebula\Roles\Model\CustomOptionPriceCheck;
+use Nebula\Roles\Model\DownloadableLinkPriceCheck;
 use Nebula\Roles\Model\PricedBundleItems;
 use Nebula\Roles\Model\PriceRows;
+use Nebula\Roles\Model\ValueComparator;
 
 /**
  * Asks for the price permission on the prices that are rows of their own rather than product attributes:
- * tier prices, custom option prices and bundle item prices. Values sent back unchanged are accepted.
+ * tier prices, custom option prices, bundle item prices and downloadable link prices. Also on the
+ * attributes that decide which of those prices count. Values sent back unchanged are accepted.
  */
 class ProtectProductPriceRows
 {
     public function __construct(
         private readonly FieldAclGuard $guard,
         private readonly ProductRepositoryInterface $productRepository,
-        private readonly UserContextInterface $userContext,
+        private readonly ActingUser $actingUser,
         private readonly StoreManagerInterface $storeManager,
         private readonly RequestInterface $request,
         private readonly PriceRows $priceRows,
         private readonly PricedBundleItems $pricedBundleItems,
-        private readonly CustomOptionPriceCheck $customOptions
+        private readonly CustomOptionPriceCheck $customOptions,
+        private readonly DownloadableLinkPriceCheck $linkPrices
     ) {
     }
 
@@ -99,7 +104,7 @@ class ProtectProductPriceRows
 
     private function isRestricted(): bool
     {
-        return (bool) $this->userContext->getUserId() && !$this->guard->isEditable('price');
+        return $this->actingUser->getUserId() !== null && !$this->guard->isEditable('price');
     }
 
     /**
@@ -142,7 +147,40 @@ class ProtectProductPriceRows
             $this->refuse('options');
         }
 
+        $this->assertPriceModesUnchanged($product, $stored);
         $this->assertBundleUnchanged($product, $stored);
+        $this->assertLinksUnchanged($product, $stored);
+    }
+
+    /** A new product has no price yet that its mode could change. */
+    private function assertPriceModesUnchanged(Product $product, ?Product $stored): void
+    {
+        foreach ($stored === null ? [] : PriceRows::PRICE_MODES as $code) {
+            // A web API request brings these as custom attributes, which hasData() does not see.
+            if (
+                ($product->hasData($code) || $product->getCustomAttribute($code) !== null)
+                && !ValueComparator::same($product->getData($code) ?: 0, $stored->getData($code) ?: 0)
+            ) {
+                $this->refuse($code);
+            }
+        }
+    }
+
+    /**
+     * Checked before anything is written, as core saves the links one by one and deletes the stored ones
+     * that are left out.
+     */
+    private function assertLinksUnchanged(Product $product, ?Product $stored): void
+    {
+        $links = $this->downloadableLinks($product);
+
+        // The same condition core's save handlers write the links under.
+        if (!$links || ($product->getData('type_id') ?? $stored?->getTypeId()) !== DownloadableType::TYPE_DOWNLOADABLE) {
+            return;
+        }
+
+        $this->linkPrices->assertUnchanged($links, (int) $product->getStore()->getWebsiteId(), $stored === null);
+        $this->linkPrices->assertPricedKept($links, $stored === null ? [] : $this->downloadableLinks($stored) ?? []);
     }
 
     private function assertBundleUnchanged(Product $product, ?Product $stored): void
@@ -170,7 +208,7 @@ class ProtectProductPriceRows
         if (
             $this->priceRows->repeatsBundleOption($options)
             || !$this->priceRows->same($new, $old)
-            || $stored !== null && $this->removesPricedItem($options, $stored)
+            || $stored !== null && $this->losesPricedItem($options, $stored)
         ) {
             $this->refuse('bundle_selections');
         }
@@ -199,15 +237,24 @@ class ProtectProductPriceRows
 
     /**
      * Core removes an item together with every item it does not list, in any option of the bundle, and an
-     * option together with all items in it.
+     * option together with all items in it. An item that gets another product keeps its prices, including
+     * those of other websites.
      *
      * @param \Magento\Bundle\Api\Data\OptionInterface[] $options
      */
-    private function removesPricedItem(array $options, Product $stored): bool
+    private function losesPricedItem(array $options, Product $stored): bool
     {
         $priced = $this->pricedBundleItems->get($stored);
         if ($priced === []) {
             return false;
+        }
+
+        $swapped = $this->priceRows->itemsWithAnotherProduct(
+            $this->links($options),
+            $this->links((array) $this->bundleOptions($stored))
+        );
+        if (array_intersect($swapped, array_keys($priced)) !== []) {
+            return true;
         }
 
         $kept = $this->itemOptions($options);
@@ -218,6 +265,18 @@ class ProtectProductPriceRows
         $keptOptions = array_map(static fn (object $option): int => (int) $option->getOptionId(), $options);
 
         return array_diff($priced, $keptOptions) !== [];
+    }
+
+    /**
+     * @param \Magento\Bundle\Api\Data\OptionInterface[] $options
+     * @return \Magento\Bundle\Api\Data\LinkInterface[]
+     */
+    private function links(array $options): array
+    {
+        return array_merge(...array_values(array_map(
+            static fn (object $option): array => array_values($option->getProductLinks() ?? []),
+            $options
+        )));
     }
 
     /**
@@ -248,6 +307,17 @@ class ProtectProductPriceRows
         $extension = $product->getExtensionAttributes();
 
         return $extension?->getBundleProductOptions();
+    }
+
+    /**
+     * @return \Magento\Downloadable\Api\Data\LinkInterface[]|null
+     */
+    private function downloadableLinks(Product $product): ?array
+    {
+        /** @var \Magento\Catalog\Api\Data\ProductExtensionInterface|null $extension */
+        $extension = $product->getExtensionAttributes();
+
+        return $extension?->getDownloadableProductLinks();
     }
 
     /** A dynamic bundle takes its prices from the products in it. */

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Nebula\Roles\Test\Unit\Plugin;
 
-use Magento\Authorization\Model\UserContextInterface;
 use Magento\Bundle\Model\Link;
 use Magento\Bundle\Model\Option;
 use Magento\Catalog\Api\Data\ProductExtension;
@@ -13,11 +12,14 @@ use Magento\Catalog\Controller\Adminhtml\Product\Initialization\Helper;
 use Magento\Catalog\Model\Product;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\Api\AttributeInterface;
 use Magento\Framework\Exception\AuthorizationException;
 use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Nebula\Form\Model\Field\FieldAclGuard;
+use Nebula\Roles\Model\ActingUser;
 use Nebula\Roles\Model\CustomOptionPriceCheck;
+use Nebula\Roles\Model\DownloadableLinkPriceCheck;
 use Nebula\Roles\Model\PricedBundleItems;
 use Nebula\Roles\Model\PriceRows;
 use Nebula\Roles\Plugin\ProtectProductPriceRows;
@@ -173,6 +175,39 @@ final class ProtectProductPriceRowsTest extends TestCase
             ->beforeSave($products, $this->bundle($options));
     }
 
+    /**
+     * @return array<string, array{0: array<int, int>, 1: bool}>
+     */
+    public static function swappedItems(): array
+    {
+        return [
+            'no price anywhere' => [[], true],
+            'another item priced' => [[9 => 1], true],
+            'priced at another website' => [[5 => 1], false],
+        ];
+    }
+
+    /**
+     * @param array<int, int> $priced option id by item id, as stored
+     */
+    #[DataProvider('swappedItems')]
+    public function testAPricedItemKeepsItsProduct(array $priced, bool $allowed): void
+    {
+        if ($allowed) {
+            $this->expectNotToPerformAssertions();
+        } else {
+            $this->expectException(AuthorizationException::class);
+        }
+
+        $products = $this->createStub(ProductRepositoryInterface::class);
+        $products->method('getById')->willReturn($this->bundle([[1, [4, 5]]]));
+        $pricedItems = $this->createStub(PricedBundleItems::class);
+        $pricedItems->method('get')->willReturn($priced);
+
+        $this->plugin($this->createStub(Http::class), false, $products, $pricedItems)
+            ->beforeSave($products, $this->bundle([[1, [4, 5]]], [5 => 'other']));
+    }
+
     public function testThePriceRightAllowsAnyRows(): void
     {
         $product = $this->createMock(Product::class);
@@ -197,13 +232,18 @@ final class ProtectProductPriceRowsTest extends TestCase
 
     /**
      * @param array<int, array{0: int, 1: int[]|null}> $options option and item ids; item 4 has a price
+     * @param array<int, string> $skus by item id, where they are not the default
      */
-    private function bundle(array $options): Product
+    private function bundle(array $options, array $skus = []): Product
     {
         $bundleOptions = [];
         foreach ($options as [$optionId, $itemIds]) {
             $links = $itemIds === null ? null : array_map(
-                fn (int $id): Link => $this->bare(Link::class)->setData(['id' => $id, 'price' => $id === 4 ? 2 : 0]),
+                fn (int $id): Link => $this->bare(Link::class)->setData([
+                    'id' => $id,
+                    'sku' => $skus[$id] ?? 'item-' . $id,
+                    'price' => $id === 4 ? 2 : 0,
+                ]),
                 $itemIds
             );
             $bundleOptions[] = $this->bare(Option::class)->setData(['option_id' => $optionId, 'product_links' => $links]);
@@ -219,10 +259,22 @@ final class ProtectProductPriceRowsTest extends TestCase
             {
                 return $this->options;
             }
+
+            public function getDownloadableProductLinks(): ?array
+            {
+                return null;
+            }
         };
         $product = $this->getStubBuilder(Product::class)
             ->disableOriginalConstructor()
-            ->onlyMethods(['getId', 'getSku', 'getStoreId', 'getTypeId', 'getExtensionAttributes'])
+            ->onlyMethods([
+                'getId',
+                'getSku',
+                'getStoreId',
+                'getTypeId',
+                'getExtensionAttributes',
+                'getCustomAttribute',
+            ])
             ->getStub();
         $product->method('getId')->willReturn(1);
         $product->method('getExtensionAttributes')->willReturn($extension);
@@ -240,6 +292,61 @@ final class ProtectProductPriceRowsTest extends TestCase
         return (new \ReflectionClass($class))->newInstanceWithoutConstructor();
     }
 
+    /**
+     * @return array<string, array{0: string, 1: mixed, 2: mixed, 3: bool, 4?: bool}>
+     */
+    public static function priceModes(): array
+    {
+        return [
+            'another bundle price type' => ['price_type', '1', '0', false],
+            'another bundle price type over the web API' => ['price_type', '1', '0', false, true],
+            'the same bundle price type over the web API' => ['price_type', '1', '1', true, true],
+            'no bundle price type over the web API' => ['price_type', '1', null, false, true],
+            'the same bundle price type' => ['price_type', '1', 1, true],
+            'links that start to cost extra' => ['links_purchased_separately', null, '1', false],
+            'links that stay included' => ['links_purchased_separately', null, '0', true],
+        ];
+    }
+
+    #[DataProvider('priceModes')]
+    public function testWhatDecidesWhichPricesCountStaysAsStored(
+        string $code,
+        mixed $stored,
+        mixed $sent,
+        bool $allowed,
+        bool $asCustomAttribute = false
+    ): void {
+        $with = function (mixed $value, bool $asCustomAttribute = false) use ($code): Product {
+            $product = $this->createStub(Product::class);
+            $product->method('getId')->willReturn(7);
+            $product->method('hasData')->willReturnCallback(
+                static fn (string $key): bool => $key === $code && !$asCustomAttribute
+            );
+            $product->method('getCustomAttribute')->willReturnCallback(
+                fn (string $key): ?AttributeInterface => $key === $code && $asCustomAttribute
+                    ? $this->createStub(AttributeInterface::class)
+                    : null
+            );
+            $product->method('getData')->willReturnCallback(
+                static fn (string $key): mixed => $key === $code ? $value : null
+            );
+
+            return $product;
+        };
+        $repository = $this->createStub(ProductRepositoryInterface::class);
+        $repository->method('getById')->willReturn($with($stored));
+
+        if (!$allowed) {
+            $this->expectException(AuthorizationException::class);
+        }
+
+        $product = $with($sent, $asCustomAttribute);
+        $this->assertSame(
+            [$product, null],
+            $this->plugin($this->createStub(Http::class), false, $repository)->beforeSave($repository, $product)
+        );
+    }
+
     private function plugin(
         Http $request,
         bool $editable,
@@ -248,7 +355,7 @@ final class ProtectProductPriceRowsTest extends TestCase
     ): ProtectProductPriceRows {
         $guard = $this->createStub(FieldAclGuard::class);
         $guard->method('isEditable')->willReturn($editable);
-        $user = $this->createStub(UserContextInterface::class);
+        $user = $this->createStub(ActingUser::class);
         $user->method('getUserId')->willReturn(5);
         $stores = $this->createStub(StoreManagerInterface::class);
         $stores->method('getStore')->willReturnCallback(function (mixed $id): StoreInterface {
@@ -266,7 +373,8 @@ final class ProtectProductPriceRowsTest extends TestCase
             $request,
             new PriceRows(),
             $pricedItems ?? $this->createStub(PricedBundleItems::class),
-            new CustomOptionPriceCheck(new PriceRows(), $this->createStub(ResourceConnection::class))
+            new CustomOptionPriceCheck(new PriceRows(), $this->createStub(ResourceConnection::class)),
+            new DownloadableLinkPriceCheck($guard, $user, $this->createStub(ResourceConnection::class))
         );
     }
 }

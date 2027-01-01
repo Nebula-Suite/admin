@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Nebula\Roles\Test\Unit\Plugin;
 
-use Magento\Authorization\Model\UserContextInterface;
 use Magento\Catalog\Api\Data\ProductCustomOptionInterface;
 use Magento\Catalog\Api\ProductCustomOptionRepositoryInterface;
 use Magento\Framework\App\ResourceConnection;
@@ -12,6 +11,7 @@ use Magento\Framework\DB\Adapter\AdapterInterface;
 use Magento\Framework\DB\Select;
 use Magento\Framework\Exception\AuthorizationException;
 use Nebula\Form\Model\Field\FieldAclGuard;
+use Nebula\Roles\Model\ActingUser;
 use Nebula\Roles\Model\CustomOptionPriceCheck;
 use Nebula\Roles\Model\PriceRows;
 use Nebula\Roles\Plugin\ProtectCustomOptionPrices;
@@ -70,7 +70,7 @@ final class ProtectCustomOptionPricesTest extends TestCase
     {
         $guard = $this->createStub(FieldAclGuard::class);
         $guard->method('isEditable')->willReturn($editable);
-        $user = $this->createStub(UserContextInterface::class);
+        $user = $this->createStub(ActingUser::class);
         $user->method('getUserId')->willReturn(5);
 
         $select = $this->createStub(Select::class);

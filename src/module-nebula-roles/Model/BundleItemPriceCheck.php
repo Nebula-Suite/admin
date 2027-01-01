@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Nebula\Roles\Model;
 
-use Magento\Authorization\Model\UserContextInterface;
 use Magento\Bundle\Api\ProductLinkManagementInterface;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Model\Product;
@@ -18,7 +17,7 @@ class BundleItemPriceCheck
 {
     public function __construct(
         private readonly FieldAclGuard $guard,
-        private readonly UserContextInterface $userContext,
+        private readonly ActingUser $actingUser,
         private readonly ProductLinkManagementInterface $linkManagement,
         private readonly PriceRows $priceRows,
         private readonly ProductRepositoryInterface $productRepository,
@@ -60,6 +59,11 @@ class BundleItemPriceCheck
             if (!$this->priceRows->same($this->priceRows->bundleItem($new), $old)) {
                 $this->refuse();
             }
+        }
+
+        $swapped = $this->priceRows->itemsWithAnotherProduct($links, $stored);
+        if ($swapped !== [] && array_intersect($swapped, array_keys($this->pricedItems($sku))) !== []) {
+            $this->refuse();
         }
     }
 
@@ -109,7 +113,7 @@ class BundleItemPriceCheck
 
     private function isRestricted(): bool
     {
-        return (bool) $this->userContext->getUserId() && !$this->guard->isEditable('price');
+        return $this->actingUser->getUserId() !== null && !$this->guard->isEditable('price');
     }
 
     private function refuse(): never

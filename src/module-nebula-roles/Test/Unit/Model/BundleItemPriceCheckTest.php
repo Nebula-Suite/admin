@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Nebula\Roles\Test\Unit\Model;
 
-use Magento\Authorization\Model\UserContextInterface;
 use Magento\Bundle\Api\ProductLinkManagementInterface;
 use Magento\Bundle\Model\Link;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Model\Product;
 use Magento\Framework\Exception\AuthorizationException;
 use Nebula\Form\Model\Field\FieldAclGuard;
+use Nebula\Roles\Model\ActingUser;
 use Nebula\Roles\Model\BundleItemPriceCheck;
 use Nebula\Roles\Model\PricedBundleItems;
 use Nebula\Roles\Model\PriceRows;
@@ -70,6 +70,34 @@ final class BundleItemPriceCheckTest extends TestCase
     /**
      * @return array<string, array{0: string, 1: array<int, int>, 2: bool}>
      */
+    public static function products(): array
+    {
+        return [
+            'another product, no price anywhere' => ['other', [4 => 1], true],
+            'another product, priced at another website' => ['other', [5 => 1], false],
+            'the same product, priced at another website' => ['FREE', [5 => 1], true],
+        ];
+    }
+
+    /**
+     * @param array<int, int> $priced option id by item id, as stored
+     */
+    #[DataProvider('products')]
+    public function testAPricedItemKeepsItsProduct(string $sku, array $priced, bool $allowed): void
+    {
+        if ($allowed) {
+            $this->expectNotToPerformAssertions();
+        } else {
+            $this->expectException(AuthorizationException::class);
+        }
+
+        $this->check(false, $priced)
+            ->assertUnchanged('bundle', [$this->link(['id' => 5, 'sku' => $sku, 'price' => 0])]);
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: array<int, int>, 2: bool}>
+     */
     public static function removals(): array
     {
         return [
@@ -123,7 +151,7 @@ final class BundleItemPriceCheckTest extends TestCase
     {
         $guard = $this->createStub(FieldAclGuard::class);
         $guard->method('isEditable')->willReturn($editable);
-        $user = $this->createStub(UserContextInterface::class);
+        $user = $this->createStub(ActingUser::class);
         $user->method('getUserId')->willReturn(5);
         $links = $this->createStub(ProductLinkManagementInterface::class);
         $links->method('getChildren')->willReturn([
