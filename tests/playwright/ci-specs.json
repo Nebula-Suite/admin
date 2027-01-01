@@ -29,6 +29,7 @@
         "confirm-labels.spec.ts",
         "content-buttons.spec.ts",
         "customer-create-order.spec.ts",
+        "customer-reset-email.spec.ts",
         "email-editor.spec.ts",
         "form-delete-buttons.spec.ts",
         "email-preview-document.spec.ts",
