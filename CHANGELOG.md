@@ -39,6 +39,7 @@
 
 ### Fixed
 
+- The PayPal Settlement and Refresh Statistics lists ask for the same right as their pages.
 - CMS block form: a role with the block right sees and saves its fields. The form asked for the right to save pages, so it was empty without that right, and a role with only the page right got the form on the page that refused it (Nebula-Suite/admin#256).
 - Landing pages: a page that a hub lists for the first time leaves the page cache when the hub is saved, so its breadcrumb shows the hub.
 - Admin components no longer start twice: "+ Condition" in a widget's conditions adds one row, and signing in with a passkey asks for it once and keeps "Use passkey" after a cancel.
