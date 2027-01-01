@@ -36,6 +36,7 @@
 
 ### Fixed
 
+- SOAP service description could not be generated while the landing page module was enabled. This also affected the services of other modules.
 - Admin components no longer start twice: "+ Condition" in a widget's conditions adds one row, and signing in with a passkey asks for it once and keeps "Use passkey" after a cancel.
 - Grid date columns show a bare four-digit value as that year, not as the current year.
 - Product form: a role without the "Edit product price" permission can save a product at a store view again when its special price or special price dates use the default value. A changed price is still refused.
