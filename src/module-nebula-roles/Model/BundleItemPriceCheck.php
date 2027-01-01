@@ -36,6 +36,10 @@ class BundleItemPriceCheck
             return;
         }
 
+        if ($this->priceRows->repeatsBundleItem($links)) {
+            $this->refuse();
+        }
+
         /** @var array<int, object> $stored */
         $stored = [];
         foreach ($this->linkManagement->getChildren($sku) as $link) {

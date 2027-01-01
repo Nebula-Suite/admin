@@ -16,6 +16,8 @@ use PHPUnit\Framework\TestCase;
 /** Options 1 and 2 are free at the opened store view; 1 and value 21 have a price at another one. */
 final class CustomOptionPriceCheckTest extends TestCase
 {
+    private const STORED = [1 => ['field', []], 2 => ['select', [21, 22]], 3 => ['field', []]];
+
     /**
      * @return array<string, array{0: array<int, array{0: string, 1: int[]}>, 1: bool}>
      */
@@ -40,6 +42,57 @@ final class CustomOptionPriceCheckTest extends TestCase
     #[DataProvider('saves')]
     public function testPricesOfOtherStoreViewsStay(array $options, bool $changes): void
     {
+        $this->assertSame($changes, $this->changesPrice($this->options($options)));
+    }
+
+    /**
+     * Core saves the entries one after the other, so the last one counts and each can remove rows.
+     *
+     * @return array<string, array{0: array<int, array<string, mixed>>, 1: bool}>
+     */
+    public static function extraEntries(): array
+    {
+        return [
+            'an option again' => [[['option_id' => 3, 'type' => 'field']], true],
+            'an option again, written differently' => [[['option_id' => '03', 'type' => 'field']], true],
+            'a value again in a new option' => [
+                [['type' => 'select', 'values' => [['option_type_id' => 22], ['option_type_id' => 22]]]],
+                true,
+            ],
+            'two new options with new values' => [
+                [
+                    ['type' => 'select', 'values' => [['price' => 0], ['option_type_id' => '', 'price' => 0]]],
+                    ['option_id' => '', 'type' => 'field'],
+                ],
+                false,
+            ],
+        ];
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $entries
+     */
+    #[DataProvider('extraEntries')]
+    public function testAnEntryMayNotBeRepeated(array $entries, bool $changes): void
+    {
+        $extra = array_map(static fn (array $data): DataObject => new DataObject($data), $entries);
+
+        $this->assertSame($changes, $this->changesPrice([...$this->options(self::STORED), ...$extra]));
+    }
+
+    public function testThePriceScopeOfAnOptionStays(): void
+    {
+        $options = $this->options(self::STORED);
+        $options[0]->setData('scope', ['price' => '1']);
+
+        $this->assertTrue($this->changesPrice($options));
+    }
+
+    /**
+     * @param DataObject[] $options
+     */
+    private function changesPrice(array $options): bool
+    {
         $select = $this->createStub(Select::class);
         $select->method('from')->willReturnSelf();
         $select->method('join')->willReturnSelf();
@@ -51,12 +104,8 @@ final class CustomOptionPriceCheckTest extends TestCase
         $resource = $this->createStub(ResourceConnection::class);
         $resource->method('getConnection')->willReturn($connection);
 
-        $stored = [1 => ['field', []], 2 => ['select', [21, 22]], 3 => ['field', []]];
-
-        $this->assertSame($changes, (new CustomOptionPriceCheck(new PriceRows(), $resource))->changesPrice(
-            $this->options($options),
-            $this->options($stored)
-        ));
+        return (new CustomOptionPriceCheck(new PriceRows(), $resource))
+            ->changesPrice($options, $this->options(self::STORED));
     }
 
     /**

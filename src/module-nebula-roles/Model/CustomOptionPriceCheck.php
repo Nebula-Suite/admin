@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Nebula\Roles\Model;
 
 use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\DataObject;
 
 /**
  * Compares custom options with the stored ones, whose prices can differ per store view.
@@ -24,6 +25,10 @@ class CustomOptionPriceCheck
      */
     public function changesPrice(array $new, array $stored): bool
     {
+        if ($this->priceRows->repeatsCustomOption($new) || $this->changesPriceScope($new)) {
+            return true;
+        }
+
         if (!$this->priceRows->same($this->priceRows->customOptions($new), $this->priceRows->customOptions($stored))) {
             return true;
         }
@@ -32,6 +37,22 @@ class CustomOptionPriceCheck
         $removed = array_diff_assoc($kinds, $this->priceRows->customOptionKinds($new));
 
         return $removed !== [] && array_intersect(array_keys($removed), $this->pricedKeys($stored)) !== [];
+    }
+
+    /**
+     * Core drops the default price of an option that says its price belongs to the website.
+     *
+     * @param object[] $options
+     */
+    private function changesPriceScope(array $options): bool
+    {
+        foreach ($options as $option) {
+            if ($option instanceof DataObject && $option->getData('scope', 'price')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

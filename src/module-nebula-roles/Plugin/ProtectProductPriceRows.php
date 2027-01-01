@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Nebula\Roles\Plugin;
 
 use Magento\Authorization\Model\UserContextInterface;
+use Magento\Bundle\Api\Data\OptionInterface;
 use Magento\Bundle\Model\Product\Price as BundlePrice;
 use Magento\Bundle\Model\Product\Type as BundleType;
 use Magento\Catalog\Api\Data\ProductInterface;
@@ -156,8 +157,9 @@ class ProtectProductPriceRows
             return;
         }
 
+        $options = $this->withStoredItems((array) $options, $stored);
         $new = $this->priceRows->bundleItems(
-            (array) $options,
+            $options,
             $this->hasItemPrices($product->getData('price_type') ?? $stored?->getData('price_type'))
         );
         $old = $stored === null ? [] : $this->priceRows->bundleItems(
@@ -166,11 +168,33 @@ class ProtectProductPriceRows
         );
 
         if (
-            !$this->priceRows->same($new, $old)
-            || $stored !== null && $this->removesPricedItem((array) $options, $stored)
+            $this->priceRows->repeatsBundleOption($options)
+            || !$this->priceRows->same($new, $old)
+            || $stored !== null && $this->removesPricedItem($options, $stored)
         ) {
             $this->refuse('bundle_selections');
         }
+    }
+
+    /**
+     * An option sent without its items keeps the stored ones.
+     *
+     * @param \Magento\Bundle\Api\Data\OptionInterface[] $options
+     * @return \Magento\Bundle\Api\Data\OptionInterface[]
+     */
+    private function withStoredItems(array $options, ?Product $stored): array
+    {
+        $links = [];
+        foreach ($stored === null ? [] : (array) $this->bundleOptions($stored) as $option) {
+            $links[(int) $option->getOptionId()] = $option->getProductLinks();
+        }
+
+        return array_map(
+            static fn (OptionInterface $option): OptionInterface => $option->getProductLinks() === null
+                ? (clone $option)->setProductLinks($links[(int) $option->getOptionId()] ?? null)
+                : $option,
+            $options
+        );
     }
 
     /**

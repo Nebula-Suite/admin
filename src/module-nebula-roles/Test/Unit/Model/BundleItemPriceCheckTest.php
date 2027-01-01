@@ -53,6 +53,20 @@ final class BundleItemPriceCheckTest extends TestCase
         $this->check(false)->assertUnchanged('bundle', [$this->link($item)]);
     }
 
+    public function testAnItemMayNotBeRepeated(): void
+    {
+        $this->expectException(AuthorizationException::class);
+
+        $this->check(false)->assertUnchanged('bundle', [$this->link(['id' => 5]), $this->link(['id' => '5'])]);
+    }
+
+    public function testNewItemsAreNotRepeats(): void
+    {
+        $this->expectNotToPerformAssertions();
+
+        $this->check(false)->assertUnchanged('bundle', [$this->link([]), $this->link([])]);
+    }
+
     /**
      * @return array<string, array{0: string, 1: array<int, int>, 2: bool}>
      */

@@ -130,22 +130,29 @@ final class ProtectProductPriceRowsTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<int, int[]>, 1: array<int, int>, 2: bool}>
+     * @return array<string, array{0: array<int, array{0: int, 1: int[]|null}>, 1: array<int, int>, 2: bool}>
      */
     public static function savedBundles(): array
     {
         return [
-            'unchanged, with a priced item that is not listed' => [[1 => [4, 5], 2 => [6]], [9 => 1], true],
-            'an item gone, nothing priced' => [[1 => [4], 2 => [6]], [], true],
-            'an item gone, with a priced one not listed in another option' => [[1 => [4], 2 => [6]], [9 => 2], false],
-            'an option gone, with a priced item not listed in it' => [[2 => [6]], [9 => 1], false],
-            'an item moved to another option' => [[1 => [4], 2 => [5, 6]], [5 => 1], false],
-            'an option without listed items gone' => [[1 => [4, 5], 2 => [6]], [9 => 3], false],
+            'unchanged, with a priced item that is not listed' => [[[1, [4, 5]], [2, [6]]], [4 => 1, 9 => 1], true],
+            'an item gone, nothing else priced' => [[[1, [4]], [2, [6]]], [4 => 1], true],
+            'an item gone, with a priced one not listed in another option' => [[[1, [4]], [2, [6]]], [9 => 2], false],
+            'an option gone, with a priced item not listed in it' => [[[2, [6]]], [9 => 1], false],
+            'an item moved to another option' => [[[1, [4]], [2, [5, 6]]], [5 => 1], false],
+            'an option without listed items gone' => [[[1, [4, 5]], [2, [6]]], [9 => 3], false],
+            'an option sent twice' => [[[1, [4, 5]], [1, [5]], [2, [6]]], [4 => 1], false],
+            'an item sent twice' => [[[1, [4, 5, 5]], [2, [6]]], [4 => 1], false],
+            'an item sent in two options' => [[[1, [4, 5]], [2, [5, 6]]], [4 => 1], false],
+            'two new options with new items' => [[[1, [4, 5]], [2, [6]], [0, [0, 0]], [0, [0]]], [4 => 1], true],
+            'items left out, which keeps them' => [[[1, null], [2, null]], [4 => 1, 9 => 2], true],
+            'an option gone, items of the other left out' => [[[2, null]], [4 => 1], false],
+            'no items' => [[[1, []], [2, [6]]], [4 => 1], false],
         ];
     }
 
     /**
-     * @param array<int, int[]> $options item ids by option id
+     * @param array<int, array{0: int, 1: int[]|null}> $options option and item ids
      * @param array<int, int> $priced option id by item id, as stored
      */
     #[DataProvider('savedBundles')]
@@ -158,7 +165,7 @@ final class ProtectProductPriceRowsTest extends TestCase
         }
 
         $products = $this->createStub(ProductRepositoryInterface::class);
-        $products->method('getById')->willReturn($this->bundle([1 => [4, 5], 2 => [6]]));
+        $products->method('getById')->willReturn($this->bundle([[1, [4, 5]], [2, [6]]]));
         $pricedItems = $this->createStub(PricedBundleItems::class);
         $pricedItems->method('get')->willReturn($priced);
 
@@ -189,14 +196,14 @@ final class ProtectProductPriceRowsTest extends TestCase
     }
 
     /**
-     * @param array<int, int[]> $options item ids by option id
+     * @param array<int, array{0: int, 1: int[]|null}> $options option and item ids; item 4 has a price
      */
     private function bundle(array $options): Product
     {
         $bundleOptions = [];
-        foreach ($options as $optionId => $itemIds) {
-            $links = array_map(
-                fn (int $id): Link => $this->bare(Link::class)->setData(['id' => $id, 'price' => 0]),
+        foreach ($options as [$optionId, $itemIds]) {
+            $links = $itemIds === null ? null : array_map(
+                fn (int $id): Link => $this->bare(Link::class)->setData(['id' => $id, 'price' => $id === 4 ? 2 : 0]),
                 $itemIds
             );
             $bundleOptions[] = $this->bare(Option::class)->setData(['option_id' => $optionId, 'product_links' => $links]);

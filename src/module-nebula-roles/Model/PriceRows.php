@@ -133,6 +133,56 @@ class PriceRows
     }
 
     /**
+     * Core saves the entries of one option one after the other, so none of them says what is left in the end.
+     *
+     * @param object[] $options custom options, as for customOptions()
+     */
+    public function repeatsCustomOption(array $options): bool
+    {
+        $valueIds = [];
+        foreach ($options as $option) {
+            foreach ($this->optionValues($option) as $value) {
+                $valueIds[] = is_array($value) ? $value['option_type_id'] ?? null : $value->getOptionTypeId();
+            }
+        }
+
+        return $this->repeats(array_map(static fn (object $option): mixed => $option->getOptionId(), $options))
+            || $this->repeats($valueIds);
+    }
+
+    /**
+     * @param \Magento\Bundle\Api\Data\OptionInterface[] $options
+     */
+    public function repeatsBundleOption(array $options): bool
+    {
+        $links = array_map(
+            static fn (object $option): array => array_values($option->getProductLinks() ?? []),
+            array_values($options)
+        );
+
+        return $this->repeats(array_map(static fn (object $option): mixed => $option->getOptionId(), $options))
+            || $this->repeatsBundleItem(array_merge(...$links));
+    }
+
+    /**
+     * @param object[] $links bundle links
+     */
+    public function repeatsBundleItem(array $links): bool
+    {
+        return $this->repeats(array_map(static fn (object $link): mixed => $link->getId(), $links));
+    }
+
+    /**
+     * @param array<int|string, mixed> $ids of stored rows, empty for a new one
+     */
+    private function repeats(array $ids): bool
+    {
+        $ids = array_filter(array_map(intval(...), $ids));
+
+        return count($ids) !== count(array_unique($ids));
+    }
+
+    /**
      * @param array<string, array{0: mixed, 1: string, 2: string}> $rows
      */
     private function hasPrice(array $rows): bool
