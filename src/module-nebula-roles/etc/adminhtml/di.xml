@@ -28,6 +28,13 @@
                 sortOrder="100"/>
     </type>
 
+    <!-- Before every plugin that settles the type without calling the next one, so this still runs after it. -->
+    <type name="Magento\Catalog\Model\Product\TypeTransitionManager">
+        <plugin name="nebula_roles_keep_priced_downloadable_links"
+                type="Nebula\Roles\Plugin\ProtectProductPriceRows"
+                sortOrder="-200"/>
+    </type>
+
     <type name="Magento\Catalog\Model\Product\Copier">
         <plugin name="nebula_roles_keep_tier_prices_on_duplicate"
                 type="Nebula\Roles\Plugin\KeepTierPricesOnDuplicate"/>

@@ -11,6 +11,7 @@ use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Controller\Adminhtml\Product\Initialization\Helper;
 use Magento\Catalog\Model\Product;
+use Magento\Catalog\Model\Product\TypeTransitionManager;
 use Magento\Downloadable\Model\Product\Type as DownloadableType;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Exception\AuthorizationException;
@@ -83,6 +84,32 @@ class ProtectProductPriceRows
         }
 
         return $result;
+    }
+
+    /**
+     * The admin form settles the product type here, after the helper. A downloadable product keeps its priced
+     * links: without any link row they are deleted, and as another type it no longer sells them.
+     *
+     * @param TypeTransitionManager $subject
+     * @param mixed $result
+     * @param Product $product
+     * @return void
+     * @throws AuthorizationException
+     */
+    public function afterProcessProduct(TypeTransitionManager $subject, mixed $result, Product $product): void
+    {
+        if ($product->getOrigData('type_id') !== DownloadableType::TYPE_DOWNLOADABLE || !$this->isRestricted()) {
+            return;
+        }
+
+        $links = $product->getTypeId() === DownloadableType::TYPE_DOWNLOADABLE
+            ? $this->downloadableLinks($product)
+            : [];
+        $stored = $links === [] ? $this->storedProduct($product) : null;
+
+        if ($stored !== null) {
+            $this->linkPrices->assertPricedKept([], $this->downloadableLinks($stored) ?? []);
+        }
     }
 
     /**

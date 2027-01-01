@@ -7,6 +7,7 @@ namespace Nebula\Roles\Test\Unit;
 use Nebula\Form\Model\Field\FieldAclGuard;
 use Nebula\Roles\Model\ActingUser;
 use Nebula\Roles\Plugin\ProtectProductAttributes;
+use Nebula\Roles\Plugin\ProtectProductPriceRows;
 use Nebula\Roles\Plugin\RunJobAsItsUser;
 use PHPUnit\Framework\TestCase;
 
@@ -36,6 +37,13 @@ final class PluginAreaBindingTest extends TestCase
         self::assertSame(
             ['Magento\Catalog\Controller\Adminhtml\Product\Initialization\Helper'],
             $this->targetsOf(ProtectProductAttributes::class, 'etc/adminhtml/di.xml')
+        );
+        self::assertSame(
+            [
+                'Magento\Catalog\Controller\Adminhtml\Product\Initialization\Helper',
+                'Magento\Catalog\Model\Product\TypeTransitionManager',
+            ],
+            $this->targetsOf(ProtectProductPriceRows::class, 'etc/adminhtml/di.xml')
         );
     }
 

@@ -10,9 +10,13 @@ use Magento\Catalog\Api\Data\ProductExtension;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Controller\Adminhtml\Product\Initialization\Helper;
 use Magento\Catalog\Model\Product;
+use Magento\Catalog\Model\Product\TypeTransitionManager;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Api\AttributeInterface;
+use Magento\Framework\DataObject;
+use Magento\Framework\DB\Adapter\AdapterInterface;
+use Magento\Framework\DB\Select;
 use Magento\Framework\Exception\AuthorizationException;
 use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
@@ -347,11 +351,126 @@ final class ProtectProductPriceRowsTest extends TestCase
         );
     }
 
+    /**
+     * @return array<string, array{0: string, 1: int[]|null, 2: string, 3: bool, 4?: string, 5?: bool}>
+     */
+    public static function savedDownloadables(): array
+    {
+        return [
+            'links unchanged' => ['downloadable', [1, 2], '5', true],
+            'links not on the product' => ['downloadable', null, '5', true],
+            'free link gone' => ['downloadable', [1], '5', true],
+            'every link gone' => ['downloadable', [], '5', false],
+            'every link gone, all free' => ['downloadable', [], '0', true],
+            'made virtual, links still on the product' => ['virtual', [1, 2], '5', false],
+            'made simple' => ['simple', [1, 2], '5', false],
+            'made configurable' => ['configurable', [1, 2], '5', false],
+            'made virtual, all links free' => ['virtual', [1, 2], '0', true],
+            'was not downloadable' => ['simple', null, '5', true, 'virtual'],
+            'with the price right' => ['virtual', [], '5', true, 'downloadable', true],
+        ];
+    }
+
+    /**
+     * Link 1 has the given price, link 2 is free.
+     *
+     * @param int[]|null $linkIds the links the saved product carries
+     */
+    #[DataProvider('savedDownloadables')]
+    public function testAFormSaveKeepsTheLinksWithAPrice(
+        string $type,
+        ?array $linkIds,
+        string $price,
+        bool $allowed,
+        string $storedType = 'downloadable',
+        bool $editable = false
+    ): void {
+        if ($allowed) {
+            $this->expectNotToPerformAssertions();
+        } else {
+            $this->expectException(AuthorizationException::class);
+        }
+
+        $products = $this->createStub(ProductRepositoryInterface::class);
+        $products->method('getById')->willReturn($this->downloadable($storedType, [1, 2]));
+        $product = $this->downloadable($storedType, $linkIds);
+        $product->setOrigData('type_id', $storedType);
+        $product->setData('type_id', $type);
+
+        $this->plugin($this->createStub(Http::class), $editable, $products, null, [1 => $price, 2 => '0'])
+            ->afterProcessProduct($this->createStub(TypeTransitionManager::class), null, $product);
+    }
+
+    /**
+     * @param int[]|null $linkIds
+     */
+    private function downloadable(string $type, ?array $linkIds): Product
+    {
+        $links = $linkIds === null
+            ? null
+            : array_map(static fn (int $id): DataObject => new DataObject(['id' => $id]), $linkIds);
+        $extension = new class ($links) extends ProductExtension {
+            /** @param DataObject[]|null $links */
+            public function __construct(private readonly ?array $links)
+            {
+            }
+
+            public function getDownloadableProductLinks(): ?array
+            {
+                return $this->links;
+            }
+        };
+        $product = $this->getStubBuilder(Product::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['getId', 'getSku', 'getStoreId', 'getTypeId', 'getExtensionAttributes'])
+            ->getStub();
+        $product->method('getId')->willReturn(1);
+        $product->method('getTypeId')->willReturnCallback(static fn (): mixed => $product->getData('type_id'));
+        $product->method('getExtensionAttributes')->willReturn($extension);
+
+        return $product->setData(['type_id' => $type]);
+    }
+
+    /**
+     * @param array<int, string> $prices by link id
+     */
+    private function linkPrices(array $prices): ResourceConnection
+    {
+        $asked = [];
+        $select = $this->createStub(Select::class);
+        $select->method('from')->willReturnSelf();
+        $select->method('where')->willReturnCallback(
+            static function (string $condition, array $ids) use ($select, &$asked): Select {
+                $asked = $ids;
+
+                return $select;
+            }
+        );
+        $connection = $this->createStub(AdapterInterface::class);
+        $connection->method('select')->willReturn($select);
+        $connection->method('fetchAll')->willReturnCallback(
+            static function () use ($prices, &$asked): array {
+                return array_map(
+                    static fn (int $id): array => ['link_id' => $id, 'website_id' => '0', 'price' => $prices[$id]],
+                    array_values($asked)
+                );
+            }
+        );
+        $resource = $this->createStub(ResourceConnection::class);
+        $resource->method('getConnection')->willReturn($connection);
+
+        return $resource;
+    }
+
+    /**
+     * @param array<int, string> $linkPrices by link id
+     */
     private function plugin(
         Http $request,
         bool $editable,
         ?ProductRepositoryInterface $products = null,
-        ?PricedBundleItems $pricedItems = null
+        ?PricedBundleItems $pricedItems = null,
+        array $linkPrices = []
     ): ProtectProductPriceRows {
         $guard = $this->createStub(FieldAclGuard::class);
         $guard->method('isEditable')->willReturn($editable);
@@ -374,7 +493,7 @@ final class ProtectProductPriceRowsTest extends TestCase
             new PriceRows(),
             $pricedItems ?? $this->createStub(PricedBundleItems::class),
             new CustomOptionPriceCheck(new PriceRows(), $this->createStub(ResourceConnection::class)),
-            new DownloadableLinkPriceCheck($guard, $user, $this->createStub(ResourceConnection::class))
+            new DownloadableLinkPriceCheck($guard, $user, $this->linkPrices($linkPrices))
         );
     }
 }
