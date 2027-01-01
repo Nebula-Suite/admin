@@ -78,6 +78,8 @@
 - Category page: the Subcategory button saved the new category as a root category. The form did not post the chosen parent.
 - `doctor` no longer asks for `nebula/storefront-pro` because `Nebula_CmsFrontend` is enabled. The storefront companion check looks for `Nebula_CmsPro` instead.
 - Create Order: both Submit Order buttons wait while a panel is saving, so the order page no longer opens without "You created the order." (Nebula-Suite/admin#36).
+- The Flush Cache Storage dialog, and other confirmations raised by core's `deleteConfirm` and `confirmSetLocation` that delete nothing, show "Confirm" instead of "Delete".
+- New Attribute Set shows its title once.
 - Media library: after a refused delete the confirm dialog now closes, so the reason is readable. A bulk delete also reloads the listing, so files removed before the refusal no longer show. The reason stays in view in a scrolled image picker, is announced to screen readers, and focus returns to the refused file.
 
 - New product form: clearing Meta Title, Meta Keywords or Meta Description leaves the field empty until the name changes, so a product can be saved without them. They filled themselves again at once (Nebula-Suite/admin#191).
