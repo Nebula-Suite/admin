@@ -50,6 +50,7 @@
         "merchandiser.spec.ts",
         "order-create-toolbar.spec.ts",
         "passkey-admin-routes.spec.ts",
+        "passkey-device-offer.spec.ts",
         "screen-action-buttons.spec.ts",
         "upgrade-catalogue.spec.ts",
         "product-gallery-scope.spec.ts",

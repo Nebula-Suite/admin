@@ -25,6 +25,7 @@
     --nebula-pk-divider-case: none;
     --nebula-pk-divider-tracking: normal;
     --nebula-pk-error-gap: 0.75rem;
+    --nebula-pk-hint-gap: 0.75rem;
 }
 
 .nebula-passkey-account {
