@@ -124,7 +124,7 @@
                     <item name="theme" xsi:type="string">Nebula/Storefront</item>
                     <item name="requires" xsi:type="string">Nebula_StorefrontPro</item>
                     <item name="when" xsi:type="array">
-                        <item name="cms_frontend" xsi:type="string">Nebula_CmsFrontend</item>
+                        <item name="cms_pro" xsi:type="string">Nebula_CmsPro</item>
                         <item name="category_hero" xsi:type="string">Nebula_CategoryHero</item>
                         <item name="menu_manager" xsi:type="string">Nebula_MenuManager</item>
                     </item>
