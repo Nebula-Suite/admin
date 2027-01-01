@@ -2,9 +2,12 @@
 
 ## [Unreleased]
 
+**The first cron run after this update permanently deletes every file that has been in the hidden media trash (`pub/media/nebula/trash/`) for more than 30 days.** Copy that folder first if you want to keep any of them.
+
 ### Changed
 
 - Command palette: records appear as each source answers instead of after the last one, below the rows already shown, and screen readers hear one result count when the search is done (Nebula-Suite/admin#176).
+- Command palette: the search field is a combobox over a list of options, so screen readers hear the highlighted row, and pinned rows say so (Nebula-Suite/admin#186).
 
 ### Added
 
@@ -39,14 +42,25 @@
 - The variations editor follows the "Edit product price" permission: a role without it sees variation prices but cannot set or change them. With a restricted role, the attributes sent for a variation may only be ones a product can be configured by.
 - Media: Enter and Space on a tile's select and delete buttons now work those buttons and no longer open the image details. The delete confirmation takes focus on Cancel and gives it back to the button that opened it.
 - The default link of the upgrade button now points to the Nebula Pro page, `https://nebula-suite.io/pro/`.
+- Admin My Passkeys shows Created and Last Used in your own timezone. Before, a passkey added or used near midnight could show the wrong day (Nebula-Suite/admin#173).
 - A passkey added under My Passkeys, in the admin or in the customer account, shows its Created date straight away instead of only after a reload (Nebula-Suite/admin#169).
 - Storefront: the passkey module no longer adds its stylesheet to the head of every page, and the passkey button scripts are deferred. Nebula Storefront still links every module stylesheet itself (Nebula-Suite/nebula-admin#372).
 - Dashboard: a role without the sales right (`Magento_Sales::sales`) no longer sees Recent Orders, the Sales Overview chart or the Bestsellers & Stats tabs, and Magento's addresses behind the chart and the tabs (`adminhtml/dashboard_chart/*`, `dashboard/productsViewed`, `customersNewest`, `customersMost`, `ajaxBlock`) answer 403 for it (Nebula-Suite/admin#138). This differs from stock Magento in the whole admin: a shop that uses the stock Magento admin theme gets an empty block or an error there for these roles, and still shows them what that theme renders into the page itself.
+- Command palette: the highlighted result now scrolls fully into view when you move with the arrow keys, also when the selection wraps from one end of the list to the other.
 
 - The visual editor saves bulleted lists as bulleted lists, and nested lists stay nested. It stored every list as `<ol>` with a `data-list` attribute, which the storefront shows as a numbered list (Nebula-Suite/admin#178). Texts saved that way are not changed by the update. Find them by searching your product and category descriptions and CMS pages and blocks for `data-list="bullet"`, then open each one in the store view it was saved in and save it. A list with anything between its items, such as a directive or a comment, or with attributes of its own is left as it is and has to be changed in the HTML view.
+- The email template preview opened by its address is no longer blank (Nebula-Suite/admin#179).
+- `bin/magento nebula:compile` writes its manifest again. The form schema now allows `saveBack` on a button and `open` on a layout section, both used by the product and customer forms, and a test compiles every shipped definition (Nebula-Suite/admin#183).
+- The new product form keeps what the merchant typed after a refused save, such as a URL key that is already taken (Nebula-Suite/admin#181). This covers the fields, websites, categories, stock per source, options, tier prices, linked products and pictures. When Magento refuses the save before it has processed new pictures, a notice asks to upload them again. Configurable variations, bundle options, grouped products and downloadable links are not refilled yet.
+- A new CMS page or block starts enabled, as in Magento. The Enable toggle started on No, so a saved page answered 404 until someone switched it on.
+- The hidden media trash is now emptied: a daily cron job (`nebula_media_purge_trash`) deletes files older than 30 days (Nebula-Suite/admin#166).
+- Dashboard, Today tab: a role without the "Sales" right no longer gets sales figures. Low stock keeps its list, ordered by quantity and without the units sold per day. The headline now asks for the same right as the figures on the Dashboard tab (Nebula-Suite/admin#180).
+- Insert Widget dialog: help texts that contain a `<br/>` now break the line instead of showing the tag (Nebula-Suite/admin#196).
+- The media page and the image picker work on a narrow screen: folders sit above the files, the details of a file open in their place, and on touch screens the folder and file buttons are always shown. The delete confirmation opens inside the window and a refused delete from a tile brings its reason into view. Escape closes the delete confirmation on the media page.
 - `doctor` no longer asks for `nebula/storefront-pro` because `Nebula_CmsFrontend` is enabled. The storefront companion check looks for `Nebula_CmsPro` instead.
 - Media library: after a refused delete the confirm dialog now closes, so the reason is readable. A bulk delete also reloads the listing, so files removed before the refusal no longer show. The reason stays in view in a scrolled image picker, is announced to screen readers, and focus returns to the refused file.
 
+- New product form: clearing Meta Title, Meta Keywords or Meta Description leaves the field empty until the name changes, so a product can be saved without them. They filled themselves again at once (Nebula-Suite/admin#191).
 - The Type column of the email template list names the type, and its filter no longer swaps HTML and Text.
 - The email template editor calls the preview choice "Preview data" with "Sample" and "Real record", the same words its guidance message uses. Sending a test email says that it used sample data, a hint shows this while a real record is chosen, and a template that cannot be rendered with sample data gets a message that says so.
 - Product form: price, cost, special price, MSRP and tier price inputs show at least two decimals instead of six, keeping every significant digit. The SEO tab's Google preview no longer shows a made up rating or points to fields "above"; `show_rating` on `snippet.seo_preview` is now ignored.

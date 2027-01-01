@@ -554,6 +554,12 @@
                 "title": "Submit the form rather than navigate",
                 "type": "boolean"
               },
+              "saveBack": {
+                "title": "Where Save lands",
+                "description": "Saves the form like Save does and posts this value as `back`, for example `new` or `duplicate`. Lowercase letters only. Mutually exclusive with `emits`.",
+                "type": "string",
+                "pattern": "^[a-z]+$"
+              },
               "emits": {
                 "title": "DOM event this button dispatches instead of navigating",
                 "description": "A client-side button: it goes nowhere and posts nothing, it only announces that it was pressed. The event bubbles to window, so anything on the page can listen for it with Alpine's `.window` modifier. Use it to open a panel or a dialog the page already renders. Lowercase letters, digits and hyphens only; anything else is ignored, because the name lands in an event handler attribute. Mutually exclusive with `url` and `submitsForm`.",
@@ -1205,6 +1211,11 @@
           "description": "Ordering among siblings.",
           "type": "integer",
           "minimum": 0
+        },
+        "open": {
+          "title": "Initially open",
+          "description": "For type=section: whether the collapsible panel starts expanded.",
+          "type": "boolean"
         },
         "fields": {
           "title": "Fields list",

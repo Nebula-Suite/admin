@@ -41,7 +41,7 @@ async function search(page: Page, query: string, group: string, title: string) {
     await page.keyboard.press('ControlOrMeta+k');
     const dialog = page.locator('dialog.nebula-palette');
     await expect(dialog).toBeVisible();
-    await dialog.getByRole('textbox', { name: 'Search commands' }).fill(query);
+    await dialog.getByRole('combobox', { name: 'Search commands' }).fill(query);
 
     return dialog.locator('.nebula-palette__item')
         .filter({ has: page.locator('.nebula-picker-row__meta', { hasText: new RegExp(`^${group}\\b`) }) })

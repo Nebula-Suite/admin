@@ -185,6 +185,7 @@ Tree of nodes (row/column/section/tabs/fields/snippet).
 | `label` | `string` | no |  | Node label. Displayed as section/tab header. |
 | `meta_description_field` | `string` | no |  | SEO preview meta description field. snippet.seo_preview only: entity field read for the meta description. Defaults to `meta_description`. |
 | `meta_title_field` | `string` | no |  | SEO preview meta title field. snippet.seo_preview only: entity field read for the meta title. Defaults to `meta_title`. |
+| `open` | `boolean` | no |  | Initially open. For type=section: whether the collapsible panel starts expanded. |
 | `placements` | `array` of `object` | no |  | Storefront placements. EAV forms, type=section: schematics drawn above the section's fields, one per storefront slot they fill. Each uses the rows of a field's `placement`, plus a title. Usually supplied by the module that owns the fields, through a definition resolver plugin. |
 | `position` | `integer` | no |  | Position. Ordering among siblings. Min: 0. |
 | `remainingGroups` | `boolean` | no |  | Absorb unmapped attribute groups. EAV forms only: render every attribute group not claimed by another node inside this one, instead of appending them globally below the form. At most one node per form should set it. |
