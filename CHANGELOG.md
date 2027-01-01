@@ -14,6 +14,10 @@
 
 - Success and info messages are readable in every skin: their text colour is computed from the skin's fill (`--nebula-on-success`, `--nebula-on-info`). The selected folder name in the media library is darker on light skins and Magento Classic's info blue is a shade deeper.
 - The pause and close buttons on an error message are easier to see before you hover them.
+### Fixed
+
+- Primary button text stays readable at rest, on hover, on keyboard focus and while pressed, in every skin. This covers Magento's own buttons, page header buttons and links, and embedded legacy forms.
+- `--btn-primary-text` sets the label colour of Magento's own primary buttons. With a custom `--btn-primary-surface` or `--btn-primary-surface-hover` the label is still picked by `contrast-color()`, which cannot read a gradient, so set `--btn-primary-text` for one.
 
 ### Added
 

@@ -229,6 +229,16 @@ CSS against these rather than against literal colours, and it follows every skin
 | `--nebula-chart-tooltip-text` | `#111827` |
 | `--nebula-chart-point-border` | `#1f2937` |
 
+### Primary button overrides
+
+For Magento's own `.action-primary` and `button.primary`. Unset by default.
+
+| Variable | Sets |
+|---|---|
+| `--btn-primary-surface` | The background, a colour or a gradient |
+| `--btn-primary-surface-hover` | The background on hover |
+| `--btn-primary-text` | The label colour. Needed with a gradient surface |
+
 ## Component classes, `.nebula-*` (1125 in the shipped stylesheet)
 
 Grouped by the source file under `css/source/` that defines them, which is where to read
