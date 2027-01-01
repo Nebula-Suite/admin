@@ -155,6 +155,15 @@ class LandingPageTest extends TestCase
         self::assertSame(['nebula_lp_4'], $page->getIdentities());
     }
 
+    public function testSavingAHubAlsoPurgesThePagesItLists(): void
+    {
+        $page = $this->page();
+        $page->setId(4);
+        $page->setHubPageIds([7, 9]);
+
+        self::assertSame(['nebula_lp_4', 'nebula_lp_7', 'nebula_lp_9'], $page->getIdentities());
+    }
+
     /**
      * A row for store 0 could never be visited, and an empty key would shadow the default rather
      * than fall back to it.
