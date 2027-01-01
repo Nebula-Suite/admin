@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- German, Dutch and French translations for the texts that grids and forms take from component definitions.
+
 ## [1.0.0] - Initial release
 
 Initial release of `nebula/module-component`.

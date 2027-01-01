@@ -2,12 +2,23 @@
 
 ## [Unreleased]
 
+**The first cron run after this update permanently deletes every file that has been in the hidden media trash (`pub/media/nebula/trash/`) for more than 30 days.** Copy that folder first if you want to keep any of them.
+
+### Changed
+
+- The dashboard greets with "Good day" instead of a greeting that follows the time of day (Nebula-Suite/admin#226). `HeaderDate::hour()` and the `header_date` argument of the `dashboard` block are gone, so a child theme that overrides the old dashboard template has to drop that call.
+- A field, link or button reached by keyboard no longer stays hidden behind the sticky top and action bars (WCAG 2.4.11).
+- Command palette: records appear as each source answers instead of after the last one, below the rows already shown, and screen readers hear one result count when the search is done (Nebula-Suite/admin#176).
+- Command palette: the search field is a combobox over a list of options, so screen readers hear the highlighted row, and pinned rows say so (Nebula-Suite/admin#186).
+- The Visual tab of the email template editor shows one field per text, with the layout between the texts locked (Nebula-Suite/admin#140). An edit changes only that text in the template source. A template with an unclosed tag, comment or directive cannot be edited there. The insert buttons work on the Source tab only.
+
 ### Added
 
+- Order view: PayPal Authorize. Shipment view: Create Shipping Label, Print Shipping Label and Show Packages (Nebula-Suite/admin#36).
 - A new email template can start from one of Magento's default texts, and templates link to the footer editor (Nebula-Suite/admin#139).
 - Order view: the Edit button, on orders Magento lets you edit and for roles with both the "Edit" and "Create" sales rights. It asks first, because editing cancels the order and places a new one (Nebula-Suite/admin#36).
 - Order address page: Validate VAT Number under the VAT field, as New Order already had. Both pages now share `Nebula_Theme::order/partials/vat-check.phtml`; `AddressForm::getVatValidateUrl()` is gone (Nebula-Suite/admin#36).
-- Dashboard figures for any module: `KpiCardsProvider`, `SalesOverviewProvider`, `BestsellersStatsProvider`, `NewCustomersProvider`, `ReturningCustomersProvider` and `SalesByStoreProvider` in `Nebula\Theme\Model\Dashboard`, with the period, store view, order state and currency rules they share in `Service` (Nebula-Suite/admin#108). The first four come from the Nebula Pro dashboard. All take one store view, a list or every store view, use the store's timezone, and convert mixed currencies to the main currency at the rate on each order. No screen uses them yet, so the dashboard looks the same.
+- Dashboard figures for any module: `KpiCardsProvider`, `SalesOverviewProvider`, `BestsellersStatsProvider`, `NewCustomersProvider`, `ReturningCustomersProvider` and `SalesByStoreProvider` in `Nebula\Theme\Model\Dashboard`, with the period, store view, order state and currency rules they share in `Service` (Nebula-Suite/admin#108). The first four come from the Nebula Pro dashboard. All take one store view, a list or every store view, use the store's timezone, and convert mixed currencies to the main currency at the rate on each order.
 
 - Grid row click mode `select` (Nebula-Suite/admin#69). The row is keyboard operable (`tabindex`, Enter and Space, `aria-current`) and dispatches a cancelable `nebula:grid-row-select` on the grid root with `detail: { gridId, id, row }`. Every row and card now carries `data-row-id`, from `settings.rowIdField` or `massActionIdField`, whatever the click mode. `edit` and `none` are unchanged.
 
@@ -15,18 +26,62 @@
 
 - `Nebula\Core\Api\V1\MenuCacheKeyPartProviderInterface` and a `cacheKeyProviders` argument on `Nebula\Core\Block\Menu` let a module add parts to the sidebar cache key from `di.xml`, without a plugin (Nebula-Suite/admin#54). The 86400 second lifetime is unchanged.
 
-- The Nebula product form lists the tabs other modules add to core's product form, with "Not shown by Nebula: <label> (<module>)" above the form (Nebula-Suite/admin#58, phase 1). It reads top level fieldsets in each module's `product_form.xml` and the `modifyMeta` output of every modifier in the product form pool. Magento, Nebula and MageOS modules are left out. Converting those tabs into form sections is not part of this change.
+- The Dashboard tab has a scope bar and key figure tiles (Nebula-Suite/admin#108). One period (7, 30, 90 or 365 days) and Magento's store switcher in the bar set the scope of total sales, orders, average order value, new customers and returning customer rate, each with its change from the period before and a line of its course. The tiles follow the role's sales and customer rights and are cached for five minutes. A line below them says what total sales counts. They replace the average order, revenue, tax, shipping and quantity cards. The theme's layout removes the block `dashboard.totals` and moves `store_switcher` into the bar. New widgets go in the layout container `nebula.dashboard.widgets`, and `Nebula\Theme\Api\V1\DashboardScopeInterface` lets a module supply the period and store views. Should a layout cached before the upgrade survive, the dashboard loads without the Lifetime Sales card instead of failing.
+
+- The Dashboard tab has a chart of total sales with the period before it, a card with the best selling products and a card with total sales per store view (Nebula-Suite/admin#108). They follow the scope bar and the role's sales right (`Magento_Sales::sales`): without it nothing of them is in the page. The layout names are `nebula.dashboard.sales`, `nebula.dashboard.products` and `nebula.dashboard.stores`. The chart replaces the Sales Overview panel, so the theme's layout removes `dashboard.diagrams`, `dashboard.diagrams.period` and `dashboard.chart.disabled`, and the setting Enable Charts no longer changes the dashboard.
+
+- The Lifetime Sales card on the dashboard only shows to a role with the sales right (`Magento_Sales::sales`), the same right the sales tiles ask for (Nebula-Suite/admin#108). This differs from stock Magento, which shows Lifetime Sales and Average Order to every role that can open the dashboard.
+
+- The Nebula product form lists the tabs other modules add to core's product form, with "Not shown by Nebula: <label> (<module>)" above the form (Nebula-Suite/admin#58, phase 1). It reads top level fieldsets in each module's `product_form.xml` and the `modifyMeta` output of every modifier in the product form pool. Magento, Nebula and MageOS modules are left out.
+- Product form tabs of other modules that hold only text, choice lists, checkboxes and dates are now sections of the Nebula product form, and save under the names Magento's own form posts (Nebula-Suite/admin#58, phase 2). A field that needs its own JavaScript stays in the "Not shown by Nebula" line, by name. When a value in any tab of a module cannot be posted back as Magento does, for example a table of rows, all tabs of that module stay in the line and nothing is posted for them. No scripts of those modules are loaded.
+- Validation messages on Nebula forms are tied to their field for screen readers, with `aria-invalid` and `aria-describedby`, and a multiselect shown as checkboxes is a named group.
 - A form fragment `#section-<id>` opens the tab, attribute group or collapsed panel carrying that id on EAV forms such as the product form, and switching a tab writes its fragment with `history.replaceState` (Nebula-Suite/admin#59). Tabs, attribute groups and panels carry `data-nebula-section`; attribute groups left over by the layout now also have button and panel ids and `data-nebula-tab-panel`, so the validator marks them like any tab.
 - `Nebula\Theme\Api\V1\ProductGridFilterInterface` lets a module own a filter on the product grid (Nebula-Suite/admin#53). Bind handlers on the `filterHandlers` argument of `ProductProvider`; a handler claims a request filter field and applies it to the product collection, for example stock status across all product types. With none bound the grid is unchanged.
 
-### Changed
-
-- The dashboard greets with "Good day" instead of a greeting that follows the time of day (Nebula-Suite/admin#226).
-
 ### Fixed
 
+- CMS block form: a role with the block right sees and saves its fields. The form asked for the right to save pages, so it was empty without that right, and a role with only the page right got the form on the page that refused it (Nebula-Suite/admin#256).
+- Landing pages: a page that a hub lists for the first time leaves the page cache when the hub is saved, so its breadcrumb shows the hub.
+- Admin components no longer start twice: "+ Condition" in a widget's conditions adds one row, and signing in with a passkey asks for it once and keeps "Use passkey" after a cancel.
+- A landing page whose Live Until date passed stayed visible from the full page cache until that expired, a day by default. Hub pages and breadcrumbs kept listing it, and missed a page that had just started. A job every five minutes now clears the cached pages when a date passes, and catches up after a missed run.
+- Media page: the folder tree and file list are fetched once when the page opens, not twice.
+- Landing pages: a hub's cached page is purged when a listed page it did not show, because it was off or not in the store view, is saved. The same holds for the breadcrumb of a listed page when a hub that was not live is saved.
+- Grid date columns show a bare four-digit value as that year, not as the current year.
+- Product form: a role without the "Edit product price" permission can save a product at a store view again when its special price or special price dates use the default value. A changed price is still refused.
+- A role without the "Edit product price" permission can change a product's SKU again. A price changed in the same save is still refused.
+- The action bar on edit and view pages wraps its buttons when they do not fit, so Save stays on screen with long labels. The order view no longer scrolls sideways at 640px.
+- German, Dutch and French rows for the remaining texts of the media library and the email template editor.
+- German, Dutch and French rows for "Confirm", the default button of the confirmation dialog.
+- German, Dutch and French rows for the remaining texts of the component module (product editor, media, email templates, dashboard and order screens), which stayed English in those admins. Developer error messages stay English.
+- The variations editor follows the "Edit product price" permission: a role without it sees variation prices but cannot set or change them. With a restricted role, the attributes sent for a variation may only be ones a product can be configured by.
+- Media: Enter and Space on a tile's select and delete buttons now work those buttons and no longer open the image details. The delete confirmation takes focus on Cancel and gives it back to the button that opened it.
+- The default link of the upgrade button now points to the Nebula Pro page, `https://nebula-suite.io/pro/`.
+- Admin My Passkeys shows Created and Last Used in your own timezone. Before, a passkey added or used near midnight could show the wrong day (Nebula-Suite/admin#173).
+- A passkey added under My Passkeys, in the admin or in the customer account, shows its Created date straight away instead of only after a reload (Nebula-Suite/admin#169).
+- Storefront: the passkey module no longer adds its stylesheet to the head of every page, and the passkey button scripts are deferred. Nebula Storefront still links every module stylesheet itself (Nebula-Suite/nebula-admin#372).
+- Dashboard: a role without the sales right (`Magento_Sales::sales`) no longer sees Recent Orders, the Sales Overview chart or the Bestsellers & Stats tabs, and Magento's addresses behind the chart and the tabs (`adminhtml/dashboard_chart/*`, `dashboard/productsViewed`, `customersNewest`, `customersMost`, `ajaxBlock`) answer 403 for it (Nebula-Suite/admin#138). This differs from stock Magento in the whole admin: a shop that uses the stock Magento admin theme gets an empty block or an error there for these roles, and still shows them what that theme renders into the page itself.
+- Command palette: the highlighted result now scrolls fully into view when you move with the arrow keys, also when the selection wraps from one end of the list to the other.
+
+- The visual editor saves bulleted lists as bulleted lists, and nested lists stay nested. It stored every list as `<ol>` with a `data-list` attribute, which the storefront shows as a numbered list (Nebula-Suite/admin#178). Texts saved that way are not changed by the update. Find them by searching your product and category descriptions and CMS pages and blocks for `data-list="bullet"`, then open each one in the store view it was saved in and save it. A list with anything between its items, such as a directive or a comment, or with attributes of its own is left as it is and has to be changed in the HTML view.
+- The email template preview opened by its address is no longer blank (Nebula-Suite/admin#179).
+- `bin/magento nebula:compile` writes its manifest again. The form schema now allows `saveBack` on a button and `open` on a layout section, both used by the product and customer forms, and a test compiles every shipped definition (Nebula-Suite/admin#183).
+- The new product form keeps what the merchant typed after a refused save, such as a URL key that is already taken (Nebula-Suite/admin#181). This covers the fields, websites, categories, stock per source, options, tier prices, linked products and pictures. When Magento refuses the save before it has processed new pictures, a notice asks to upload them again. Configurable variations, bundle options, grouped products and downloadable links are not refilled yet.
+- A new CMS page or block starts enabled, as in Magento. The Enable toggle started on No, so a saved page answered 404 until someone switched it on.
+- The hidden media trash is now emptied: a daily cron job (`nebula_media_purge_trash`) deletes files older than 30 days (Nebula-Suite/admin#166).
+- Dashboard, Today tab: a role without the "Sales" right no longer gets sales figures. Low stock keeps its list, ordered by quantity and without the units sold per day. The headline now asks for the same right as the figures on the Dashboard tab (Nebula-Suite/admin#180).
+- Insert Widget dialog: help texts that contain a `<br/>` now break the line instead of showing the tag (Nebula-Suite/admin#196).
+- The media page and the image picker work on a narrow screen: folders sit above the files, the details of a file open in their place, and on touch screens the folder and file buttons are always shown. The delete confirmation opens inside the window and a refused delete from a tile brings its reason into view. Escape closes the delete confirmation on the media page.
+- Media library: keyboard focus is no longer lost. After a delete it moves to the file that took the place of the deleted one, and after "Close preview" it returns to the file. In Safari the delete confirmation now takes focus when it opens, and Cancel returns it to the button that was clicked. After a move with "Move to" focus goes to the file that took the moved one's place, and screen readers now announce the delete confirmation as a dialog with its title and warning. The delete confirmation now deletes exactly the files it names, also when the selection changes while it is open.
+- Dashboard, Needs Attention: a role without the "Pending Reviews" or "All Reviews" right no longer gets the number of pending reviews, and it is no longer counted for that role.
+- A role with only "All Reviews" sees the grid on Pending Reviews, as Magento lets it open that page. The pending reviews menu badge runs no count for a role without a review right (Nebula-Suite/admin#200).
+- Email template preview shows the email without the admin's stylesheet and scripts, so headings, links, lists and the background look as the customer gets them (Nebula-Suite/admin#193).
+- The shipping label packaging dialog opens as a styled dialog with focus inside it, on New Shipment too (Nebula-Suite/admin#36).
+- Category page: the Root button opens an empty new root category form. It reopened the default category, so saving a new name renamed that category instead of creating one. Present since 1.5.0.
+- Category page: the Subcategory button saved the new category as a root category. The form did not post the chosen parent.
+- `doctor` no longer asks for `nebula/storefront-pro` because `Nebula_CmsFrontend` is enabled. The storefront companion check looks for `Nebula_CmsPro` instead.
 - Media library: after a refused delete the confirm dialog now closes, so the reason is readable. A bulk delete also reloads the listing, so files removed before the refusal no longer show. The reason stays in view in a scrolled image picker, is announced to screen readers, and focus returns to the refused file.
 
+- New product form: clearing Meta Title, Meta Keywords or Meta Description leaves the field empty until the name changes, so a product can be saved without them. They filled themselves again at once (Nebula-Suite/admin#191).
 - The Type column of the email template list names the type, and its filter no longer swaps HTML and Text.
 - The email template editor calls the preview choice "Preview data" with "Sample" and "Real record", the same words its guidance message uses. Sending a test email says that it used sample data, a hint shows this while a real record is chosen, and a template that cannot be rendered with sample data gets a message that says so.
 - Product form: price, cost, special price, MSRP and tier price inputs show at least two decimals instead of six, keeping every significant digit. The SEO tab's Google preview no longer shows a made up rating or points to fields "above"; `show_rating` on `snippet.seo_preview` is now ignored.
@@ -35,6 +90,8 @@
 - Menu labels in the high contrast skin on hover, and in the Siteation skin in light mode, are readable again, in the narrow screen panel and in the side menu (Nebula-Suite/admin#111).
 - With the menu on top, the header date is hidden below 1280px, where it covered the section icons, and the sidebar toggle no longer shows at any width (Nebula-Suite/admin#111).
 - With the menu position set to top, the top bar and every sticky bar below it (page actions, form action bars, the two column menu, order, document and bundle rails) now stay in view while scrolling (Nebula-Suite/admin#109). The layout wrapper clips instead of hiding horizontal overflow, which had made it the scroll container, and the bars read one `--nebula-topbar-height` property. The side menu layout is unchanged. The attribute set and product form side panels clear it too, and the offset follows the real bar height. A config deep link (`#row_...`) lands below the bars on page load too.
+- Choosing a website, store or All Store Views in the store switcher after another choice no longer leaves the earlier one in the URL (Nebula-Suite/admin#108). In Stores > Configuration, a store view followed by its website stayed on the store view, and a website followed by Default Config stayed on the website.
+- Saving Stores > Configuration for a website or store view keeps that scope selected (Nebula-Suite/admin#141). Before, the page came back on Default Config, so a second save changed the default. The store switcher now puts the scope in the path, as Magento's own does. An older bookmark that holds the scope as a query parameter keeps it too.
 - Media library: a picture that CMS pages, blocks, categories or products show is no longer deleted, moved or renamed when Magento has not recorded that use. The content fields are read at the moment of the click, in every store view and disabled entities too, and the refusal names the content. Configuration, email templates, widget instances and theme design are not searched.
 - Editing an email template in the Visual tab no longer rewrites markup nobody touched. A template opens for editing there only when the untouched editor rebuilds its source byte for byte. Any other template, such as one with tables, opens read only with a pointer to the Source tab. Directives inside attributes (`href="{{var ...}}"`) stay intact, bullet lists stay `<ul>`, an unedited `{{trans}}` keeps its own quoting, and a header template no longer makes the tab fail. Text, variables and images added in Visual can be edited there again after a save. A variable or image goes in at the caret of the open tab, and one inserted between two blocks in Source gets its own paragraph. Text with inline HTML in the `{{trans}}` popup gets `|raw`, so the mail shows the formatting.
 - Opening an email template no longer decodes entities in its source. `&nbsp;`, `&amp;` and `&lt;` came back as plain characters, so the next save changed the mail.
@@ -45,6 +102,7 @@
 - Product form: switching the special price on at a store view and saving without a price no longer stores an empty price for that store view, so a special price set later for all store views still applies there.
 - Product form: saving a product no longer clears the start and end date of its special price. At a store view the special price and both dates have a "Use Default Value" box, so an untouched save no longer writes them as store view values.
 - Menu pages picked in the command palette (Cmd K) open that page instead of the dashboard when admin URL secret keys are on, which is the default. The palette now fills in the session's secret key, as the sidebar does.
+- The "Edit product inventory" permission is enforced on save. A role without it no longer sees the Inventory section, and a change to quantity, stock status, Advanced Inventory, stock per source or a variation's quantity is refused. Mass actions and admin imports, Stock Sources included, follow the same rule.
 - A select filter in a grid is as wide as the value chosen in it. The Status filter on Sales > Orders could read "Proces".
 - The selected item in a dropdown menu, such as the current store view in the store switcher, reaches 4.5:1 in all 19 admin skins, light and dark. Nord, amber, amber-large, qoliber-fire and magento-classic fell short in light mode.
 - Product form: a tier price quantity below 1, such as `0.5`, can be saved, as in stock Magento. The arrows no longer round a decimal quantity to a whole number.
@@ -58,6 +116,10 @@
 
 - Rendered contrast on all 19 skins, light and dark, now clears 4.5:1 for the active menu item, header avatar, Quill source toggle and primary button hover (Nebula-Suite/admin#64). The active menu text is black on the High Contrast orange and light green on Siteation. The avatar sits on a tint of the skin's ramp with the skin's primary text colour. `SkinLoader` emits `--nebula-primary-fill-hover` beside `--nebula-on-primary`, pushed away from the label colour, and the primary button and Quill toggle use it. A skin with a gradient primary states its own hover (Nostalgia does).
 - The new cart rule form keeps what the merchant typed after a refused save, such as an end date before the start date (Nebula-Suite/admin#67). `SalesRuleProvider` reads the `sale_rule` DataPersistor key for a new rule, returns it and clears it, as core's form provider does.
+
+### Removed
+
+- The email template editor no longer loads Quill. `window.NebulaQuill.createEmail` and `window.NebulaQuill.rebuildEmailSource` are removed. A variable or image inserted on the Source tab now goes in exactly at the caret, without an added paragraph or list item (Nebula-Suite/admin#140).
 
 ## [1.6.1] - 2026-12-29
 

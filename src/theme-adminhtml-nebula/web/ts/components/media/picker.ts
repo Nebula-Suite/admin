@@ -300,8 +300,12 @@ export function registerMediaPicker(): void {
 
             dragging: false,
             deleteDialogOpen: false,
+            /** Gets focus back when the delete dialog closes. */
+            deleteOpener: null as HTMLElement | null,
             deleteCandidate: null as MediaFile | null,
             deleteCandidateCount: 0,
+            /** The files the open dialog names. The selection can change behind it. */
+            deleteCandidateIds: [] as string[],
 
             resolver: null as ((selection: MediaSelection | null) => void) | null,
             scrollLockCount: 0,
@@ -493,8 +497,16 @@ export function registerMediaPicker(): void {
                 }
 
                 const target = this.moveTargetId;
+                const position = this.files.findIndex((file) => files.includes(file.id));
                 this.moveTargetId = '';
                 await this.moveFiles(files, target);
+
+                // A refused move leaves the files and the reason. A done one hides the selection bar.
+                if (this.errorMessage) {
+                    this.focusFile(files[0] ?? '', true);
+                } else {
+                    this.focusFile(this.files[Math.min(Math.max(position, 0), this.files.length - 1)]?.id ?? '');
+                }
             },
 
             /** The tree flattened to the nodes an expanded/collapsed state actually shows. */
@@ -674,6 +686,7 @@ export function registerMediaPicker(): void {
                 this.selectedWidth = String(file.width || '');
                 this.selectedHeight = String(file.height || '');
                 this.selectedAlignment = 'left';
+                this.focusCoveringDetail();
             },
 
             /**
@@ -704,6 +717,15 @@ export function registerMediaPicker(): void {
                 this.selectedWidth = selection.width === null ? '' : String(selection.width);
                 this.selectedHeight = selection.height === null ? '' : String(selection.height);
                 this.selectedAlignment = selection.alignment;
+            },
+
+            /** Closes the details and returns focus to the file they were about. */
+            closePreview(): void {
+                if (this.inspected) {
+                    this.focusFile(this.inspected.id);
+                }
+
+                this.clearInspected();
             },
 
             clearInspected(): void {
@@ -1187,26 +1209,50 @@ export function registerMediaPicker(): void {
              * `Nebula.confirm`, because a folder delete is only reachable from the standalone
              * page where there is no outer dialog.
              */
-            openDeleteDialog(file: MediaFile): void {
+            openDeleteDialog(file: MediaFile, opener?: HTMLElement): void {
                 this.deleteCandidate = file;
+                this.deleteCandidateIds = [file.id];
                 this.deleteCandidateCount = 1;
-                this.deleteDialogOpen = true;
+                this.showDeleteDialog(opener);
             },
 
-            openBulkDeleteDialog(): void {
+            openBulkDeleteDialog(opener?: HTMLElement): void {
                 if (this.bulkSelectedCount === 0) {
                     return;
                 }
 
                 this.deleteCandidate = null;
-                this.deleteCandidateCount = this.bulkSelectedCount;
+                this.deleteCandidateIds = Object.keys(this.bulkSelected).filter((id) => this.bulkSelected[id]);
+                this.deleteCandidateCount = this.deleteCandidateIds.length;
+                this.showDeleteDialog(opener);
+            },
+
+            /**
+             * Opens the delete dialog with focus on Cancel, remembering what opened it.
+             *
+             * @param opener  The pressed button. Safari does not focus a button on click.
+             */
+            showDeleteDialog(opener?: HTMLElement): void {
+                const component = this as unknown as { $refs?: { deleteCancel?: HTMLElement }; $nextTick?(callback: () => void): void };
+
+                this.deleteOpener = opener ?? document.activeElement as HTMLElement | null;
                 this.deleteDialogOpen = true;
+                // x-show can reveal the dialog a frame later, and WebKit does not focus a hidden button.
+                component.$nextTick?.(() => requestAnimationFrame(() => component.$refs?.deleteCancel?.focus()));
             },
 
             closeDeleteDialog(): void {
+                const component = this as unknown as { $nextTick?(callback: () => void): void };
+                const opener = this.deleteOpener;
+
+                this.deleteOpener = null;
+                if (opener) {
+                    component.$nextTick?.(() => opener.isConnected && opener.focus());
+                }
                 this.deleteDialogOpen = false;
                 this.deleteCandidate = null;
                 this.deleteCandidateCount = 0;
+                this.deleteCandidateIds = [];
             },
 
             async confirmDanger(message: string): Promise<boolean> {
@@ -1223,9 +1269,7 @@ export function registerMediaPicker(): void {
             },
 
             async confirmDeleteFile(): Promise<void> {
-                const ids = this.deleteCandidate
-                    ? [this.deleteCandidate.id]
-                    : Object.keys(this.bulkSelected).filter((id) => this.bulkSelected[id]);
+                const ids = [...this.deleteCandidateIds];
 
                 if (ids.length === 0) {
                     return;
@@ -1234,6 +1278,7 @@ export function registerMediaPicker(): void {
                 this.busy = true;
                 this.errorMessage = '';
                 let current = '';
+                const position = this.files.findIndex((file) => ids.includes(file.id));
 
                 try {
                     for (const id of ids) {
@@ -1247,8 +1292,14 @@ export function registerMediaPicker(): void {
                     }
 
                     // Same page, not page 1: the server clamps if this page no longer exists.
-                    await this.load(this.currentPath.id, this.page);
+                    const page = this.page;
+                    await this.load(this.currentPath.id, page);
+                    // On an earlier page, the file before the deleted ones is its last.
+                    const next = this.page < page ? this.files.length - 1 : Math.min(Math.max(position, 0), this.files.length - 1);
+                    // The button that asked is gone or hidden, so the file that moved up gets focus.
+                    this.deleteOpener = null;
                     this.closeDeleteDialog();
+                    this.focusFile(this.files[next]?.id ?? '');
                 } catch (error) {
                     const message = error instanceof Error ? error.message : t('Unable to delete the image.');
 
@@ -1257,24 +1308,83 @@ export function registerMediaPicker(): void {
                     await this.load(this.currentPath.id, this.page);
                     // Last, because load() clears the message.
                     this.errorMessage = message;
-                    this.focusFile(current);
+                    this.focusFile(current, true);
                 } finally {
                     this.busy = false;
                 }
             },
 
             /**
-             * Moves focus to a file's tile, or to the message when the tile is gone.
+             * Whether the manager is so narrow that the details stand in place of the file list.
              *
-             * @param fileId
+             * @returns
              */
-            focusFile(fileId: string): void {
+            detailCoversLibrary(): boolean {
+                const { $root } = this as unknown as { $root?: HTMLElement };
+                const sidebar = $root?.querySelector('.nebula-media-sidebar');
+
+                return !!sidebar && getComputedStyle(sidebar).display === 'none';
+            },
+
+            /** Moves focus into the details when they hide the tile that opened them. */
+            focusCoveringDetail(): void {
                 const component = this as unknown as { $root: HTMLElement; $nextTick?(callback: () => void): void };
 
-                component.$nextTick?.(() => {
-                    const tile = component.$root.querySelector<HTMLElement>(`[data-file-id="${fileId}"]`);
+                const root = component.$root;
 
-                    (tile ?? component.$root.querySelector<HTMLElement>('[role="alert"]'))?.focus();
+                component.$nextTick?.(() => {
+                    if (this.detailCoversLibrary()) {
+                        root.querySelector<HTMLElement>('.nebula-media-detail button')?.focus();
+                    }
+                });
+            },
+
+            /**
+             * Moves focus to a file's tile. When the tile is gone or hidden, moves it to the message,
+             * or to the file list when there is no message.
+             *
+             * @param fileId
+             * @param keepReasonInView  Move on to the message when the focused tile leaves it unseen.
+             */
+            focusFile(fileId: string, keepReasonInView = false): void {
+                const component = this as unknown as { $root: HTMLElement; $nextTick?(callback: () => void): void };
+                // Read now: the element that asked may be gone by the next tick.
+                const root = component.$root;
+
+                component.$nextTick?.(() => {
+                    const tile = root.querySelector<HTMLElement>(`[data-file-id="${fileId}"]`);
+
+                    const alert = root.querySelector<HTMLElement>('[role="alert"]');
+                    const showReason = (): void => {
+                        alert?.focus({ preventScroll: true });
+                        // x-show reveals the message a frame later, and until then there is no height to scroll to.
+                        requestAnimationFrame(() => alert?.scrollIntoView({ block: 'center' }));
+                    };
+
+                    // A tile behind the narrow layout's details is still in the page but takes no focus.
+                    if (!tile?.getClientRects().length) {
+                        if (this.errorMessage) {
+                            showReason();
+                        } else {
+                            root.querySelector<HTMLElement>('.nebula-media-grid-wrap')?.focus();
+                        }
+
+                        return;
+                    }
+
+                    tile.focus();
+
+                    if (keepReasonInView && alert) {
+                        requestAnimationFrame(() => {
+                            const box = alert.getBoundingClientRect();
+                            // Near the top edge: a sticky header can cover the first line and leave the centre clear.
+                            const hit = document.elementFromPoint?.(box.x + box.width / 2, box.y + Math.min(4, box.height / 2));
+
+                            if (hit !== undefined && (box.top < 0 || !alert.contains(hit))) {
+                                showReason();
+                            }
+                        });
+                    }
                 });
             },
 

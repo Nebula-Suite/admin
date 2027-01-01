@@ -4,6 +4,7 @@ import type Embed from 'quill/blots/embed';
 import { createBaseField } from './base';
 import { t } from '../i18n';
 import { collapseForCompare } from './quill-compare';
+import { repairStoredLists, restoreLists } from './quillLists';
 import { directivesFromEditorHtml, directivesToEditorHtml, setMediaBaseUrl } from './quill-media';
 import type {
     NebulaDirectiveMeta,
@@ -488,27 +489,11 @@ export function guardQuillSelection(quill: Quill): void {
  * ghost-content class this seam exists to end. Every caller here replaces the whole document, so
  * every caller wants this.
  */
-export function swapEditorHtml(quill: Quill, html: string, { keepLastLine = false } = {}): void {
-    const delta = keepLastLine
-        ? convertWithLastLine(quill, html.trim())
-        : quill.clipboard.convert({ html: html.trim() });
+export function swapEditorHtml(quill: Quill, html: string): void {
+    const delta = quill.clipboard.convert({ html: html.trim() });
     quill.setContents(delta, 'silent');
     quill.setSelection(Math.max(0, quill.getLength() - 1), 0, 'silent');
     (quill.getModule('history') as HistoryModule | undefined)?.clear();
-}
-
-/**
- * Convert HTML without losing an empty last paragraph, which Quill takes for the newline that
- * ends every document.
- *
- * @param quill The editor.
- * @param html The HTML.
- * @returns The whole document.
- */
-function convertWithLastLine(quill: Quill, html: string): ReturnType<Quill['getContents']> {
-    const delta = quill.clipboard.convert({ html: `${html}<p>.</p>` });
-
-    return delta.slice(0, delta.length() - 1);
 }
 
 function restoreRange(quill: Quill, range: QuillRange | null): QuillRange | null {
@@ -616,6 +601,7 @@ export function serializeEditorHtml(root: HTMLElement): string {
     // has no business in stored markup either.
     clone.querySelectorAll('.ql-ui').forEach((element) => element.remove());
     clone.querySelectorAll('[contenteditable]').forEach((element) => element.removeAttribute('contenteditable'));
+    restoreLists(clone);
 
     return directivesFromEditorHtml(normalizeHtml(clone.innerHTML));
 }
@@ -891,7 +877,12 @@ export function registerQuillField(): void {
 
                         registerDirectiveBlot();
 
-                        const initialValue = asString(this.value || fallbackInput.value);
+                        const storedValue = asString(this.value || fallbackInput.value);
+                        const initialValue = repairStoredLists(storedValue);
+                        if (initialValue !== storedValue) {
+                            this.value = initialValue;
+                            fallbackInput.value = initialValue;
+                        }
                         const toolbar = buildToolbar(this.translate);
                         this.toolbarElement = toolbar;
                         host.before(toolbar);

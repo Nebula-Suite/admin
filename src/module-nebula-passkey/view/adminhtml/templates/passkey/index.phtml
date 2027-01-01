@@ -9,7 +9,6 @@ declare(strict_types=1);
 <script src="<?= $escaper->escapeUrl($block->getPasskeyCoreUrl()) ?>"></script>
 
 <div x-data="passkeyManage()"
-     x-init="init()"
      class="nebula-passkey">
 
     <div class="nebula-passkey__header">
@@ -142,7 +141,7 @@ declare(strict_types=1);
 
             formatDate(dateStr) {
                 if (!dateStr) return '';
-                return new Date(dateStr).toLocaleDateString(undefined, {year: 'numeric', month: 'short', day: 'numeric'});
+                return new Date(dateStr.replace(' ', 'T') + 'Z').toLocaleDateString(undefined, {year: 'numeric', month: 'short', day: 'numeric'});
             },
 
             startEdit(credential) {

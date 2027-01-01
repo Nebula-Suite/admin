@@ -39,7 +39,7 @@ async function type(page: Page, query: string) {
     await page.keyboard.press('ControlOrMeta+k');
     const dialog = page.locator('dialog.nebula-palette');
     await expect(dialog).toBeVisible();
-    await dialog.getByRole('textbox', { name: 'Search commands' }).fill(query);
+    await dialog.getByRole('combobox', { name: 'Search commands' }).fill(query);
     await expect.poll(() => page.evaluate(() => {
         const el = document.querySelector('[x-data*="nebulaCommandPalette"]');
         // @ts-expect-error Alpine is a page global
@@ -104,7 +104,7 @@ test.describe('the Cmd-K palette jumps to a pasted URL or an exact number', () =
         const dialog = page.locator('dialog.nebula-palette');
         await page.keyboard.press('ControlOrMeta+k');
         await expect(dialog).toBeVisible();
-        await dialog.getByRole('textbox', { name: 'Search commands' })
+        await dialog.getByRole('combobox', { name: 'Search commands' })
             .fill(`${env.adminUrl}/customer/index/index/key/0123456789abcdef/`);
 
         await expect(dialog.locator('.nebula-palette__item .nebula-picker-row__title').first())

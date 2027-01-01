@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+- German, Dutch and French translations for the landing page grid, form, storefront texts and import messages.
+## Unreleased
+
+- Keep what was typed on the landing page form when a save is refused. The form came back empty for a new page and with the stored values for an existing one. A share image uploaded or removed in that save has to be picked again.
+
 ## [1.2.0] - 2026-10-13
 
 - Separate the internal name from the public heading. The new Heading field is what shoppers see as the page heading, in hub links and as the meta title fallback; the Title field is now labelled Internal Name and stays in the admin. An empty heading falls back to the name, so existing pages render as before.

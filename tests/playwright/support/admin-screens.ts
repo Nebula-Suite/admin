@@ -52,6 +52,10 @@ export function routeReached(route: string, landedUrl: string): boolean {
         || `${landed}/`.startsWith(`${wanted}/`);
 }
 
+/** Orders that fixtures/seed-orders.php prints; the defaults are a Luma sample install's. */
+const ORDER_ID = process.env.SWEEP_ORDER_ID || '1';
+const CREDITMEMO_ORDER_ID = process.env.SWEEP_CREDITMEMO_ORDER_ID || '156';
+
 export const ADMIN_SCREENS: [string, string][] = [
     ['dashboard', 'admin/dashboard/'],
     ['sales order grid', 'sales/order/'],
@@ -75,11 +79,11 @@ export const ADMIN_SCREENS: [string, string][] = [
     //
     // If these 404 again after a reseed, re-point them at orders that exist on the target
     // install rather than assuming a route broke. Verified 2026-09-20 against nebula-dev.
-    ['order view', 'sales/order/view/order_id/1/'],
+    ['order view', `sales/order/view/order_id/${ORDER_ID}/`],
     ['order create', 'sales/order_create/index/'],
-    ['invoice new', 'sales/order_invoice/new/order_id/1/'],
-    ['creditmemo new', 'sales/order_creditmemo/new/order_id/156/'],
-    ['shipment new', 'admin/order_shipment/new/order_id/1/'],
+    ['invoice new', `sales/order_invoice/new/order_id/${ORDER_ID}/`],
+    ['creditmemo new', `sales/order_creditmemo/new/order_id/${CREDITMEMO_ORDER_ID}/`],
+    ['shipment new', `admin/order_shipment/new/order_id/${ORDER_ID}/`],
     ['product grid', 'catalog/product/'],
     ['product new', 'catalog/product/new/set/4/type/simple/'],
     ['category', 'catalog/category/'],

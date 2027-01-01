@@ -225,6 +225,18 @@ class LandingPage implements ArgumentInterface
     }
 
     /**
+     * Every hub that lists this page, live or not, in any store view.
+     *
+     * @return int[]
+     */
+    public function getListingHubIds(): array
+    {
+        $page = $this->getPage();
+
+        return $page === null ? [] : $this->hubPages->listingIds($page);
+    }
+
+    /**
      * JSON-LD for the page: its breadcrumb, and the products it shows. Empty without a page.
      *
      * The ItemList is built from getProducts(), so under Pro it lists the rule results the shopper

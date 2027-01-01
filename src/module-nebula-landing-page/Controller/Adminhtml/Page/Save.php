@@ -7,9 +7,12 @@ namespace Nebula\LandingPage\Controller\Adminhtml\Page;
 use Magento\Backend\App\Action;
 use Magento\Backend\App\Action\Context;
 use Magento\Framework\App\Action\HttpPostActionInterface;
+use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\Controller\ResultInterface;
 use Nebula\Form\Model\Form\SavePipeline;
+use Nebula\LandingPage\Api\V1\Data\LandingPageInterface;
 use Nebula\LandingPage\Api\V1\LandingPageRepositoryInterface;
+use Nebula\LandingPage\Model\DataProvider\LandingPageFormDataProvider;
 use Nebula\LandingPage\Model\LandingPageFactory;
 use Nebula\LandingPage\Model\SavePayload;
 
@@ -24,7 +27,8 @@ class Save extends Action implements HttpPostActionInterface
         private readonly LandingPageRepositoryInterface $repository,
         private readonly LandingPageFactory $factory,
         private readonly SavePayload $payload,
-        private readonly SavePipeline $savePipeline
+        private readonly SavePipeline $savePipeline,
+        private readonly DataPersistorInterface $dataPersistor
     ) {
         parent::__construct($context);
     }
@@ -60,8 +64,18 @@ class Save extends Action implements HttpPostActionInterface
             }
 
             $pageId = (int) $saved['entityId'];
+            $this->dataPersistor->clear(LandingPageFormDataProvider::PERSISTOR_KEY);
         } catch (\Exception $e) {
             $this->messageManager->addErrorMessage($e->getMessage());
+            $this->dataPersistor->set(
+                LandingPageFormDataProvider::PERSISTOR_KEY,
+                [LandingPageInterface::PAGE_ID => $pageId] + $post
+            );
+
+            $image = $post[LandingPageInterface::OG_IMAGE][0] ?? [];
+            if (!empty($image['tmp_name']) || !empty($image['delete'])) {
+                $this->messageManager->addNoticeMessage(__('The share image change was not kept. Make it again.'));
+            }
 
             return $pageId > 0
                 ? $redirect->setPath('*/*/edit', ['page_id' => $pageId])

@@ -59,8 +59,8 @@ only where it adds an act that has no stock equivalent.
 | Resource id | Parent | Title | What it gates |
 |---|---|---|---|
 | `Nebula_Core::config` | `Magento_Config::config` | Nebula | The Nebula section in Stores → Configuration. Exists so the `system.xml` reference resolves against a real node; without it Magento treats the resource as missing and the section is invisible to any role that does not already inherit `Magento_Config::config`. |
-| `Nebula_Roles::product_price` | `Magento_Catalog::products` | Edit product price | Writing `price`, `special_price`, `special_from_date`, `special_to_date`, `cost`, `msrp`, on the admin form and through the REST API. Imports and command-line writes are not gated; see [Security](/admin/developer/operations/security/#authorization). |
-| `Nebula_Roles::product_inventory` | `Magento_Catalog::products` | Edit product inventory | Writing `qty` and `is_in_stock`. |
+| `Nebula_Roles::product_price` | `Magento_Catalog::products` | Edit product price | Writing `price`, `special_price`, `special_from_date`, `special_to_date`, `cost`, `msrp`, on the admin form, through the REST API and in admin imports. Command-line writes are not gated; see [Security](/admin/developer/operations/security/#authorization). |
+| `Nebula_Roles::product_inventory` | `Magento_Catalog::products` | Edit product inventory | Writing stock: quantity, stock status, the Advanced Inventory fields and stock per source, on the product form, in mass actions and in admin imports (products and Stock Sources). |
 | `Nebula_Theme::customer_set_password` | `Magento_Customer::customer` | Set A Customer's Password | Setting a customer's password directly from the admin. Separate from "manage customers" on purpose: a support role gets Send Reset Email and does not get this. |
 | `Nebula_Theme::customer_note` | `Magento_Customer::customer` | View And Edit The Internal Customer Note | Seeing and changing the internal note on the customer form. Without it the panel is not drawn and a posted note is ignored. |
 | `Nebula_LandingPage::manage` | `Magento_Backend::content` | Landing Pages | The landing page grid, form and save controllers. Anchored on the Content tree so roles that already grant content management pick it up without an edit. |
@@ -343,17 +343,20 @@ The tables Nebula adds. All are declared in `etc/db_schema.xml` and created by
 
 ## Cron jobs
 
-One job, in the `default` group.
+Four jobs, in the `default` group.
 
 | Job name | Schedule | Class | What it does |
 |---|---|---|---|
 | `nebula_passkey_clean_challenges` | `0 * * * *` | `Nebula\Passkey\Cron\CleanChallenges` | Deletes expired rows from `admin_passkey_challenge`. |
+| `nebula_landing_page_window_boundaries` | `*/5 * * * *` | `Nebula\LandingPage\Cron\CleanWindowBoundaries` | Cleans the full page cache of landing pages whose Live From or Live Until passed since the last run. |
+| `nebula_product_label_window_boundaries` | `*/15 * * * *` | `Nebula\ProductLabel\Cron\CleanWindowBoundaries` | Cleans the pages whose product labels changed because a date passed. |
+| `nebula_bfcache_check` | `17 4 * * *` | `Nebula\System\Cron\CheckBfcache` | Checks whether the browser's back and forward cache works for the shop. |
 
-Hourly, and deliberately not on the ceremony path. A challenge lives five minutes, so an hour
+The passkey job is hourly, and deliberately not on the ceremony path. A challenge lives five minutes, so an hour
 of expired rows is a small table, and doing the delete inline on every login attempt would put
 a write nobody is waiting for in front of somebody trying to sign in.
 
-*Source: `Nebula/Passkey/etc/crontab.xml`.*
+*Source: every `etc/crontab.xml` under `src/`.*
 
 </section>
 

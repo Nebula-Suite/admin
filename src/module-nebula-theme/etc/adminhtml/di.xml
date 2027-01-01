@@ -421,6 +421,8 @@
     <type name="Magento\Catalog\Controller\Adminhtml\Product\Save">
         <plugin name="nebula_preserve_unrendered_product_sections"
                 type="Nebula\Theme\Plugin\Catalog\PreserveUnrenderedProductSections"/>
+        <plugin name="nebula_settle_refused_product_input"
+                type="Nebula\Theme\Plugin\Catalog\SettleRefusedProductInput"/>
     </type>
     <type name="Magento\Catalog\Controller\Adminhtml\Product\Initialization\Helper\AttributeFilter">
         <plugin name="nebula_keep_store_defaults_unwritten"
@@ -496,6 +498,11 @@
             <argument name="pool" xsi:type="object">Magento\Catalog\Ui\DataProvider\Product\Form\Modifier\Pool</argument>
         </arguments>
     </type>
+    <type name="Nebula\Theme\Model\Product\FormTabs\FormReader">
+        <arguments>
+            <argument name="pool" xsi:type="object">Magento\Catalog\Ui\DataProvider\Product\Form\Modifier\Pool</argument>
+        </arguments>
+    </type>
     <type name="Nebula\Theme\Model\Product\FormTabs\UnrenderedFieldsets">
         <arguments>
             <argument name="sources" xsi:type="array">
@@ -503,5 +510,15 @@
                 <item name="modifier" xsi:type="object">Nebula\Theme\Model\Product\FormTabs\ModifierFieldsetSource</item>
             </argument>
         </arguments>
+    </type>
+    <!-- AjaxBlock also covers its subclasses, the most viewed and customer tabs. -->
+    <type name="Magento\Backend\Controller\Adminhtml\Dashboard\AjaxBlock">
+        <plugin name="nebula_dashboard_sales_right" type="Nebula\Theme\Plugin\Dashboard\RefuseWithoutSalesRight"/>
+    </type>
+    <type name="Magento\Backend\Controller\Adminhtml\Dashboard\Chart\Orders">
+        <plugin name="nebula_dashboard_sales_right" type="Nebula\Theme\Plugin\Dashboard\RefuseWithoutSalesRight"/>
+    </type>
+    <type name="Magento\Backend\Controller\Adminhtml\Dashboard\Chart\Amounts">
+        <plugin name="nebula_dashboard_sales_right" type="Nebula\Theme\Plugin\Dashboard\RefuseWithoutSalesRight"/>
     </type>
 </config>

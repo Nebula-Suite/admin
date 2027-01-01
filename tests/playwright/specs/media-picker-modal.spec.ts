@@ -20,6 +20,11 @@ import { NebulaGridPage } from '../pages/NebulaGridPage';
 
 const EDITOR_ROUTE = 'cms/page/new';
 
+// A test can end while a routed listing request is still in flight, which would fail it.
+test.afterEach(async ({ page }) => {
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
 /**
  * The PICKER's dialog, not whichever `<dialog.nebula-modal>` happens to be first in the document.
  *
@@ -250,3 +255,157 @@ test.describe('a refused delete in the picker', () => {
     });
 });
 
+
+/**
+ * In a narrow window the details stand in place of the file list, so the refused file's tile
+ * cannot take focus and the message is above the button that asked.
+ */
+for (const host of ['media page', 'picker'] as const) {
+    test.describe(`a refused delete from the details in a narrow ${host}`, () => {
+        test.use({ viewport: { width: 390, height: 640 } });
+
+        test('brings the reason into view and focuses it', async ({ page }) => {
+            const reason = 'Cannot delete: still used in CMS content.';
+            await page.route(/nebulamedia\/browser\/deleteFile/, (route) => route.fulfill({
+                json: { success: false, message: reason },
+            }));
+            await page.goto(adminUrl(host === 'picker' ? EDITOR_ROUTE : 'nebulamedia/gallery'), {
+                waitUntil: 'domcontentloaded',
+            });
+            if (host === 'picker') {
+                await page.evaluate(() => {
+                    void window.NebulaMedia?.open();
+                });
+            }
+
+            const frame = host === 'picker' ? picker(page) : page.locator('.nebula-media-gallery');
+            await frame.locator('.nebula-media-tile').first().click();
+            await frame.locator('.nebula-media-detail').getByRole('button', { name: 'Delete', exact: true }).click();
+            await frame.locator('.nebula-scrim + div').getByRole('button', { name: 'Delete', exact: true }).click();
+
+            const alert = frame.locator('.nebula-media-library [role="alert"]');
+            await expect(alert).toHaveText(reason);
+            await expect(alert).toBeFocused();
+            // A sticky bar can cover a message that counts as inside the viewport.
+            await expect.poll(() => alert.evaluate((element) => {
+                const box = element.getBoundingClientRect();
+
+                return element.contains(document.elementFromPoint(box.x + 8, box.y + box.height / 2));
+            })).toBe(true);
+        });
+    });
+}
+
+test('Escape closes the delete confirmation on the media page', async ({ page }) => {
+    await page.goto(adminUrl('nebulamedia/gallery'), { waitUntil: 'domcontentloaded' });
+    const frame = page.locator('.nebula-media-gallery');
+    await frame.locator('.nebula-media-tile').first().hover();
+    await frame.locator('.nebula-media-tile__delete').first().click();
+
+    const confirm = frame.locator('.nebula-scrim + div');
+    await expect(confirm).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(confirm).toBeHidden();
+});
+
+/**
+ * On a phone the Media page is as tall as its files, so whatever centres on the whole panel or
+ * sits at its top can be far from the window. Nothing here may click before measuring what it
+ * opened: Playwright would scroll it into view and hide exactly that.
+ */
+for (const size of [{ width: 320, height: 640 }, { width: 390, height: 844 }]) {
+    for (const host of ['media page', 'picker'] as const) {
+        test.describe(`deleting from a lower tile, ${host} at ${size.width}px`, () => {
+            test.use({ viewport: size, hasTouch: true });
+
+            test('asks and answers inside the window', async ({ page }) => {
+                const reason = 'Cannot delete: still used in CMS content.';
+                await page.route(/nebulamedia\/browser\/contents/, async (route) => {
+                    const response = await route.fetch();
+                    const body = await response.json();
+                    const file = body.data.files[0];
+                    if (file) {
+                        body.data.files = Array.from({ length: 16 }, (_, index) => ({ ...file, id: `${file.id}-${index}` }));
+                    }
+                    await route.fulfill({ response, json: body });
+                });
+                await page.route(/nebulamedia\/browser\/deleteFile/, (route) => route.fulfill({
+                    json: { success: false, message: reason },
+                }));
+                await page.goto(adminUrl(host === 'picker' ? EDITOR_ROUTE : 'nebulamedia/gallery'), {
+                    waitUntil: 'domcontentloaded',
+                });
+                if (host === 'picker') {
+                    await page.evaluate(() => {
+                        void window.NebulaMedia?.open();
+                    });
+                }
+
+                const frame = host === 'picker' ? picker(page) : page.locator('.nebula-media-gallery');
+                await frame.locator('.nebula-media-tile__delete').last().tap();
+
+                const confirm = frame.locator('.nebula-scrim + div');
+                await expect(confirm).toBeVisible();
+                const box = (await confirm.boundingBox())!;
+                expect(box.y).toBeGreaterThanOrEqual(0);
+                expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+
+                await confirm.getByRole('button', { name: 'Delete', exact: true }).click();
+
+                const alert = frame.locator('.nebula-media-library [role="alert"]');
+                await expect(alert).toHaveText(reason);
+                await expect.poll(() => alert.evaluate((element) => {
+                    const rect = element.getBoundingClientRect();
+
+                    return rect.top >= 0
+                        && element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + 4));
+                })).toBe(true);
+            });
+        });
+    }
+}
+
+test.describe('a tall refusal on a tablet', () => {
+    test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true });
+
+    test('is not left with its first line under the header', async ({ page }) => {
+        // Long enough to wrap, so the middle of the message can show while its top is covered.
+        const reason = `Cannot delete ${'/var/www/shop/pub/media/wysiwyg/folder'.repeat(5)}: permission denied.`;
+        await page.route(/nebulamedia\/browser\/contents/, async (route) => {
+            const response = await route.fetch();
+            const body = await response.json();
+            const file = body.data.files[0];
+            if (file) {
+                body.data.files = Array.from({ length: 8 }, (_, index) => ({ ...file, id: `${file.id}-${index}` }));
+            }
+            await route.fulfill({ response, json: body });
+        });
+        await page.route(/nebulamedia\/browser\/deleteFile/, (route) => route.fulfill({
+            json: { success: false, message: reason },
+        }));
+        await page.goto(adminUrl('nebulamedia/gallery'), { waitUntil: 'domcontentloaded' });
+
+        const frame = page.locator('.nebula-media-gallery');
+        await frame.locator('.nebula-media-tile__delete').last().tap();
+        const confirm = frame.locator('.nebula-scrim + div');
+        await expect(confirm).toBeVisible();
+
+        // The message takes the place of the file list's top. Put that just under the window's edge.
+        await frame.locator('.nebula-media-grid-wrap').first().evaluate((list) => {
+            document.body.style.paddingBottom = '100vh';
+            window.scrollBy(0, list.getBoundingClientRect().top - 18);
+        });
+        await confirm.getByRole('button', { name: 'Delete', exact: true }).click();
+
+        const alert = frame.locator('.nebula-media-library [role="alert"]');
+        await expect(alert).toHaveText(reason);
+        // Focus moves first and may scroll the page, so measure after it has landed.
+        await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY');
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        await expect.poll(() => alert.evaluate((element) => {
+            const rect = element.getBoundingClientRect();
+
+            return element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + 4));
+        })).toBe(true);
+    });
+});

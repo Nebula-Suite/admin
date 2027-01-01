@@ -8,7 +8,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A new CMS block must be saveable without touching Store View, as in core.
+ * The CMS block form asks for core's block right, and a new block starts as in core: enabled and on all
+ * store views.
  */
 class CmsBlockEditDefinitionTest extends TestCase
 {
@@ -26,12 +27,42 @@ class CmsBlockEditDefinitionTest extends TestCase
     #[DataProvider('definitions')]
     public function testANewBlockStartsOnAllStoreViews(string $id): void
     {
-        $file = dirname(__DIR__, 2) . '/view/adminhtml/form/' . $id . '.json';
-        $definition = json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
-
-        $field = $definition['fieldsets']['general']['fields']['store_id'];
+        $field = $this->generalField($id, 'store_id');
 
         self::assertTrue($field['required']);
         self::assertSame('0', $field['default'] ?? null);
+    }
+
+    #[DataProvider('definitions')]
+    public function testANewBlockStartsEnabled(string $id): void
+    {
+        self::assertSame('1', $this->generalField($id, 'is_active')['default'] ?? null);
+    }
+
+    /**
+     * Core's block controllers all ask for `Magento_Cms::block`. `Magento_Cms::save` is the right to save pages.
+     */
+    #[DataProvider('definitions')]
+    public function testTheFormAsksForTheBlockRight(string $id): void
+    {
+        self::assertSame('Magento_Cms::block', $this->definition($id)['acl']);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function generalField(string $id, string $key): array
+    {
+        return $this->definition($id)['fieldsets']['general']['fields'][$key];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function definition(string $id): array
+    {
+        $file = dirname(__DIR__, 2) . '/view/adminhtml/form/' . $id . '.json';
+
+        return json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
     }
 }

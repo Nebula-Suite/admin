@@ -83,6 +83,26 @@ class WidgetProviderTest extends TestCase
 
     // ------------------------------------------------------------ params
 
+    public function testALineBreakTagInADescriptionBecomesANewline(): void
+    {
+        $params = $this->provider(['lifetime' => $this->param([
+            'type' => 'text',
+            'description' => "In seconds.\n            <br/>If not set, 86400.<BR> Or <br />less.",
+        ])])->getParams('Some\Widget')['params'];
+
+        $this->assertSame("In seconds.\nIf not set, 86400.\nOr\nless.", $params[0]['description']);
+    }
+
+    public function testOtherMarkupInADescriptionStaysText(): void
+    {
+        $params = $this->provider(['title' => $this->param([
+            'type' => 'text',
+            'description' => '<img src=x onerror=alert(1)> <b>Title</b>',
+        ])])->getParams('Some\Widget')['params'];
+
+        $this->assertSame('<img src=x onerror=alert(1)> <b>Title</b>', $params[0]['description']);
+    }
+
     public function testAPlainParameterBecomesAText(): void
     {
         $params = $this->provider(['title' => $this->param(['label' => 'Title', 'type' => 'text'])])

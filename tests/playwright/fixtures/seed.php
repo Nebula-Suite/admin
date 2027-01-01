@@ -244,13 +244,13 @@ try {
 }
 
 /*
- * --- Two images in pub/media/wysiwyg, for the Media Manager.
+ * --- Three images in pub/media/wysiwyg, for the Media Manager.
  *
  * The manager opens on `wysiwyg`, and on a fresh install that folder is empty, so its file grid,
  * its selection controls and its detail panel never render. That is most of the package's markup,
  * and none of it was reachable by a test or by a screenshot until this existed.
  *
- * Generated rather than copied, so the fixture depends on nothing outside this repo: two solid PNGs
+ * Generated rather than copied, so the fixture depends on nothing outside this repo: three solid PNGs
  * written by GD, which every Magento install already requires.
  */
 $mediaDir = $om->get(\Magento\Framework\Filesystem::class)
@@ -260,7 +260,11 @@ if (!$mediaDir->isExist($wysiwyg)) {
     $mediaDir->create($wysiwyg);
 }
 
-foreach ([['nebula-pw-red.png', [220, 60, 60]], ['nebula-pw-blue.png', [60, 90, 220]]] as [$name, $rgb]) {
+foreach ([
+    ['nebula-pw-red.png', [220, 60, 60]],
+    ['nebula-pw-blue.png', [60, 90, 220]],
+    ['nebula-pw-green.png', [60, 160, 90]],
+] as [$name, $rgb]) {
     $relative = $wysiwyg . '/' . $name;
     if ($mediaDir->isExist($relative)) {
         echo "Media image already exists: {$relative}\n";
@@ -537,5 +541,18 @@ if (!$newsletterQueue->getId()) {
         ->save();
 }
 echo 'NEWSLETTER_QUEUE_ID=' . (int) $newsletterQueue->getId() . "\n";
+echo 'NEWSLETTER_TEMPLATE_ID=' . (int) $newsletterTemplate->getId() . "\n";
+
+$EMAIL_CODE = 'nebula-pw-email';
+$emailTemplate = $om->create(\Magento\Email\Model\BackendTemplate::class)->load($EMAIL_CODE, 'template_code');
+if (!$emailTemplate->getId()) {
+    $emailTemplate->setTemplateCode($EMAIL_CODE)
+        ->setTemplateSubject('Nebula Playwright email')
+        ->setTemplateType(\Magento\Email\Model\BackendTemplate::TYPE_HTML)
+        ->setTemplateText('<p>Seeded email body for the preview test.</p>')
+        ->setTemplateStyles('')
+        ->save();
+}
+echo 'EMAIL_TEMPLATE_ID=' . (int) $emailTemplate->getId() . "\n";
 
 echo "Nebula Playwright seed complete.\n";

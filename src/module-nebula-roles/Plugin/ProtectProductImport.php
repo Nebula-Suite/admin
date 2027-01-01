@@ -9,6 +9,7 @@ use Magento\CatalogImportExport\Model\Import\Product as ImportProduct;
 use Magento\CatalogInventory\Api\StockRegistryInterface;
 use Magento\ImportExport\Model\Import;
 use Nebula\Form\Model\Field\FieldAclGuard;
+use Nebula\Roles\Model\StockValues;
 use Nebula\Roles\Model\ValueComparator;
 
 /**
@@ -143,7 +144,7 @@ class ProtectProductImport
             return null;
         }
 
-        $stock = array_intersect($codes, ['qty', 'is_in_stock']);
+        $stock = array_intersect($codes, StockValues::CODES);
         $eav = array_values(array_diff($codes, $stock));
         $values = [];
 
@@ -153,9 +154,7 @@ class ProtectProductImport
         }
 
         if ($stock !== []) {
-            $item = $this->stockRegistry->getStockItemBySku($sku);
-            $values['qty'] = $item->getQty();
-            $values['is_in_stock'] = $item->getIsInStock();
+            $values += StockValues::of($this->stockRegistry->getStockItemBySku($sku));
         }
 
         return $values;

@@ -75,6 +75,19 @@ class HubPages
     }
 
     /**
+     * Every hub that lists the page, live or not, in any store view.
+     *
+     * @return int[]
+     */
+    public function listingIds(LandingPageInterface $page): array
+    {
+        $collection = $this->collectionFactory->create();
+        $collection->addListsPageFilter((int) $page->getPageId());
+
+        return array_map('intval', $collection->getAllIds());
+    }
+
+    /**
      * The hub a page sits under in its breadcrumb: the oldest live hub that lists it in this store.
      *
      * A page can be listed by several hubs, but a breadcrumb names one parent. The oldest is the

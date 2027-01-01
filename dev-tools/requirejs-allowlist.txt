@@ -22,11 +22,12 @@
 # `adminhtml_order_shipment_new.xml` carries no RequireJS. The handle below is added by
 # `Observer\ShipmentLabelBootstrap` only when the order's carrier answers yes to
 # `isShippingLabelsAvailable()`, which on flatrate, tablerate, freeshipping or instore is
-# never. Everywhere else New Shipment renders with zero RequireJS.
+# never. Everywhere else New Shipment renders with zero RequireJS. The shipment view gets the
+# same handle for its Create Shipping Label button, also only for a role that may ship.
 #
 # Tracked as a 1.1 blocker in docs-repo:nebula-admin/planning, not a permanent exception.
 
-src/module-nebula-theme/view/adminhtml/layout/adminhtml_order_shipment_new_labels.xml :: Core's packaging dialog (module-shipping order/packaging.js, 919 lines) is the last genuine AMD dependency in the admin. Loaded ONLY when a carrier that can create shipping labels shipped the order. Converting it cannot be driven end to end without live carrier credentials, and this project does not ship conversions it has not completed in a browser.
+src/module-nebula-theme/view/adminhtml/layout/adminhtml_order_shipment_new_labels.xml :: Core's packaging dialog (module-shipping order/packaging.js, 919 lines) is the last genuine AMD dependency in the admin. Loaded ONLY on New Shipment and the shipment view, when a carrier that can create shipping labels shipped the order. Converting it cannot be driven end to end without live carrier credentials, and this project does not ship conversions it has not completed in a browser.
 
 # --- Core mechanisms we do not own ---
 

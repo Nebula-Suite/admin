@@ -11,7 +11,6 @@ $bundleJs  = $block->getViewFileUrl('js/dist/nebula-directive.js');
 <!-- Variable picker singleton -->
 <div
     x-data="nebulaVariablePicker(<?= $escaper->escapeHtmlAttr($configJson) ?>)"
-    x-init="init()"
 >
     <dialog x-ref="nebulaVariablePickerModal" class="nebula-modal"
         x-effect="isOpen ? (!$el.open && $el.showModal()) : ($el.open && $el.close())"
@@ -112,7 +111,6 @@ $bundleJs  = $block->getViewFileUrl('js/dist/nebula-directive.js');
 <!-- Widget picker singleton -->
 <div
     x-data="nebulaWidgetPicker(<?= $escaper->escapeHtmlAttr($configJson) ?>)"
-    x-init="init()"
     @chooser:selected.window="handleChooserSelected($event.detail)"
 >
     <dialog x-ref="nebulaWidgetPickerModal" class="nebula-modal"
@@ -163,7 +161,7 @@ $bundleJs  = $block->getViewFileUrl('js/dist/nebula-directive.js');
                             <option :value="type.code" x-text="type.name"></option>
                         </template>
                     </select>
-                    <p x-show="selectedType" x-cloak class="nebula-form-row__note" x-text="types.find((type) => type.code === selectedType)?.description || ''"></p>
+                    <p x-show="selectedType" x-cloak class="nebula-form-row__note whitespace-pre-line" x-text="types.find((type) => type.code === selectedType)?.description || ''"></p>
                 </div>
 
                 <div x-show="loading" x-cloak class="nebula-upload-status"><?= $escaper->escapeHtml((string) __('Loading widget options…')) ?></div>
@@ -281,7 +279,7 @@ $bundleJs  = $block->getViewFileUrl('js/dist/nebula-directive.js');
                                     ></div>
                                 </template>
 
-                                <p x-show="param.description" x-cloak class="nebula-form-row__note" x-text="param.description"></p>
+                                <p x-show="param.description" x-cloak class="nebula-form-row__note whitespace-pre-line" x-text="param.description"></p>
                                 <p x-show="param.note" x-cloak class="nebula-form-row__note" x-text="param.note"></p>
                             </div>
                         </template>

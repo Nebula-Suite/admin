@@ -2,10 +2,12 @@
     "blocking": [
         "admin-empty-submit-sweep.spec.ts",
         "admin-first-login-journey.spec.ts",
+        "admin-inline-handler-sweep.spec.ts",
         "admin-legacy-grid-sweep.spec.ts",
         "admin-real-submit.spec.ts",
         "admin-sync.spec.ts",
         "catalog-product-buttons.spec.ts",
+        "category-root-button.spec.ts",
         "cart-rule-free-shipping.spec.ts",
         "rule-editor.spec.ts",
         "cms-edit-no-nebula-enabled.spec.ts",
@@ -13,23 +15,33 @@
         "command-palette-limiters.spec.ts",
         "command-palette-menu-page.spec.ts",
         "command-palette-open-event.spec.ts",
+        "command-palette-progressive.spec.ts",
         "command-palette-recents.spec.ts",
         "command-palette-records.spec.ts",
         "command-palette-store-records.spec.ts",
         "compiled-layout.spec.ts",
+        "attribute-set-buttons.spec.ts",
+        "cache-buttons.spec.ts",
         "config-region-reload.spec.ts",
+        "config-save-scope.spec.ts",
         "config-validate-vat.spec.ts",
         "content-buttons.spec.ts",
         "customer-create-order.spec.ts",
         "email-editor.spec.ts",
+        "email-preview-document.spec.ts",
         "form.spec.ts",
+        "form-actions-bar.spec.ts",
+        "form-textarea-focus.spec.ts",
         "grid-security.spec.ts",
         "grid.spec.ts",
         "integration-save-activate.spec.ts",
         "landing-page-create.spec.ts",
+        "landing-page-refused-save.spec.ts",
         "landing-page-window.spec.ts",
         "marketing-buttons.spec.ts",
+        "media-focus.spec.ts",
         "media-gallery.spec.ts",
+        "media-tile-keys.spec.ts",
         "media-picker-modal.spec.ts",
         "merchandiser.spec.ts",
         "order-create-toolbar.spec.ts",
@@ -37,21 +49,24 @@
         "upgrade-catalogue.spec.ts",
         "product-gallery-scope.spec.ts",
         "product-hidden-tab-save.spec.ts",
+        "product-refused-new-save.spec.ts",
         "quill-escape.spec.ts",
+        "quill-lists.spec.ts",
         "quill-roundtrip.spec.ts",
+        "sales-conditional-rows.spec.ts",
+        "sales-document-actions.spec.ts",
+        "sales-documents-requirejs.spec.ts",
+        "sales-label-actions.spec.ts",
         "sales-order-acl.spec.ts",
         "sales-pickup-notify.spec.ts",
         "saved-views.spec.ts",
         "sidebar-drawer.spec.ts",
         "smoke.spec.ts",
         "toast-xss.spec.ts",
-        "window-form-key.spec.ts"
+        "window-form-key.spec.ts",
+        "preview-by-address.spec.ts"
     ],
     "excluded": [
-        {
-            "spec": "admin-inline-handler-sweep.spec.ts",
-            "why": "Needs an order: order view, invoice and shipment screens redirect to the grid without order id 1"
-        },
         {
             "spec": "admin-legacy-require-sweep.spec.ts",
             "why": "Needs an order: order view, invoice and shipment redirect to the grid, creditmemo new returns 404"
@@ -117,6 +132,10 @@
             "why": "Pro: every route belongs to a Pro module, none on the Free CI shop"
         },
         {
+            "spec": "product-module-tabs.spec.ts",
+            "why": "Needs the two test modules in fixtures/product-tabs installed in the shop"
+        },
+        {
             "spec": "product-source-stock.spec.ts",
             "why": "Every test skips on the CI shop (Pro feature or roles project)"
         },
@@ -127,18 +146,6 @@
         {
             "spec": "role-templates.spec.ts",
             "why": "Every test skips on the CI shop (Pro feature or roles project)"
-        },
-        {
-            "spec": "sales-document-actions.spec.ts",
-            "why": "Needs an invoiced, shipped and refunded order; the CI shop has no orders"
-        },
-        {
-            "spec": "sales-conditional-rows.spec.ts",
-            "why": "Needs a customer on New Order and a fixture order; the CI shop has neither"
-        },
-        {
-            "spec": "sales-documents-requirejs.spec.ts",
-            "why": "Needs orders on the sales order grid; the CI shop has none"
         },
         {
             "spec": "admin-first-login-totp.spec.ts",

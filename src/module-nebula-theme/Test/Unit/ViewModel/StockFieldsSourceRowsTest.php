@@ -15,6 +15,7 @@ use Magento\InventoryCatalogApi\Api\DefaultSourceProviderInterface;
 use Magento\InventoryCatalogApi\Model\IsSingleSourceModeInterface;
 use Magento\InventoryConfigurationApi\Model\IsSourceItemManagementAllowedForProductTypeInterface;
 use Magento\InventoryLowQuantityNotification\Model\ResourceModel\SourceItemConfiguration\GetData;
+use Nebula\Form\Model\Field\FieldAclGuard;
 use Nebula\Theme\Model\Product\SourceItemRows;
 use Nebula\Theme\ViewModel\StockFields;
 use PHPUnit\Framework\TestCase;
@@ -69,7 +70,8 @@ class StockFieldsSourceRowsTest extends TestCase
         return new StockFields(
             $this->createStub(StockRegistryInterface::class),
             $config,
-            new SourceItemRows($modules, $objectManager, $config)
+            new SourceItemRows($modules, $objectManager, $config),
+            $this->createStub(FieldAclGuard::class)
         );
     }
 
@@ -108,5 +110,21 @@ class StockFieldsSourceRowsTest extends TestCase
         self::assertSame(0, $rows[0]['quantity']);
         self::assertSame(1, $rows[0]['status']);
         self::assertSame('1', $rows[0]['notify_stock_qty_use_default']);
+    }
+
+    public function testARowBackFromARefusedSaveShowsTheNameOfItsSource(): void
+    {
+        $sourceRows = $this->createStub(SourceItemRows::class);
+        $sourceRows->method('selectableSources')->willReturn([['code' => 'wh2', 'name' => 'Warehouse 2']]);
+        $viewModel = new StockFields(
+            $this->createStub(StockRegistryInterface::class),
+            $this->createStub(ScopeConfigInterface::class),
+            $sourceRows,
+            $this->createStub(FieldAclGuard::class)
+        );
+
+        $assigned = $viewModel->getSourcePanelConfig([['source_code' => 'wh2'], ['source_code' => 'gone']])['assigned'];
+
+        self::assertSame(['Warehouse 2', 'gone'], array_column($assigned, 'name'));
     }
 }

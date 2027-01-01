@@ -160,6 +160,51 @@ class LandingPage extends AbstractDb
     }
 
     /**
+     * Pages whose storefront output changed because a campaign window opened or closed.
+     *
+     * Besides the page itself: the hubs that list it, and the pages it lists as a hub, which name
+     * it in their breadcrumb. Neither carries the tag of a page that was not live when it rendered.
+     *
+     * A page is live from active_from up to and including active_to, so an end counts once it is
+     * strictly in the past.
+     *
+     * @param string $since UTC
+     * @param string $until UTC
+     * @return int[]
+     */
+    public function findPagesAffectedByWindow(string $since, string $until): array
+    {
+        $connection = $this->getConnection();
+        $select = $connection->select()
+            ->from($this->getMainTable(), 'page_id')
+            ->where('is_active = ?', 1)
+            ->where(
+                $connection->quoteInto('(active_from > ?', $since)
+                . $connection->quoteInto(' AND active_from <= ?)', $until)
+                . $connection->quoteInto(' OR (active_to >= ?', $since)
+                . $connection->quoteInto(' AND active_to < ?)', $until)
+            );
+
+        $pageIds = array_map('intval', $connection->fetchCol($select));
+        if ($pageIds === []) {
+            return [];
+        }
+
+        $hubs = $connection->select()
+            ->from($this->getTable(self::HUB_TABLE), 'hub_page_id')
+            ->where('child_page_id IN (?)', $pageIds);
+        $listed = $connection->select()
+            ->from($this->getTable(self::HUB_TABLE), 'child_page_id')
+            ->where('hub_page_id IN (?)', $pageIds);
+        $related = array_map(
+            'intval',
+            array_merge($connection->fetchCol($hubs), $connection->fetchCol($listed))
+        );
+
+        return array_values(array_unique(array_merge($pageIds, $related)));
+    }
+
+    /**
      * @param int[] $storeIds
      */
     private function saveStoreIds(int $pageId, array $storeIds): void

@@ -39,7 +39,7 @@ class WidgetProvider
             $types[] = [
                 'code'        => $type,
                 'name'        => (string) $widget['name'],
-                'description' => (string) $widget['description'],
+                'description' => $this->toPlainText((string) $widget['description']),
                 'placeholderUrl' => $this->widget->getPlaceholderImageUrl($type),
             ];
         }
@@ -72,7 +72,7 @@ class WidgetProvider
                 'type'     => $paramType,
                 'required' => (bool) $param->getData('required'),
                 'default'  => $this->resolveDefaultValue($name, $param, $currentValues),
-                'description' => (string) $param->getData('description'),
+                'description' => $this->toPlainText((string) $param->getData('description')),
                 'visible' => $this->resolveVisible($param),
                 'depends' => $this->extractDepends($param),
                 'note'     => match ($paramType) {
@@ -107,6 +107,16 @@ class WidgetProvider
         }
 
         return ['params' => $params];
+    }
+
+    /**
+     * widget.xml descriptions carry `<br/>`; the picker prints them as text.
+     */
+    private function toPlainText(string $description): string
+    {
+        $collapsed = (string) preg_replace('/\s+/', ' ', $description);
+
+        return trim((string) preg_replace('/ ?<br ?\/?> ?/i', "\n", $collapsed));
     }
 
     /**

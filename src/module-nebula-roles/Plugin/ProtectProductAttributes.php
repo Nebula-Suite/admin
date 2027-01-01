@@ -4,12 +4,19 @@ declare(strict_types=1);
 
 namespace Nebula\Roles\Plugin;
 
-use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Authorization\Model\UserContextInterface;
+use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Api\ProductRepositoryInterface;
+use Magento\Catalog\Model\Attribute\ScopeOverriddenValue;
+use Magento\Catalog\Model\Product;
+use Magento\Catalog\Model\ResourceModel\Eav\Attribute;
+use Magento\Eav\Model\Config as EavConfig;
 use Magento\Framework\Exception\AuthorizationException;
 use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Store\Model\Store;
+use Magento\Store\Model\StoreManagerInterface;
 use Nebula\Form\Model\Field\FieldAclGuard;
+use Nebula\Roles\Model\StockValues;
 use Nebula\Roles\Model\ValueComparator;
 
 /**
@@ -34,7 +41,10 @@ class ProtectProductAttributes
     public function __construct(
         private readonly FieldAclGuard $guard,
         private readonly ProductRepositoryInterface $productRepository,
-        private readonly UserContextInterface $userContext
+        private readonly UserContextInterface $userContext,
+        private readonly ScopeOverriddenValue $scopeOverriddenValue,
+        private readonly EavConfig $eavConfig,
+        private readonly StoreManagerInterface $storeManager
     ) {
     }
 
@@ -74,15 +84,17 @@ class ProtectProductAttributes
         \Magento\Catalog\Controller\Adminhtml\Product\Initialization\Helper $subject,
         \Magento\Catalog\Model\Product $result
     ): \Magento\Catalog\Model\Product {
-        $this->assertMayChange($result);
+        $this->assertMayChange($result, true);
 
         return $result;
     }
 
     /**
+     * @param bool $fromForm whether the product was built from the admin form, the only caller with a
+     *     "Use Default Value" box
      * @throws AuthorizationException
      */
-    public function assertMayChange(ProductInterface $product): void
+    public function assertMayChange(ProductInterface $product, bool $fromForm = false): void
     {
         // No user means no subject to authorise: ACL answers false to everything
         // then, which would refuse every CLI, bootstrap or import save.
@@ -96,7 +108,7 @@ class ProtectProductAttributes
             return;
         }
 
-        $changed = $this->firstChanged($product, $protected);
+        $changed = $this->firstChanged($product, $protected, $fromForm);
 
         if ($changed !== null) {
             throw new AuthorizationException(
@@ -110,9 +122,11 @@ class ProtectProductAttributes
      *
      * @param array<int, string> $protected
      */
-    private function firstChanged(ProductInterface $product, array $protected): ?string
+    private function firstChanged(ProductInterface $product, array $protected, bool $fromForm): ?string
     {
-        $stored = $this->storedValues($product);
+        $storeId = $this->storeIdOf($product);
+        $old = $this->storedProduct($product, $storeId);
+        $stored = $old === null ? null : $this->storedValues($old);
 
         foreach ($protected as $code) {
             if (!$this->carriesValueFor($product, $code)) {
@@ -123,7 +137,7 @@ class ProtectProductAttributes
 
             $new = $this->newValue($product, $code);
 
-            if ($stored === null) {
+            if ($old === null || $stored === null) {
                 // A new product: any value at all for a protected attribute is
                 // an attempt to set one. Empty is not, so a form that simply
                 // omits the field still saves.
@@ -133,7 +147,11 @@ class ProtectProductAttributes
                 continue;
             }
 
-            if (!ValueComparator::same($new, $stored[$code] ?? null)) {
+            if (
+                !ValueComparator::same($new, $stored[$code] ?? null)
+                && !$this->followsConfig($product, $stored, $code)
+                && !($fromForm && $this->staysInherited($old, $protected, $code, $new, $storeId))
+            ) {
                 return $code;
             }
         }
@@ -142,15 +160,131 @@ class ProtectProductAttributes
     }
 
     /**
-     * Values as currently stored, or null for a product that does not exist yet.
+     * A "Use Config" field stays one. A REST read answers it with the configured value rather than
+     * the stored one, so sending that back is not a change.
      *
-     * @return array<string, mixed>|null
+     * @param array<string, mixed> $stored
      */
-    private function storedValues(ProductInterface $product): ?array
+    private function followsConfig(ProductInterface $product, array $stored, string $code): bool
     {
+        $flag = $code === 'enable_qty_increments' ? 'use_config_enable_qty_inc' : 'use_config_' . $code;
+
+        return in_array($flag, StockValues::USE_CONFIG, true)
+            && !empty($stored[$flag])
+            && !empty($this->stockValue($product, $flag));
+    }
+
+    /**
+     * "Use Default Value" on a store view that has no value of its own. Core turns it into null or false,
+     * which deletes the store view's value: nothing there to lose. A global attribute has only the one
+     * value, so there the same null deletes it for every store view.
+     *
+     * @param ProductInterface $old the product as stored
+     * @param array<int, string> $protected
+     */
+    private function staysInherited(
+        ProductInterface $old,
+        array $protected,
+        string $code,
+        mixed $new,
+        int $storeId
+    ): bool {
+        if (($new !== null && $new !== false) || $storeId === Store::DEFAULT_STORE_ID || !$old instanceof Product) {
+            return false;
+        }
+
+        $attribute = $this->attribute($code);
+        if ($attribute === null || $attribute->isScopeGlobal()) {
+            return false;
+        }
+
+        // It remembers its answers for the whole process, and one process can save many times.
+        $this->scopeOverriddenValue->clearAttributesValues(ProductInterface::class, $old);
+
+        return !$this->hasOwnValue($old, $code, $storeId)
+            && !$this->overwritesOtherScopes($old, $protected, $storeId);
+    }
+
+    /**
+     * Saving a store view writes its website attributes to every store view of the website, so a sibling
+     * that holds a value this store view lacks would lose it. With a single store view core writes every
+     * value to the default scope instead, over the default value.
+     *
+     * @param array<int, string> $protected
+     */
+    private function overwritesOtherScopes(Product $old, array $protected, int $storeId): bool
+    {
+        $singleStore = $this->storeManager->hasSingleStore();
+
+        foreach ($protected as $code) {
+            $hasOwn = $this->hasOwnValue($old, $code, $storeId);
+
+            if ($singleStore && $hasOwn) {
+                return true;
+            }
+
+            if ($hasOwn || !$this->attribute($code)?->isScopeWebsite()) {
+                continue;
+            }
+
+            foreach ($this->websiteStoreIds($storeId) as $id) {
+                if ($this->hasOwnValue($old, $code, $id)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private function hasOwnValue(Product $old, string $code, int $storeId): bool
+    {
+        return $this->scopeOverriddenValue->containsValue(ProductInterface::class, $old, $code, $storeId);
+    }
+
+    private function attribute(string $code): ?Attribute
+    {
+        $attribute = $this->eavConfig->getAttribute(Product::ENTITY, $code);
+
+        return $attribute instanceof Attribute ? $attribute : null;
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function websiteStoreIds(int $storeId): array
+    {
+        $websiteId = (int) $this->storeManager->getStore($storeId)->getWebsiteId();
+        $ids = [];
+        foreach ($this->storeManager->getStores() as $store) {
+            if ((int) $store->getWebsiteId() === $websiteId) {
+                $ids[] = (int) $store->getId();
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
+     * The store view this save writes to. The product's own store id decides, not the current store: a
+     * request can post `product[store_id]`, as an id or as a store code.
+     */
+    private function storeIdOf(ProductInterface $product): int
+    {
+        return (int) $this->storeManager->getStore($product->getStoreId())->getId();
+    }
+
+    /**
+     * The product as stored for that store view, or null when it does not exist yet. The id decides when
+     * there is one, because that is the product core writes to: the SKU can be a new one, or another
+     * product's.
+     */
+    private function storedProduct(ProductInterface $product, int $storeId): ?ProductInterface
+    {
+        $id = $product->getId();
         $sku = (string) $product->getSku();
 
-        if ($sku === '') {
+        if (!$id && $sku === '') {
             return null;
         }
 
@@ -158,18 +292,25 @@ class ProtectProductAttributes
             // forceReload, because the repository's identity map may already
             // hold the very instance being saved — comparing a product to
             // itself would find no change and wave everything through.
-            $old = $this->productRepository->get($sku, false, null, true);
+            return $id
+                ? $this->productRepository->getById($id, false, $storeId, true)
+                : $this->productRepository->get($sku, false, $storeId, true);
         } catch (NoSuchEntityException) {
             return null;
         }
+    }
 
+    /**
+     * @return array<string, mixed>
+     */
+    private function storedValues(ProductInterface $old): array
+    {
         $values = $old->getData();
 
         /** @var \Magento\CatalogInventory\Api\Data\StockItemInterface|null $stockItem */
         $stockItem = $old->getExtensionAttributes()?->getStockItem();
         if ($stockItem !== null) {
-            $values['qty'] = $stockItem->getQty();
-            $values['is_in_stock'] = $stockItem->getIsInStock();
+            $values = array_replace($values, StockValues::of($stockItem));
         }
 
         return $values;
@@ -180,7 +321,7 @@ class ProtectProductAttributes
      */
     private function carriesValueFor(ProductInterface $product, string $code): bool
     {
-        if ($code === 'qty' || $code === 'is_in_stock') {
+        if (in_array($code, StockValues::CODES, true)) {
             return $this->stockValue($product, $code) !== null;
         }
 
@@ -193,7 +334,7 @@ class ProtectProductAttributes
 
     private function newValue(ProductInterface $product, string $code): mixed
     {
-        if ($code === 'qty' || $code === 'is_in_stock') {
+        if (in_array($code, StockValues::CODES, true)) {
             return $this->stockValue($product, $code);
         }
 
@@ -231,7 +372,7 @@ class ProtectProductAttributes
         $stockItem = $product->getExtensionAttributes()?->getStockItem();
 
         if ($stockItem !== null) {
-            return $code === 'qty' ? $stockItem->getQty() : $stockItem->getIsInStock();
+            return StockValues::of($stockItem)[$code] ?? null;
         }
 
         return null;

@@ -146,12 +146,12 @@ The remaining front name is `nebula_theme_switcher`, for the admin theme switche
 | Resource | Attributes |
 | --- | --- |
 | `Nebula_Roles::product_price` | `price`, `special_price`, `special_from_date`, `special_to_date`, `cost`, `msrp` |
-| `Nebula_Roles::product_inventory` | `qty`, `is_in_stock` |
+| `Nebula_Roles::product_inventory` | `qty`, `is_in_stock`, the Advanced Inventory fields and their "Use Config" flags |
 
 The product form omits the fields for a role without the resource. A plugin then refuses a save that changes a protected attribute. It compares values rather than stripping keys, so a payload that does not carry `price` is not a change and is not refused. Extend the map through the `protectedAttributes` DI argument; see [Extension points](/admin/developer/extending/extension-points/).
 
 :::caution[Field-level protection covers people, not the server]
-The plugin is declared in the `adminhtml` and `webapi_rest` areas only, never globally. It covers the admin product form, through the product initialization helper, because the core Save controller persists through the model rather than the repository, and it covers `ProductRepositoryInterface` in those two areas, so an authenticated REST write is checked. It does not cover anything in the global or crontab areas: `bin/magento` commands, CSV and CLI imports, migrations, data patches, cron. There is no signed-in administrator there, so Magento's authorization would answer no to everything and refuse every server-side product write. A unit test keeps the plugin out of the global `di.xml` for exactly that reason. A merchant who needs price protection against imports must control who can run imports.
+The plugin is declared in the `adminhtml` and `webapi_rest` areas only, never globally. It covers the admin product form, through the product initialization helper, because the core Save controller persists through the model rather than the repository, and it covers `ProductRepositoryInterface` in those two areas, so an authenticated REST write is checked. It does not cover anything in the global or crontab areas: `bin/magento` commands, command line imports, migrations, data patches, cron. There is no signed-in administrator there, so Magento's authorization would answer no to everything and refuse every server-side product write. A unit test keeps the plugin out of the global `di.xml` for exactly that reason. Imports run from the admin are checked by plugins of their own, for products and for Stock Sources. Product stock on the form, including stock per source and the quantity of variations, is checked against the request by `ProtectProductStock`; Magento's bulk source actions and mass update ask for the resource itself.
 :::
 
 :::caution[A script that sets the area to `adminhtml` puts itself inside the gate]
@@ -240,7 +240,7 @@ The one exception is the passkey module's storefront half, and it is not optiona
 - [ ] Relying Party ID left empty, or set to a parent of the admin host and proved by enrolling one passkey.
 - [ ] Every administrator has enrolled a second factor, and a break-glass administrator's recovery codes are stored offline.
 - [ ] The client address the rate limiter sees is the visitor's, not the proxy's.
-- [ ] Roles reviewed against the templates; nobody who does not need it holds `product_price` or `product_inventory`. Whoever can run an import or a `bin/magento` command bypasses both, so review that list too.
+- [ ] Roles reviewed against the templates; nobody who does not need it holds `product_price` or `product_inventory`. Whoever can run a `bin/magento` command bypasses both, so review that list too.
 - [ ] Custom definitions carry an `acl`, and `bin/magento nebula:lint` passes.
 - [ ] Definition JSON and `generated/nebula/definitions.php` are deployed and reviewed as code, not as content.
 - [ ] CSP tested in enforce mode on staging with every third-party extension installed, with the admin script and style inline policies left on.
