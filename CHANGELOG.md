@@ -41,6 +41,7 @@
 
 ### Fixed
 
+- The users list, the user form and the forms for integrations and catalog price rules ask for the same right as Magento's own page, so a role with that right no longer gets an empty page. A role that Magento refuses no longer sees the price rule fields on the refused page. Inviting a user to set up two-step verification needs the rights for users and for two-factor authentication (Nebula-Suite/admin#260).
 - A role without the "Edit product price" permission can no longer change tier prices, custom option prices or bundle item prices on the product form or the REST product, custom option and bundle routes, and can no longer write or delete prices through the REST price routes (base price, special price, cost, tier prices). Values sent back unchanged are still accepted.
 - SOAP service description could not be generated while the landing page module was enabled. This also affected the services of other modules.
 - Create Order: both Submit Order buttons wait while a panel is saving, so the order page no longer opens without "You created the order." (Nebula-Suite/admin#36).
