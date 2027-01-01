@@ -78,6 +78,7 @@ A data provider alias plus provider-specific config (typically an identifier req
 | `readonlyOnEdit` | `boolean` | no |  | Read-only on edit. If true, the field is locked when editing an existing entity but still posts its value. The twin of `disableOnEdit` for an immutable identifier the save controller looks the record up by (e.g. an inventory source's code, which Source\Save reads from general[source_code]). |
 | `renderer` | `string` | no |  | Snippet renderer. Render the field body via a snippet. Mutually exclusive with `type`. Pattern: `^snippet\.[a-z][a-z0-9_]*$`. |
 | `required` | `boolean` | no |  | Required. Whether the value must be non-empty. |
+| `resetToConfig` | `string` | no |  | Reset to config default. Textarea only: a button that puts back the default-scope value of this config path. |
 | `rows` | `integer` | no |  | Textarea rows. For the textarea type: visible row count. Defaults to 5. Min: 1. |
 | `rule_type` | `string` | no |  | Rule editor type. For a field rendered by snippet.rule_conditions: which condition tree to build, e.g. catalog or cart. Mirrors the same key on a fieldset. Pattern: `^[a-z][a-z0-9_]*$`. |
 | `submitName` | `string` | no |  | Submit name override. POST key used when the wire format differs from the JSON field key (e.g. frontend_label[0]). Field key must match [a-z][a-z0-9_]*. Use this for bracket-notation overrides. |

@@ -9,6 +9,7 @@ use Magento\Catalog\Block\Product\Context;
 use Magento\Catalog\Model\Product;
 use Magento\Framework\DataObject\IdentityInterface;
 use Nebula\ProductLabel\Api\V1\Data\LabelInterface;
+use Nebula\ProductLabel\Model\LabelImageSize;
 use Nebula\ProductLabel\Model\Storefront\LabelResolver;
 
 /**
@@ -22,6 +23,7 @@ class Labels extends AbstractProduct implements IdentityInterface
     public function __construct(
         Context $context,
         private readonly LabelResolver $labelResolver,
+        private readonly LabelImageSize $imageSize,
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -40,7 +42,8 @@ class Labels extends AbstractProduct implements IdentityInterface
     /**
      * The current product's labels per position this block draws, in stacking order.
      *
-     * @return array<string, list<array<string, mixed>>> per position, each label as LabelResolver::forProducts() gives it
+     * @return array<string, list<array<string, mixed>>> per position, each label as LabelResolver::forProducts() gives it,
+     *         an image label with the width, height and tall of LabelImageSize::of() when its file can be read
      */
     public function getLabelsByPosition(): array
     {
@@ -59,6 +62,9 @@ class Labels extends AbstractProduct implements IdentityInterface
                 ? in_array($label['position'], $positions, true)
                 : !in_array($label['position'], LabelInterface::TEXT_POSITIONS, true);
             if ($drawn) {
+                if ($label['image'] !== '') {
+                    $label += $this->imageSize->of($label['image']) ?? [];
+                }
                 $byPosition[$label['position']][] = $label;
             }
         }

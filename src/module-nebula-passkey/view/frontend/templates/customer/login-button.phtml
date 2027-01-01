@@ -5,6 +5,7 @@ declare(strict_types=1);
 /** @var \Nebula\Passkey\Block\Customer\LoginButton $block */
 /** @var \Magento\Framework\Escaper $escaper */
 
+$hintId = 'nebula-passkey-phone-hint-' . str_replace('.', '-', (string) $block->getNameInLayout());
 ?>
 <script defer src="<?= $escaper->escapeUrl($block->getPasskeyCoreUrl()) ?>"></script>
 <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Nebula_Passkey::js/passkey-login.js')) ?>"></script>
@@ -35,7 +36,10 @@ declare(strict_types=1);
         browser's own passkey prompt shows next to. Decorative, so it is hidden from assistive tech —
         the label beside it already says what the button does.
     */ ?>
-    <button type="button" class="action secondary" data-passkey-submit>
+    <button type="button"
+            class="action secondary"
+            aria-describedby="<?= $escaper->escapeHtmlAttr($hintId) ?>"
+            data-passkey-submit>
         <svg class="nebula-passkey-login-frontend-icon"
              xmlns="http://www.w3.org/2000/svg"
              viewBox="0 0 24 24"
@@ -55,6 +59,10 @@ declare(strict_types=1);
         */ ?>
         <span data-passkey-label><?= $escaper->escapeHtml(__('Sign in with a passkey')) ?></span>
     </button>
+
+    <p id="<?= $escaper->escapeHtmlAttr($hintId) ?>" class="nebula-passkey-phone-hint">
+        <span><?= $escaper->escapeHtml(__('No fingerprint reader or face scan on this computer? Use a passkey on your phone: choose your phone in the browser window, scan the QR code and confirm on the phone.')) ?></span>
+    </p>
 
     <div class="message error nebula-passkey-hidden nebula-passkey-login-frontend-error"
          role="alert"

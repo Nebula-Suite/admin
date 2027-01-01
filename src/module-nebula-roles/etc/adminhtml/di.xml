@@ -39,12 +39,24 @@
         <plugin name="nebula_roles_protect_variation_prices"
                 type="Nebula\Roles\Plugin\ProtectVariationPrices"
                 sortOrder="10"/>
+        <!-- After core's bundle plugin (sortOrder 60), which puts the posted items on the product. -->
+        <plugin name="nebula_roles_protect_product_price_rows_form"
+                type="Nebula\Roles\Plugin\ProtectProductPriceRows"
+                sortOrder="100"/>
+    </type>
+
+    <type name="Magento\Catalog\Model\Product\Copier">
+        <plugin name="nebula_roles_keep_tier_prices_on_duplicate"
+                type="Nebula\Roles\Plugin\KeepTierPricesOnDuplicate"/>
     </type>
 
     <!-- Still covers anything in adminhtml that does go through the repository. -->
     <type name="Magento\Catalog\Api\ProductRepositoryInterface">
         <plugin name="nebula_roles_protect_product_attributes"
                 type="Nebula\Roles\Plugin\ProtectProductAttributes"
+                sortOrder="10"/>
+        <plugin name="nebula_roles_protect_product_price_rows"
+                type="Nebula\Roles\Plugin\ProtectProductPriceRows"
                 sortOrder="10"/>
     </type>
 

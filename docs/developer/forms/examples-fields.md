@@ -161,6 +161,9 @@ does. A field that is meaningless while another field holds a particular value i
 `disabledWhen`, which is re-evaluated live rather than only at render. A field whose option
 list depends on the record is left to the data provider.
 
+A `textarea` accepts `resetToConfig`, a config path. It adds a Reset to Default button that fills
+the field with that default scope value.
+
 ```json title="Vendor_Module/view/adminhtml/form/vendor_attribute_edit.json"
 {
   "id": "vendor_attribute_edit",
