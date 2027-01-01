@@ -9,9 +9,11 @@
 - A field, link or button reached by keyboard no longer stays hidden behind the sticky top and action bars (WCAG 2.4.11).
 - Command palette: records appear as each source answers instead of after the last one, below the rows already shown, and screen readers hear one result count when the search is done (Nebula-Suite/admin#176).
 - Command palette: the search field is a combobox over a list of options, so screen readers hear the highlighted row, and pinned rows say so (Nebula-Suite/admin#186).
+- The Visual tab of the email template editor shows one field per text, with the layout between the texts locked (Nebula-Suite/admin#140). An edit changes only that text in the template source. A template with an unclosed tag, comment or directive cannot be edited there. The insert buttons work on the Source tab only.
 
 ### Added
 
+- Order view: PayPal Authorize. Shipment view: Create Shipping Label, Print Shipping Label and Show Packages (Nebula-Suite/admin#36).
 - A new email template can start from one of Magento's default texts, and templates link to the footer editor (Nebula-Suite/admin#139).
 - Order view: the Edit button, on orders Magento lets you edit and for roles with both the "Edit" and "Create" sales rights. It asks first, because editing cancels the order and places a new one (Nebula-Suite/admin#36).
 - Order address page: Validate VAT Number under the VAT field, as New Order already had. Both pages now share `Nebula_Theme::order/partials/vat-check.phtml`; `AddressForm::getVatValidateUrl()` is gone (Nebula-Suite/admin#36).
@@ -67,6 +69,12 @@
 - Insert Widget dialog: help texts that contain a `<br/>` now break the line instead of showing the tag (Nebula-Suite/admin#196).
 - The media page and the image picker work on a narrow screen: folders sit above the files, the details of a file open in their place, and on touch screens the folder and file buttons are always shown. The delete confirmation opens inside the window and a refused delete from a tile brings its reason into view. Escape closes the delete confirmation on the media page.
 - Media library: keyboard focus is no longer lost. After a delete it moves to the file that took the place of the deleted one, and after "Close preview" it returns to the file. In Safari the delete confirmation now takes focus when it opens, and Cancel returns it to the button that was clicked. After a move with "Move to" focus goes to the file that took the moved one's place, and screen readers now announce the delete confirmation as a dialog with its title and warning. The delete confirmation now deletes exactly the files it names, also when the selection changes while it is open.
+- Dashboard, Needs Attention: a role without the "Pending Reviews" or "All Reviews" right no longer gets the number of pending reviews, and it is no longer counted for that role.
+- A role with only "All Reviews" sees the grid on Pending Reviews, as Magento lets it open that page. The pending reviews menu badge runs no count for a role without a review right (Nebula-Suite/admin#200).
+- Email template preview shows the email without the admin's stylesheet and scripts, so headings, links, lists and the background look as the customer gets them (Nebula-Suite/admin#193).
+- The shipping label packaging dialog opens as a styled dialog with focus inside it, on New Shipment too (Nebula-Suite/admin#36).
+- Category page: the Root button opens an empty new root category form. It reopened the default category, so saving a new name renamed that category instead of creating one. Present since 1.5.0.
+- Category page: the Subcategory button saved the new category as a root category. The form did not post the chosen parent.
 - `doctor` no longer asks for `nebula/storefront-pro` because `Nebula_CmsFrontend` is enabled. The storefront companion check looks for `Nebula_CmsPro` instead.
 - Media library: after a refused delete the confirm dialog now closes, so the reason is readable. A bulk delete also reloads the listing, so files removed before the refusal no longer show. The reason stays in view in a scrolled image picker, is announced to screen readers, and focus returns to the refused file.
 
@@ -105,6 +113,10 @@
 
 - Rendered contrast on all 19 skins, light and dark, now clears 4.5:1 for the active menu item, header avatar, Quill source toggle and primary button hover (Nebula-Suite/admin#64). The active menu text is black on the High Contrast orange and light green on Siteation. The avatar sits on a tint of the skin's ramp with the skin's primary text colour. `SkinLoader` emits `--nebula-primary-fill-hover` beside `--nebula-on-primary`, pushed away from the label colour, and the primary button and Quill toggle use it. A skin with a gradient primary states its own hover (Nostalgia does).
 - The new cart rule form keeps what the merchant typed after a refused save, such as an end date before the start date (Nebula-Suite/admin#67). `SalesRuleProvider` reads the `sale_rule` DataPersistor key for a new rule, returns it and clears it, as core's form provider does.
+
+### Removed
+
+- The email template editor no longer loads Quill. `window.NebulaQuill.createEmail` and `window.NebulaQuill.rebuildEmailSource` are removed. A variable or image inserted on the Source tab now goes in exactly at the caret, without an added paragraph or list item (Nebula-Suite/admin#140).
 
 ## [1.6.1] - 2026-12-29
 

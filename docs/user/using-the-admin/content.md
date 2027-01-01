@@ -99,7 +99,7 @@ Marketing, Email Header and Footer edits the pieces shared by every transactiona
 
 | Control | What it does |
 | --- | --- |
-| Source, Styles, Custom CSS, Visual | The template markup, its styles, extra styles, and direct editing of the content |
+| Source, Styles, Custom CSS, Visual | The template markup, its styles, extra styles, and editing of the texts with the layout locked |
 | Insert variable, widget, image | Insert at the cursor |
 | Store view | The header and footer are stored per store view. Choose it before you start typing. Switching asks first if you have unsaved changes |
 | Force theme, Base CSS | Which theme and styles the preview uses (*Theme email.css* or *Theme + Custom*) |
@@ -118,7 +118,7 @@ The **Reset to default** button posts to a route that has no controller, so it r
 Set **Base CSS** to *Theme + Custom* before typing in it. On save, the pane's contents are appended to **Styles** and the pane is emptied. With Base CSS left at *Theme email.css*, what you typed into Custom CSS is not saved.
 :::
 
-The preview simulates variables, layout blocks and sender data, so send a real test before a campaign. **Visual** only edits a template it can write back without changing anything else. Any other template, such as one built with tables, opens read only there. Edit it in **Source**.
+The preview simulates variables, layout blocks and sender data, so send a real test before a campaign. **Visual** edits the words and locks the layout. Each text has its own field, and the tables, styles, variables and links between the texts show as locked bars or labels. A changed sentence shows as typed in every store view that uses this template. Use **Source** to change formatting, move or remove a variable, or insert one. A template with a tag, comment or directive that is not closed can only be edited in **Source**.
 
 </section>
 

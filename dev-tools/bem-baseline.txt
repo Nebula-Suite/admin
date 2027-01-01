@@ -123,15 +123,6 @@ src/module-nebula-email-template-editor/view/adminhtml/templates/editor.phtml: n
 src/module-nebula-email-template-editor/view/adminhtml/templates/editor.phtml: nebula-btn--primary
 src/module-nebula-email-template-editor/view/adminhtml/templates/editor.phtml: nebula-btn--xs
 src/module-nebula-email-template-editor/view/adminhtml/templates/editor.phtml: nebula-chip--warning
-src/module-nebula-email-template-editor/view/adminhtml/templates/editor.phtml: nebula-modal--sheet
-src/module-nebula-email-template-editor/view/adminhtml/templates/editor.phtml: nebula-modal__body
-src/module-nebula-email-template-editor/view/adminhtml/templates/editor.phtml: nebula-modal__copy
-src/module-nebula-email-template-editor/view/adminhtml/templates/editor.phtml: nebula-modal__fields
-src/module-nebula-email-template-editor/view/adminhtml/templates/editor.phtml: nebula-modal__footer
-src/module-nebula-email-template-editor/view/adminhtml/templates/editor.phtml: nebula-modal__row
-src/module-nebula-email-template-editor/view/adminhtml/templates/editor.phtml: nebula-modal__strong
-src/module-nebula-email-template-editor/view/adminhtml/templates/editor.phtml: nebula-modal__text
-src/module-nebula-email-template-editor/view/adminhtml/templates/editor.phtml: nebula-modal__title
 src/module-nebula-form/Model/Field/EavFieldRenderer.php: nebula-form-row__label
 src/module-nebula-form/Model/Field/EavFieldRenderer.php: nebula-form-row__scope
 src/module-nebula-form/Model/Field/EavFieldRenderer.php: nebula-inline-control--wrap

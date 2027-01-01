@@ -273,6 +273,20 @@ Bound on the `actionProviders` argument of `Nebula\Core\ViewModel\Dashboard`.
 </type>
 ```
 
+**Rights.** The dashboard does not check rights, it shows every card to every admin who may open
+it. A provider checks its own right with `Magento\Framework\AuthorizationInterface` and returns
+`[]` before it counts anything. Ask for the resource that guards the linked page.
+
+```php
+public function getActions(): array
+{
+    if (!$this->authorization->isAllowed('Acme_Blog::posts')) {
+        return [];
+    }
+    // count and return the card
+}
+```
+
 **Status.** Wired and used in-tree, `NebulaTheme` registers `pending_reviews`.
 
 *Source: `Nebula/backendTheme/etc/adminhtml/di.xml`, `Nebula/backend/Api/V1/MenuBadgeProviderInterface.php`, `Nebula/backend/Api/V1/DashboardActionProviderInterface.php`.*
