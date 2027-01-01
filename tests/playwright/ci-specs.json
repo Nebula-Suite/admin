@@ -128,6 +128,10 @@
             "why": "Pro: every route belongs to a Pro module, none on the Free CI shop"
         },
         {
+            "spec": "product-module-tabs.spec.ts",
+            "why": "Needs the two test modules in fixtures/product-tabs installed in the shop"
+        },
+        {
             "spec": "product-source-stock.spec.ts",
             "why": "Every test skips on the CI shop (Pro feature or roles project)"
         },
