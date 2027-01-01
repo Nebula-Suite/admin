@@ -94,6 +94,80 @@ class EavFieldRenderer
     }
 
     /**
+     * Render a field that is no attribute, with the markup, scripts and validation of the attribute fields.
+     *
+     * Takes `type` (text, textarea, select, multiselect, checkbox or date), `name`, `path`, `value`, `label`,
+     * `note`, `required`, `validationClass`, `disabled`, and by type `options`, `trueValue`,
+     * `falseValue` and `datePattern`, the ICU pattern a date posts in.
+     * `useDefault` holds the `code` and start `value` of a "Use Default Value" checkbox, or null. A disabled
+     * field posts its value, as core's form components do.
+     *
+     * @param array<string, mixed> $field
+     * @param LayoutInterface $layout
+     * @return string
+     */
+    public function renderPlain(array $field, LayoutInterface $layout): string
+    {
+        $type = (string) $field['type'];
+        $label = (string) $field['label'];
+        $options = (array) ($field['options'] ?? []);
+        $isRequired = !empty($field['required']);
+        $fieldId = $this->fieldNamer->domId(str_replace('.', '-', (string) $field['path']), 'nebula-plain');
+        $noteHtml = $this->fieldNote->html((string) ($field['note'] ?? ''), null, $fieldId);
+
+        if ($type === 'multiselect') {
+            // Posted first, so an empty choice arrives as an empty string and any choice replaces it.
+            $html = '<input type="hidden" name="' . $this->escaper->escapeHtmlAttr((string) $field['name']) . '" value="">'
+                . $this->multiselectRow(
+                    $layout,
+                    (string) $field['name'],
+                    $options,
+                    (array) $field['value'],
+                    $label,
+                    $noteHtml,
+                    $isRequired
+                );
+            if (!empty($field['disabled'])) {
+                $html = '<div inert class="opacity-60">' . $html . '</div>';
+            }
+        } else {
+            $config = array_filter([
+                'fieldName' => $field['name'],
+                'value' => $field['value'],
+                'label' => $label,
+                'required' => $isRequired,
+                'validation' => $this->buildValidationConfig($type, $isRequired, $label),
+                'disabled' => !empty($field['disabled']),
+                'postsWhileDisabled' => true,
+                'trueValue' => $field['trueValue'] ?? null,
+                'falseValue' => $field['falseValue'] ?? null,
+                'options' => $type === 'select' ? $this->encodeOptions($options) : null,
+                'locale' => $type === 'date' ? str_replace('_', '-', (string) $this->localeResolver->getLocale()) : null,
+                'datePattern' => $field['datePattern'] ?? null,
+            ], static fn (mixed $value): bool => $value !== null);
+            $html = $this->renderFieldShell(
+                $type,
+                $fieldId,
+                $label,
+                $isRequired,
+                $noteHtml,
+                $config,
+                $this->buildValidateAttr($this->buildValidationConfig($type, $isRequired, $label)),
+                $options,
+                '',
+                (string) ($field['validationClass'] ?? ''),
+                '',
+                true,
+                $layout
+            );
+        }
+
+        return empty($field['useDefault'])
+            ? $html
+            : $this->withUseDefault($html, (string) $field['useDefault']['code'], (bool) $field['useDefault']['value']);
+    }
+
+    /**
      * Core's "Use Default Value" checkbox under a store view field.
      *
      * The field keeps posting its value while inherited, and is made inert rather than
@@ -235,6 +309,7 @@ class EavFieldRenderer
         $fieldName = $this->fieldNamer->name($attrCode, $fieldPrefix);
         $fieldId = $this->fieldNamer->domId($attrCode, 'nebula-eav');
         $fieldValue = $block->getFieldValue($attrCode);
+        $startsWithDefault = $block->startsWithDefault($attrCode);
 
         // A new record has no stored value, and for some attributes empty is
         // not the same as the default: a new bundle is dynamically priced in
@@ -244,13 +319,13 @@ class EavFieldRenderer
         // every EAV create screen opens with. The one exception is a select on
         // a form that saves products (see `selectsFollowSource()`): there
         // `selectStartValue()` reads the default, as core's product form does.
-        if (($fieldValue === null || $fieldValue === '') && isset($overrides['default']) && $block->isNewEntity()) {
+        if (($fieldValue === null || $fieldValue === '') && isset($overrides['default']) && $startsWithDefault) {
             $fieldValue = $overrides['default'];
         }
 
         // Core's product form starts some fields from store config rather than the attribute default:
         // `page_layout` from the default product layout (`Eav::getAttributeDefaultValue()`).
-        $configDefault = $block->isNewEntity() ? $this->configValue($overrides['defaultConfig'] ?? null) : null;
+        $configDefault = $startsWithDefault ? $this->configValue($overrides['defaultConfig'] ?? null) : null;
         if (($fieldValue === null || $fieldValue === '') && $configDefault !== null) {
             $fieldValue = $configDefault;
         }
@@ -317,7 +392,7 @@ class EavFieldRenderer
             $fieldValue = $this->selectStartValue(
                 $fieldValue,
                 $block->getAttributeOptions($attribute),
-                $block->isNewEntity() ? ($configDefault ?? $attribute->getDefaultValue()) : null,
+                $startsWithDefault ? ($configDefault ?? $attribute->getDefaultValue()) : null,
                 $this->isCatalogBoolean($attribute)
             );
         }
@@ -336,8 +411,10 @@ class EavFieldRenderer
         }
 
         // A new product's SKU and meta fields follow the name through `catalog/fields_masks/*`
-        // (`General::customizeNameListeners()`) until the admin types their own.
-        $mask = $block->isNewEntity() ? $this->configValue($overrides['maskConfig'] ?? null) : null;
+        // (`General::customizeNameListeners()`) until the admin types their own. One emptied before a refused
+        // save stays empty.
+        $followsMask = $startsWithDefault || ($block->isNewEntity() && (string) $fieldValue !== '');
+        $mask = $followsMask ? $this->configValue($overrides['maskConfig'] ?? null) : null;
         if ($mask !== null) {
             $config['mask'] = $mask;
             if (!empty($overrides['maskRefillsWhenCleared'])) {
@@ -849,6 +926,39 @@ class EavFieldRenderer
             $options[] = ['value' => $optVal, 'label' => $option['label']];
         }
 
+        return $this->multiselectRow(
+            $layout,
+            $fieldName,
+            $options,
+            $selectedValues,
+            $label,
+            $noteHtml,
+            $isRequired,
+            $scopeLabel
+        );
+    }
+
+    /**
+     * @param LayoutInterface $layout
+     * @param string $fieldName
+     * @param array<int, array{value: mixed, label: mixed}> $options
+     * @param string[] $selectedValues
+     * @param string $label
+     * @param string $noteHtml
+     * @param bool $isRequired
+     * @param string $scopeLabel
+     * @return string
+     */
+    private function multiselectRow(
+        LayoutInterface $layout,
+        string $fieldName,
+        array $options,
+        array $selectedValues,
+        string $label,
+        string $noteHtml,
+        bool $isRequired,
+        string $scopeLabel = ''
+    ): string {
         /** @var Template $renderer */
         $renderer = $layout->createBlock(Template::class);
         $renderer->setData('module_name', 'Nebula_Component');
@@ -865,10 +975,12 @@ class EavFieldRenderer
 
         $required = $isRequired ? '<span class="nebula-req">*</span>' : '';
 
-        return '<div class="grid grid-cols-3 gap-4 py-4">'
-            . '<label class="nebula-form-row__label">'
+        $labelId = 'nebula-multiselect-' . hash('crc32b', $fieldName) . '-label';
+
+        return '<div class="grid grid-cols-3 gap-4 py-4" role="group" aria-labelledby="' . $labelId . '">'
+            . '<span id="' . $labelId . '" class="nebula-form-row__label">'
             . $this->escaper->escapeHtml($label) . ' ' . $required . $this->scopeLabelHtml($scopeLabel)
-            . '</label>'
+            . '</span>'
             . '<div class="col-span-2">' . $renderer->toHtml() . $noteHtml . '</div></div>';
     }
 
