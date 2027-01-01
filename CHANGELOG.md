@@ -39,6 +39,7 @@
 - Admin components no longer start twice: "+ Condition" in a widget's conditions adds one row, and signing in with a passkey asks for it once and keeps "Use passkey" after a cancel.
 - A landing page whose Live Until date passed stayed visible from the full page cache until that expired, a day by default. Hub pages and breadcrumbs kept listing it, and missed a page that had just started. A job every five minutes now clears the cached pages when a date passes, and catches up after a missed run.
 - Media page: the folder tree and file list are fetched once when the page opens, not twice.
+- Landing pages: a hub's cached page is purged when a listed page it did not show, because it was off or not in the store view, is saved. The same holds for the breadcrumb of a listed page when a hub that was not live is saved.
 - Grid date columns show a bare four-digit value as that year, not as the current year.
 - Product form: a role without the "Edit product price" permission can save a product at a store view again when its special price or special price dates use the default value. A changed price is still refused.
 - A role without the "Edit product price" permission can change a product's SKU again. A price changed in the same save is still refused.
