@@ -402,6 +402,59 @@ final class ProtectProductPriceRowsTest extends TestCase
     }
 
     /**
+     * @return array<string, array{0: array<string, mixed>, 1: int[]|null, 2: string, 3: bool, 4?: string, 5?: bool}>
+     */
+    public static function repositorySaves(): array
+    {
+        return [
+            'no type sent' => [[], null, '5', true],
+            'the same type, no links sent' => [['type_id' => 'downloadable'], null, '5', true],
+            'the same type, an empty links list' => [['type_id' => 'downloadable'], [], '5', true],
+            'made virtual' => [['type_id' => 'virtual'], null, '5', false],
+            'made virtual, an empty links list' => [['type_id' => 'virtual'], [], '5', false],
+            'made virtual, links sent back' => [['type_id' => 'virtual'], [1, 2], '5', false],
+            'made simple' => [['type_id' => 'simple'], null, '5', false],
+            'made configurable' => [['type_id' => 'configurable'], null, '5', false],
+            'no value as the type' => [['type_id' => null], null, '5', true],
+            'an empty type' => [['type_id' => ''], null, '5', true],
+            'made virtual, all links free' => [['type_id' => 'virtual'], null, '0', true],
+            'was not downloadable' => [['type_id' => 'simple'], null, '5', true, 'virtual'],
+            'with the price right' => [['type_id' => 'virtual'], null, '5', true, 'downloadable', true],
+        ];
+    }
+
+    /**
+     * Link 1 has the given price, link 2 is free.
+     *
+     * @param array<string, mixed> $sent
+     * @param int[]|null $linkIds
+     */
+    #[DataProvider('repositorySaves')]
+    public function testARepositorySaveKeepsTheTypeThatSellsPricedLinks(
+        array $sent,
+        ?array $linkIds,
+        string $price,
+        bool $allowed,
+        string $storedType = 'downloadable',
+        bool $editable = false
+    ): void {
+        if ($allowed) {
+            $this->expectNotToPerformAssertions();
+        } else {
+            $this->expectException(AuthorizationException::class);
+        }
+
+        $products = $this->createStub(ProductRepositoryInterface::class);
+        $products->method('getById')->willReturn(
+            $this->downloadable($storedType, $storedType === 'downloadable' ? [1, 2] : null)
+        );
+        $product = $this->downloadable($storedType, $linkIds)->setData($sent);
+
+        $this->plugin($this->createStub(Http::class), $editable, $products, null, [1 => $price, 2 => '0'])
+            ->beforeSave($products, $product);
+    }
+
+    /**
      * @param int[]|null $linkIds
      */
     private function downloadable(string $type, ?array $linkIds): Product
@@ -415,6 +468,11 @@ final class ProtectProductPriceRowsTest extends TestCase
             {
             }
 
+            public function getBundleProductOptions(): ?array
+            {
+                return null;
+            }
+
             public function getDownloadableProductLinks(): ?array
             {
                 return $this->links;
@@ -422,7 +480,14 @@ final class ProtectProductPriceRowsTest extends TestCase
         };
         $product = $this->getStubBuilder(Product::class)
             ->disableOriginalConstructor()
-            ->onlyMethods(['getId', 'getSku', 'getStoreId', 'getTypeId', 'getExtensionAttributes'])
+            ->onlyMethods([
+                'getId',
+                'getSku',
+                'getStoreId',
+                'getTypeId',
+                'getExtensionAttributes',
+                'getCustomAttribute',
+            ])
             ->getStub();
         $product->method('getId')->willReturn(1);
         $product->method('getTypeId')->willReturnCallback(static fn (): mixed => $product->getData('type_id'));

@@ -195,19 +195,24 @@ class ProtectProductPriceRows
 
     /**
      * Checked before anything is written, as core saves the links one by one and deletes the stored ones
-     * that are left out.
+     * that are left out. Without any link it deletes none, and as another type the product no longer sells them.
      */
     private function assertLinksUnchanged(Product $product, ?Product $stored): void
     {
-        $links = $this->downloadableLinks($product);
+        $links = $this->downloadableLinks($product) ?? [];
+        $storedLinks = $stored === null ? [] : $this->downloadableLinks($stored) ?? [];
 
-        // The same condition core's save handlers write the links under.
-        if (!$links || ($product->getData('type_id') ?? $stored?->getTypeId()) !== DownloadableType::TYPE_DOWNLOADABLE) {
+        // Core keeps the stored type when an empty one is sent.
+        if (($product->getData('type_id') ?: $stored?->getTypeId()) !== DownloadableType::TYPE_DOWNLOADABLE) {
+            $this->linkPrices->assertPricedKept([], $storedLinks);
+
             return;
         }
 
-        $this->linkPrices->assertUnchanged($links, (int) $product->getStore()->getWebsiteId(), $stored === null);
-        $this->linkPrices->assertPricedKept($links, $stored === null ? [] : $this->downloadableLinks($stored) ?? []);
+        if ($links !== []) {
+            $this->linkPrices->assertUnchanged($links, (int) $product->getStore()->getWebsiteId(), $stored === null);
+            $this->linkPrices->assertPricedKept($links, $storedLinks);
+        }
     }
 
     private function assertBundleUnchanged(Product $product, ?Product $stored): void
