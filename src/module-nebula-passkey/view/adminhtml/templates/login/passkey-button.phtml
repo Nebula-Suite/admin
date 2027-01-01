@@ -22,6 +22,7 @@ declare(strict_types=1);
     <button type="button"
             @click="login()"
             :disabled="loading"
+            aria-describedby="nebula-passkey-login-phone-hint"
             class="nebula-btn nebula-btn--ghost nebula-btn--block">
         <svg x-show="!loading" xmlns="http://www.w3.org/2000/svg" class="nebula-passkey-login__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
@@ -31,6 +32,10 @@ declare(strict_types=1);
         </svg>
         <span x-text="loading ? '<?= $escaper->escapeJs(__('Verifying…')) ?>' : '<?= $escaper->escapeJs(__('Sign in with Passkey')) ?>'"></span>
     </button>
+
+    <p id="nebula-passkey-login-phone-hint" class="nebula-passkey-phone-hint">
+        <span><?= $escaper->escapeHtml(__('No fingerprint reader or face scan on this computer? Use a passkey on your phone: choose your phone in the browser window, scan the QR code and confirm on the phone.')) ?></span>
+    </p>
 
     <p x-show="error"
        x-text="error"
@@ -93,6 +98,7 @@ declare(strict_types=1);
                         throw new Error(verifyData.error || '<?= $escaper->escapeJs(__('Passkey verification failed.')) ?>');
                     }
 
+                    window.PasskeyCore.rememberSignIn(assertion, 'admin');
                     window.location.href = verifyData.redirectUrl;
                 } catch (err) {
                     if (err.name === 'NotAllowedError') {

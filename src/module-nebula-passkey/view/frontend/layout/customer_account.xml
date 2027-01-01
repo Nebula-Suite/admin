@@ -20,6 +20,11 @@
                    name="nebula.passkey.security.prompt"
                    before="-"
                    template="Nebula_Passkey::customer/security-prompt.phtml"/>
+            <block class="Nebula\Passkey\Block\Customer\DeviceOffer"
+                   name="nebula.passkey.device.offer"
+                   before="-"
+                   ifconfig="nebula_passkey/frontend/enabled"
+                   template="Nebula_Passkey::customer/device-offer.phtml"/>
         </referenceContainer>
         <!--
             `SortLinkInterface`, not `Html\Link\Current`.

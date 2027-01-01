@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Nebula\LandingPage\Model\DataProvider;
 
+use Magento\Framework\App\Request\DataPersistorInterface;
+use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Nebula\Component\Api\V1\FormDataProviderInterface;
 use Nebula\LandingPage\Api\V1\Data\LandingPageInterface;
@@ -13,10 +15,14 @@ use Nebula\LandingPage\Model\OgImage;
 
 class LandingPageFormDataProvider implements FormDataProviderInterface
 {
+    /** Where Save parks the post of a refused save. */
+    public const PERSISTOR_KEY = 'nebula_landing_page';
+
     public function __construct(
         private readonly LandingPageRepositoryInterface $repository,
         private readonly CampaignTime $campaignTime,
-        private readonly OgImage $ogImage
+        private readonly OgImage $ogImage,
+        private readonly DataPersistorInterface $dataPersistor
     ) {
     }
 
@@ -40,16 +46,18 @@ class LandingPageFormDataProvider implements FormDataProviderInterface
     {
         $entityId = $params['entityId'] ?? null;
         if ($entityId === null) {
-            return [];
+            return $this->withRefusedInput([], 0);
         }
 
         try {
             $page = $this->repository->getById((int) $entityId);
         } catch (NoSuchEntityException) {
+            $this->dataPersistor->clear(self::PERSISTOR_KEY);
+
             return [];
         }
 
-        return [
+        $data = [
             LandingPageInterface::PAGE_ID => $page->getPageId(),
             LandingPageInterface::TITLE => $page->getTitle(),
             LandingPageInterface::HEADING => (string) $page->getHeading(),
@@ -78,5 +86,51 @@ class LandingPageFormDataProvider implements FormDataProviderInterface
                 static fn (string $urlKey): bool => $urlKey !== $page->getUrlKey()
             ),
         ];
+
+        return $this->withRefusedInput($data, (int) $entityId);
+    }
+
+    /**
+     * Lays what the author sent in a refused save of this page over the form data, once.
+     *
+     * Input parked for another page is dropped, so it cannot reach a later form.
+     *
+     * @param array<string, mixed> $data
+     * @param int $pageId 0 for a new page
+     * @return array<string, mixed>
+     */
+    private function withRefusedInput(array $data, int $pageId): array
+    {
+        $post = $this->dataPersistor->get(self::PERSISTOR_KEY);
+        $this->dataPersistor->clear(self::PERSISTOR_KEY);
+
+        if (!is_array($post) || (int) ($post[LandingPageInterface::PAGE_ID] ?? 0) !== $pageId) {
+            return $data;
+        }
+
+        // An emptied picker or multiselect posts no key.
+        $post += ['store_id' => [], LandingPageInterface::HUB_PAGE_IDS => [], LandingPageInterface::SKU_LIST => ''];
+
+        if (is_array($post[LandingPageInterface::SKU_LIST])) {
+            $post[LandingPageInterface::SKU_LIST] = implode("\n", $post[LandingPageInterface::SKU_LIST]);
+        }
+
+        $dates = [LandingPageInterface::ACTIVE_FROM, LandingPageInterface::ACTIVE_TO];
+        foreach ($dates as $key) {
+            if (($post[$key] ?? '') === '') {
+                continue;
+            }
+            // Posted in the admin locale's format, which the date field cannot read.
+            try {
+                $post[$key] = $this->campaignTime->toStoreTime($this->campaignTime->toUtc((string) $post[$key], $key));
+            } catch (LocalizedException) {
+                unset($post[$key]);
+            }
+        }
+
+        // The image field cannot take back an upload or a removal, so it shows what is stored.
+        unset($post[LandingPageInterface::OG_IMAGE], $post['form_key']);
+
+        return array_merge($data, $post);
     }
 }

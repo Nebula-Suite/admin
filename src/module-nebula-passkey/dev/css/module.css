@@ -221,6 +221,36 @@
     flex: none;
 }
 
+.nebula-passkey-phone-hint {
+    flex: 0 0 100%;
+    margin: var(--nebula-pk-hint-gap, 0) 0 0;
+    font-size: 0.875rem;
+    color: var(--color-muted, color-mix(in srgb, CanvasText 70%, Canvas));
+}
+
+/* A phone or tablet is the device the line points to. */
+@media (hover: none) and (pointer: coarse) {
+    /* Not display:none on the paragraph: a screen reader would still read it for the button. */
+    .nebula-passkey-phone-hint {
+        position: absolute;
+        margin: 0;
+    }
+
+    .nebula-passkey-phone-hint > span {
+        display: none;
+    }
+}
+
+/* Read out, not seen. */
+.nebula-passkey-announce {
+    position: absolute;
+    overflow: hidden;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 /* A message, not a third button: it takes the whole row and pushes below the two that are. */
 .nebula-passkey-login-frontend-error {
     flex: 0 0 100%;
@@ -479,11 +509,10 @@
     color: var(--nebula-pk-on-fill);
 }
 
-/* Toward the text colour by a little, which darkens on a light scheme and
-   lightens on a dark one, because both tokens flip. */
+/* The theme's hover token moves away from the label colour. A mix with the text colour can move toward it. */
 .nebula-pk-btn-primary:hover {
-    background: color-mix(in srgb, var(--nebula-pk-fill) 85%, var(--nebula-pk-text));
-    border-color: color-mix(in srgb, var(--nebula-pk-fill) 85%, var(--nebula-pk-text));
+    background: var(--color-primary-hover, var(--nebula-pk-fill));
+    border-color: var(--color-primary-hover, var(--nebula-pk-fill));
     color: var(--nebula-pk-on-fill);
 }
 
@@ -512,6 +541,10 @@
     color: var(--color-fg, CanvasText);
 }
 
+.nebula-pk-enrolment[hidden] {
+    display: none;
+}
+
 .nebula-pk-enrolment-text {
     flex: 1 1 20rem;
     margin: 0;
@@ -521,7 +554,9 @@
     margin: 0;
 }
 
-.nebula-pk-enrolment .nebula-pk-btn-secondary {
+.nebula-pk-enrolment .nebula-pk-btn {
+    --nebula-pk-fill: var(--color-primary, AccentColor);
+    --nebula-pk-on-fill: var(--color-on-primary, AccentColorText);
     --nebula-pk-line: var(--color-border, color-mix(in srgb, CanvasText 30%, Canvas));
     --nebula-pk-text: var(--color-fg, CanvasText);
     --nebula-pk-accent: var(--color-accent, AccentColor);

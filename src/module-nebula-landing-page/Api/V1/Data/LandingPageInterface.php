@@ -237,9 +237,15 @@ interface LandingPageInterface extends ExtensibleDataInterface
 
     /**
      * Share image path under the media directory, or null to fall back to the first product image.
+     *
+     * @return string|null
      */
     public function getOgImage(): ?string;
 
+    /**
+     * @param string|null $ogImage
+     * @return $this
+     */
     public function setOgImage(?string $ogImage): self;
 
     /**

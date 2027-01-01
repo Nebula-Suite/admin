@@ -167,6 +167,26 @@ class HubPagesTest extends TestCase
         return $hubPages->parentOf($this->child($pageId, 'Child', 'child'), self::STORE_ID);
     }
 
+    public function testEveryListingHubIsNamedWhateverItsStateOrStore(): void
+    {
+        $collection = $this->createMock(Collection::class);
+        $collection->expects(self::once())->method('addListsPageFilter')->with(9)->willReturnSelf();
+        $collection->expects(self::never())->method('addStoreFilter');
+        $collection->method('getAllIds')->willReturn(['2', '4']);
+
+        $factory = $this->createMock(CollectionFactory::class);
+        $factory->method('create')->willReturn($collection);
+
+        $hubPages = new HubPages(
+            $factory,
+            $this->createMock(PageAvailability::class),
+            new PageHeading(),
+            new StoreUrlKey($this->createMock(TargetStoreIds::class))
+        );
+
+        self::assertSame([2, 4], $hubPages->listingIds($this->child(9, 'Child', 'child')));
+    }
+
     public function testTheParentIsTheOldestLiveHub(): void
     {
         $parent = $this->parentOf(
