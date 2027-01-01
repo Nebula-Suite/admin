@@ -95,6 +95,8 @@ genuine fallback; `Block\EavForm` reads both.
 | `idParam` | string | `identifierParam` | Param the record id rides under. A `submitsForm` button posts the id as a field instead. |
 | `showWhen` | `always` \| `new` \| `existing` | `existing` | When the button appears. |
 | `acl` | string | *shown* | Optional resource; the button is hidden from roles without it. |
+| `ifConfig` | string | None | Show the button only when this config flag is on (default scope). |
+| `unlessConfig` | string | None | Show the button only when this config flag is off. |
 
 **Source:** `Nebula/backendForm/Model/Form/CustomButtonResolver.php`.
 

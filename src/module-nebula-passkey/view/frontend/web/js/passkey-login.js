@@ -103,6 +103,8 @@
                 : document.querySelector('.form-login [name="login[username]"]');
             var email = emailField ? emailField.value.trim() : '';
 
+            var credential = null;
+
             post(optionsUrl, {email: email}).then(function (result) {
                 if (!result.ok) {
                     throw new Error(result.data.error || root.getAttribute('data-generic-error'));
@@ -111,6 +113,7 @@
                 var options = window.PasskeyCore.prepareRequestOptions(result.data.options);
 
                 return navigator.credentials.get({publicKey: options}).then(function (assertion) {
+                    credential = assertion;
                     return post(verifyUrl, {
                         challengeToken: result.data.challengeToken,
                         assertionResponse: window.PasskeyCore.serializeAssertionResponse(assertion)
@@ -120,6 +123,7 @@
                 if (!result.ok || !result.data.success) {
                     throw new Error(result.data.error || root.getAttribute('data-generic-error'));
                 }
+                window.PasskeyCore.rememberSignIn(credential, 'customer');
                 window.location.href = result.data.redirectUrl;
             }).catch(function (err) {
                 if (err && err.name === 'NotAllowedError') {
