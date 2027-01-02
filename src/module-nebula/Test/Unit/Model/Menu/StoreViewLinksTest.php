@@ -58,6 +58,19 @@ class StoreViewLinksTest extends TestCase
         $this->assertSame(['Website 1', 'Website 2: Store 2', 'Website 2: Store 3'], array_column($groups, 'label'));
     }
 
+    public function testViewsFollowTheirSortOrderWithinAStore(): void
+    {
+        $groups = $this->links([
+            $this->view('a', group: 1, sortOrder: 10),
+            $this->view('b', group: 2, sortOrder: 0),
+            $this->view('c', group: 1, sortOrder: 1),
+            $this->view('d', group: 1, sortOrder: 10),
+        ])->getGroups();
+
+        $this->assertSame(['c', 'a', 'd'], array_column($groups[0]['views'], 'code'));
+        $this->assertSame(['b'], array_column($groups[1]['views'], 'code'));
+    }
+
     public function testTheStateKeyFollowsNamesAndStatus(): void
     {
         $key = $this->links([$this->view('a'), $this->view('b')])->getStateKey();
@@ -98,7 +111,8 @@ class StoreViewLinksTest extends TestCase
         int $group = 1,
         int $website = 1,
         bool $active = true,
-        ?string $name = null
+        ?string $name = null,
+        int $sortOrder = 0
     ): Store {
         $view = $this->createStub(Store::class);
         $view->method('getCode')->willReturn($code);
@@ -107,6 +121,7 @@ class StoreViewLinksTest extends TestCase
         $view->method('getStoreGroupId')->willReturn($group);
         $view->method('getWebsiteId')->willReturn($website);
         $view->method('getBaseUrl')->willReturn($url);
+        $view->method('getData')->willReturnMap([['sort_order', null, $sortOrder]]);
 
         return $view;
     }

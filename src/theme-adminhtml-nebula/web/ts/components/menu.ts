@@ -131,6 +131,8 @@ function createNebulaMenuSidebar(config: MenuConfig) {
  */
 export function createNebulaMenuMagento() {
     let closeTimer: number | null = null;
+    // Below this width the rail is a drawer, where a flyout sits in the flow (menu-magento.css).
+    const floating = window.matchMedia('(min-width: 1024px)');
 
     return {
         openId: null as string | null,
@@ -138,8 +140,6 @@ export function createNebulaMenuMagento() {
         init(): void {
             const sidebar = ((this as unknown as { $root: HTMLElement }).$root)
                 .closest('.nebula-sidebar');
-            // In the drawer (menu-magento.css) a flyout sits in the flow and scrolls along.
-            const floating = window.matchMedia('(min-width: 1024px)');
             const close = (): void => { if (floating.matches) this.closeAll(); };
             sidebar?.addEventListener('scroll', close, { passive: true });
             window.addEventListener('resize', close, { passive: true });
@@ -149,12 +149,24 @@ export function createNebulaMenuMagento() {
             return this.openId === id;
         },
 
+        /**
+         * Opens a section beside the rail. In the drawer only a click opens or closes one, because
+         * that moves the other sections, which must not happen under a passing pointer.
+         * @param id The section.
+         * @param event What asked for it.
+         */
         open(id: string, event: Event): void {
-            this.cancelClose();
-            this.openId = id;
-
             const trigger = (event.currentTarget as HTMLElement | null)
                 ?.closest('.nebula-rail__item, .nebula-rail-item') as HTMLElement | null;
+            if (!floating.matches) {
+                if (event.type !== 'click') return;
+                this.openId = this.openId === id ? null : id;
+                (this as unknown as { $nextTick(cb: () => void): void })
+                    .$nextTick(() => trigger?.scrollIntoView({ block: 'nearest' }));
+                return;
+            }
+            this.cancelClose();
+            this.openId = id;
 
             (this as unknown as { $nextTick(cb: () => void): void }).$nextTick(() => {
                 const refs = (this as unknown as { $refs: Record<string, HTMLElement> }).$refs;
@@ -177,6 +189,7 @@ export function createNebulaMenuMagento() {
 
         scheduleClose(): void {
             this.cancelClose();
+            if (!floating.matches) return;
             closeTimer = window.setTimeout(() => { this.openId = null; }, 150);
         },
 

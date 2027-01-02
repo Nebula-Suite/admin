@@ -48,7 +48,8 @@
 
 ### Fixed
 
-- Magento menu position: on a phone or tablet the links of a section open inside the menu drawer. They opened outside it, where they could not be seen or tapped. The heading of an open section is readable in the High Contrast skin.
+- Magento menu position: on a phone or tablet the links of a section open inside the menu drawer. They opened outside it, where they could not be seen or tapped. Only a click or tap opens or closes a section there, so sections do not move under a passing mouse. The heading of an open section is readable in the High Contrast skin.
+- Top menu position: the date in the header takes the free room between the menu and the controls, and is hidden where it does not fit. It was drawn over the last menu icons on a screen of about 1300 pixels wide.
 - A role with the right to a report sees its list again on Bestsellers, Coupons, Invoiced, Refunds, Shipping, Tax, New customers, Order Total and Search Terms. The lists asked for another right than their pages, so only a full administrator saw them.
 - The users list, the user form and the forms for integrations and catalog price rules ask for the same right as Magento's own page, so a role with that right no longer gets an empty page. A role that Magento refuses no longer sees the price rule fields on the refused page. Inviting a user to set up two-step verification needs the rights for users and for two-factor authentication (Nebula-Suite/admin#260).
 - A role without the "Edit product price" permission can no longer change tier prices, custom option prices or bundle item prices on the product form or the REST product, custom option and bundle routes, and can no longer write or delete prices through the REST price routes (base price, special price, cost, tier prices). Values sent back unchanged are still accepted.

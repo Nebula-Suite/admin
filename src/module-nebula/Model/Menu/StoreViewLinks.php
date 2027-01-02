@@ -80,14 +80,25 @@ class StoreViewLinks
     }
 
     /**
-     * @return list<Store>
+     * @return list<Store> By store, and within a store by sort order, like Magento's own switcher.
      */
     private function getActiveViews(): array
     {
-        return array_values(array_filter(
+        $views = array_values(array_filter(
             $this->storeManager->getStores(),
             static fn (StoreInterface $view): bool => $view instanceof Store && (bool) $view->getIsActive()
         ));
+        $groups = [];
+        foreach ($views as $view) {
+            $groups[(int) $view->getStoreGroupId()] ??= count($groups);
+        }
+        $rank = static fn (Store $view): array => [
+            $groups[(int) $view->getStoreGroupId()],
+            (int) $view->getData('sort_order'),
+        ];
+        usort($views, static fn (Store $a, Store $b): int => $rank($a) <=> $rank($b));
+
+        return $views;
     }
 
     /**

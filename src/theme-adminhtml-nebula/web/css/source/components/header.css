@@ -109,9 +109,19 @@
     color: var(--rail-date-fg);
 }
 
-/* The pill centres on the bar, which is where the section icons sit until here. */
-@media (max-width: 1279px) {
-    .nebula-topbar .nebula-header-date {
+/* The pill gets only the room that the section icons and the controls leave, however many there
+   are, and shows when a long date fits in it. */
+.nebula-topbar .nebula-header-date {
+    position: static;
+    translate: none;
+    flex: 1;
+    justify-content: center;
+    white-space: nowrap;
+    container-type: inline-size;
+}
+
+@container (max-width: 15rem) {
+    .nebula-topbar .nebula-header-date > span {
         display: none;
     }
 }
