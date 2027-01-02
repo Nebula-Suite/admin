@@ -36,69 +36,71 @@ $searchUrl = $block->getUrl('nebula/widgetchooser/cmsblock');
          fieldName = $event.detail.fieldName;
          query = '';
          load();
-     "
-     @keydown.escape.window="open = false">
-    <template x-if="open">
-        <div class="fixed inset-0 z-[10000] flex items-center justify-center">
-            <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" @click="open = false"></div>
-            <div class="relative w-full max-w-3xl max-h-[80vh] flex flex-col rounded-2xl bg-white shadow-2xl"
-                 role="dialog" aria-modal="true" @click.stop>
-                <div class="nebula-modal__head sticky top-0 z-10 flex items-center justify-between">
-                    <h3 class="nebula-modal__title">Select CMS Static Block</h3>
-                    <button type="button" @click="open = false" class="nebula-link-action">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
-                        </svg>
-                    </button>
-                </div>
+     ">
+    <?php /* Native and modal: Insert Widget, which opens this chooser, is a modal <dialog> itself, and no z-index
+         gets above the top layer. */ ?>
+    <dialog class="nebula-modal nebula-modal--sheet max-w-3xl"
+            aria-labelledby="nebula-chooser-cms-block-title"
+            x-effect="open ? (!$el.open && $el.showModal()) : ($el.open && $el.close())"
+            @close="open = false"
+            @click.self="open = false">
+        <div class="flex max-h-[80vh] flex-col overflow-hidden">
+            <div class="nebula-modal__head flex items-center justify-between">
+                <h3 id="nebula-chooser-cms-block-title" class="nebula-modal__title">Select CMS Static Block</h3>
+                <button type="button" @click="open = false" class="nebula-modal__close"
+                        aria-label="<?= $escaper->escapeHtmlAttr((string) __('Close')) ?>">
+                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
 
-                <div class="nebula-divider-b px-6 py-3">
-                    <input type="text" x-model="query" placeholder="Filter by title or identifier&hellip;"
-                     aria-label="Filter by title or identifier"
-                           class="nebula-control"/>
-                </div>
+            <div class="nebula-divider-b px-6 py-3">
+                <input type="text" autofocus x-model="query" placeholder="Filter by title or identifier&hellip;"
+                 aria-label="Filter by title or identifier"
+                       class="nebula-control"/>
+            </div>
 
-                <div class="flex-1 overflow-y-auto px-6 py-4">
-                    <table class="nebula-doc-table">
-                        <thead>
-                            <tr>
-                                <th class="px-3 py-2 text-start font-semibold">ID</th>
-                                <th class="px-3 py-2 text-start font-semibold">Identifier</th>
-                                <th class="px-3 py-2 text-start font-semibold">Title</th>
-                                <th class="px-3 py-2 text-start font-semibold">Active</th>
+            <div class="flex-1 overflow-y-auto px-6 py-4">
+                <table class="nebula-doc-table">
+                    <thead>
+                        <tr>
+                            <th class="px-3 py-2 text-start font-semibold">ID</th>
+                            <th class="px-3 py-2 text-start font-semibold">Identifier</th>
+                            <th class="px-3 py-2 text-start font-semibold">Title</th>
+                            <th class="px-3 py-2 text-start font-semibold">Active</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template x-for="row in initial.rows.filter(r => !query || (r.title + ' ' + r.identifier).toLowerCase().includes(query.toLowerCase()))" :key="row.value">
+                            <?php /* Row selects. `tabindex` and the keydown handlers, not `role="button"`:
+                                 the row keeps its table semantics so a screen reader still reads it as a row of
+                                 the results table, and it becomes operable rather than being relabelled. */ ?>
+                            <tr class="cursor-pointer" tabindex="0"
+                                @click="$dispatch('chooser:selected', {fieldName, value: row.value, label: row.title + ' (' + row.identifier + ')'}); open = false"
+                                @keydown.enter.prevent="$dispatch('chooser:selected', {fieldName, value: row.value, label: row.title + ' (' + row.identifier + ')'}); open = false"
+                                @keydown.space.prevent="$dispatch('chooser:selected', {fieldName, value: row.value, label: row.title + ' (' + row.identifier + ')'}); open = false">
+                                <td class="px-3 py-2" x-text="row.value"></td>
+                                <td class="px-3 py-2 font-mono text-xs" x-text="row.identifier"></td>
+                                <td class="px-3 py-2" x-text="row.title"></td>
+                                <td class="px-3 py-2">
+                                    <span x-show="row.is_active" class="nebula-text-ok">Yes</span>
+                                    <span x-show="!row.is_active" class="nebula-tree__note">No</span>
+                                </td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            <template x-for="row in initial.rows.filter(r => !query || (r.title + ' ' + r.identifier).toLowerCase().includes(query.toLowerCase()))" :key="row.value">
-                                <?php /* Row selects. `tabindex` and the keydown handlers, not `role="button"`:
-                                     the row keeps its table semantics so a screen reader still reads it as a row of
-                                     the results table, and it becomes operable rather than being relabelled. */ ?>
-                                <tr class="cursor-pointer" tabindex="0"
-                                    @click="$dispatch('chooser:selected', {fieldName, value: row.value, label: row.title + ' (' + row.identifier + ')'}); open = false"
-                                    @keydown.enter.prevent="$dispatch('chooser:selected', {fieldName, value: row.value, label: row.title + ' (' + row.identifier + ')'}); open = false"
-                                    @keydown.space.prevent="$dispatch('chooser:selected', {fieldName, value: row.value, label: row.title + ' (' + row.identifier + ')'}); open = false">
-                                    <td class="px-3 py-2" x-text="row.value"></td>
-                                    <td class="px-3 py-2 font-mono text-xs" x-text="row.identifier"></td>
-                                    <td class="px-3 py-2" x-text="row.title"></td>
-                                    <td class="px-3 py-2">
-                                        <span x-show="row.is_active" class="nebula-text-ok">Yes</span>
-                                        <span x-show="!row.is_active" class="nebula-tree__note">No</span>
-                                    </td>
-                                </tr>
-                            </template>
-                            <template x-if="loading">
-                                <tr><td colspan="4" class="nebula-empty-hint">Loading CMS blocks&hellip;</td></tr>
-                            </template>
-                            <template x-if="failed">
-                                <tr><td colspan="4" class="nebula-empty-hint">CMS blocks could not be loaded.</td></tr>
-                            </template>
-                            <template x-if="loaded && !initial.rows.length">
-                                <tr><td colspan="4" class="nebula-empty-hint">No CMS blocks defined.</td></tr>
-                            </template>
-                        </tbody>
-                    </table>
-                </div>
+                        </template>
+                        <template x-if="loading">
+                            <tr><td colspan="4" class="nebula-empty-hint">Loading CMS blocks&hellip;</td></tr>
+                        </template>
+                        <template x-if="failed">
+                            <tr><td colspan="4" class="nebula-empty-hint">CMS blocks could not be loaded.</td></tr>
+                        </template>
+                        <template x-if="loaded && !initial.rows.length">
+                            <tr><td colspan="4" class="nebula-empty-hint">No CMS blocks defined.</td></tr>
+                        </template>
+                    </tbody>
+                </table>
             </div>
         </div>
-    </template>
+    </dialog>
 </div>
