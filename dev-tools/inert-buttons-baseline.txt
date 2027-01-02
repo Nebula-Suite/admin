@@ -122,7 +122,7 @@ magento/module-inventory-in-store-pickup-sales-admin-ui/Block/Adminhtml/Order/Vi
 magento/module-paypal/Block/Adminhtml/Order/View.php :: PayPal Authorize on order view. Rebuilt: Nebula_Theme::order/view/actions/authorize.phtml (specs/sales-label-actions.spec.ts); the core toolbar is not rendered.
 magento/module-paypal/Block/Adminhtml/Billing/Agreement/View.php :: Billing agreement Cancel. Rebuilt in Nebula_Theme::billing-agreement/view.phtml behind a confirm dialog; core's view block is removed.
 magento/module-paypal/Block/Adminhtml/Settlement/Report.php :: removed on purpose (admin#26 verdict): PayPal settlement Fetch Updates needs PayPal SFTP credentials and the cron job does the same; the grid is replaced by NebulaReports paypal_settlement_report.json without the button.
-paypal/module-braintree-core/Block/Adminhtml/Virtual/Form.php :: Braintree virtual terminal Take Payment, a `data-mage-init` event (`takePayment`) that nothing reads. Third party. The whole screen is unusable: without gateway credentials the card fields stay empty and the button renders but does nothing.
+paypal/module-braintree-core/Block/Adminhtml/Virtual/Form.php :: removed on purpose (admin#26 verdict): Braintree virtual terminal Take Payment. OPENED 2027-01-02: the click did nothing, because the script that takes the card needs RequireJS. Its menu entry is gone and its address answers 404 under Nebula (specs/braintree-virtual-terminal.spec.ts).
 
 # --- Media browser and WYSIWYG dialogs ---
 # Every one of these calls a global that core's RequireJS used to define
