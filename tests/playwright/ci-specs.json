@@ -166,6 +166,10 @@
         {
             "spec": "totp-customer.spec.ts",
             "why": "Needs a seeded customer to sign in as"
+        },
+        {
+            "spec": "review-store-views.spec.ts",
+            "why": "Needs a second store view; the CI shop has one, where the form shows no choice"
         }
     ]
 }
