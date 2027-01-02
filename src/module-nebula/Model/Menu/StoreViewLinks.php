@@ -71,7 +71,7 @@ class StoreViewLinks
                 $view->getCode(),
                 $view->getName(),
                 $groupId,
-                $this->storeManager->getGroup($groupId)->getName(),
+                $this->storeManager->getGroup((string) $groupId)->getName(),
                 $this->storeManager->getWebsite($view->getWebsiteId())->getName(),
             ];
         }
@@ -108,7 +108,7 @@ class StoreViewLinks
         foreach ($websites as $groupId => $websiteId) {
             $label = (string) $this->storeManager->getWebsite($websiteId)->getName();
             if ($groupsPerWebsite[$websiteId] > 1) {
-                $label .= ': ' . $this->storeManager->getGroup($groupId)->getName();
+                $label .= ': ' . $this->storeManager->getGroup((string) $groupId)->getName();
             }
             $labels[$groupId] = count($websites) > 1 ? $label : '';
         }

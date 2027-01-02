@@ -27,11 +27,11 @@ if ($groups === []) {
     <div x-show="tip && !open" x-cloak x-transition.opacity.duration.100ms class="nebula-topbar-tooltip">
         <?= $escaper->escapeHtml(__('Store Views')) ?>
     </div>
-    <div id="nebula-menu-store-views" x-show="open" x-cloak x-transition class="nebula-menu nebula-menu--right">
-        <div class="nebula-menu__section">
-            <p class="nebula-menu__title"><?= $escaper->escapeHtml(__('Store Views')) ?></p>
+    <div id="nebula-menu-store-views" x-show="open" x-cloak x-transition class="nebula-menu nebula-menu-right">
+        <div class="nebula-menu-section">
+            <p class="nebula-menu-title"><?= $escaper->escapeHtml(__('Store Views')) ?></p>
         </div>
-        <div class="nebula-menu__list nebula-menu__list--scroll nebula-menu-stores">
+        <div class="nebula-menu-list nebula-menu-list-scroll nebula-menu-stores">
             <?php foreach ($groups as $group): ?>
                 <?php if ($group['label'] !== ''): ?>
                     <p class="nebula-menu-stores-group"><?= $escaper->escapeHtml($group['label']) ?></p>
@@ -39,7 +39,7 @@ if ($groups === []) {
                 <ul>
                     <?php foreach ($group['views'] as $view): ?>
                         <li>
-                            <a class="nebula-menu__item" href="<?= $escaper->escapeUrl($view['url']) ?>"
+                            <a class="nebula-menu-option" href="<?= $escaper->escapeUrl($view['url']) ?>"
                                target="_blank" rel="noopener">
                                 <?= $escaper->escapeHtml($view['name']) ?>
                                 <i class="fa-solid fa-arrow-up-right-from-square nebula-menu-stores-icon" aria-hidden="true"></i>

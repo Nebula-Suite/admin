@@ -48,11 +48,13 @@
   margin: 0;
   padding: 0.25rem 0;
 }
-.nebula-rail__item {
+.nebula-rail__item,
+.nebula-rail-item {
   position: relative;
 }
 
-.nebula-rail__link {
+.nebula-rail__link,
+.nebula-rail-link {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -69,7 +71,8 @@
      .nebula-sidebar .nebula-menu-item / -active, shared with the sidebar mode. */
 }
 
-.nebula-rail__icon {
+.nebula-rail__icon,
+.nebula-rail-icon {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -78,12 +81,14 @@
   font-size: var(--nebula-rail-icon-size);
   line-height: 1;
 }
-.nebula-rail__icon svg {
+.nebula-rail__icon svg,
+.nebula-rail-icon svg {
   width: 1em;
   height: 1em;
 }
 
-.nebula-rail__label {
+.nebula-rail__label,
+.nebula-rail-label {
   font-size: var(--nebula-rail-label-size);
   font-weight: 600;
   line-height: 1.15;
@@ -109,7 +114,8 @@
 }
 
 /* --- Flyout panel (position:fixed, JS-positioned) --- */
-.nebula-rail__flyout {
+.nebula-rail__flyout,
+.nebula-rail-flyout {
   position: fixed;
   z-index: 60;
   width: var(--nebula-rail-flyout-width);
@@ -124,7 +130,8 @@
   box-shadow: var(--nebula-shadow-lg);
 }
 
-.nebula-rail__flyout-title {
+.nebula-rail__flyout-title,
+.nebula-rail-flyout-title {
   margin: 0;
   padding: 0.6rem 1rem 0.5rem;
   font-size: var(--nebula-font-size-xs);
@@ -137,12 +144,14 @@
 }
 
 .nebula-rail__flyout-list,
-.nebula-rail__flyout-sublist {
+.nebula-rail__flyout-sublist,
+.nebula-rail-flyout-list {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.nebula-rail__flyout-list {
+.nebula-rail__flyout-list,
+.nebula-rail-flyout-list {
   padding-top: 0.35rem;
 }
 
@@ -156,7 +165,8 @@
   color: var(--nebula-sidebar-text-muted);
 }
 
-.nebula-rail__flyout-link {
+.nebula-rail__flyout-link,
+.nebula-rail-flyout-link {
   display: block;
   padding: 0.4rem 1rem;
   font-size: var(--nebula-font-size-sm);
@@ -166,11 +176,13 @@
     color var(--nebula-transition-speed) ease,
     background var(--nebula-transition-speed) ease;
 }
-.nebula-rail__flyout-link:hover {
+.nebula-rail__flyout-link:hover,
+.nebula-rail-flyout-link:hover {
   color: var(--nebula-sidebar-text-active);
   background: var(--nebula-sidebar-hover-bg);
 }
-.nebula-rail__flyout-link.is-active {
+.nebula-rail__flyout-link.is-active,
+.nebula-rail-flyout-link.is-active {
   color: var(--nebula-sidebar-text-active);
   background: var(--nebula-sidebar-active-bg);
 }
@@ -178,14 +190,17 @@
 /* --- Collapsed: icons only, the label stays as the accessible name.
    sidebar.css hides every `li > button span` and `ul ul` in the collapsed nav,
    which would blank the icons and empty the flyouts; these out-specify it. --- */
-body.sidebar-collapsed .nebula-rail .nebula-rail__icon {
+body.sidebar-collapsed .nebula-rail .nebula-rail__icon,
+body.sidebar-collapsed .nebula-rail .nebula-rail-icon {
   display: flex;
 }
 body.sidebar-collapsed .nebula-rail .nebula-rail__flyout-list,
-body.sidebar-collapsed .nebula-rail .nebula-rail__flyout-sublist {
+body.sidebar-collapsed .nebula-rail .nebula-rail__flyout-sublist,
+body.sidebar-collapsed .nebula-rail .nebula-rail-flyout-list {
   display: block;
 }
-body.sidebar-collapsed .nebula-rail .nebula-rail__label {
+body.sidebar-collapsed .nebula-rail .nebula-rail__label,
+body.sidebar-collapsed .nebula-rail .nebula-rail-label {
   display: block;
   position: absolute;
   width: 1px;
@@ -195,7 +210,8 @@ body.sidebar-collapsed .nebula-rail .nebula-rail__label {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
 }
-body.sidebar-collapsed .nebula-rail .nebula-rail__flyout-link {
+body.sidebar-collapsed .nebula-rail .nebula-rail__flyout-link,
+body.sidebar-collapsed .nebula-rail .nebula-rail-flyout-link {
   padding: 0.4rem 1rem;
 }
 body.sidebar-collapsed .nebula-rail .nebula-rail__badge {
@@ -213,7 +229,8 @@ body.sidebar-collapsed .nebula-rail .nebula-rail__badge {
   }
   /* The drawer is narrower than rail plus flyout and clips what sticks out, so a flyout opens
      in place, under its section. */
-  .nebula-rail__flyout {
+  .nebula-rail__flyout,
+  .nebula-rail-flyout {
     position: static;
     width: 100%;
     max-height: 20rem;

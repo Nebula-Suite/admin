@@ -80,7 +80,7 @@ class StoreViewLinksTest extends TestCase
 
             return $website;
         });
-        $manager->method('getGroup')->willReturnCallback(function (int $id): Group {
+        $manager->method('getGroup')->willReturnCallback(function (string $id): Group {
             $group = $this->createStub(Group::class);
             $group->method('getName')->willReturn('Store ' . $id);
 

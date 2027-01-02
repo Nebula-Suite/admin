@@ -239,7 +239,7 @@ For Magento's own `.action-primary` and `button.primary`. Unset by default.
 | `--btn-primary-surface-hover` | The background on hover |
 | `--btn-primary-text` | The label colour. Needed with a gradient surface |
 
-## Component classes, `.nebula-*` (1130 in the shipped stylesheet)
+## Component classes, `.nebula-*` (1144 in the shipped stylesheet)
 
 Grouped by the source file under `css/source/` that defines them, which is where to read
 what a class does before overriding it in a child theme or a module stylesheet.
@@ -318,7 +318,7 @@ what a class does before overriding it in a child theme or a module stylesheet.
 
 ### `components/menu.css`
 
-`.nebula-chip`, `.nebula-edition-badge`, `.nebula-edition-badge--free`, `.nebula-edition-badge--pro`, `.nebula-grid__menu`, `.nebula-link`, `.nebula-menu`, `.nebula-menu--left`, `.nebula-menu--lg`, `.nebula-menu--md`, `.nebula-menu--right`, `.nebula-menu--up`, `.nebula-menu-trigger`, `.nebula-menu-trigger--xs`, `.nebula-menu__chevron`, `.nebula-menu__footer`, `.nebula-menu__icon`, `.nebula-menu__icon--sm`, `.nebula-menu__item`, `.nebula-menu__item--d1`, `.nebula-menu__item--d2`, `.nebula-menu__item--danger`, `.nebula-menu__item--muted`, `.nebula-menu__item--row`, `.nebula-menu__item--strong`, `.nebula-menu__link`, `.nebula-menu__list`, `.nebula-menu__list--scroll`, `.nebula-menu__meta`, `.nebula-menu__name`, `.nebula-menu__section`, `.nebula-menu__sub`, `.nebula-menu__title`, `.nebula-picker__dropdown`, `.nebula-scope-current`, `.nebula-scope-switcher`, `.nebula-shopinfo`, `.nebula-shopinfo__note`, `.nebula-shopinfo__row`, `.nebula-shopinfo__term`, `.nebula-shopinfo__value`, `.nebula-sidebar-logo`
+`.nebula-chip`, `.nebula-edition-badge`, `.nebula-edition-badge--free`, `.nebula-edition-badge--pro`, `.nebula-grid__menu`, `.nebula-link`, `.nebula-menu`, `.nebula-menu--left`, `.nebula-menu--lg`, `.nebula-menu--md`, `.nebula-menu--right`, `.nebula-menu--up`, `.nebula-menu-list`, `.nebula-menu-list-scroll`, `.nebula-menu-option`, `.nebula-menu-right`, `.nebula-menu-section`, `.nebula-menu-title`, `.nebula-menu-trigger`, `.nebula-menu-trigger--xs`, `.nebula-menu__chevron`, `.nebula-menu__footer`, `.nebula-menu__icon`, `.nebula-menu__icon--sm`, `.nebula-menu__item`, `.nebula-menu__item--d1`, `.nebula-menu__item--d2`, `.nebula-menu__item--danger`, `.nebula-menu__item--muted`, `.nebula-menu__item--row`, `.nebula-menu__item--strong`, `.nebula-menu__link`, `.nebula-menu__list`, `.nebula-menu__list--scroll`, `.nebula-menu__meta`, `.nebula-menu__name`, `.nebula-menu__section`, `.nebula-menu__sub`, `.nebula-menu__title`, `.nebula-picker__dropdown`, `.nebula-scope-current`, `.nebula-scope-switcher`, `.nebula-shopinfo`, `.nebula-shopinfo__note`, `.nebula-shopinfo__row`, `.nebula-shopinfo__term`, `.nebula-shopinfo__value`, `.nebula-sidebar-logo`
 
 ### `components/merchandiser-tab.css`
 
@@ -470,7 +470,7 @@ what a class does before overriding it in a child theme or a module stylesheet.
 
 ### `layout/menu-magento.css`
 
-`.nebula-admin-layout`, `.nebula-menu-item`, `.nebula-menu-text`, `.nebula-rail`, `.nebula-rail__badge`, `.nebula-rail__flyout`, `.nebula-rail__flyout-group-title`, `.nebula-rail__flyout-link`, `.nebula-rail__flyout-list`, `.nebula-rail__flyout-sublist`, `.nebula-rail__flyout-title`, `.nebula-rail__icon`, `.nebula-rail__item`, `.nebula-rail__label`, `.nebula-rail__link`, `.nebula-rail__list`, `.nebula-sidebar`, `.nebula-sidebar-logo`
+`.nebula-admin-layout`, `.nebula-menu-item`, `.nebula-menu-text`, `.nebula-rail`, `.nebula-rail-flyout`, `.nebula-rail-flyout-link`, `.nebula-rail-flyout-list`, `.nebula-rail-flyout-title`, `.nebula-rail-icon`, `.nebula-rail-item`, `.nebula-rail-label`, `.nebula-rail-link`, `.nebula-rail__badge`, `.nebula-rail__flyout`, `.nebula-rail__flyout-group-title`, `.nebula-rail__flyout-link`, `.nebula-rail__flyout-list`, `.nebula-rail__flyout-sublist`, `.nebula-rail__flyout-title`, `.nebula-rail__icon`, `.nebula-rail__item`, `.nebula-rail__label`, `.nebula-rail__link`, `.nebula-rail__list`, `.nebula-sidebar`, `.nebula-sidebar-logo`
 
 ### `layout/menu-stores.css`
 

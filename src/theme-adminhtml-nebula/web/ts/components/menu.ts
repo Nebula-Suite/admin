@@ -154,7 +154,7 @@ export function createNebulaMenuMagento() {
             this.openId = id;
 
             const trigger = (event.currentTarget as HTMLElement | null)
-                ?.closest('.nebula-rail__item') as HTMLElement | null;
+                ?.closest('.nebula-rail__item, .nebula-rail-item') as HTMLElement | null;
 
             (this as unknown as { $nextTick(cb: () => void): void }).$nextTick(() => {
                 const refs = (this as unknown as { $refs: Record<string, HTMLElement> }).$refs;
