@@ -193,6 +193,7 @@ Only fixes for the condition editor in price rules. Everything else is 1.6.0.
 
 ### Changes
 
+- Content, Incoming Content, Schedule Release opens again. A form with an `array:` hidden input posts one field per item; before, the page answered HTTP 500.
 - `--nebula-ink-success`, `--nebula-ink-error` and `--nebula-ink-info` now pass 4.5:1 as text in light mode on every admin skin, also on their own 14% tint. They lean 60% toward the skin's text color, as warning already did. Dark mode is unchanged.
 
 ## [1.5.0] - 2026-12-13

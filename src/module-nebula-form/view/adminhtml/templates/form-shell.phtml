@@ -17,7 +17,7 @@
  *   $statusClass  : string — CSS classes for the status pill (if present).
  *   $hasFiles     : bool — whether the form needs multipart encoding.
  *   $formRef      : string — x-ref name ('nebulaForm' or 'nebulaEavForm').
- *   $routeFields  : array<string, string> — hidden route markers (NOT business data).
+ *   $routeFields  : array<string, string|string[]> — hidden route markers (NOT business data).
  *
  * @var \Magento\Framework\View\Element\Template $block
  * @var string $title
@@ -26,7 +26,7 @@
  * @var string $statusClass
  * @var bool $hasFiles
  * @var string $formRef
- * @var array<string, string> $routeFields
+ * @var array<string, string|string[]> $routeFields
  * @var string $formKey
  * @var string $saveUrl
  * @var string $backUrl
@@ -330,7 +330,10 @@ foreach ($customButtons as $modalCandidate) {
         <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
         <input type="hidden" name="nebula_form_id" value="<?= $escaper->escapeHtmlAttr($block->getFormId()) ?>">
         <?php foreach ($routeFields as $name => $value) : ?>
-        <input type="hidden" name="<?= $escaper->escapeHtmlAttr((string) $name) ?>" value="<?= $escaper->escapeHtmlAttr((string) $value) ?>">
+            <?php $fieldName = is_array($value) ? $name . '[]' : (string) $name; ?>
+            <?php foreach ((array) $value as $item) : ?>
+        <input type="hidden" name="<?= $escaper->escapeHtmlAttr($fieldName) ?>" value="<?= $escaper->escapeHtmlAttr((string) $item) ?>">
+            <?php endforeach; ?>
         <?php endforeach; ?>
         <?php foreach ($contextParams as $name => $value) : ?>
         <input type="hidden" name="<?= $escaper->escapeHtmlAttr((string) $name) ?>" value="<?= $escaper->escapeHtmlAttr((string) $value) ?>">
