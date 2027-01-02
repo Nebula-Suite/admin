@@ -279,17 +279,39 @@ class Grid extends Template
         return $this->getDefinition()['settings']['pageSizes'] ?? [10, 20, 50];
     }
 
+    /**
+     * False when the role is refused every action, so the grid shows no checkboxes that lead nowhere.
+     */
     public function hasMassActions(): bool
     {
-        return !empty($this->getDefinition()['settings']['massActions']);
+        $massActions = $this->getDefinition()['settings']['massActions'] ?? [];
+
+        return is_array($massActions)
+            && array_filter($massActions, $this->isMassActionAllowed(...)) !== [];
     }
 
     /**
+     * An action declaring `acl` is dropped unless the admin is allowed that resource. This only hides
+     * the button; the controller behind it has to check the right itself.
+     *
      * @return array<int, array<string, mixed>>
      */
     public function getMassActions(): array
     {
-        return $this->massActionLoader->load($this->getDefinition());
+        return array_values(array_filter(
+            $this->massActionLoader->load($this->getDefinition()),
+            $this->isMassActionAllowed(...)
+        ));
+    }
+
+    /**
+     * @param array<string, mixed> $action
+     */
+    private function isMassActionAllowed(array $action): bool
+    {
+        $acl = (string) ($action['acl'] ?? '');
+
+        return $acl === '' || $this->authorization->isAllowed($acl);
     }
 
     /**
