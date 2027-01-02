@@ -38,7 +38,7 @@
 # The gate keeps only links and submits. The template also rebuilds confirm and reload-area
 # shapes, so a counted site can be live.
 
-magento/module-backend/Block/Widget/Form/Container.php :: Delete on every generic form container, a deleteConfirm(). Rebuilt by widget/button.phtml as a confirm dialog that posts (data-nebula-confirm-url, components/confirm-action.ts). The gate's narrower shape list still counts it. Not opened on a screen that shows it.
+magento/module-backend/Block/Widget/Form/Container.php :: Delete on every generic form container, a deleteConfirm(). Rebuilt by widget/button.phtml as a confirm dialog that posts (data-nebula-confirm-url, components/confirm-action.ts). The gate's narrower shape list still counts it. Not opened on a screen that shows it; the same template and dialog are clicked on Create Order's Cancel in specs/order-create-toolbar.spec.ts.
 
 # --- Screens Nebula replaces with its own form ---
 # The core block still declares the button; the core toolbar it belongs to is not what renders.
@@ -51,7 +51,7 @@ magento/module-catalog/Block/Adminhtml/Category/Edit/SaveButton.php :: Category 
 magento/module-catalog/Block/Adminhtml/Product/Edit/Button/CreateCategory.php :: The New Category modal inside product edit. Rebuilt as the nebulaNewCategory dialog on the categories field. Clicked in specs/catalog-product-buttons.spec.ts.
 magento/module-catalog/Block/Adminhtml/Product/Helper/Form/Category.php :: The button that opens that same modal, jQuery('#new-category').modal(). Rebuilt as the New Category button beside Browse Category Tree. Clicked in specs/catalog-product-buttons.spec.ts.
 magento/module-customer/Block/Adminhtml/Edit.php :: Customer edit legacy container Delete. Its Save and Continue Edit is fixed. Screen opened 2026-08-22: Nebula's own toolbar from customer_edit.json is what renders. Clicked in specs/form-delete-buttons.spec.ts.
-magento/module-customer/Block/Adminhtml/Edit/SaveButton.php :: Customer Save, UI ButtonProvider. customer_edit.json has its own Save beside Save & Continue, on the same form and address.
+magento/module-customer/Block/Adminhtml/Edit/SaveButton.php :: Customer Save, UI ButtonProvider. customer_edit.json has its own Save beside Save & Continue. Clicked in specs/customer-save.spec.ts.
 magento/module-customer/Block/Adminhtml/Edit/SaveAndContinueButton.php :: Customer Save and Continue Edit, UI ButtonProvider, so it never reaches widget/button.phtml. customer_edit.json has its own Save & Continue. Clicked in specs/form-delete-buttons.spec.ts.
 magento/module-customer/Block/Adminhtml/Edit/Address/SaveButton.php :: Customer address save, UI ButtonProvider. Nebula owns the customer address form. Clicked in specs/customer-address-save.spec.ts.
 magento/module-search/Block/Adminhtml/Synonyms/Edit/SaveButton.php :: Search synonyms save, UI ButtonProvider. Replaced by NebulaTheme search_synonyms_edit.json. Clicked in specs/form-delete-buttons.spec.ts.
@@ -163,6 +163,6 @@ magento/module-import-export/Block/Adminhtml/Import/Edit.php :: Import's Check D
 magento/module-review/Block/Adminhtml/Add.php :: New Review's Reset, window.review.formReset(). Dropped with the screen: the old New Review page opens Nebula's New Review dialog instead (specs/review-new.spec.ts).
 magento/module-review/Block/Adminhtml/Edit.php :: Edit Review's Delete Review. Rebuilt as deleteUrl in review_product_edit.json. Clicked in specs/review-new.spec.ts.
 magento/module-widget/Block/Adminhtml/Widget.php :: The WYSIWYG widget-insert modal: Insert Widget and Cancel, both methods on the `wWidget` global. Nebula's own widget picker (nebula-directive scripts.phtml) replaces the modal. Clicked in specs/quill-insert-widget.spec.ts.
-magento/module-widget/Block/Adminhtml/Widget/Chooser.php :: The chooser's Select button inside that same modal. Nebula's widget picker renders its own chooser for a product, category, page or block.
+magento/module-widget/Block/Adminhtml/Widget/Chooser.php :: The chooser's Select button inside that same modal. Nebula's widget picker has its own chooser for a product, category, page or block. BROKEN 2027-01-02: it opens behind the Insert Widget dialog and cannot be clicked. No click test until that is fixed.
 magento/module-sales/Block/Adminhtml/Order/View/Giftmessage.php :: Save Gift Message on order view. Rebuilt as the gift message panel's save button in Nebula_Theme::order/view.phtml. Clicked in specs/sales-conditional-rows.spec.ts.
 magento/module-shipping/Block/Adminhtml/View.php :: Shipment view Send Tracking Information, a deleteConfirm() on the container's save button (core removes Delete here). Rebuilt as Send Email in Nebula_Theme::shipment/view.phtml; the core toolbar is not rendered. Clicked in specs/sales-document-actions.spec.ts.
