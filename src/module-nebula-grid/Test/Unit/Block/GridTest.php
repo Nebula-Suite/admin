@@ -1038,6 +1038,41 @@ class GridTest extends TestCase
         $this->assertSame($buttons, $this->block->getButtons());
     }
 
+    public function testMassActionWithoutAclIsKeptWithoutAskingForARight(): void
+    {
+        $actions = [['id' => 'delete', 'label' => 'Delete', 'url' => 'a/b/massDelete']];
+        $this->setDefinition(['settings' => ['massActions' => $actions]]);
+        $this->authorization->expects($this->never())->method('isAllowed');
+
+        $this->assertTrue($this->block->hasMassActions());
+        $this->assertSame($actions, $this->block->getMassActions());
+    }
+
+    public function testRefusedMassActionIsDropped(): void
+    {
+        $this->setDefinition(['settings' => ['massActions' => [
+            ['id' => 'print', 'label' => 'Print', 'url' => 'a/b/print', 'acl' => 'Magento_Sales::invoice'],
+            ['id' => 'ship', 'label' => 'Ship', 'url' => 'a/b/ship', 'acl' => 'Magento_Sales::ship'],
+        ]]]);
+        $this->authorization->method('isAllowed')->willReturnCallback(
+            static fn (string $resource): bool => $resource === 'Magento_Sales::ship'
+        );
+
+        $this->assertTrue($this->block->hasMassActions());
+        $this->assertSame(['ship'], array_column($this->block->getMassActions(), 'id'));
+    }
+
+    public function testGridHasNoMassActionsWhenEveryOneIsRefused(): void
+    {
+        $this->setDefinition(['settings' => ['massActions' => [
+            ['id' => 'print', 'label' => 'Print', 'url' => 'a/b/print', 'acl' => 'Magento_Sales::invoice'],
+        ]]]);
+        $this->authorization->method('isAllowed')->willReturn(false);
+
+        $this->assertFalse($this->block->hasMassActions());
+        $this->assertSame([], $this->block->getMassActions());
+    }
+
     private function createConfiguredContext(): Context
     {
         $escaper = $this->createStub(Escaper::class);

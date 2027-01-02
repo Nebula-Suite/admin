@@ -66,6 +66,7 @@
         "sales-label-actions.spec.ts",
         "sales-order-acl.spec.ts",
         "sales-pickup-notify.spec.ts",
+        "sales-print.spec.ts",
         "saved-views.spec.ts",
         "sidebar-drawer.spec.ts",
         "smoke.spec.ts",

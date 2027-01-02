@@ -98,7 +98,7 @@ A view is a snapshot taken when you press **Save**. There is no update action: t
 
 ## Mass actions
 
-A list with mass actions shows a checkbox at the start of each row. Select rows, press an action in the toolbar, and confirm in the box that names the action and the row count. Nothing happens until you press **Confirm**. A list without mass actions draws no checkbox column.
+A list with mass actions shows a checkbox at the start of each row. Select rows, press an action in the toolbar, and confirm in the box that names the action and the row count. Nothing happens until you press **Confirm**. Print actions are the exception: they change nothing, so the PDF downloads at once. A list without mass actions draws no checkbox column.
 
 <details>
 <summary>Mass actions per list</summary>
@@ -106,6 +106,10 @@ A list with mass actions shows a checkbox at the start of each row. Select rows,
 | List | Mass actions |
 | --- | --- |
 | Products | Delete, Update Attributes, Change Status |
+| Orders | Print Invoices, Print Packing Slips, Print Credit Memos, Print All, Print Shipping Labels |
+| Invoices | Print Invoices |
+| Shipments | Print Packing Slips, Print Shipping Labels |
+| Credit Memos | Print Credit Memos |
 | Customers | Delete, Assign a Customer Group, Subscribe to Newsletter, Unsubscribe from Newsletter |
 | CMS Pages | Delete, Enable, Disable |
 | Landing Pages | Enable, Disable, Duplicate, Delete |
@@ -128,7 +132,7 @@ A list with mass actions shows a checkbox at the start of each row. Select rows,
 </details>
 
 :::note[Most lists have none]
-Lists not named above ship without mass actions and have no checkbox column. That includes Orders, CMS Blocks, Customer Groups, Attribute Sets and URL Rewrites. There is no bulk hold, cancel, ship or print on orders. Open the order, where those actions live. A developer can add mass actions to a list with a [grid overlay](/admin/developer/grids/grid-overlays/#add-a-mass-action).
+Lists not named above ship without mass actions and have no checkbox column. That includes CMS Blocks, Customer Groups, Attribute Sets and URL Rewrites. There is no bulk hold, cancel or ship on orders. Open the order, where those actions live. A developer can add mass actions to a list with a [grid overlay](/admin/developer/grids/grid-overlays/#add-a-mass-action).
 :::
 
 **Update Attributes** on the product list opens the bulk form described in [Bulk attribute editing](/admin/user/using-the-admin/bulk-attribute-editing/). For bulk changes beyond these actions use [System, Import](/admin/user/using-the-admin/system/#import).
