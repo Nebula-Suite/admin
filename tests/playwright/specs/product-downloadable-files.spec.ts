@@ -52,6 +52,7 @@ test('files uploaded on a link, its sample and a sample are stored with the prod
         await page.locator('#nebula-eav-sku').fill(`pw-files-${stamp}`);
         await page.locator('.nebula-tab', { hasText: 'Commerce' }).click();
         await page.locator('#nebula-eav-price').fill('12');
+        await page.locator('summary', { hasText: 'Downloadable Information' }).click();
 
         await page.getByRole('button', { name: 'Add Link', exact: true }).click();
         await links.getByLabel('Link title').fill('Pw link');
@@ -67,6 +68,7 @@ test('files uploaded on a link, its sample and a sample are stored with the prod
 
         await page.goto(adminUrl(`catalog/product/edit/id/${id}/`), { waitUntil: 'domcontentloaded' });
         await page.locator('.nebula-tab', { hasText: 'Commerce' }).click();
+        await page.locator('summary', { hasText: 'Downloadable Information' }).click();
         for (const [name, picker] of Object.entries(pickers)) {
             await expectStored(picker, name);
         }
