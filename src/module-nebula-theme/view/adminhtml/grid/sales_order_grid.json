@@ -22,6 +22,34 @@
     "massActionIdField": "entity_id",
     "massActions": [
       {
+        "id": "cancel",
+        "label": "Cancel Orders",
+        "url": "sales/order/massCancel",
+        "field": "selected",
+        "namespace": "sales_order_grid",
+        "acl": "Magento_Sales::cancel",
+        "confirm": "Cancel the selected orders? This cannot be undone. Orders that cannot be canceled are skipped.",
+        "dismissLabel": "Keep orders"
+      },
+      {
+        "id": "hold",
+        "label": "Hold Orders",
+        "url": "sales/order/massHold",
+        "field": "selected",
+        "namespace": "sales_order_grid",
+        "acl": "Magento_Sales::hold",
+        "confirm": "Put the selected orders on hold? Orders that cannot be put on hold are skipped."
+      },
+      {
+        "id": "unhold",
+        "label": "Unhold Orders",
+        "url": "sales/order/massUnhold",
+        "field": "selected",
+        "namespace": "sales_order_grid",
+        "acl": "Magento_Sales::unhold",
+        "confirm": "Release the selected orders from hold? Orders that are not on hold are skipped."
+      },
+      {
         "id": "print_invoices",
         "label": "Print Invoices",
         "url": "sales/order/pdfinvoices",

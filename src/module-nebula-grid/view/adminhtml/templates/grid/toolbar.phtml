@@ -139,7 +139,7 @@ $clearIcon = '<svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" fil
                 $actionUrl = !empty($action['url']) ? $block->getUrl((string) $action['url']) : '';
                 ?>
                 <button type="button"
-                        @click="confirmMassAction('<?= $escaper->escapeJs($actionUrl) ?>', '<?= $escaper->escapeJs((string) __($action['label'] ?? '')) ?>', '<?= $escaper->escapeJs($action['field'] ?? 'ids') ?>', <?= $escaper->escapeHtmlAttr($additionalJson) ?>, '<?= $escaper->escapeJs($action['namespace'] ?? '') ?>', '<?= $escaper->escapeJs((string) __($action['confirm'] ?? '')) ?>', <?= /* @noEscape */ ($action['download'] ?? false) === true ? 'true' : 'false' ?>)"
+                        @click="confirmMassAction('<?= $escaper->escapeJs($actionUrl) ?>', '<?= $escaper->escapeJs((string) __($action['label'] ?? '')) ?>', '<?= $escaper->escapeJs($action['field'] ?? 'ids') ?>', <?= $escaper->escapeHtmlAttr($additionalJson) ?>, '<?= $escaper->escapeJs($action['namespace'] ?? '') ?>', '<?= $escaper->escapeJs((string) __($action['confirm'] ?? '')) ?>', <?= /* @noEscape */ ($action['download'] ?? false) === true ? 'true' : 'false' ?>, '<?= $escaper->escapeJs((string) __($action['dismissLabel'] ?? '')) ?>')"
                         class="nebula-btn nebula-btn--primary">
                     <?= $escaper->escapeHtml((string) __($action['label'] ?? '')) ?>
                 </button>

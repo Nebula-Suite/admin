@@ -252,6 +252,7 @@ default attribute set id before render:
 | `field` | string | `ids` | Name of the POST array the selected ids submit under (rendered as `field[]`). Reviews use `reviews`, Cache Management `cache_types`. |
 | `namespace` | string | None | For grids whose vendor controller reads the selection through Magento's UI `MassAction\Filter`: the stock ui_component name. Pair it with `"field": "selected"`. |
 | `confirm` | string | *generic* | Confirmation text. Without it the modal asks a generic question built from the label. |
+| `dismissLabel` | string | `Cancel` | Text of the button that closes the modal without acting. Set it when the action itself cancels something. |
 | `acl` | string | None | ACL resource the admin needs to see the action. Use the one the controller behind `url` requires: this only hides the action, the controller has to check the right itself. Without it everyone who can open the grid sees the action. When a role is refused every action, the grid shows no checkboxes. |
 | `download` | boolean | `false` | Set to `true` when the controller answers with a file, such as a PDF. The action runs without the modal, unless `confirm` or `additional` is set, and the page stays usable. |
 | `developerOnly` | boolean | `false` | The action is dropped entirely unless Magento runs in developer mode. For operations that are risky on a live store (cache enable/disable). |

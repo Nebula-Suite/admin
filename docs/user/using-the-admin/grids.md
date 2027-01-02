@@ -106,7 +106,7 @@ A list with mass actions shows a checkbox at the start of each row. Select rows,
 | List | Mass actions |
 | --- | --- |
 | Products | Delete, Update Attributes, Change Status |
-| Orders | Print Invoices, Print Packing Slips, Print Credit Memos, Print All, Print Shipping Labels |
+| Orders | Cancel Orders, Hold Orders, Unhold Orders, Print Invoices, Print Packing Slips, Print Credit Memos, Print All, Print Shipping Labels |
 | Invoices | Print Invoices |
 | Shipments | Print Packing Slips, Print Shipping Labels |
 | Credit Memos | Print Credit Memos |
@@ -132,7 +132,7 @@ A list with mass actions shows a checkbox at the start of each row. Select rows,
 </details>
 
 :::note[Most lists have none]
-Lists not named above ship without mass actions and have no checkbox column. That includes CMS Blocks, Customer Groups, Attribute Sets and URL Rewrites. There is no bulk hold, cancel or ship on orders. Open the order, where those actions live. A developer can add mass actions to a list with a [grid overlay](/admin/developer/grids/grid-overlays/#add-a-mass-action).
+Lists not named above ship without mass actions and have no checkbox column. That includes CMS Blocks, Customer Groups, Attribute Sets and URL Rewrites. There is no bulk invoice or ship on orders. Open the order, where those actions live. A developer can add mass actions to a list with a [grid overlay](/admin/developer/grids/grid-overlays/#add-a-mass-action).
 :::
 
 **Update Attributes** on the product list opens the bulk form described in [Bulk attribute editing](/admin/user/using-the-admin/bulk-attribute-editing/). For bulk changes beyond these actions use [System, Import](/admin/user/using-the-admin/system/#import).
