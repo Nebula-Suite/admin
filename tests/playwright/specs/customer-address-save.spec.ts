@@ -43,6 +43,30 @@ async function addAddress(page: Page, street: string, postcode: string, billing 
     await expect(dialog).toBeHidden();
 }
 
+/** Changes the country, and the state when the country has them, of a stored address in the dialog. */
+async function moveAddress(page: Page, street: string, country: string, state?: string): Promise<void> {
+    await card(page, street).getByRole('button', { name: 'Edit', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Address' });
+    await dialog.getByLabel('Country').selectOption(country);
+    if (state) await dialog.locator('#nebula-customer-address-region-id').selectOption({ label: state });
+    await dialog.getByRole('button', { name: 'Update Address' }).click();
+    await expect(dialog).toBeHidden();
+}
+
+/** Checks the country and state a stored address opens with. */
+async function expectRegion(page: Page, street: string, country: string, state: string): Promise<void> {
+    await card(page, street).getByRole('button', { name: 'Edit', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Address' });
+    await expect(dialog.getByLabel('Country')).toHaveValue(country);
+    if (state) {
+        await expect(dialog.locator('#nebula-customer-address-region-id option:checked')).toHaveText(state);
+    } else {
+        await expect(dialog.locator('#nebula-customer-address-region')).toHaveValue('');
+    }
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+}
+
 const notice = (page: Page, text: string | RegExp): Locator =>
     page.getByLabel('Notifications').getByText(text);
 
@@ -65,7 +89,7 @@ async function openCustomer(page: Page, id: string): Promise<void> {
 }
 
 test('address changes in the dialog are stored with the customer', async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const stamp = String(Date.now());
     const [first, second, third] = ['Eerste', 'Tweede', 'Derde'].map((name) => `${name}straat ${stamp}`);
     const billing = (street: string) => card(page, street).getByText('Default Billing', { exact: true });
@@ -112,6 +136,16 @@ test('address changes in the dialog are stored with the customer', async ({ page
             await expect(billing(second)).toBeVisible();
             await expect(shipping(first)).toBeVisible();
         });
+
+        for (const [country, state] of [['US', 'California'], ['US', 'Texas'], ['NL', ''], ['US', 'Ohio'], ['NL', '']]) {
+            await test.step(`move an address to ${state || country}`, async () => {
+                await moveAddress(page, second, country, state);
+                await save(page);
+                await openCustomer(page, id);
+
+                await expectRegion(page, second, country, state);
+            });
+        }
 
         await test.step('remove one and add another', async () => {
             await card(page, first).getByRole('button', { name: /^Remove address/ }).click();

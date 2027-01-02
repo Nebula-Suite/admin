@@ -147,12 +147,14 @@ class SubmittedAddresses
         $extracted = $form->extractData($form->prepareRequest(array_replace($current, $fields)));
         $errors = $form->validateData($extracted);
 
+        $regionId = (int) ($extracted['region_id'] ?? 0);
         $values = array_intersect_key($extracted, $fields);
         $values['region'] = [
             'region' => ($extracted['region'] ?? null) ?: null,
-            'region_id' => ($extracted['region_id'] ?? null) ?: null,
+            'region_id' => $regionId ?: null,
         ];
-        unset($values['region_id']);
+        // The address holds the id twice, and core stores this one over the one inside the region.
+        $values['region_id'] = $regionId;
         $this->dataObjectHelper->populateWithArray($address, $values, AddressInterface::class);
 
         // A fresh model: core's customer save turns validation off on the registered ones.

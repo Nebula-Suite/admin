@@ -82,7 +82,9 @@ describe('nebulaCustomerAddresses serialize()', () => {
 
         state.openEditor(2);
         state.formCountryId = 'NL';
+        state.clearRegion();
         state.saveAddress();
         expect(valueOf(state, 'nebula_customer_addresses[changed][new_0][region_id]')).toEqual(['']);
+        expect(valueOf(state, 'nebula_customer_addresses[changed][new_0][region]')).toEqual(['']);
     });
 });

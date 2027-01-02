@@ -94,6 +94,7 @@ interface AddressesState extends ModalState {
     destroy(): void;
     resetForm(): void;
     openEditor(editIdx?: number): void;
+    clearRegion(): void;
     saveAddress(): void;
     removeAddress(idx: number): void;
     setDefaultBilling(idx: number): void;
@@ -225,6 +226,12 @@ export function createCustomerAddresses(config: CustomerAddressesConfig): Addres
                 return false;
             }
             return true;
+        },
+
+        /** A state belongs to one country, so it does not move along to another. */
+        clearRegion(this: AddressesState): void {
+            this.formRegion = '';
+            this.formRegionId = '';
         },
 
         saveAddress(this: AddressesState): void {
