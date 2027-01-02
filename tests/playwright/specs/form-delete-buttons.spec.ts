@@ -35,6 +35,8 @@ interface Entity {
     list?: string;
     /** The parameter the delete route reads, where it is not the one in the edit address. */
     removeKey?: string;
+    /** Set where the delete asks for the admin's own password. */
+    confirmsPassword?: boolean;
 }
 
 /**
@@ -268,6 +270,26 @@ const entities: Entity[] = [
         fill: (page, stamp) => type(page, { rolename: `Pw ${stamp}`, current_password: env.adminPassword }),
     },
     {
+        name: 'admin user',
+        savesToGrid: true,
+        create: 'admin/user/new',
+        remove: 'admin/user/delete',
+        probe: 'username',
+        confirmsPassword: true,
+        fill: async (page, stamp) => {
+            await type(page, {
+                username: `pw${stamp}`,
+                firstname: 'Pw',
+                lastname: 'Delete',
+                email: `pw-${stamp}@example.com`,
+                password: `Pw-${stamp}-secret`,
+                password_confirmation: `Pw-${stamp}-secret`,
+                current_password: env.adminPassword,
+            });
+            await field(page, 'user_role').selectOption({ label: 'Administrators' });
+        },
+    },
+    {
         name: 'landing page',
         create: 'nebula_landing/page/new',
         remove: 'nebula_landing/page/delete',
@@ -326,7 +348,7 @@ test.describe('Form Delete buttons', () => {
         if (leftover) {
             const { route, key, id } = leftover;
             leftover = null;
-            await postDelete(page, `${route}/${key}/${id}/`, { [key]: id });
+            await postDelete(page, `${route}/${key}/${id}/`, { [key]: id, current_password: env.adminPassword });
         }
         await recordFormKey(page);
     });
@@ -357,6 +379,9 @@ test.describe('Form Delete buttons', () => {
             leftover = { route: entity.remove, key: entity.removeKey ?? key, id };
             await expect(probe).toHaveValue(value);
             const editUrl = page.url();
+            if (entity.confirmsPassword) {
+                await type(page, { current_password: env.adminPassword });
+            }
 
             await page.getByRole('button', { name: /^Delete( [A-Z][a-z]+)*$/ }).click();
             await page.getByRole('dialog').getByRole('button', { name: /^(OK|Delete( [a-z]+)*)$/i }).click();

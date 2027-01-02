@@ -70,4 +70,15 @@ test.describe('New Review', () => {
     expect(row).toMatchObject({ nickname: 'Lane', detail: 'Saved by a click test.', status_id: '1', votes: ['4'] });
     expect(picked).toContain(row.sku);
   });
+
+  test('Delete on the review form removes the review', async ({ page }) => {
+    await page.goto(adminUrl('review/product/new'), { waitUntil: 'domcontentloaded' });
+    await saveReview(page);
+    await expect.poll(() => review('find'), { timeout: 20_000 }).not.toBe('null');
+
+    await page.goto(adminUrl(`review/product/edit/id/${JSON.parse(review('find')).review_id}/`), { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect.poll(() => review('find'), { timeout: 20_000 }).toBe('null');
+  });
 });

@@ -73,7 +73,13 @@
         "smoke.spec.ts",
         "toast-xss.spec.ts",
         "window-form-key.spec.ts",
-        "preview-by-address.spec.ts"
+        "preview-by-address.spec.ts",
+        "grid-add-buttons.spec.ts",
+        "quill-insert-widget.spec.ts",
+        "problem-screens.spec.ts",
+        "product-downloadable-files.spec.ts",
+        "sales-document-create.spec.ts",
+        "store-settings-buttons.spec.ts"
     ],
     "excluded": [
         {
