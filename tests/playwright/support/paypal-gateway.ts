@@ -9,8 +9,9 @@ export interface GatewayCall {
 }
 
 /**
- * A stand-in for PayPal's NVP gateway. Magento reaches it as its PayPal proxy, so nothing leaves the
- * machine, and it approves every capture, refund and void.
+ * A stand-in for PayPal's NVP gateway and for Payflow Pro. Magento reaches it
+ * as its PayPal proxy, and Payflow Pro at its own address, so nothing leaves the machine, and it approves every capture, refund, void, review and agreement change. It shows what
+ * Magento sends and does with the answer, not that the real PayPal connection works.
  */
 export class PaypalGateway {
     readonly calls: GatewayCall[] = [];
@@ -24,6 +25,7 @@ export class PaypalGateway {
      * @returns {Promise<number>}
      */
     async listen(): Promise<number> {
+        this.proxy.on('request', this.receive);
         this.proxy.on('connect', (request: http.IncomingMessage, socket: Socket) => {
             this.sockets.add(socket);
             socket.on('close', () => this.sockets.delete(socket));
@@ -48,16 +50,7 @@ export class PaypalGateway {
      * @returns {void}
      */
     secure(cert: string, key: string): void {
-        this.tls = https.createServer({ cert, key }, (request, response) => {
-            let body = '';
-            request.on('data', (chunk: Buffer) => { body += chunk.toString(); });
-            request.on('end', () => {
-                const fields = new URLSearchParams(body);
-                this.calls.push({ host: request.headers.host ?? '', fields });
-                response.setHeader('Connection', 'close');
-                response.end(new URLSearchParams(this.answer(fields)).toString());
-            });
-        });
+        this.tls = https.createServer({ cert, key }, this.receive);
     }
 
     /**
@@ -79,8 +72,35 @@ export class PaypalGateway {
         await new Promise<void>((resolve) => this.proxy.close(() => resolve()));
     }
 
+    /**
+     * Records one call and answers it.
+     *
+     * @param {http.IncomingMessage} request The call.
+     * @param {http.ServerResponse} response Its answer.
+     * @returns {void}
+     */
+    private readonly receive = (request: http.IncomingMessage, response: http.ServerResponse): void => {
+        let body = '';
+        request.on('data', (chunk: Buffer) => { body += chunk.toString(); });
+        request.on('end', () => {
+            const fields = new URLSearchParams(body);
+            this.calls.push({ host: request.headers.host ?? '', fields });
+            response.setHeader('Connection', 'close');
+            response.end(new URLSearchParams(this.answer(fields)).toString());
+        });
+    };
+
     private answer(fields: URLSearchParams): Record<string, string> {
         const id = `PW-${Date.now()}-${this.calls.length}`;
+        const payflow = { RESULT: '0', PNREF: id, RESPMSG: 'Approved', ORIGPNREF: fields.get('ORIGID') ?? '' };
+        switch (fields.get('UPDATEACTION') ?? fields.get('TRXTYPE')) {
+            case 'I':
+                return { ...payflow, ORIGRESULT: '126' };
+            case 'APPROVE':
+                return { ...payflow, ORIGRESULT: '0' };
+            case 'FPS_MERCHANT_DECLINE':
+                return { ...payflow, ORIGRESULT: '128' };
+        }
         const success = { ACK: 'Success', CORRELATIONID: id, VERSION: fields.get('VERSION') ?? '' };
         switch (fields.get('METHOD')) {
             case 'DoCapture':
@@ -96,6 +116,12 @@ export class PaypalGateway {
                 return { ...success, REFUNDTRANSACTIONID: id, GROSSREFUNDAMT: fields.get('AMT') ?? '' };
             case 'DoVoid':
                 return success;
+            case 'BillAgreementUpdate':
+                return {
+                    ...success,
+                    REFERENCEID: fields.get('REFERENCEID') ?? '',
+                    BILLINGAGREEMENTSTATUS: fields.get('BILLINGAGREEMENTSTATUS') ?? '',
+                };
             default:
                 return { ACK: 'Failure', L_ERRORCODE0: '1', L_LONGMESSAGE0: 'Not part of the stand-in gateway' };
         }
