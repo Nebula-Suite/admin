@@ -10,7 +10,8 @@ declare(strict_types=1);
  *
  * setup places three orders authorised with PayPal Express, each with an invoice that is not captured,
  * and sends PayPal's calls to the spec's stand-in gateway on a local port. It also prints a certificate
- * for that gateway. teardown removes the orders and the product and restores the settings.
+ * for that gateway. teardown restores the settings and removes the orders and the product. A setup that
+ * fails restores the settings itself.
  */
 
 require (require __DIR__ . '/magento-root.php');
@@ -46,9 +47,19 @@ $config = $om->get(\Magento\Framework\App\Config\Storage\WriterInterface::class)
 $products = $om->get(\Magento\Catalog\Api\ProductRepositoryInterface::class);
 $flushConfig = static fn () => $om->get(\Magento\Framework\App\Cache\TypeListInterface::class)->cleanType('config');
 $paths = [...array_keys(SETTINGS), PORT_PATH];
+$restore = static function (array $previous) use ($paths, $config, $flushConfig): void {
+    foreach ($paths as $path) {
+        $config->delete($path);
+    }
+    foreach ($previous as $path => $value) {
+        $config->save($path, $value);
+    }
+    $flushConfig();
+};
 
 if ($mode === 'teardown') {
     $snapshot = json_decode($argument, true, 512, JSON_THROW_ON_ERROR);
+    $restore($snapshot['config']);
     foreach ($snapshot['orders'] as $orderId) {
         $db->delete($table('sales_order_grid'), ['entity_id = ?' => (int) $orderId]);
         foreach (['sales_invoice_grid', 'sales_creditmemo_grid'] as $grid) {
@@ -59,13 +70,6 @@ if ($mode === 'teardown') {
     $db->delete($table('inventory_reservation'), ['sku = ?' => SKU]);
     $om->get(\Magento\Framework\Registry::class)->register('isSecureArea', true);
     $products->deleteById(SKU);
-    foreach ($paths as $path) {
-        $config->delete($path);
-    }
-    foreach ($snapshot['config'] as $path => $value) {
-        $config->save($path, $value);
-    }
-    $flushConfig();
     echo "removed\n";
     exit(0);
 }
@@ -74,6 +78,17 @@ $previous = $db->fetchPairs(
     $db->select()->from($table('core_config_data'), ['path', 'value'])
         ->where('scope = ?', 'default')->where('path IN (?)', $paths)
 );
+$complete = false;
+// A failed setup hands the spec no snapshot, so no teardown follows. Runs on fatal errors too.
+register_shutdown_function(static function () use (&$complete, $previous, $restore, $db): void {
+    if ($complete) {
+        return;
+    }
+    while ($db->getTransactionLevel() > 0) {
+        $db->rollBack();
+    }
+    $restore($previous);
+});
 foreach (SETTINGS + [PORT_PATH => (string) (int) $argument] as $path => $value) {
     $config->save($path, $value);
 }
@@ -163,3 +178,4 @@ echo json_encode([
     'certificate' => $certificate,
     'privateKey' => $privateKey,
 ], JSON_THROW_ON_ERROR) . "\n";
+$complete = true;
