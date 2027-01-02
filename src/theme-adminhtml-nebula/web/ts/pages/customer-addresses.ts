@@ -19,6 +19,41 @@ interface CustomerAddress {
     region_id?: string | number;
     postcode?: string;
     country_id?: string;
+    /** Stands in for the id until the address is stored. */
+    newKey?: string | undefined;
+    /** Only changed addresses are posted, the server leaves the others alone. */
+    changed?: boolean;
+}
+
+const FIELD = 'nebula_customer_addresses';
+const POSTED_FIELDS = [
+    'firstname',
+    'lastname',
+    'company',
+    'city',
+    'region',
+    'region_id',
+    'postcode',
+    'country_id',
+    'telephone',
+    'fax',
+] as const;
+
+/**
+ * @param addr An address of the form, stored or new.
+ * @returns The id of a stored address, the temporary key of a new one.
+ */
+function addressKey(addr: CustomerAddress): string {
+    return String(addr.id ?? addr.newKey ?? '');
+}
+
+/**
+ * @param street The street as the server or the dialog gives it.
+ * @returns One entry per street line.
+ */
+function streetLines(street: string | string[] | undefined): string[] {
+    if (Array.isArray(street)) return street;
+    return typeof street === 'string' ? street.split('\n') : [];
 }
 
 interface CustomerAddressesConfig {
@@ -31,8 +66,10 @@ interface CustomerAddressesConfig {
 
 interface AddressesState extends ModalState {
     addresses: CustomerAddress[];
-    defaultBilling: string | number | null;
-    defaultShipping: string | number | null;
+    removedIds: string[];
+    newCount: number;
+    defaultBilling: string;
+    defaultShipping: string;
     countries: FieldOption[];
     regionsByCountry: Record<string, FieldOption[]>;
     editIndex: number | null;
@@ -57,6 +94,7 @@ interface AddressesState extends ModalState {
     destroy(): void;
     resetForm(): void;
     openEditor(editIdx?: number): void;
+    clearRegion(): void;
     saveAddress(): void;
     removeAddress(idx: number): void;
     setDefaultBilling(idx: number): void;
@@ -79,11 +117,16 @@ export function createCustomerAddresses(config: CustomerAddressesConfig): Addres
         },
     });
 
+    const storedBilling = String(config.defaultBilling ?? '');
+    const storedShipping = String(config.defaultShipping ?? '');
+
     const state: AddressesState = {
         ...modalMixin,
         addresses: config.existingAddresses ?? [],
-        defaultBilling: config.defaultBilling ?? null,
-        defaultShipping: config.defaultShipping ?? null,
+        removedIds: [],
+        newCount: 0,
+        defaultBilling: storedBilling,
+        defaultShipping: storedShipping,
         countries: config.countries ?? [],
         regionsByCountry: config.regionsByCountry ?? {},
         editIndex: null,
@@ -152,9 +195,7 @@ export function createCustomerAddresses(config: CustomerAddressesConfig): Addres
                 this.formCompany = addr.company ?? '';
                 this.formTelephone = addr.telephone ?? '';
                 this.formFax = addr.fax ?? '';
-                let street: string[] = [];
-                if (Array.isArray(addr.street)) street = addr.street;
-                else if (typeof addr.street === 'string') street = addr.street.split('\n');
+                const street = streetLines(addr.street);
                 this.formStreet0 = street[0] ?? '';
                 this.formStreet1 = street[1] ?? '';
                 this.formCity = addr.city ?? '';
@@ -162,11 +203,8 @@ export function createCustomerAddresses(config: CustomerAddressesConfig): Addres
                 this.formRegionId = addr.region_id ? String(addr.region_id) : '';
                 this.formPostcode = addr.postcode ?? '';
                 this.formCountryId = addr.country_id ?? '';
-                const addrKey = addr.id ?? this.editIndex;
-                this.formDefaultBilling =
-                    this.defaultBilling !== null && String(this.defaultBilling) === String(addrKey);
-                this.formDefaultShipping =
-                    this.defaultShipping !== null && String(this.defaultShipping) === String(addrKey);
+                this.formDefaultBilling = this.isDefaultBilling(this.editIndex);
+                this.formDefaultShipping = this.isDefaultShipping(this.editIndex);
             } else {
                 this.resetForm();
             }
@@ -184,24 +222,35 @@ export function createCustomerAddresses(config: CustomerAddressesConfig): Addres
             ) {
                 return false;
             }
-            if (this.hasRegions && !this.formRegionId) {
+            if (this.hasRegions && !this.currentRegions.some((r) => String(r.value) === this.formRegionId)) {
                 return false;
             }
             return true;
         },
 
+        /** A state belongs to one country, so it does not move along to another. */
+        clearRegion(this: AddressesState): void {
+            this.formRegion = '';
+            this.formRegionId = '';
+        },
+
         saveAddress(this: AddressesState): void {
+            const previous = this.editIndex !== null ? this.addresses[this.editIndex] : undefined;
+            const region = this.currentRegions.find((r) => String(r.value) === this.formRegionId);
             const addr: CustomerAddress = {
-                id: this.editIndex !== null ? this.addresses[this.editIndex]?.id ?? null : null,
+                id: previous?.id ?? null,
+                newKey: previous ? previous.newKey : 'new_' + String(this.newCount++),
+                changed: true,
                 firstname: this.formFirstname,
                 lastname: this.formLastname,
                 company: this.formCompany,
                 telephone: this.formTelephone,
                 fax: this.formFax,
-                street: [this.formStreet0, this.formStreet1],
+                // The dialog shows two lines, a shop can be set up with four.
+                street: [this.formStreet0, this.formStreet1, ...streetLines(previous?.street).slice(2)],
                 city: this.formCity,
-                region: this.formRegion,
-                region_id: this.formRegionId,
+                region: region ? region.label : this.formRegion,
+                region_id: region ? this.formRegionId : '',
                 postcode: this.formPostcode,
                 country_id: this.formCountryId,
             };
@@ -212,20 +261,17 @@ export function createCustomerAddresses(config: CustomerAddressesConfig): Addres
                 this.addresses.push(addr);
             }
 
-            const addrKey = (addr.id ??
-                (this.editIndex !== null ? this.editIndex : this.addresses.length - 1)) as
-                | string
-                | number;
+            const key = addressKey(addr);
 
             if (this.formDefaultBilling) {
-                this.defaultBilling = addrKey;
-            } else if (String(this.defaultBilling) === String(addrKey)) {
-                this.defaultBilling = null;
+                this.defaultBilling = key;
+            } else if (this.defaultBilling === key) {
+                this.defaultBilling = '';
             }
             if (this.formDefaultShipping) {
-                this.defaultShipping = addrKey;
-            } else if (String(this.defaultShipping) === String(addrKey)) {
-                this.defaultShipping = null;
+                this.defaultShipping = key;
+            } else if (this.defaultShipping === key) {
+                this.defaultShipping = '';
             }
 
             this.closeModal();
@@ -234,36 +280,33 @@ export function createCustomerAddresses(config: CustomerAddressesConfig): Addres
         removeAddress(this: AddressesState, idx: number): void {
             const addr = this.addresses[idx];
             if (!addr) return;
-            const addrKey = addr.id ?? idx;
-            if (String(this.defaultBilling) === String(addrKey)) this.defaultBilling = null;
-            if (String(this.defaultShipping) === String(addrKey)) this.defaultShipping = null;
+            const key = addressKey(addr);
+            if (this.defaultBilling === key) this.defaultBilling = '';
+            if (this.defaultShipping === key) this.defaultShipping = '';
+            if (addr.id) this.removedIds.push(key);
             this.addresses.splice(idx, 1);
         },
 
         setDefaultBilling(this: AddressesState, idx: number): void {
             const addr = this.addresses[idx];
             if (!addr) return;
-            this.defaultBilling = addr.id ?? idx;
+            this.defaultBilling = addressKey(addr);
         },
 
         setDefaultShipping(this: AddressesState, idx: number): void {
             const addr = this.addresses[idx];
             if (!addr) return;
-            this.defaultShipping = addr.id ?? idx;
+            this.defaultShipping = addressKey(addr);
         },
 
         isDefaultBilling(this: AddressesState, idx: number): boolean {
             const addr = this.addresses[idx];
-            if (!addr) return false;
-            const addrKey = addr.id ?? idx;
-            return this.defaultBilling !== null && String(this.defaultBilling) === String(addrKey);
+            return addr !== undefined && this.defaultBilling === addressKey(addr);
         },
 
         isDefaultShipping(this: AddressesState, idx: number): boolean {
             const addr = this.addresses[idx];
-            if (!addr) return false;
-            const addrKey = addr.id ?? idx;
-            return this.defaultShipping !== null && String(this.defaultShipping) === String(addrKey);
+            return addr !== undefined && this.defaultShipping === addressKey(addr);
         },
 
         formatStreet(_addr: CustomerAddress): string {
@@ -279,47 +322,24 @@ export function createCustomerAddresses(config: CustomerAddressesConfig): Addres
 
         serialize(this: AddressesState): SerializedPair[] {
             const pairs: SerializedPair[] = [];
-            for (let i = 0; i < this.addresses.length; i++) {
-                const addr = this.addresses[i];
-                if (!addr) continue;
-                const prefix = 'customer[address][' + String(i) + ']';
-                const fields: Array<keyof CustomerAddress> = [
-                    'firstname',
-                    'lastname',
-                    'company',
-                    'city',
-                    'region',
-                    'region_id',
-                    'postcode',
-                    'country_id',
-                    'telephone',
-                    'fax',
-                ];
-                for (const key of fields) {
-                    const raw = addr[key];
-                    const value =
-                        raw === undefined || raw === null
-                            ? ''
-                            : typeof raw === 'string' || typeof raw === 'number' || typeof raw === 'boolean'
-                                ? raw
-                                : String(raw);
-                    pairs.push({ name: prefix + '[' + key + ']', value });
+            for (const addr of this.addresses) {
+                if (!addr.changed) continue;
+                const prefix = FIELD + '[changed][' + addressKey(addr) + ']';
+                for (const key of POSTED_FIELDS) {
+                    pairs.push({ name: prefix + '[' + key + ']', value: addr[key] ?? '' });
                 }
-                let street: string[] = [];
-                if (Array.isArray(addr.street)) street = addr.street;
-                else if (typeof addr.street === 'string') street = addr.street.split('\n');
-                for (let si = 0; si < street.length; si++) {
-                    pairs.push({ name: prefix + '[street][]', value: street[si] ?? '' });
-                }
-                if (addr.id !== undefined && addr.id !== null) {
-                    pairs.push({ name: prefix + '[id]', value: addr.id });
-                }
+                streetLines(addr.street).forEach((line) => {
+                    pairs.push({ name: prefix + '[street][]', value: line });
+                });
             }
-            if (this.defaultBilling !== null) {
-                pairs.push({ name: 'customer[default_billing]', value: this.defaultBilling });
+            for (const id of this.removedIds) {
+                pairs.push({ name: FIELD + '[removed][]', value: id });
             }
-            if (this.defaultShipping !== null) {
-                pairs.push({ name: 'customer[default_shipping]', value: this.defaultShipping });
+            if (this.defaultBilling !== storedBilling) {
+                pairs.push({ name: FIELD + '[default_billing]', value: this.defaultBilling });
+            }
+            if (this.defaultShipping !== storedShipping) {
+                pairs.push({ name: FIELD + '[default_shipping]', value: this.defaultShipping });
             }
             return pairs;
         },

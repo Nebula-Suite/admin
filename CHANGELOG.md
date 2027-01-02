@@ -50,6 +50,7 @@
 
 ### Fixed
 
+- Customer form: an address that is added, edited or removed, and a changed default billing or shipping address, is now stored when the customer is saved (Nebula-Suite/admin#26). Before, the page said "You saved the customer." and the change was lost. An address Magento refuses is named in an error and nothing of the customer is saved. The form posts only the changes, as `nebula_customer_addresses` instead of `customer[address]`, `customer[default_billing]` and `customer[default_shipping]`.
 - The action buttons on the shipment and credit memo pages wrap on a phone instead of making the page scroll sideways.
 - A role with the right to a report sees its list again on Bestsellers, Coupons, Invoiced, Refunds, Shipping, Tax, New customers, Order Total and Search Terms. The lists asked for another right than their pages, so only a full administrator saw them.
 - The users list, the user form and the forms for integrations and catalog price rules ask for the same right as Magento's own page, so a role with that right no longer gets an empty page. A role that Magento refuses no longer sees the price rule fields on the refused page. Inviting a user to set up two-step verification needs the rights for users and for two-factor authentication (Nebula-Suite/admin#260).
