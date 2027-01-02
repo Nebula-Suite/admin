@@ -118,6 +118,7 @@ declare(strict_types=1);
                     const data = await response.json();
 
                     if (data.success) {
+                        window.PasskeyCore.rememberSignIn(assertion, 'admin');
                         window.location.href = '<?= $escaper->escapeJs($block->getUrl('adminhtml')) ?>';
                         return;
                     }

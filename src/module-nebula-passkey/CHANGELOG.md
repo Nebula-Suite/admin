@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- An admin who passes the second sign-in step with a passkey from another device gets the offer to add a passkey on this device, under the same once per account per browser rule as after a passkey sign-in.
 - Cancelling the passkey prompt returns keyboard focus to the passkey button, on the storefront and the admin login.
 - The focus ring on the offer and prompt buttons uses the skin's focus ring colour, so it stays visible where the accent colour is too light.
 - The passkey button also renders in the storefront My Account drawer, in the `nft.account.panel.login` slot of Nebula Storefront, under Sign In. The sign-in script binds every passkey root on the page, so the drawer and the login form both work.

@@ -137,6 +137,10 @@
             "why": "Defect #514 is fixed, but the signed-in tests need a seeded storefront customer the CI shop lacks, and the rest skip"
         },
         {
+            "spec": "passkey-tfa-offer.spec.ts",
+            "why": "Needs the passkey as forced two factor provider; the CI shop forces Google for its shared admin"
+        },
+        {
             "spec": "pro-admin-routes.spec.ts",
             "why": "Pro: every route belongs to a Pro module, none on the Free CI shop"
         },
