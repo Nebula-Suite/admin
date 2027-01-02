@@ -18,6 +18,11 @@
             <template x-if="confirmAction.confirm">
                 <p class="nebula-modal__text" x-text="confirmAction.confirm"></p>
             </template>
+            <?php // A custom message gives no number, and "select all" reaches rows that are not on screen.?>
+            <template x-if="confirmAction.confirm && selectAllMatching">
+                <p class="nebula-modal__text nebula-modal__strong"
+                   x-text="selectionCount() + ' <?= $escaper->escapeJs((string) __('selected')) ?>'"></p>
+            </template>
             <template x-if="!confirmAction.confirm">
                 <p class="nebula-modal__text">
                     <?= $escaper->escapeHtml((string) __('Are you sure you want to')) ?>

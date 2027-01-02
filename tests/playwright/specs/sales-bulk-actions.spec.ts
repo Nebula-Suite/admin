@@ -136,6 +136,23 @@ test.describe('Bulk actions on orders', () => {
         expect(states()).toEqual(['new', 'new', 'new', 'complete']);
     });
 
+    test('after select all the dialog says how many orders', async ({ page }) => {
+        await page.goto(adminUrl('sales/order/index/pageSize/2/'), { waitUntil: 'domcontentloaded' });
+        const boxes = page.locator('tbody input[type="checkbox"][value]');
+        await expect(boxes).toHaveCount(2);
+        for (const box of await boxes.all()) {
+            await box.check();
+        }
+        const selectAll = page.getByRole('button', { name: /^Select all \d+$/ });
+        const total = (await selectAll.innerText()).match(/\d+/)?.[0] ?? '';
+        await selectAll.press('Enter');
+
+        const dialog = await asked(page, 'Cancel Orders');
+        await expect(dialog.getByText(`${total} selected`, { exact: true })).toBeVisible();
+        await dialog.getByRole('button', { name: 'Keep orders' }).press('Enter');
+        expect(states()).toEqual(['new', 'new', 'new', 'complete']);
+    });
+
     test('hold changes the orders that allow it and counts the rest', async ({ page }) => {
         await selectRows(page, [orders.open[0], orders.open[1], orders.complete]);
         const dialog = await asked(page, 'Hold Orders');
