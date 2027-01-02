@@ -50,6 +50,7 @@
 
 ### Fixed
 
+- Saving a product review on a shop with more than one store view no longer hides it from the storefront. The review form had "All store views" switched on for every review, and Magento never shows a review stored that way. The switch is gone from the review and rating forms, as in Magento. **A review saved before this update stays hidden until you open it, pick its store views and save.** A rating with "All store views" on gave an error instead of saving.
 - The action buttons on the shipment and credit memo pages wrap on a phone instead of making the page scroll sideways.
 - A role with the right to a report sees its list again on Bestsellers, Coupons, Invoiced, Refunds, Shipping, Tax, New customers, Order Total and Search Terms. The lists asked for another right than their pages, so only a full administrator saw them.
 - The users list, the user form and the forms for integrations and catalog price rules ask for the same right as Magento's own page, so a role with that right no longer gets an empty page. A role that Magento refuses no longer sees the price rule fields on the refused page. Inviting a user to set up two-step verification needs the rights for users and for two-factor authentication (Nebula-Suite/admin#260).
