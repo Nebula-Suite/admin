@@ -74,6 +74,10 @@
             }
             if (button) {
                 button.disabled = false;
+                // Disabling the button while busy dropped its focus to the page.
+                if (document.activeElement === document.body || document.activeElement === button) {
+                    button.focus();
+                }
             }
             if (label) {
                 label.textContent = idleLabel;
