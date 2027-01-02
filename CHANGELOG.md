@@ -50,6 +50,7 @@
 
 ### Fixed
 
+- Content, Incoming Content, Schedule Release opens again. A form with an `array:` hidden input posts one field per item; before, the page answered HTTP 500.
 - The action buttons on the shipment and credit memo pages wrap on a phone instead of making the page scroll sideways.
 - A role with the right to a report sees its list again on Bestsellers, Coupons, Invoiced, Refunds, Shipping, Tax, New customers, Order Total and Search Terms. The lists asked for another right than their pages, so only a full administrator saw them.
 - The users list, the user form and the forms for integrations and catalog price rules ask for the same right as Magento's own page, so a role with that right no longer gets an empty page. A role that Magento refuses no longer sees the price rule fields on the refused page. Inviting a user to set up two-step verification needs the rights for users and for two-factor authentication (Nebula-Suite/admin#260).
@@ -193,7 +194,6 @@ Only fixes for the condition editor in price rules. Everything else is 1.6.0.
 
 ### Changes
 
-- Content, Incoming Content, Schedule Release opens again. A form with an `array:` hidden input posts one field per item; before, the page answered HTTP 500.
 - `--nebula-ink-success`, `--nebula-ink-error` and `--nebula-ink-info` now pass 4.5:1 as text in light mode on every admin skin, also on their own 14% tint. They lean 60% toward the skin's text color, as warning already did. Dark mode is unchanged.
 
 ## [1.5.0] - 2026-12-13
