@@ -135,8 +135,9 @@ test.describe('Invoice actions', () => {
         await page.getByRole('link', { name: 'Credit Memo', exact: true }).click();
         await page.waitForURL(new RegExp(`order_creditmemo/new/.*invoice_id/${invoices.wholeInvoice}/`));
 
+        await page.locator('.nebula-tabs').getByRole('button', { name: 'Refund', exact: true }).click();
         await expect(page.getByRole('button', { name: 'Refund Offline', exact: true })).toBeVisible();
-        await page.getByRole('button', { name: 'Refund', exact: true }).click();
+        await page.locator('button.submit-button.refund').click();
         await page.waitForURL(/sales\/order\/view\//);
 
         expect(gateway.methods()).toEqual(['RefundTransaction']);
