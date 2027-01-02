@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Nebula\Roles\Plugin;
 
-use Magento\Authorization\Model\UserContextInterface;
 use Magento\Catalog\Api\Data\ProductCustomOptionInterface;
 use Magento\Catalog\Api\ProductCustomOptionRepositoryInterface;
 use Magento\Framework\Exception\AuthorizationException;
 use Nebula\Form\Model\Field\FieldAclGuard;
+use Nebula\Roles\Model\ActingUser;
 use Nebula\Roles\Model\CustomOptionPriceCheck;
 
 /**
@@ -19,7 +19,7 @@ class ProtectCustomOptionPrices
 {
     public function __construct(
         private readonly FieldAclGuard $guard,
-        private readonly UserContextInterface $userContext,
+        private readonly ActingUser $actingUser,
         private readonly CustomOptionPriceCheck $check
     ) {
     }
@@ -75,7 +75,7 @@ class ProtectCustomOptionPrices
 
     private function isRestricted(): bool
     {
-        return (bool) $this->userContext->getUserId() && !$this->guard->isEditable('price');
+        return $this->actingUser->getUserId() !== null && !$this->guard->isEditable('price');
     }
 
     private function refuse(): never

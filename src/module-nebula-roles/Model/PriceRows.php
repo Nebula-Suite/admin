@@ -17,6 +17,9 @@ use Magento\Framework\DataObject;
  */
 class PriceRows
 {
+    /** Product attributes that decide which prices count: a bundle's own price, and whether links cost extra. */
+    public const PRICE_MODES = ['price_type', 'links_purchased_separately'];
+
     private const NO_PRICE = [null, 'fixed', ''];
 
     /**
@@ -130,6 +133,29 @@ class PriceRows
         $this->addBundleItem($rows, (string) ($link->getId() ?: 'new'), $link, $link->getPrice());
 
         return $rows;
+    }
+
+    /**
+     * @param object[] $new bundle links
+     * @param object[] $stored bundle links
+     * @return int[] ids of the stored items that get another product
+     */
+    public function itemsWithAnotherProduct(array $new, array $stored): array
+    {
+        $skus = [];
+        foreach ($stored as $link) {
+            $skus[(int) $link->getId()] = (string) $link->getSku();
+        }
+
+        $ids = [];
+        foreach ($new as $link) {
+            $id = (int) $link->getId();
+            if (isset($skus[$id]) && strcasecmp($skus[$id], (string) $link->getSku()) !== 0) {
+                $ids[] = $id;
+            }
+        }
+
+        return $ids;
     }
 
     /**

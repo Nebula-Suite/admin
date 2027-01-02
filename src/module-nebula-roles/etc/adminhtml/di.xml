@@ -1,24 +1,7 @@
 <?xml version="1.0"?>
 <!--
-/**
- * The save-side half of field-level product ACL.
- *
- * Scoped per AREA, deliberately, and this is not a detail. Registered globally
- * it also loads in the `crontab` and `global` (CLI) areas, where there is no
- * logged-in admin — so Magento's authorization answers "no" to everything and
- * the guard refuses EVERY programmatic price change: `bin/magento` scripts, data
- * patches, cron, and CLI imports. Found by trying to restore a product price
- * from a script and being told the script lacked permission.
- *
- * Core scopes its own equivalent (Magento\Catalog\Model\Product\Authorization,
- * for edit_product_design) to `webapi_rest` only, for exactly this reason.
- *
- * The honest consequence: a CLI import is NOT gated by this. Whoever can run
- * `bin/magento` on the server already has more power than any admin role, so
- * gating them buys nothing and costs a working import. What IS gated is every
- * path a person with an admin account can reach — the form POST (adminhtml) and
- * the REST API (webapi_rest).
- */
+    The admin side of field-level product permissions: what only the admin has, such as the product form.
+    The checks that hold in every area are in etc/di.xml.
 -->
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
@@ -45,19 +28,36 @@
                 sortOrder="100"/>
     </type>
 
+    <!-- Before every plugin that settles the type without calling the next one, so this still runs after it. -->
+    <type name="Magento\Catalog\Model\Product\TypeTransitionManager">
+        <plugin name="nebula_roles_keep_priced_downloadable_links"
+                type="Nebula\Roles\Plugin\ProtectProductPriceRows"
+                sortOrder="-200"/>
+    </type>
+
     <type name="Magento\Catalog\Model\Product\Copier">
         <plugin name="nebula_roles_keep_tier_prices_on_duplicate"
                 type="Nebula\Roles\Plugin\KeepTierPricesOnDuplicate"/>
     </type>
 
-    <!-- Still covers anything in adminhtml that does go through the repository. -->
-    <type name="Magento\Catalog\Api\ProductRepositoryInterface">
-        <plugin name="nebula_roles_protect_product_attributes"
-                type="Nebula\Roles\Plugin\ProtectProductAttributes"
-                sortOrder="10"/>
-        <plugin name="nebula_roles_protect_product_price_rows"
-                type="Nebula\Roles\Plugin\ProtectProductPriceRows"
-                sortOrder="10"/>
+    <!--
+        Saving the product form writes its options, items and links through these. The form is compared as
+        a whole above, and duplicating a product copies its prices without changing any.
+    -->
+    <type name="Magento\Catalog\Api\ProductCustomOptionRepositoryInterface">
+        <plugin name="nebula_roles_protect_custom_option_prices" disabled="true"/>
+    </type>
+    <type name="Magento\Bundle\Api\ProductLinkManagementInterface">
+        <plugin name="nebula_roles_protect_bundle_item_prices" disabled="true"/>
+    </type>
+    <type name="Magento\Bundle\Api\ProductOptionManagementInterface">
+        <plugin name="nebula_roles_protect_bundle_option_prices" disabled="true"/>
+    </type>
+    <type name="Magento\Bundle\Api\ProductOptionRepositoryInterface">
+        <plugin name="nebula_roles_protect_bundle_item_prices" disabled="true"/>
+    </type>
+    <type name="Magento\Downloadable\Api\LinkRepositoryInterface">
+        <plugin name="nebula_roles_protect_downloadable_link_prices" disabled="true"/>
     </type>
 
     <!--
@@ -88,6 +88,9 @@
     <type name="Magento\Catalog\Controller\Adminhtml\Product\Action\Attribute\Save">
         <plugin name="nebula_roles_require_inventory_permission"
                 type="Nebula\Roles\Plugin\RequireInventoryPermission"
+                sortOrder="-10"/>
+        <plugin name="nebula_roles_refuse_mass_update_form"
+                type="Nebula\Roles\Plugin\RefuseMassUpdateForm"
                 sortOrder="-10"/>
     </type>
     <type name="Magento\InventoryCatalogAdminUi\Controller\Adminhtml\Source\BulkAssignPost">

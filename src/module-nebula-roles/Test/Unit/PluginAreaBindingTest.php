@@ -4,105 +4,116 @@ declare(strict_types=1);
 
 namespace Nebula\Roles\Test\Unit;
 
+use Nebula\Form\Model\Field\FieldAclGuard;
+use Nebula\Roles\Model\ActingUser;
+use Nebula\Roles\Plugin\ProtectProductAttributes;
+use Nebula\Roles\Plugin\ProtectProductPriceRows;
+use Nebula\Roles\Plugin\RunJobAsItsUser;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The field-level product ACL must stay bound to the areas where an admin actually exists.
+ * The checks on a product save are declared for every area, because queued jobs run in the global area
+ * and the web APIs each have one of their own. That is only safe while they ask ActingUser who is
+ * saving: Magento's authorization answers false to everything when nobody is signed in, which would
+ * refuse every script, cron job and data patch.
  *
- * ProtectProductAttributes refuses to write a protected attribute unless the CURRENT admin holds
- * the matching resource. That question only has a meaningful answer where there IS a current
- * admin: an admin request (`adminhtml`) or an authenticated API call (`webapi_rest`). Anywhere
- * else — CLI, cron, a data patch, a setup script — Magento's authorization answers false to
- * everything, because there is no subject to authorise rather than because permission was refused.
- *
- * Declared in the GLOBAL etc/di.xml it would therefore block every server-side product write on
- * any install running this module: import scripts, migrations, data patches. It is currently in
- * the two area files and not in the global one, and this test is what keeps it that way, because
- * moving a `<type>` block between di.xml files is a one-line edit that looks harmless and no other
- * gate reads di.xml.
- *
- * This is a structural test over the shipped XML: no object manager, no booted application.
+ * A structural test over the shipped files: no object manager, no booted application.
  */
 final class PluginAreaBindingTest extends TestCase
 {
-    private const PLUGIN = 'Nebula\Roles\Plugin\ProtectProductAttributes';
-
-    /** Areas where an authenticated admin exists, so the guard has a subject to ask about. */
-    private const AREAS_WITH_AN_ADMIN = ['adminhtml', 'webapi_rest'];
-
-    public function testTheProductAclGuardIsNeverDeclaredGlobally(): void
+    public function testTheProductCheckHoldsInEveryArea(): void
     {
-        $this->assertSame(
-            [],
-            $this->pluginTargetsIn($this->moduleDir() . '/etc/di.xml'),
-            'ProtectProductAttributes is declared in the GLOBAL di.xml. That applies it to CLI, '
-            . 'cron and data patches, where there is no admin to authorise, so authorization '
-            . 'answers false to everything and every server-side product write is refused. It '
-            . 'belongs in the area files only.'
+        self::assertSame(
+            ['Magento\Catalog\Api\ProductRepositoryInterface'],
+            $this->targetsOf(ProtectProductAttributes::class, 'etc/di.xml')
         );
     }
 
-    public function testTheProductAclGuardIsDeclaredInEveryAreaThatHasAnAdmin(): void
-    {
-        foreach (self::AREAS_WITH_AN_ADMIN as $area) {
-            $file = sprintf('%s/etc/%s/di.xml', $this->moduleDir(), $area);
-
-            $this->assertFileExists($file, sprintf('%s has no di.xml.', $area));
-            $this->assertNotEmpty(
-                $this->pluginTargetsIn($file),
-                sprintf(
-                    'ProtectProductAttributes is not declared for the %s area. An admin can edit '
-                    . 'a protected product field there with no gate at all.',
-                    $area
-                )
-            );
-        }
-    }
-
     /**
-     * The admin form saves through the model rather than the repository, so the guard needs BOTH
-     * hooks in adminhtml. Losing the controller one leaves the product form ungated while every
-     * test that only exercises the repository still passes.
+     * The admin form saves through the model, which no repository plugin sees.
      */
-    public function testTheAdminAreaGuardsBothTheFormAndTheRepository(): void
+    public function testTheAdminFormHasACheckOfItsOwn(): void
     {
-        $targets = $this->pluginTargetsIn($this->moduleDir() . '/etc/adminhtml/di.xml');
-
-        $this->assertContains(
-            'Magento\Catalog\Controller\Adminhtml\Product\Initialization\Helper',
-            $targets,
-            'The admin product form calls $product->save(), which no repository plugin sees. '
-            . 'Core hooks this helper for the same reason.'
+        self::assertSame(
+            ['Magento\Catalog\Controller\Adminhtml\Product\Initialization\Helper'],
+            $this->targetsOf(ProtectProductAttributes::class, 'etc/adminhtml/di.xml')
         );
-        $this->assertContains('Magento\Catalog\Api\ProductRepositoryInterface', $targets);
+        self::assertSame(
+            [
+                'Magento\Catalog\Controller\Adminhtml\Product\Initialization\Helper',
+                'Magento\Catalog\Model\Product\TypeTransitionManager',
+            ],
+            $this->targetsOf(ProtectProductPriceRows::class, 'etc/adminhtml/di.xml')
+        );
+    }
+
+    public function testQueuedJobsRunAsTheUserWhoQueuedThem(): void
+    {
+        self::assertSame(
+            [
+                'Magento\AsynchronousOperations\Model\OperationProcessor',
+                'Magento\Catalog\Model\Attribute\Backend\Consumer',
+            ],
+            $this->targetsOf(RunJobAsItsUser::class, 'etc/di.xml')
+        );
+        self::assertSame(
+            [ActingUser::class],
+            array_map(strval(...), $this->xml('etc/di.xml')->xpath(
+                sprintf('//type[@name="%s"]/arguments/argument[@name="authorization"]', FieldAclGuard::class)
+            ) ?: [])
+        );
     }
 
     /**
-     * @return list<string> the `<type name="...">` each declaration of the plugin sits under
+     * Everything declared globally that asks for a permission has to let a save without a user pass.
      */
-    private function pluginTargetsIn(string $file): array
+    public function testEveryGlobalCheckAsksWhoIsSaving(): void
     {
-        if (!is_file($file)) {
-            return [];
-        }
-
-        $xml = simplexml_load_file($file);
-        $this->assertNotFalse($xml, sprintf('%s did not parse.', $file));
-
-        $targets = [];
-        foreach ($xml->xpath('//type[plugin]') ?: [] as $type) {
-            foreach ($type->xpath('plugin') ?: [] as $plugin) {
-                if ((string) $plugin['type'] === self::PLUGIN) {
-                    $targets[] = (string) $type['name'];
-                }
+        $unaware = [];
+        foreach ($this->xml('etc/di.xml')->xpath('//plugin/@type') ?: [] as $type) {
+            if (!$this->asksForTheActingUser((string) $type)) {
+                $unaware[] = (string) $type;
             }
         }
 
-        return $targets;
+        self::assertSame([], array_values(array_unique($unaware)));
     }
 
-    private function moduleDir(): string
+    /**
+     * @param string $class a class of this module
+     */
+    private function asksForTheActingUser(string $class): bool
     {
-        return dirname(__DIR__, 2);
+        if ($class === ActingUser::class) {
+            return true;
+        }
+
+        foreach ((new \ReflectionClass($class))->getConstructor()?->getParameters() ?? [] as $parameter) {
+            $type = (string) $parameter->getType();
+            if (str_starts_with($type, 'Nebula\Roles\\') && $this->asksForTheActingUser($type)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @return list<string> the types the plugin is declared on
+     */
+    private function targetsOf(string $plugin, string $file): array
+    {
+        return array_map(
+            strval(...),
+            $this->xml($file)->xpath(sprintf('//type[plugin/@type="%s"]/@name', $plugin)) ?: []
+        );
+    }
+
+    private function xml(string $file): \SimpleXMLElement
+    {
+        $xml = simplexml_load_file(dirname(__DIR__, 2) . '/' . $file);
+        self::assertNotFalse($xml, sprintf('%s did not parse.', $file));
+
+        return $xml;
     }
 }

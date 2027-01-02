@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Nebula\Roles\Plugin;
 
-use Magento\Authorization\Model\UserContextInterface;
 use Magento\Framework\Exception\AuthorizationException;
 use Nebula\Form\Model\Field\FieldAclGuard;
+use Nebula\Roles\Model\ActingUser;
 
 /**
  * The price web API writes straight to the price tables, past the product repository, so each write and
@@ -16,7 +16,7 @@ class ProtectPriceStorages
 {
     public function __construct(
         private readonly FieldAclGuard $guard,
-        private readonly UserContextInterface $userContext
+        private readonly ActingUser $actingUser
     ) {
     }
 
@@ -49,7 +49,7 @@ class ProtectPriceStorages
 
     private function assertMayChange(): null
     {
-        if ($this->userContext->getUserId() && !$this->guard->isEditable('price')) {
+        if ($this->actingUser->getUserId() !== null && !$this->guard->isEditable('price')) {
             throw new AuthorizationException(__('Not enough permissions to edit the product field "%1".', 'price'));
         }
 

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Nebula\Roles\Test\Unit\Plugin;
 
-use Magento\Authorization\Model\UserContextInterface;
 use Magento\Framework\Exception\AuthorizationException;
 use Nebula\Form\Model\Field\FieldAclGuard;
+use Nebula\Roles\Model\ActingUser;
 use Nebula\Roles\Plugin\ProtectPriceStorages;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -45,7 +45,7 @@ final class ProtectPriceStoragesTest extends TestCase
     {
         $guard = $this->createStub(FieldAclGuard::class);
         $guard->method('isEditable')->willReturn($editable);
-        $user = $this->createStub(UserContextInterface::class);
+        $user = $this->createStub(ActingUser::class);
         $user->method('getUserId')->willReturn($userId);
 
         return new ProtectPriceStorages($guard, $user);

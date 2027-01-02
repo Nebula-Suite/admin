@@ -44,6 +44,7 @@
     -->
     <type name="Nebula\Form\Model\Field\FieldAclGuard">
         <arguments>
+            <argument name="authorization" xsi:type="object">Nebula\Roles\Model\ActingUser</argument>
             <argument name="protectedAttributes" xsi:type="array">
                 <item name="Nebula_Roles::product_price" xsi:type="array">
                     <item name="price" xsi:type="string">price</item>
@@ -77,6 +78,73 @@
                 </item>
             </argument>
         </arguments>
+    </type>
+
+    <!--
+        Global, because queued jobs run in the global area and SOAP has an area of its own. Each of these
+        only acts for an admin user or integration (see ActingUser), so scripts, cron and data patches
+        pass.
+    -->
+    <type name="Magento\Catalog\Api\ProductRepositoryInterface">
+        <plugin name="nebula_roles_protect_product_attributes"
+                type="Nebula\Roles\Plugin\ProtectProductAttributes"
+                sortOrder="10"/>
+        <plugin name="nebula_roles_protect_product_price_rows"
+                type="Nebula\Roles\Plugin\ProtectProductPriceRows"
+                sortOrder="10"/>
+    </type>
+    <type name="Magento\Catalog\Api\BasePriceStorageInterface">
+        <plugin name="nebula_roles_protect_price_storage"
+                type="Nebula\Roles\Plugin\ProtectPriceStorages"/>
+    </type>
+    <type name="Magento\Catalog\Api\SpecialPriceStorageInterface">
+        <plugin name="nebula_roles_protect_price_storage"
+                type="Nebula\Roles\Plugin\ProtectPriceStorages"/>
+    </type>
+    <type name="Magento\Catalog\Api\CostStorageInterface">
+        <plugin name="nebula_roles_protect_price_storage"
+                type="Nebula\Roles\Plugin\ProtectPriceStorages"/>
+    </type>
+    <type name="Magento\Catalog\Api\TierPriceStorageInterface">
+        <plugin name="nebula_roles_protect_price_storage"
+                type="Nebula\Roles\Plugin\ProtectPriceStorages"/>
+    </type>
+    <type name="Magento\Catalog\Api\ProductCustomOptionRepositoryInterface">
+        <plugin name="nebula_roles_protect_custom_option_prices"
+                type="Nebula\Roles\Plugin\ProtectCustomOptionPrices"
+                sortOrder="10"/>
+    </type>
+    <type name="Magento\Bundle\Api\ProductLinkManagementInterface">
+        <plugin name="nebula_roles_protect_bundle_item_prices"
+                type="Nebula\Roles\Plugin\ProtectBundleItemPrices"
+                sortOrder="10"/>
+    </type>
+    <type name="Magento\Bundle\Api\ProductOptionManagementInterface">
+        <plugin name="nebula_roles_protect_bundle_option_prices"
+                type="Nebula\Roles\Plugin\ProtectBundleOptionPrices"
+                sortOrder="10"/>
+    </type>
+    <type name="Magento\Bundle\Api\ProductOptionRepositoryInterface">
+        <plugin name="nebula_roles_protect_bundle_item_prices"
+                type="Nebula\Roles\Plugin\ProtectBundleItemPrices"
+                sortOrder="10"/>
+    </type>
+    <type name="Magento\Downloadable\Api\LinkRepositoryInterface">
+        <plugin name="nebula_roles_protect_downloadable_link_prices"
+                type="Nebula\Roles\Plugin\ProtectDownloadableLinkPrices"
+                sortOrder="10"/>
+    </type>
+    <type name="Magento\Catalog\Model\Product\Action">
+        <plugin name="nebula_roles_protect_mass_update"
+                type="Nebula\Roles\Plugin\ProtectMassUpdate"
+                sortOrder="10"/>
+    </type>
+
+    <type name="Magento\AsynchronousOperations\Model\OperationProcessor">
+        <plugin name="nebula_roles_run_job_as_its_user" type="Nebula\Roles\Plugin\RunJobAsItsUser"/>
+    </type>
+    <type name="Magento\Catalog\Model\Attribute\Backend\Consumer">
+        <plugin name="nebula_roles_run_job_as_its_user" type="Nebula\Roles\Plugin\RunJobAsItsUser"/>
     </type>
 
 </config>
