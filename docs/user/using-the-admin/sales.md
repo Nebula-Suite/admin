@@ -23,7 +23,7 @@ Pick the card for what you want to do.
 </article>
 <article class="card">
 <h3 class="card-title"><a class="stretched-link" href="#the-order-list">The order list</a></h3>
-<p class="card-body">Rows, no mass actions.</p>
+<p class="card-body">Rows and printing.</p>
 <p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
 </article>
 <article class="card">
@@ -53,7 +53,8 @@ The stock Operations sub-menu is flattened, so every entry sits directly under S
 Search, filters, columns and saved views are described in [Working with lists](/admin/user/using-the-admin/grids/). Two things are specific to the order list:
 
 - **Clicking a row** opens the order, the same as the **View** action.
-- **There are no mass actions.** The tick box column is not shipped, so a batch of orders cannot be invoiced or cancelled from the list. Open each order and act on it there.
+- **Printing** works from the list. Tick one or more orders and press **Print Invoices**, **Print Packing Slips**, **Print Credit Memos**, **Print All** or **Print Shipping Labels**. You get one PDF with the documents those orders already have. An order without them is skipped, and when there is nothing to print a message says so.
+- **A batch of orders cannot be invoiced, cancelled or put on hold** from the list. Open each order and act on it there.
 
 </section>
 
@@ -82,6 +83,10 @@ Hold and Unhold change the order at once with no confirmation dialog, because ea
 :::note[There is no Edit button on the order]
 Changing an address is the **Edit** link on the address panel, shown if your role may edit orders. There is no whole order edit.
 :::
+
+### Printing documents
+
+The invoice, shipment and credit memo screens each have a **Print** button that downloads that document as a PDF. The Invoices, Shipments and Credit Memos lists print the rows you tick. A role sees only the print buttons it has the right for. The order screen itself has no Print button, as in Magento.
 
 ### Creating documents
 

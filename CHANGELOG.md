@@ -18,6 +18,8 @@
 - Passkey sign-in, admin and storefront: a line under the button tells people without a fingerprint reader or face scan to use their phone, and how. It is hidden on phones and tablets. After a sign-in with a passkey from another device, a notice offers once to add a passkey on this device, when the browser reports that this device can hold one (Nebula-Suite/admin#223).
 - A place for buttons on each picture of the product form (slot `gallery_image_actions`), so an extension can offer an action there. A changed picture file keeps its record, label and roles. Without an extension nothing changes on screen.
 - Invoice view: Capture, Credit Memo, Void and Cancel, under Magento's own conditions. Capture, Void and Cancel ask first and need the "Invoice" sales right, as Magento's controllers do. Capture and Cancel also need the right of that name. Credit Memo opens the credit memo for that invoice, so a refund through the payment provider can be started from the admin (Nebula-Suite/admin#266).
+- Print on the invoice, shipment and credit memo pages, and print actions on the order, invoice, shipment and credit memo lists: invoices, packing slips, credit memos, all three in one PDF, and shipping labels. Each one downloads Magento's own PDF and is hidden for roles without the right Magento asks for (Nebula-Suite/admin#36).
+- Grid mass actions: `acl` hides an action from roles without that right, and `download` is for actions that answer with a file. Actions without these keys work as before.
 - Order view: PayPal Authorize. Shipment view: Create Shipping Label, Print Shipping Label and Show Packages (Nebula-Suite/admin#36).
 - A new email template can start from one of Magento's default texts, and templates link to the footer editor (Nebula-Suite/admin#139).
 - Order view: the Edit button, on orders Magento lets you edit and for roles with both the "Edit" and "Create" sales rights. It asks first, because editing cancels the order and places a new one (Nebula-Suite/admin#36).
@@ -44,12 +46,14 @@
 
 ### Removed
 
+- Braintree's virtual terminal (Nebula-Suite/admin#36). Its Take Payment button could not work under Nebula, and its menu entry was already hidden. The address now answers 404. Braintree payments in checkout and its settings do not change, and under Magento's own admin theme the screen stays.
 - The media library no longer records where a moved file used to be. Nothing read those records, so no address changes behaviour. `Nebula\Media\Model\ResourceModel\PathAlias` is gone, and `setup:upgrade` drops the table `nebula_media_alias` with its rows (Nebula-Suite/admin#160).
 
 ### Fixed
 
 - Magento menu position: on a phone or tablet the links of a section open inside the menu drawer. They opened outside it, where they could not be seen or tapped. Only a click or tap opens or closes a section there, so sections do not move under a passing mouse. The heading of an open section is readable in the High Contrast skin.
 - Top menu position: the date in the header takes the free room between the menu and the controls, and is hidden where it does not fit. It was drawn over the last menu icons on a screen of about 1300 pixels wide.
+- The action buttons on the shipment and credit memo pages wrap on a phone instead of making the page scroll sideways.
 - A role with the right to a report sees its list again on Bestsellers, Coupons, Invoiced, Refunds, Shipping, Tax, New customers, Order Total and Search Terms. The lists asked for another right than their pages, so only a full administrator saw them.
 - The users list, the user form and the forms for integrations and catalog price rules ask for the same right as Magento's own page, so a role with that right no longer gets an empty page. A role that Magento refuses no longer sees the price rule fields on the refused page. Inviting a user to set up two-step verification needs the rights for users and for two-factor authentication (Nebula-Suite/admin#260).
 - A role without the "Edit product price" permission can no longer change tier prices, custom option prices or bundle item prices on the product form or the REST product, custom option and bundle routes, and can no longer write or delete prices through the REST price routes (base price, special price, cost, tier prices). Values sent back unchanged are still accepted.

@@ -553,6 +553,17 @@
           "description": "If set, shown in a confirmation dialog before submission.",
           "type": "string"
         },
+        "acl": {
+          "title": "ACL resource",
+          "description": "Optional Magento ACL resource gating the action. When omitted the action is shown to anyone authorized for the grid; when set, it is hidden unless the admin is allowed this resource. Use the resource the controller behind `url` requires: hiding the action does not protect that controller. Format: Vendor_Module::resource.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_]+::[A-Za-z0-9_:-]+$"
+        },
+        "download": {
+          "title": "Answers with a file",
+          "description": "Set to true when the controller answers with a file (e.g. a PDF). The action then submits without the confirmation dialog, unless `confirm` or `additional` is set, and the grid does not wait for a new page.",
+          "type": "boolean"
+        },
         "developerOnly": {
           "title": "Developer mode only",
           "description": "When true, this mass action is only shown while Magento runs in developer mode (hidden in default and production). Use for risky operations such as cache Enable/Disable. Keep at least one action without this flag so a row selection still has an available action in restricted modes.",

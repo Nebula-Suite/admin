@@ -131,9 +131,11 @@ A grid-toolbar button that navigates to an admin route, optionally behind a conf
 
 | Property | Type | Required | Default | Description |
 |---|---|---|---|---|
+| `acl` | `string` | no |  | ACL resource. Optional Magento ACL resource gating the action. When omitted the action is shown to anyone authorized for the grid; when set, it is hidden unless the admin is allowed this resource. Use the resource the controller behind `url` requires: hiding the action does not protect that controller. Format: Vendor_Module::resource. Pattern: `^[A-Za-z0-9_]+::[A-Za-z0-9_:-]+$`. |
 | `additional` | `array` of `object` | no |  | Additional fields. Extra parameters submitted alongside the selected ids (e.g. Reviews' Update Status needs a `status`). Rendered as inputs inside the confirmation modal and POSTed by their `name`. |
 | `confirm` | `string` | no |  | Confirm message. If set, shown in a confirmation dialog before submission. |
 | `developerOnly` | `boolean` | no |  | Developer mode only. When true, this mass action is only shown while Magento runs in developer mode (hidden in default and production). Use for risky operations such as cache Enable/Disable. Keep at least one action without this flag so a row selection still has an available action in restricted modes. |
+| `download` | `boolean` | no |  | Answers with a file. Set to true when the controller answers with a file (e.g. a PDF). The action then submits without the confirmation dialog, unless `confirm` or `additional` is set, and the grid does not wait for a new page. |
 | `field` | `string` | no |  | POST field name. Name of the POST array the selected ids submit under (rendered as `field[]`). Defaults to `ids`. Reviews uses `reviews`, Cache Management `cache_types`. For ui_component-derived grids whose vendor controller reads the selection through the UI MassAction Filter, use `selected` and set `namespace`. Pattern: `^[a-z][a-z0-9_]*$`. |
 | `id` | `string` | yes |  | Action id. Unique id for the mass action. Pattern: `^[a-z][a-z0-9_]*$`. |
 | `label` | `string` | yes |  | Label. Button label shown in the toolbar. |
