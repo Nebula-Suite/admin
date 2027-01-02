@@ -28,6 +28,7 @@
         "config-validate-vat.spec.ts",
         "confirm-labels.spec.ts",
         "content-buttons.spec.ts",
+        "customer-address-save.spec.ts",
         "customer-create-order.spec.ts",
         "customer-reset-email.spec.ts",
         "email-editor.spec.ts",
