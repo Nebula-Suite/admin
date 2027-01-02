@@ -6,6 +6,8 @@ const WIDGET = 'Magento\\Catalog\\Block\\Product\\Widget\\NewWidget';
 
 test('Insert Widget puts the chosen widget in the content', async ({ page }) => {
     await page.goto(adminUrl('cms/block/new/'), { waitUntil: 'domcontentloaded' });
+    await page.getByRole('navigation', { name: 'Section Tabs' })
+        .getByRole('button', { name: 'Content', exact: true }).click();
     const host = page.locator('[x-data*="nebulaField_quill"]').first();
     await host.locator('button.ql-widget').click();
 
