@@ -32,7 +32,7 @@ function fixture(...args: string[]): string {
  * @returns {Promise<void>}
  */
 async function updateQuantity(page: Page, route: RegExp): Promise<void> {
-    const quantity = page.locator('input[name$="[qty]"], input[name*="[items]"][type="text"]').first();
+    const quantity = page.locator('input.qty-input').first();
     await expect(quantity).toHaveValue('2');
     await quantity.fill('1');
     await quantity.blur();
@@ -92,6 +92,7 @@ test.describe('Documents made from an order', () => {
         await submitDocument(page, page.getByRole('button', { name: 'Submit Invoice', exact: true }), /order_invoice\/save\//);
 
         await page.goto(adminUrl(`sales/order_creditmemo/new/order_id/${orderId}/`), { waitUntil: 'domcontentloaded' });
+        await page.getByRole('button', { name: 'Refund', exact: true }).first().click();
         await updateQuantity(page, /order_creditmemo\/updateQty\//);
         await submitDocument(page, page.getByRole('button', { name: 'Refund Offline', exact: true }), /order_creditmemo\/save\//);
         await expect(page.locator('.nebula-order-view').getByText(/Refunded\s*1\b/).first()).toBeVisible();
@@ -107,6 +108,7 @@ test.describe('Documents made from an order', () => {
         await number.fill('PW-TRACK-1');
         await submitDocument(page, page.getByRole('button', { name: 'Submit Shipment', exact: true }), /order_shipment\/save\//);
 
-        await page.goto(adminUrl(`sales/order_shipment/index/`), { waitUntil: 'domcontentloaded' });
+        await page.goto(adminUrl(`admin/order_shipment/view/shipment_id/${fixture('shipment', orderId)}/`), { waitUntil: 'domcontentloaded' });
+        await expect(page.getByText('PW-TRACK-1', { exact: true }).first()).toBeVisible();
     });
 });

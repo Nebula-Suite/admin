@@ -8,6 +8,7 @@ declare(strict_types=1);
  * Usage, from anywhere:
  *
  *   php tests/playwright/fixtures/sales-documents.php setup                 (prints the order id)
+ *   php tests/playwright/fixtures/sales-documents.php shipment <order id>   (prints the shipment id)
  *   php tests/playwright/fixtures/sales-documents.php teardown <order id>
  *
  * setup places a check / money order for two pieces of a product of its own. teardown removes the
@@ -23,8 +24,8 @@ use Magento\Framework\App\State;
 const SKU = 'nebula-pw-documents';
 
 [, $mode, $argument] = $argv + [null, '', ''];
-if ($mode !== 'setup' && ($mode !== 'teardown' || (int) $argument < 1)) {
-    fwrite(STDERR, "usage: sales-documents.php setup | teardown <order id>\n");
+if ($mode !== 'setup' && (!in_array($mode, ['shipment', 'teardown'], true) || (int) $argument < 1)) {
+    fwrite(STDERR, "usage: sales-documents.php setup | shipment <order id> | teardown <order id>\n");
     exit(2);
 }
 
@@ -32,10 +33,19 @@ $om = Bootstrap::create(BP, $_SERVER)->getObjectManager();
 $om->get(State::class)->setAreaCode('adminhtml');
 $products = $om->get(\Magento\Catalog\Api\ProductRepositoryInterface::class);
 
+$resource = $om->get(ResourceConnection::class);
+$db = $resource->getConnection();
+$orderId = (int) $argument;
+
+if ($mode === 'shipment') {
+    echo $db->fetchOne(
+        'SELECT entity_id FROM ' . $resource->getTableName('sales_shipment') . ' WHERE order_id = ?',
+        [$orderId]
+    ) . "\n";
+    exit(0);
+}
+
 if ($mode === 'teardown') {
-    $resource = $om->get(ResourceConnection::class);
-    $db = $resource->getConnection();
-    $orderId = (int) $argument;
     foreach (['sales_invoice_grid', 'sales_creditmemo_grid', 'sales_shipment_grid'] as $grid) {
         $db->delete($resource->getTableName($grid), ['order_id = ?' => $orderId]);
     }
