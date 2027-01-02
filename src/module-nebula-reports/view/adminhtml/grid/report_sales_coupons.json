@@ -1,6 +1,6 @@
 {
   "id": "report_sales_coupons",
-  "acl": "Magento_Reports::salesroot_coupons",
+  "acl": "Magento_Reports::coupons",
   "dataSource": {
     "provider": "grid.collection",
     "config": {

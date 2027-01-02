@@ -1,6 +1,6 @@
 {
   "id": "report_sales_bestsellers",
-  "acl": "Magento_Reports::salesroot_bestsellers",
+  "acl": "Magento_Reports::bestsellers",
   "dataSource": {
     "provider": "grid.collection",
     "config": {
