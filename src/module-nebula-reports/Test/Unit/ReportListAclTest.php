@@ -33,6 +33,8 @@ final class ReportListAclTest extends TestCase
             'report_customer_accounts' => 'Magento_Reports::accounts',
             'report_customer_totals' => 'Magento_Reports::totals',
             'search_term_report' => 'Magento_Reports::report_search',
+            'paypal_settlement_report' => 'Magento_Paypal::paypal_settlement_reports_view',
+            'refresh_statistics' => 'Magento_Reports::statistics_refresh',
         ];
         foreach ($rights as $grid => $right) {
             yield $grid => [$grid, $right];

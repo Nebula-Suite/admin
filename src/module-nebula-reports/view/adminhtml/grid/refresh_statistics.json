@@ -1,6 +1,6 @@
 {
     "id": "refresh_statistics",
-    "acl": "Magento_Reports::statistics",
+    "acl": "Magento_Reports::statistics_refresh",
     "dataSource": {
         "provider": "grid.collection",
         "config": {

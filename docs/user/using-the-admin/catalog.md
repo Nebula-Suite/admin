@@ -170,4 +170,6 @@ Turning off **Use tabbed edit layouts** in [Configuration](/admin/developer/conf
 
 Nebula adds two permissions to the role tree: **edit product price** and **edit product inventory**. Fields may also be missing because an attribute is protected by a permission your role does not hold. Such a field cannot be changed through any route, including import. An import file with a row that would change such a field fails validation with an error naming that row, and nothing is imported until the file passes. An import run from the command line is not limited by roles.
 
+Without **edit product price** you can still import a product file, as long as every price in it is blank or equal to the stored one. That includes tier, custom option, bundle item and downloadable link prices. An Advanced Pricing file is always refused. So is **Replace** for a product that has such prices or a price per store view, because Replace removes them. Use **Add/Update** for those products.
+
 </section>

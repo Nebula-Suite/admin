@@ -59,7 +59,7 @@ only where it adds an act that has no stock equivalent.
 | Resource id | Parent | Title | What it gates |
 |---|---|---|---|
 | `Nebula_Core::config` | `Magento_Config::config` | Nebula | The Nebula section in Stores → Configuration. Exists so the `system.xml` reference resolves against a real node; without it Magento treats the resource as missing and the section is invisible to any role that does not already inherit `Magento_Config::config`. |
-| `Nebula_Roles::product_price` | `Magento_Catalog::products` | Edit product price | Writing `price`, `special_price`, `special_from_date`, `special_to_date`, `cost` and `msrp` on the admin form, in mass update, through the web APIs and their queued jobs, and in admin imports. Also tier, custom option, bundle item and downloadable link prices on the admin form and through the web APIs and their queued jobs. Command-line writes are not gated; see [Security](/admin/developer/operations/security/#authorization). |
+| `Nebula_Roles::product_price` | `Magento_Catalog::products` | Edit product price | Writing `price`, `special_price`, `special_from_date`, `special_to_date`, `cost` and `msrp` on the admin form, in mass update, through the web APIs and their queued jobs, and in admin imports. Also tier, custom option, bundle item and downloadable link prices on the admin form, through the web APIs and their queued jobs, and in admin imports. Command-line writes are not gated; see [Security](/admin/developer/operations/security/#authorization). |
 | `Nebula_Roles::product_inventory` | `Magento_Catalog::products` | Edit product inventory | Writing stock: quantity, stock status, the Advanced Inventory fields and stock per source, on the product form, in mass actions and in admin imports (products and Stock Sources). |
 | `Nebula_Theme::customer_set_password` | `Magento_Customer::customer` | Set A Customer's Password | Setting a customer's password directly from the admin. Separate from "manage customers" on purpose: a support role gets Send Reset Email and does not get this. |
 | `Nebula_Theme::customer_note` | `Magento_Customer::customer` | View And Edit The Internal Customer Note | Seeing and changing the internal note on the customer form. Without it the panel is not drawn and a posted note is ignored. |
@@ -317,7 +317,6 @@ The tables Nebula adds. All are declared in `etc/db_schema.xml` and created by
 | `nebula_media_asset` | The media listing index, one row per file, with path hashes, size, MIME, dimensions, mtime and a browsable flag. | `Nebula_Media` |
 | `nebula_media_directory` | Per-directory freshness, so an unchanged directory is skipped without being read. | `Nebula_Media` |
 | `nebula_media_derivative` | Generated derivatives (thumbnails and their state). | `Nebula_Media` |
-| `nebula_media_alias` | Media path aliases, so a renamed file stays reachable by its old path. | `Nebula_Media` |
 | `nebula_media_trash` | Soft-deleted media awaiting purge or restore. | `Nebula_Media` |
 | `nebula_media_path_journal` | Path mutations pending replay by path subscribers. | `Nebula_Media` |
 | `nebula_email_document` | Email builder JSON documents, keyed to a Magento `email_template.template_id`, with a content hash. | `Nebula_EmailTemplateEditor` |

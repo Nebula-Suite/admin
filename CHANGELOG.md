@@ -42,6 +42,10 @@
 - A form fragment `#section-<id>` opens the tab, attribute group or collapsed panel carrying that id on EAV forms such as the product form, and switching a tab writes its fragment with `history.replaceState` (Nebula-Suite/admin#59). Tabs, attribute groups and panels carry `data-nebula-section`; attribute groups left over by the layout now also have button and panel ids and `data-nebula-tab-panel`, so the validator marks them like any tab.
 - `Nebula\Theme\Api\V1\ProductGridFilterInterface` lets a module own a filter on the product grid (Nebula-Suite/admin#53). Bind handlers on the `filterHandlers` argument of `ProductProvider`; a handler claims a request filter field and applies it to the product collection, for example stock status across all product types. With none bound the grid is unchanged.
 
+### Removed
+
+- The media library no longer records where a moved file used to be. Nothing read those records, so no address changes behaviour. `Nebula\Media\Model\ResourceModel\PathAlias` is gone, and `setup:upgrade` drops the table `nebula_media_alias` with its rows (Nebula-Suite/admin#160).
+
 ### Fixed
 
 - Magento menu position: on a phone or tablet the links of a section open inside the menu drawer. They opened outside it, where they could not be seen or tapped. The heading of an open section is readable in the High Contrast skin.
@@ -49,6 +53,9 @@
 - The users list, the user form and the forms for integrations and catalog price rules ask for the same right as Magento's own page, so a role with that right no longer gets an empty page. A role that Magento refuses no longer sees the price rule fields on the refused page. Inviting a user to set up two-step verification needs the rights for users and for two-factor authentication (Nebula-Suite/admin#260).
 - A role without the "Edit product price" permission can no longer change tier prices, custom option prices or bundle item prices on the product form or the REST product, custom option and bundle routes, and can no longer write or delete prices through the REST price routes (base price, special price, cost, tier prices). Values sent back unchanged are still accepted.
 - The "Edit product price" permission also covers downloadable link prices and the settings that decide which prices count (dynamic or fixed bundle price, links sold separately), and applies in mass update, SOAP and the asynchronous and bulk web APIs. A queued job runs with the rights its user has at that moment. Scripts, cron and the command line are not affected. That also holds for a script that sets the area to `adminhtml`, unless it runs an import, which that area checks as an import from the admin.
+- The "Edit product price" permission also covers tier, custom option, bundle item and downloadable link prices and store view prices in product imports, and the Advanced Pricing import. For a role without it, "Replace" is refused for a product that has such prices, because Replace removes them.
+- Product import: files that leave the price and stock values unchanged are accepted in more cases.
+- Product import: with "Replace", a product whose price and stock fields are unchanged in the file is put back for every role that may import, and a product with only one of the price fields filled accepts its own stored value.
 - SOAP service description could not be generated while the landing page module was enabled. This also affected the services of other modules.
 - Create Order: both Submit Order buttons wait while a panel is saving, so the order page no longer opens without "You created the order." (Nebula-Suite/admin#36).
 - The Flush Cache Storage dialog, and other confirmations raised by core's `deleteConfirm` and `confirmSetLocation` that delete nothing, show "Confirm" instead of "Delete".
@@ -64,6 +71,7 @@
 - `--btn-primary-text` sets the label colour of Magento's own primary buttons. With a custom `--btn-primary-surface` or `--btn-primary-surface-hover` the label is still picked by `contrast-color()`, which cannot read a gradient, so set `--btn-primary-text` for one.
 - The email template editor preview and its test email keep the styles from the email's `<head>`: the theme's `email.css`, Template Styles and saved colours, media queries and hover included. The preview leaves out external files in CSS, such as web fonts and background pictures. The test email keeps the CSS as written.
 - Storefront passkey and two-step pages: the label of a primary button stays readable on hover in every skin. In a skin with a dark label on an orange button it dropped to 4.27:1.
+- The PayPal Settlement and Refresh Statistics lists ask for the same right as their pages.
 - CMS block form: a role with the block right sees and saves its fields. The form asked for the right to save pages, so it was empty without that right, and a role with only the page right got the form on the page that refused it (Nebula-Suite/admin#256).
 - Landing pages: a page that a hub lists for the first time leaves the page cache when the hub is saved, so its breadcrumb shows the hub.
 - Admin components no longer start twice: "+ Condition" in a widget's conditions adds one row, and signing in with a passkey asks for it once and keeps "Use passkey" after a cancel.
