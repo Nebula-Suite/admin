@@ -9,11 +9,10 @@ declare(strict_types=1);
  *   php tests/playwright/fixtures/sales-invoice.php teardown '<that JSON>'
  *
  * setup places six orders authorised with PayPal Express: three with an invoice that is not captured,
- * one without an invoice and two that Payflow Pro holds for review. It also makes a customer with a billing
- * agreement, and sends PayPal's calls to the spec's stand-in gateway on a local port. It also prints a certificate
- * for that gateway. teardown restores the settings and removes the orders, the
- * product, the customer and the agreement. A setup that
- * fails restores the settings itself.
+ * one without an invoice and two that Payflow Pro holds for review. It also makes a customer with a
+ * billing agreement, sends PayPal's calls to the spec's stand-in gateway on a local port, and prints a
+ * certificate for that gateway. teardown restores the settings and removes the orders, the product, the
+ * customer and the agreement. A setup that fails restores the settings itself.
  */
 
 require (require __DIR__ . '/magento-root.php');
@@ -178,7 +177,11 @@ $invoice = static function (int $orderId, int $qty) use ($om): int {
  * three gateway calls in one request and the second always fails on a connection without an address.
  */
 $hold = static function (int $orderId) use ($db, $table): int {
-    $db->update($table('sales_order_payment'), ['method' => 'payflowpro'], ['parent_id = ?' => $orderId]);
+    $db->update(
+        $table('sales_order_payment'),
+        ['method' => 'payflowpro', 'cc_exp_month' => '12', 'cc_exp_year' => (string) ((int) date('Y') + 2)],
+        ['parent_id = ?' => $orderId]
+    );
     $db->update(
         $table('sales_order'),
         ['state' => 'payment_review', 'status' => 'payment_review'],

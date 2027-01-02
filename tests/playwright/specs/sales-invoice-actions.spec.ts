@@ -104,12 +104,15 @@ async function runAction(
     expect(sent, 'backing out must send nothing').toEqual([]);
 
     await action(page, name).press('Enter');
-    await Promise.all([
-        page.waitForURL(expected.back ?? /_invoice\/view\//, { waitUntil: 'domcontentloaded' }),
-        page.waitForResponse((response) => expected.route.test(response.url())),
+    const [response] = await Promise.all([
+        page.waitForResponse((candidate) => expected.route.test(candidate.url())),
+        page.waitForEvent('domcontentloaded'),
         dialog.getByRole('button', { name: confirm, exact: true }).click(),
     ]);
     expect(sent).toEqual([expected.method]);
+    // The page it leads back to has the address it started from, so only the redirect shows it worked.
+    expect(response.status(), 'the action redirects').toBe(302);
+    await expect(page).toHaveURL(expected.back ?? /_invoice\/view\//);
 }
 
 test.describe('Invoice actions', () => {
@@ -208,9 +211,10 @@ test.describe('Invoice actions', () => {
         await expect(action(page, 'Void'), 'nothing left to void').toHaveCount(0);
     });
 
+    // Magento looks the payment up (I) and authorises it again (A) to accept it, and denies it without a call.
     for (const review of [
-        { name: 'Accept Payment', confirm: 'Accept', sent: 'APPROVE', status: 'Processing', order: 'acceptOrder' },
-        { name: 'Deny Payment', confirm: 'Deny', sent: 'FPS_MERCHANT_DECLINE', status: 'Canceled', order: 'denyOrder' },
+        { name: 'Accept Payment', confirm: 'Accept', sent: ['I', 'A'], status: 'Processing', order: 'acceptOrder' },
+        { name: 'Deny Payment', confirm: 'Deny', sent: [], status: 'Canceled', order: 'denyOrder' },
     ] as const) {
         test(`${review.name} settles an order held for review`, async ({ page }) => {
             await openOrder(page, invoices[review.order]);
@@ -221,8 +225,7 @@ test.describe('Invoice actions', () => {
                 back: /order\/view\//,
             });
 
-            const sent = gateway.calls.map((call) => call.fields.get('UPDATEACTION')).filter(Boolean);
-            expect(sent).toEqual([review.sent]);
+            expect(gateway.calls.map((call) => call.fields.get('TRXTYPE'))).toEqual(review.sent);
             await openOrder(page, invoices[review.order]);
             await expect(action(page, 'Accept Payment')).toHaveCount(0);
             await expect(action(page, 'Deny Payment')).toHaveCount(0);

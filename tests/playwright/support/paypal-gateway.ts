@@ -9,9 +9,10 @@ export interface GatewayCall {
 }
 
 /**
- * A stand-in for PayPal's NVP gateway and for Payflow Pro. Magento reaches it
- * as its PayPal proxy, and Payflow Pro at its own address, so nothing leaves the machine, and it approves every capture, refund, void, review and agreement change. It shows what
- * Magento sends and does with the answer, not that the real PayPal connection works.
+ * A stand-in for PayPal's NVP gateway and for Payflow Pro. Magento reaches the first as its PayPal
+ * proxy and the second at its own address, so nothing leaves the machine. It approves every capture,
+ * refund, void, authorisation and agreement change. It shows what Magento sends and does with the
+ * answer, not that the real PayPal connection works.
  */
 export class PaypalGateway {
     readonly calls: GatewayCall[] = [];
@@ -83,7 +84,10 @@ export class PaypalGateway {
         let body = '';
         request.on('data', (chunk: Buffer) => { body += chunk.toString(); });
         request.on('end', () => {
-            const fields = new URLSearchParams(body);
+            // Payflow Pro sends its field names in lower case, PayPal Express in upper case.
+            const fields = new URLSearchParams(
+                [...new URLSearchParams(body)].map(([name, value]) => [name.toUpperCase(), value]),
+            );
             this.calls.push({ host: request.headers.host ?? '', fields });
             response.setHeader('Connection', 'close');
             response.end(new URLSearchParams(this.answer(fields)).toString());
@@ -92,14 +96,12 @@ export class PaypalGateway {
 
     private answer(fields: URLSearchParams): Record<string, string> {
         const id = `PW-${Date.now()}-${this.calls.length}`;
-        const payflow = { RESULT: '0', PNREF: id, RESPMSG: 'Approved', ORIGPNREF: fields.get('ORIGID') ?? '' };
-        switch (fields.get('UPDATEACTION') ?? fields.get('TRXTYPE')) {
+        const payflow = { RESULT: '0', PNREF: id, RESPMSG: 'Approved' };
+        switch (fields.get('TRXTYPE')) {
             case 'I':
-                return { ...payflow, ORIGRESULT: '126' };
-            case 'APPROVE':
-                return { ...payflow, ORIGRESULT: '0' };
-            case 'FPS_MERCHANT_DECLINE':
-                return { ...payflow, ORIGRESULT: '128' };
+                return { ...payflow, ORIGRESULT: '126', ORIGPNREF: fields.get('ORIGID') ?? '' };
+            case 'A':
+                return payflow;
         }
         const success = { ACK: 'Success', CORRELATIONID: id, VERSION: fields.get('VERSION') ?? '' };
         switch (fields.get('METHOD')) {
