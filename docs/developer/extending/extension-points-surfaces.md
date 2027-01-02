@@ -179,6 +179,24 @@ Use this instead of an `afterGetCacheKeyInfo` plugin, which costs a plugin inter
 
 <section class="panel">
 
+## Store views in the menu
+
+**What it is.** The "Store Views" section at the end of the admin menu: every active store view, grouped by website, each opening its storefront in a new tab. It is hidden when a shop has one active store view.
+
+**Contract.** The block `nebula.menu.store_views`, alias `store_views`, a child of `menu`. Remove it by layout:
+
+```xml
+<referenceBlock name="nebula.menu.store_views" remove="true"/>
+```
+
+A menu template of your own prints it with `$block->getChildHtml('store_views')`. To limit or reorder the links, add an after plugin on both `getGroups()` and `getStateKey()` of `Nebula\Core\Model\Menu\StoreViewLinks`. The second is part of the menu cache key.
+
+**Status.** Wired and used in-tree.
+
+</section>
+
+<section class="panel">
+
 ## Menu data
 
 **What it is.** The array `Nebula\Core\Block\Menu::getNebulaMenuData()` hands to the menu templates. It is public so an after plugin can remap the tree, for example regroup entries or move nodes it does not know under a "More" entry.

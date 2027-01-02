@@ -23,10 +23,10 @@
   @apply flex items-center px-5 border-r border-nebula-800 h-full shrink-0;
 }
 .nebula-topbar-nav {
-  @apply flex-1 min-w-0 overflow-visible;
+  @apply shrink-0 overflow-visible;
 }
 .nebula-topbar-actions {
-  @apply flex items-center gap-2 px-4 shrink-0;
+  @apply flex flex-1 items-center justify-end gap-2 px-4;
 }
 .nebula-topbar-menu {
   @apply flex items-center gap-1 min-w-max px-3 py-2;

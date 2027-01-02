@@ -17,6 +17,8 @@ use Magento\Framework\TestFramework\Unit\Helper\ObjectManager as UnitObjectManag
 use Magento\User\Model\User;
 use PHPUnit\Framework\TestCase;
 use Nebula\Core\Block\Menu as NebulaMenuBlock;
+use Nebula\Core\Block\Menu\StoreViews;
+use Magento\Framework\View\LayoutInterface;
 use Nebula\Component\Test\Unit\Double\AdminAuthSession;
 
 /**
@@ -65,6 +67,14 @@ class MenuCacheKeyProvidersTest extends TestCase
         $this->assertNotSame($first, $second);
     }
 
+    public function testTheStoreViewsSectionIsPartOfTheKeyUntilALayoutRemovesIt(): void
+    {
+        $key = $this->block([], 'two views')->getCacheKeyInfo();
+
+        $this->assertContains('storeviews:two views', $key);
+        $this->assertContains('storeviews:', $this->block()->getCacheKeyInfo());
+    }
+
     private function provider(string $part): MenuCacheKeyPartProviderInterface
     {
         $provider = $this->createStub(MenuCacheKeyPartProviderInterface::class);
@@ -97,7 +107,7 @@ class MenuCacheKeyProvidersTest extends TestCase
         $instance->setValue(null, null);
     }
 
-    private function block(array $cacheKeyProviders = []): NebulaMenuBlock
+    private function block(array $cacheKeyProviders = [], ?string $storeViews = null): NebulaMenuBlock
     {
         $helper = new UnitObjectManagerHelper($this);
 
@@ -121,9 +131,17 @@ class MenuCacheKeyProvidersTest extends TestCase
         $request = $this->createStub(HttpRequest::class);
         $request->method('getOriginalPathInfo')->willReturn('');
 
+        $layout = $this->createStub(LayoutInterface::class);
+        if ($storeViews !== null) {
+            $section = $this->createStub(StoreViews::class);
+            $section->method('getStateKey')->willReturn($storeViews);
+            $layout->method('getChildName')->willReturn('nebula.menu.store_views');
+            $layout->method('getBlock')->willReturn($section);
+        }
+
         $context = $helper->getObject(
             \Magento\Backend\Block\Template\Context::class,
-            ['request' => $request]
+            ['request' => $request, 'layout' => $layout]
         );
 
         return $helper->getObject(NebulaMenuBlock::class, [

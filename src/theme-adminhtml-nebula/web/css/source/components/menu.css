@@ -43,7 +43,8 @@
     transform-origin: top left;
 }
 
-.nebula-menu--right {
+.nebula-menu--right,
+.nebula-menu-right {
     right: 0;
     transform-origin: top right;
 }
@@ -56,7 +57,8 @@
     transform-origin: bottom left;
 }
 
-.nebula-menu--up.nebula-menu--right {
+.nebula-menu--up.nebula-menu--right,
+.nebula-menu--up.nebula-menu-right {
     transform-origin: bottom right;
 }
 
@@ -73,12 +75,14 @@
 /* --- Parts --- */
 
 /* A ruled block at the top of the panel: who is signed in, what the panel is. */
-.nebula-menu__section {
+.nebula-menu__section,
+.nebula-menu-section {
     padding: var(--nebula-spacing-md) var(--nebula-spacing-lg);
     border-bottom: 1px solid var(--nebula-border-light);
 }
 
-.nebula-menu__title {
+.nebula-menu__title,
+.nebula-menu-title {
     margin: 0;
     font-size: var(--nebula-font-size-xs);
     font-weight: 600;
@@ -103,18 +107,21 @@
     white-space: nowrap;
 }
 
-.nebula-menu__list {
+.nebula-menu__list,
+.nebula-menu-list {
     padding: 0.25rem 0;
 }
 
 /* A list long enough to need its own scroll — the store ladder on a multi-store
    install is the case that forced it. */
-.nebula-menu__list--scroll {
+.nebula-menu__list--scroll,
+.nebula-menu-list-scroll {
     max-height: 20rem;
     overflow-y: auto;
 }
 
-.nebula-menu__list + .nebula-menu__list {
+.nebula-menu__list + .nebula-menu__list,
+.nebula-menu-list + .nebula-menu-list {
     border-top: 1px solid var(--nebula-border-light);
 }
 
@@ -122,7 +129,8 @@
    with no href and an @click — which look right, are styled right, and are not in the tab order
    at all, so switching scope was a mouse-only action. They are buttons now, and these five
    declarations are what a button needs to stop looking like one. */
-.nebula-menu__item {
+.nebula-menu__item,
+.nebula-menu-option {
     display: block;
     width: 100%;
     background: none;
@@ -137,7 +145,8 @@
     transition: background-color var(--nebula-transition-speed);
 }
 
-.nebula-menu__item:hover {
+.nebula-menu__item:hover,
+.nebula-menu-option:hover {
     background: var(--nebula-bg-hover);
     color: var(--nebula-text-primary);
 }
@@ -183,7 +192,9 @@
  * Same treatment as .nebula-accent-* in header.css.
  */
 .nebula-menu__item.is-selected,
-.nebula-menu__item.is-selected:hover {
+.nebula-menu__item.is-selected:hover,
+.nebula-menu-option.is-selected,
+.nebula-menu-option.is-selected:hover {
     background: color-mix(in srgb, var(--nebula-primary) 12%, transparent);
     /* The bare link colour is under 4.5:1 on this tint in some skins. */
     color: color-mix(in srgb, var(--nebula-link), var(--nebula-text-primary) 20%);
@@ -191,7 +202,9 @@
 }
 
 .dark .nebula-menu__item.is-selected,
-.dark .nebula-menu__item.is-selected:hover {
+.dark .nebula-menu__item.is-selected:hover,
+.dark .nebula-menu-option.is-selected,
+.dark .nebula-menu-option.is-selected:hover {
     background: color-mix(in srgb, var(--nebula-primary) 22%, var(--color-nebula-950));
     color: var(--color-nebula-100);
 }

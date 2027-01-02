@@ -45,7 +45,9 @@
 
         <referenceContainer name="page.menu">
             <block class="Magento\Backend\Block\Menu" name="menu" as="menu"
-                template="Magento_Backend::menu.phtml"/>
+                template="Magento_Backend::menu.phtml">
+                <block class="Nebula\Core\Block\Menu\StoreViews" name="nebula.menu.store_views" as="store_views"/>
+            </block>
         </referenceContainer>
 
         <referenceContainer name="page.formkey">

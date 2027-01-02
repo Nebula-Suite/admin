@@ -1,0 +1,37 @@
+/* The "Store Views" section of the admin menu, in all three menu positions. */
+.nebula-menu-stores {
+  overflow-wrap: anywhere;
+}
+.nebula-menu-branch.nebula-menu-stores {
+  max-height: 20rem;
+  overflow-y: auto;
+}
+.nebula-menu-stores-group {
+  margin: 0;
+  padding: 0.5rem 1rem 0.2rem;
+  font-size: var(--nebula-font-size-xs);
+  font-weight: 600;
+  color: var(--nebula-sidebar-ink, var(--nebula-text-secondary));
+}
+.nebula-menu-stores-link {
+  display: block;
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--nebula-radius-md);
+  font-size: var(--nebula-font-size-sm);
+  color: var(--nebula-sidebar-ink);
+}
+.nebula-menu-stores-link:hover {
+  color: var(--nebula-sidebar-text-active);
+  background: var(--nebula-sidebar-hover-bg);
+}
+.nebula-menu-stores-icon {
+  margin-inline-start: 0.25rem;
+  font-size: 0.625rem;
+}
+.nebula-menu-stores-hint {
+  @apply sr-only;
+}
+/* sidebar.css hides every span in a collapsed menu link, but the rail's flyouts stay in use. */
+body.sidebar-collapsed .nebula-rail .nebula-menu-stores-hint {
+  display: inline;
+}
