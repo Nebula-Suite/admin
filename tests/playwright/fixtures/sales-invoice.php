@@ -26,6 +26,7 @@ const SKU = 'nebula-pw-invoice';
 const SETTINGS = [
     'payment/paypal_express/payment_action' => 'Authorization',
     'payment/paypal_express/verify_peer' => '0',
+    'payment/paypal_billing_agreement/verify_peer' => '0',
     'paypal/wpp/sandbox_flag' => '1',
     'paypal/wpp/use_proxy' => '1',
     'paypal/wpp/proxy_host' => '127.0.0.1',
