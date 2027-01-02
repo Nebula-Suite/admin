@@ -31,6 +31,12 @@ interface Entity {
     formRoute?: string;
     /** The button that saves, where the form has no Save & Continue. */
     save?: string;
+    /** The list that shows the new record, where saving returns to another page of it. */
+    list?: string;
+    /** The parameter the delete route reads, where it is not the one in the edit address. */
+    removeKey?: string;
+    /** Set where the delete asks for the admin's own password. */
+    confirmsPassword?: boolean;
 }
 
 /**
@@ -54,6 +60,19 @@ function field(page: Page, name: string) {
 async function type(page: Page, values: Record<string, string>): Promise<void> {
     for (const [name, value] of Object.entries(values)) {
         await field(page, name).fill(value);
+    }
+}
+
+/**
+ * Chooses all store views where the form asks. A shop with one store view does not ask.
+ *
+ * @param {Page} page The admin page, on the new form.
+ * @returns {Promise<void>}
+ */
+async function pickStoreViews(page: Page): Promise<void> {
+    const all = page.locator('[data-scope-all]');
+    if (await all.count()) {
+        await all.check();
     }
 }
 
@@ -251,6 +270,26 @@ const entities: Entity[] = [
         fill: (page, stamp) => type(page, { rolename: `Pw ${stamp}`, current_password: env.adminPassword }),
     },
     {
+        name: 'admin user',
+        savesToGrid: true,
+        create: 'admin/user/new',
+        remove: 'admin/user/delete',
+        probe: 'username',
+        confirmsPassword: true,
+        fill: async (page, stamp) => {
+            await type(page, {
+                username: `pw${stamp}`,
+                firstname: 'Pw',
+                lastname: 'Delete',
+                email: `pw-${stamp}@example.com`,
+                password: `Pw-${stamp}-secret`,
+                password_confirmation: `Pw-${stamp}-secret`,
+                current_password: env.adminPassword,
+            });
+            await field(page, 'user_role').selectOption({ label: 'Administrators' });
+        },
+    },
+    {
         name: 'landing page',
         create: 'nebula_landing/page/new',
         remove: 'nebula_landing/page/delete',
@@ -274,6 +313,29 @@ const entities: Entity[] = [
             await field(page, 'type').selectOption({ index: 1 });
         },
     },
+    {
+        name: 'URL rewrite',
+        create: 'admin/url_rewrite/edit',
+        remove: 'admin/url_rewrite/delete',
+        probe: 'request_path',
+        save: 'Save',
+        savesToGrid: true,
+        list: 'admin/url_rewrite/index/sort/url_rewrite_id/dir/desc',
+        fill: async (page, stamp) => {
+            await type(page, { request_path: `pw-${stamp}.html`, target_path: 'contact' });
+            await field(page, 'store_id').selectOption({ label: 'Default Store View' });
+        },
+    },
+    {
+        name: 'website',
+        create: 'admin/system_store/newWebsite',
+        remove: 'admin/system_store/deleteWebsitePost',
+        removeKey: 'item_id',
+        probe: 'website[name]',
+        save: 'Save',
+        savesToGrid: true,
+        fill: (page, stamp) => type(page, { 'website[name]': `Pw ${stamp}`, 'website[code]': `pw_${stamp}` }),
+    },
 ];
 
 test.describe('Form Delete buttons', () => {
@@ -286,9 +348,25 @@ test.describe('Form Delete buttons', () => {
         if (leftover) {
             const { route, key, id } = leftover;
             leftover = null;
-            await postDelete(page, `${route}/${key}/${id}/`, { [key]: id });
+            await postDelete(page, `${route}/${key}/${id}/`, { [key]: id, current_password: env.adminPassword });
         }
         await recordFormKey(page);
+    });
+
+    test('Save stores a search synonym group and returns to the list', async ({ page }) => {
+        const entity = entities.find(({ name }) => name === 'search synonym group')!;
+        await page.goto(adminUrl(entity.create), { waitUntil: 'domcontentloaded' });
+        await entity.fill(page, String(Date.now()));
+        const value = await field(page, entity.probe).inputValue();
+
+        await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+        await page.waitForURL(/search\/synonyms\/(index\/|key\/|$)/, { waitUntil: 'domcontentloaded' });
+        const href = (await page.locator('tr', { hasText: value }).getByRole('link', { name: 'Edit' })
+            .or(page.getByRole('link', { name: value, exact: true })).first().getAttribute('href'))!;
+        const [, key, id] = href.match(/\/([a-z_]*id)\/(\d+)/)!;
+        leftover = { route: entity.remove, key, id };
+        await page.goto(href, { waitUntil: 'domcontentloaded' });
+        await expect(field(page, entity.probe)).toHaveValue(value);
     });
 
     for (const entity of entities) {
@@ -297,21 +375,29 @@ test.describe('Form Delete buttons', () => {
 
             await page.goto(adminUrl(entity.create), { waitUntil: 'domcontentloaded' });
             await entity.fill(page, stamp);
+            await pickStoreViews(page);
             const probe = field(page, entity.probe);
             const value = await probe.inputValue();
 
             await page.getByRole('button', { name: entity.save ?? 'Save & Continue', exact: true }).first().click();
             if (entity.savesToGrid) {
-                const href = (await page.locator('tr', { hasText: value })
-                    .getByRole('link', { name: 'Edit' }).getAttribute('href'))!;
+                if (entity.list) {
+                    await page.waitForURL((url) => !url.pathname.includes('/edit'), { waitUntil: 'domcontentloaded' });
+                    await page.goto(adminUrl(entity.list), { waitUntil: 'domcontentloaded' });
+                }
+                const href = (await page.locator('tr', { hasText: value }).getByRole('link', { name: 'Edit' })
+                    .or(page.getByRole('link', { name: value, exact: true })).first().getAttribute('href'))!;
                 const url = entity.formRoute ? adminUrl(`${entity.formRoute}/${href.match(/\/(\d+)\//)![1]}/`) : href;
                 await page.goto(url, { waitUntil: 'domcontentloaded' });
             }
-            await expect(page).toHaveURL(/\/edit(role)?\/(.*\/)?([a-z_]*id|rate|rule)\/\d+/);
+            await expect(page).toHaveURL(/\/edit(role|Website)?\/(.*\/)?([a-z_]*id|rate|rule)\/\d+/);
             const [, key, id] = page.url().match(/\/([a-z_]*id|rate|rule)\/(\d+)/)!;
-            leftover = { route: entity.remove, key, id };
+            leftover = { route: entity.remove, key: entity.removeKey ?? key, id };
             await expect(probe).toHaveValue(value);
             const editUrl = page.url();
+            if (entity.confirmsPassword) {
+                await type(page, { current_password: env.adminPassword });
+            }
 
             await page.getByRole('button', { name: /^Delete( [A-Z][a-z]+)*$/ }).click();
             await page.getByRole('dialog').getByRole('button', { name: /^(OK|Delete( [a-z]+)*)$/i }).click();

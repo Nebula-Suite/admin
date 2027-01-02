@@ -176,6 +176,10 @@ test.describe('Attribute set buttons', () => {
         const unassigned = unassignedRow(page, second);
         await expect(unassigned).toBeVisible();
 
+        await page.getByRole('link', { name: 'Back', exact: true }).click();
+        await expect(page).toHaveURL(/catalog\/product_set\/(index\/|$)/);
+        await page.goto(adminUrl(`catalog/product_set/edit/id/${setId}/`), { waitUntil: 'domcontentloaded' });
+
         await page.getByRole('button', { name: 'Delete', exact: true }).click();
         await page.getByRole('dialog').getByRole('button', { name: 'Delete set' }).click();
         await expectMessage(page, 'The attribute set has been removed.');
