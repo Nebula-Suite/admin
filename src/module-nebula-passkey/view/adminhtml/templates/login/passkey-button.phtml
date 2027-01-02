@@ -20,6 +20,7 @@ declare(strict_types=1);
     </div>
 
     <button type="button"
+            x-ref="button"
             @click="login()"
             :disabled="loading"
             aria-describedby="nebula-passkey-login-phone-hint"
@@ -107,6 +108,12 @@ declare(strict_types=1);
                         this.error = err.message || '<?= $escaper->escapeJs(__('An error occurred. Please try again.')) ?>';
                     }
                     this.loading = false;
+                    // Disabling the button while busy dropped its focus to the page.
+                    this.$nextTick(() => {
+                        if (document.activeElement === document.body || document.activeElement === this.$refs.button) {
+                            this.$refs.button.focus();
+                        }
+                    });
                 }
             }
         };

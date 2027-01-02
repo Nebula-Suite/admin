@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Cancelling the passkey prompt returns keyboard focus to the passkey button, on the storefront and the admin login.
+- The focus ring on the offer and prompt buttons uses the skin's focus ring colour, so it stays visible where the accent colour is too light.
 - The passkey button also renders in the storefront My Account drawer, in the `nft.account.panel.login` slot of Nebula Storefront, under Sign In. The sign-in script binds every passkey root on the page, so the drawer and the login form both work.
 - The storefront stylesheets ship minified (`module.css` 17.8 KB to 8.1 KB, `nft.css` 12.7 KB to 6.6 KB). The readable sources are `dev/css/module.css` and `dev/css/nft.css`; rebuild with `npm --prefix dev run build`.
 - Layout strip: the Hyvä login layout is kept in the strip rules, so `nebula:layout-strip:lint` no longer reports a lost swap for `nebula.passkey.customer.login`.
