@@ -55,10 +55,13 @@
 
         "  Magento\\Checkout joined 2026-10-13: AddLabelsToCartItemDataTest (Product Label Pro) type-hints the checkout cart item data base class. Module-catalog already pulls the checkout stack transitively, so this declares something already installed.",
 
-        "  Magento\\UrlRewriteGraphQl joined 2026-11-19: RouteDataProviderTest (nebula-admin#81) stubs the core route data provider interface the landing page rewrites resolve through. It requires module-graph-ql and module-url-rewrite, both already declared, so the marginal cost is the package itself."
+        "  Magento\\UrlRewriteGraphQl joined 2026-11-19: RouteDataProviderTest (nebula-admin#81) stubs the core route data provider interface the landing page rewrites resolve through. It requires module-graph-ql and module-url-rewrite, both already declared, so the marginal cost is the package itself.",
+
+        "  Magento\\AdvancedPricingImportExport joined 2027-01-01: ProtectAdvancedPricingImportTest stubs the advanced pricing import entity the plugin guards. Its requires are backend, catalog, catalog-import-export, catalog-inventory, customer, directory, eav, import-export and store, all of them already declared, so the marginal cost is the package itself."
     ],
     "framework": "magento/framework",
     "modules": {
+        "Magento\\AdvancedPricingImportExport": "magento/module-advanced-pricing-import-export",
         "Magento\\AsynchronousOperations": "magento/module-asynchronous-operations",
         "Magento\\Authorization": "magento/module-authorization",
         "Magento\\Backend": "magento/module-backend",

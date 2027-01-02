@@ -140,6 +140,17 @@
                 sortOrder="10"/>
     </type>
 
+    <!-- An import writes with direct SQL. Validation is where a row can still be refused with a per-row error. -->
+    <type name="Magento\CatalogImportExport\Model\Import\Product">
+        <plugin name="nebula_roles_protect_product_import"
+                type="Nebula\Roles\Plugin\ProtectProductImport"
+                sortOrder="10"/>
+    </type>
+    <type name="Magento\AdvancedPricingImportExport\Model\Import\AdvancedPricing">
+        <plugin name="nebula_roles_protect_advanced_pricing_import"
+                type="Nebula\Roles\Plugin\ProtectAdvancedPricingImport"/>
+    </type>
+
     <type name="Magento\AsynchronousOperations\Model\OperationProcessor">
         <plugin name="nebula_roles_run_job_as_its_user" type="Nebula\Roles\Plugin\RunJobAsItsUser"/>
     </type>

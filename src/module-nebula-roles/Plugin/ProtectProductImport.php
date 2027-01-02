@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Nebula\Roles\Plugin;
 
-use Magento\Catalog\Model\ResourceModel\Product as ProductResource;
 use Magento\CatalogImportExport\Model\Import\Product as ImportProduct;
-use Magento\CatalogInventory\Api\StockRegistryInterface;
 use Magento\ImportExport\Model\Import;
 use Nebula\Form\Model\Field\FieldAclGuard;
-use Nebula\Roles\Model\StockValues;
+use Nebula\Roles\Model\ActingUser;
+use Nebula\Roles\Model\Import\PriceColumns;
+use Nebula\Roles\Model\Import\StoredProduct;
+use Nebula\Roles\Model\Import\StoredProductReader;
+use Nebula\Roles\Model\Import\StoreViewValues;
 use Nebula\Roles\Model\ValueComparator;
 
 /**
@@ -21,18 +23,42 @@ use Nebula\Roles\Model\ValueComparator;
  *
  * Same rule as ProtectProductAttributes: diff, never strip. A column that is absent or blank, or a
  * value equal to the stored one, is not a change. Except under Replace, which wipes what it omits. A new product with a protected value is.
- *
- * Bound to adminhtml only. A CLI import has no admin to authorise, see etc/adminhtml/di.xml.
  */
 class ProtectProductImport
 {
     private const ERROR_CODE = 'nebulaRolesProtectedField';
+    private const ADDITIONAL_ATTRIBUTES = 'additional_attributes';
+
+    /** @var \WeakMap<ImportProduct, array<string, StoredProduct|null>> stored products by SKU, per running Replace */
+    private \WeakMap $replacing;
 
     public function __construct(
         private readonly FieldAclGuard $guard,
-        private readonly ProductResource $productResource,
-        private readonly StockRegistryInterface $stockRegistry
+        private readonly ActingUser $actingUser,
+        private readonly StoredProductReader $reader,
+        private readonly StoreViewValues $storeViews,
+        private readonly PriceColumns $priceColumns
     ) {
+        $this->replacing = new \WeakMap();
+    }
+
+    /**
+     * Replace deletes the products and then validates every row again. Each row must still be compared with
+     * the values from before the delete, or an unchanged price counts as new and the product is not put back.
+     */
+    public function aroundImportData(ImportProduct $subject, callable $proceed): mixed
+    {
+        if ($subject->getBehavior() !== Import::BEHAVIOR_REPLACE) {
+            return $proceed();
+        }
+
+        $this->replacing[$subject] = [];
+
+        try {
+            return $proceed();
+        } finally {
+            unset($this->replacing[$subject]);
+        }
     }
 
     /**
@@ -48,115 +74,190 @@ class ProtectProductImport
             return false;
         }
 
-        $protected = $this->guard->getUneditableAttributes();
         $sku = trim((string) ($rowData['sku'] ?? ''));
+        $protected = $sku === '' || $this->actingUser->getUserId() === null
+            ? []
+            : $this->guard->getUneditableAttributes();
 
-        if ($protected === [] || $sku === '') {
+        if ($protected === []) {
             return true;
         }
 
-        $replace = $subject->getBehavior() === Import::BEHAVIOR_REPLACE;
-        $changed = $this->changedAttributes($sku, $this->submittedValues($rowData, $protected, $replace));
+        $written = $this->readAsCore($subject, $rowData);
 
-        if ($changed === []) {
+        if ($written === null) {
+            $subject->addRowError(
+                self::ERROR_CODE,
+                (int) $rowNum,
+                self::ADDITIONAL_ATTRIBUTES,
+                (string) __('The additional attributes of this row cannot be read, so your permissions cannot be checked.')
+            );
+
+            return false;
+        }
+
+        $message = $this->findProblem($subject, $written, $sku, $protected);
+
+        if ($message === null) {
             return true;
         }
 
-        $subject->addRowError(
-            self::ERROR_CODE,
-            (int) $rowNum,
-            $changed[0],
-            (string) __('Not enough permissions to change the product field "%1".', implode(', ', $changed))
-        );
+        $subject->addRowError(self::ERROR_CODE, (int) $rowNum, $message[0], $message[1]);
 
         return false;
     }
 
     /**
-     * The value the row ends up with for each protected attribute, resolved as core does: codes are
-     * lowercased and additional_attributes overrides the column of the same name.
-     *
-     * Replace deletes and recreates the product, so there a blank or absent column is a real value
-     * (empty) and is kept. Otherwise blank means not submitted and is dropped.
+     * The row with its additional attributes merged in by core itself.
      *
      * @param array<string, mixed> $rowData
-     * @param array<int, string> $protected
-     * @return array<string, string>
+     * @return array<string, mixed>|null null when core cannot read it
      */
-    private function submittedValues(array $rowData, array $protected, bool $replace): array
+    private function readAsCore(ImportProduct $subject, array $rowData): ?array
     {
-        $values = [];
-
-        foreach ($rowData as $code => $value) {
-            if (is_scalar($value)) {
-                $values[strtolower((string) $code)] = trim((string) $value);
-            }
+        if (empty($rowData[self::ADDITIONAL_ATTRIBUTES])) {
+            return $rowData;
         }
 
-        foreach (explode(',', (string) ($rowData['additional_attributes'] ?? '')) as $pair) {
-            [$code, $value] = array_pad(explode('=', $pair, 2), 2, '');
-            $values[strtolower(trim($code))] = trim($value);
-        }
-
-        $effective = [];
-        foreach ($protected as $code) {
-            $value = $values[strtolower($code)] ?? '';
-            if ($replace || $value !== '') {
-                $effective[$code] = $value;
-            }
-        }
-
-        return $effective;
-    }
-
-    /**
-     * @param array<string, string> $submitted
-     * @return array<int, string> attribute codes whose stored value differs, in submitted order
-     */
-    private function changedAttributes(string $sku, array $submitted): array
-    {
-        if ($submitted === []) {
-            return [];
-        }
-
-        $stored = $this->storedValues($sku, array_keys($submitted));
-
-        if ($stored === null) {
-            return array_keys(array_filter($submitted, static fn (string $value): bool => $value !== ''));
-        }
-
-        return array_keys(array_filter(
-            $submitted,
-            static fn (string $value, string $code): bool => !ValueComparator::same($value, $stored[$code] ?? null),
-            ARRAY_FILTER_USE_BOTH
-        ));
-    }
-
-    /**
-     * @param array<int, string> $codes
-     * @return array<string, mixed>|null null when the product does not exist yet
-     */
-    private function storedValues(string $sku, array $codes): ?array
-    {
-        $id = $this->productResource->getIdBySku($sku);
-
-        if (!$id) {
+        try {
+            return (new \ReflectionMethod(ImportProduct::class, '_parseAdditionalAttributes'))->invoke($subject, $rowData);
+        } catch (\Throwable) {
             return null;
         }
+    }
 
-        $stock = array_intersect($codes, StockValues::CODES);
-        $eav = array_values(array_diff($codes, $stock));
+    /**
+     * @param array<string, mixed> $rowData
+     * @param array<int, string> $protected
+     * @return array{0: string, 1: string}|null column and message
+     */
+    private function findProblem(ImportProduct $subject, array $rowData, string $sku, array $protected): ?array
+    {
+        $blankIsValue = $subject->getBehavior() === Import::BEHAVIOR_REPLACE && empty($rowData['store_view_code']);
+        $isReplace = isset($this->replacing[$subject]) || $subject->getBehavior() === Import::BEHAVIOR_REPLACE;
+        $priceIsProtected = in_array('price', $protected, true);
+        $stored = isset($this->replacing[$subject])
+            ? $this->storedBeforeReplace($subject, $sku, $protected, $priceIsProtected)
+            : $this->reader->read($sku, $protected, $isReplace && $priceIsProtected);
+
+        $changed = $this->changedAttributes($rowData, $protected, $stored, $blankIsValue);
+
+        if ($changed === [] && $priceIsProtected && ($isReplace || $subject->getBehavior() !== Import::BEHAVIOR_DELETE)) {
+            $changed = array_filter([$this->priceColumns->findChanged($subject, $rowData, $stored, $isReplace)]);
+        }
+
+        if ($changed !== []) {
+            return [
+                $changed[0],
+                (string) __('Not enough permissions to change the product field "%1".', implode(', ', $changed)),
+            ];
+        }
+
+        return $isReplace && $stored !== null && $this->losesValues($stored)
+            ? ['sku', (string) __('Replace removes prices from this product that your role may not change. Use Add/Update.')]
+            : null;
+    }
+
+    /**
+     * @param array<string, mixed> $rowData
+     * @param array<int, string> $protected
+     * @param StoredProduct|null $stored null when the product does not exist yet
+     * @param bool $blankIsValue whether a blank or absent column empties the value
+     * @return array<int, string> attribute codes whose stored value differs
+     */
+    private function changedAttributes(
+        array $rowData,
+        array $protected,
+        ?StoredProduct $stored,
+        bool $blankIsValue
+    ): array {
+        $changed = [];
+
+        foreach ($protected as $code) {
+            $submitted = $this->submittedValues($rowData, $code);
+
+            if ($submitted === [] && $blankIsValue && $stored !== null) {
+                $submitted = [''];
+            }
+
+            foreach ($submitted as $value) {
+                if ($stored === null || $this->differs($value, $code, $stored, (string) ($rowData['store_view_code'] ?? ''))) {
+                    $changed[] = $code;
+                    break;
+                }
+            }
+        }
+
+        return $changed;
+    }
+
+    /**
+     * Core knows some attributes under a second column name. Both have to be unchanged.
+     *
+     * @param array<string, mixed> $rowData
+     * @return array<int, string> the values that are not blank
+     */
+    private function submittedValues(array $rowData, string $code): array
+    {
+        /** @var array<string, string> $fileNames */
+        $fileNames = (new \ReflectionProperty(ImportProduct::class, '_fieldsMap'))->getDefaultValue();
         $values = [];
 
-        if ($eav !== []) {
-            $raw = $this->productResource->getAttributeRawValue((int) $id, $eav, 0);
-            $values = is_array($raw) ? $raw : [];
+        foreach (array_unique([$code, $fileNames[$code] ?? $code]) as $column) {
+            $value = $rowData[$column] ?? '';
+            $values[] = is_scalar($value) ? trim((string) $value) : (string) json_encode($value);
         }
 
-        if ($stock !== []) {
-            $values += StockValues::of($this->stockRegistry->getStockItemBySku($sku));
+        return array_values(array_filter($values, static fn (string $value): bool => $value !== ''));
+    }
+
+    private function differs(string $value, string $code, StoredProduct $stored, string $storeCode): bool
+    {
+        foreach ($this->storeViews->writtenBy($storeCode, $code) as $storeId) {
+            if (!ValueComparator::same($value, $stored->valueAt($code, $storeId))) {
+                return true;
+            }
         }
 
-        return $values;
+        return false;
+    }
+
+    /**
+     * A row cannot tell whether a later one puts these back, so Replace is refused when the product has any.
+     */
+    private function losesValues(StoredProduct $stored): bool
+    {
+        foreach ($stored->storeValues as $code => $values) {
+            foreach ($values as $value) {
+                if (!ValueComparator::same($value, $stored->values[$code] ?? null)) {
+                    return true;
+                }
+            }
+        }
+
+        return $stored->hasPriceRows;
+    }
+
+    /**
+     * Read at a product's first row, as a later row may come after the delete.
+     *
+     * @param array<int, string> $protected
+     * @return StoredProduct|null null when the product did not exist
+     */
+    private function storedBeforeReplace(
+        ImportProduct $subject,
+        string $sku,
+        array $protected,
+        bool $withPriceRows
+    ): ?StoredProduct {
+        $products = $this->replacing[$subject];
+        $key = mb_strtolower($sku);
+
+        if (!array_key_exists($key, $products)) {
+            $products[$key] = $this->reader->read($sku, $protected, $withPriceRows);
+            $this->replacing[$subject] = $products;
+        }
+
+        return $products[$key];
     }
 }
