@@ -64,7 +64,8 @@ async function expectRegion(page: Page, street: string, country: string, state: 
         await expect(dialog.locator('#nebula-customer-address-region')).toHaveValue('');
     }
     await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
+    // Closing renames the dialog to Add Address, so wait until only the page's own button is left.
+    await expect(addButton(page)).toHaveCount(1);
 }
 
 const notice = (page: Page, text: string | RegExp): Locator =>
