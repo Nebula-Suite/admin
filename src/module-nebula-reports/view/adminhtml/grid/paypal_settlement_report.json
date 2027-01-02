@@ -1,6 +1,6 @@
 {
   "id": "paypal_settlement_report",
-  "acl": "Magento_Paypal::paypal_settlement_reports",
+  "acl": "Magento_Paypal::paypal_settlement_reports_view",
   "dataSource": {
     "provider": "grid.collection",
     "config": {
