@@ -129,7 +129,7 @@ function createNebulaMenuSidebar(config: MenuConfig) {
  * click-toggle for touch/no-hover pointers, and closing on rail scroll/resize
  * (a fixed panel does not follow the scroll).
  */
-function createNebulaMenuMagento() {
+export function createNebulaMenuMagento() {
     let closeTimer: number | null = null;
 
     return {
@@ -138,7 +138,9 @@ function createNebulaMenuMagento() {
         init(): void {
             const sidebar = ((this as unknown as { $root: HTMLElement }).$root)
                 .closest('.nebula-sidebar');
-            const close = (): void => { this.closeAll(); };
+            // In the drawer (menu-magento.css) a flyout sits in the flow and scrolls along.
+            const floating = window.matchMedia('(min-width: 1024px)');
+            const close = (): void => { if (floating.matches) this.closeAll(); };
             sidebar?.addEventListener('scroll', close, { passive: true });
             window.addEventListener('resize', close, { passive: true });
         },

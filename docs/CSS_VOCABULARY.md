@@ -239,7 +239,7 @@ For Magento's own `.action-primary` and `button.primary`. Unset by default.
 | `--btn-primary-surface-hover` | The background on hover |
 | `--btn-primary-text` | The label colour. Needed with a gradient surface |
 
-## Component classes, `.nebula-*` (1125 in the shipped stylesheet)
+## Component classes, `.nebula-*` (1130 in the shipped stylesheet)
 
 Grouped by the source file under `css/source/` that defines them, which is where to read
 what a class does before overriding it in a child theme or a module stylesheet.
@@ -471,6 +471,10 @@ what a class does before overriding it in a child theme or a module stylesheet.
 ### `layout/menu-magento.css`
 
 `.nebula-admin-layout`, `.nebula-menu-item`, `.nebula-menu-text`, `.nebula-rail`, `.nebula-rail__badge`, `.nebula-rail__flyout`, `.nebula-rail__flyout-group-title`, `.nebula-rail__flyout-link`, `.nebula-rail__flyout-list`, `.nebula-rail__flyout-sublist`, `.nebula-rail__flyout-title`, `.nebula-rail__icon`, `.nebula-rail__item`, `.nebula-rail__label`, `.nebula-rail__link`, `.nebula-rail__list`, `.nebula-sidebar`, `.nebula-sidebar-logo`
+
+### `layout/menu-stores.css`
+
+`.nebula-menu-branch`, `.nebula-menu-stores`, `.nebula-menu-stores-group`, `.nebula-menu-stores-hint`, `.nebula-menu-stores-icon`, `.nebula-menu-stores-link`, `.nebula-rail`
 
 ### `layout/sidebar.css`
 

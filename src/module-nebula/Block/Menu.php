@@ -15,6 +15,7 @@ use Magento\Framework\App\Route\ConfigInterface as RouteConfigInterface;
 use Magento\Framework\Locale\ResolverInterface as LocaleResolverInterface;
 use Nebula\Core\Api\V1\MenuCacheKeyPartProviderInterface;
 use Nebula\Core\Api\V1\MenuPositionResolverInterface;
+use Nebula\Core\Block\Menu\StoreViews;
 use Nebula\Core\Model\Config\Source\MenuPosition;
 use Nebula\Core\Model\Menu\MenuIconRegistry;
 use Nebula\Menu\Model\PinnedItems;
@@ -128,6 +129,9 @@ class Menu extends \Magento\Backend\Block\Menu
         // whichever rendered first decides what the other highlights — measured:
         // the order page lit Invoices. Fold in what actually gets rendered.
         $info[] = 'activeurl:' . $this->resolveActiveItemByUrl($this->getMenuModel());
+        // Also tells a page whose layout removes the section apart from one that keeps it.
+        $storeViews = $this->getChildBlock('store_views');
+        $info[] = 'storeviews:' . ($storeViews instanceof StoreViews ? $storeViews->getStateKey() : '');
 
         return array_merge($info, $this->getProvidedCacheKeyParts());
     }

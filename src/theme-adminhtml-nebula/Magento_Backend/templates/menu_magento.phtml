@@ -115,5 +115,6 @@ $renderFlyoutChildren = function (array $children) use ($block): string {
                 </li>
             <?php endif; ?>
         <?php endforeach; ?>
+        <?= $block->getChildHtml('store_views') ?>
     </ul>
 </div>

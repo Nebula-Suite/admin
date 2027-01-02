@@ -1,0 +1,54 @@
+<?php
+/**
+ * Nebula — "Store Views" section of the sidebar menu, one list item of its tree.
+ *
+ * Runs inside nebulaMenuSidebar, which opens and closes it like any other section.
+ *
+ * @var \Nebula\Core\Block\Menu\StoreViews $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$groups = $block->getGroups();
+if ($groups === []) {
+    return;
+}
+$title = $escaper->escapeHtmlAttr(__('Store Views'));
+?>
+<li>
+    <button type="button" @click="toggle('store-views')"
+            :aria-expanded="isOpen('store-views')" aria-controls="nebula-menu-store-views"
+            aria-label="<?= /* @noEscape */ $title ?>"
+            :title="$store.nebula.sidebarCollapsed ? $el.getAttribute('aria-label') : null"
+            class="group flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium nebula-menu-item">
+        <i class="fa-solid fa-globe w-5 shrink-0 text-center text-xs opacity-70" aria-hidden="true"></i>
+        <span class="flex-1 truncate text-start"><?= $escaper->escapeHtml(__('Store Views')) ?></span>
+        <svg width="14" height="14" class="shrink-0 opacity-50 transition-transform duration-200"
+             :class="isOpen('store-views') ? 'rotate-90' : ''" aria-hidden="true"
+             xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/>
+        </svg>
+    </button>
+    <div id="nebula-menu-store-views" x-show="isOpen('store-views')" x-cloak x-collapse>
+        <ul class="nebula-menu-branch nebula-menu-stores">
+            <?php foreach ($groups as $group): ?>
+                <li>
+                    <?php if ($group['label'] !== ''): ?>
+                        <p class="nebula-menu-stores-group"><?= $escaper->escapeHtml($group['label']) ?></p>
+                    <?php endif; ?>
+                    <ul>
+                        <?php foreach ($group['views'] as $view): ?>
+                            <li>
+                                <a class="nebula-menu-stores-link" href="<?= $escaper->escapeUrl($view['url']) ?>"
+                                   target="_blank" rel="noopener">
+                                    <?= $escaper->escapeHtml($view['name']) ?>
+                                    <i class="fa-solid fa-arrow-up-right-from-square nebula-menu-stores-icon" aria-hidden="true"></i>
+                                    <span class="nebula-menu-stores-hint"><?= $escaper->escapeHtml(__('(opens in a new tab)')) ?></span>
+                                </a>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+</li>

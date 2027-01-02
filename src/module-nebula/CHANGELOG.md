@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add the Store Views section of the admin menu: `Block\Menu\StoreViews` and `Model\Menu\StoreViewLinks`.
 - Add `PaletteItemFilterInterface` and the `itemFilters` argument of the command palette view model, so a module can narrow or replace the page entries per admin after the ACL pass.
 
 ## [1.0.0] - Initial release

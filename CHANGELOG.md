@@ -14,6 +14,7 @@
 
 ### Added
 
+- A Store Views section in the admin menu, in the side, top and Magento menu positions (Nebula-Suite/admin#108). A click opens that storefront in a new tab. It lists the active store views by website, and is hidden when a shop has only one. Remove it by layout with the block name `nebula.menu.store_views`. A module that replaces a menu template prints it with `getChildHtml('store_views')`.
 - Passkey sign-in, admin and storefront: a line under the button tells people without a fingerprint reader or face scan to use their phone, and how. It is hidden on phones and tablets. After a sign-in with a passkey from another device, a notice offers once to add a passkey on this device, when the browser reports that this device can hold one (Nebula-Suite/admin#223).
 - A place for buttons on each picture of the product form (slot `gallery_image_actions`), so an extension can offer an action there. A changed picture file keeps its record, label and roles. Without an extension nothing changes on screen.
 - Invoice view: Capture, Credit Memo, Void and Cancel, under Magento's own conditions. Capture, Void and Cancel ask first and need the "Invoice" sales right, as Magento's controllers do. Capture and Cancel also need the right of that name. Credit Memo opens the credit memo for that invoice, so a refund through the payment provider can be started from the admin (Nebula-Suite/admin#266).
@@ -43,6 +44,7 @@
 
 ### Fixed
 
+- Magento menu position: on a phone or tablet the links of a section open inside the menu drawer. They opened outside it, where they could not be seen or tapped. The heading of an open section is readable in the High Contrast skin.
 - A role with the right to a report sees its list again on Bestsellers, Coupons, Invoiced, Refunds, Shipping, Tax, New customers, Order Total and Search Terms. The lists asked for another right than their pages, so only a full administrator saw them.
 - The users list, the user form and the forms for integrations and catalog price rules ask for the same right as Magento's own page, so a role with that right no longer gets an empty page. A role that Magento refuses no longer sees the price rule fields on the refused page. Inviting a user to set up two-step verification needs the rights for users and for two-factor authentication (Nebula-Suite/admin#260).
 - A role without the "Edit product price" permission can no longer change tier prices, custom option prices or bundle item prices on the product form or the REST product, custom option and bundle routes, and can no longer write or delete prices through the REST price routes (base price, special price, cost, tier prices). Values sent back unchanged are still accepted.

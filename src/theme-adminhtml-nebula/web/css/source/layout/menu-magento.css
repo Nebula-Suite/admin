@@ -131,7 +131,8 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--nebula-sidebar-text-active);
+  /* Not text-active: high-contrast picks that for the active row's own fill. */
+  color: var(--nebula-sidebar-ink);
   border-bottom: 1px solid var(--nebula-sidebar-border);
 }
 
@@ -209,5 +210,12 @@ body.sidebar-collapsed .nebula-rail .nebula-rail__badge {
 @media (max-width: 1023px) {
   .nebula-admin-layout:has(.nebula-rail) {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* The drawer is narrower than rail plus flyout and clips what sticks out, so a flyout opens
+     in place, under its section. */
+  .nebula-rail__flyout {
+    position: static;
+    width: 100%;
+    max-height: 20rem;
   }
 }

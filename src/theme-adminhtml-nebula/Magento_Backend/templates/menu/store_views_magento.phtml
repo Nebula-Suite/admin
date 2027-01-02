@@ -1,0 +1,55 @@
+<?php
+/**
+ * Nebula — "Store Views" entry of the icon rail, with its links in a flyout.
+ *
+ * Runs inside nebulaMenuMagento, which opens, places and closes the flyout.
+ *
+ * @var \Nebula\Core\Block\Menu\StoreViews $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$groups = $block->getGroups();
+if ($groups === []) {
+    return;
+}
+?>
+<li class="nebula-rail__item"
+    @mouseenter="open('store_views', $event)"
+    @mouseleave="scheduleClose()"
+    @focusout="if ($event.relatedTarget && !$el.contains($event.relatedTarget)) closeAll()"
+    @keydown.escape="$refs.storeViews.focus()">
+    <button type="button" x-ref="storeViews"
+            class="nebula-rail__link nebula-menu-item"
+            @focus="open('store_views', $event)"
+            @click="open('store_views', $event)"
+            :aria-expanded="isOpen('store_views') ? 'true' : 'false'"
+            aria-controls="nebula-menu-store-views">
+        <span class="nebula-rail__icon"><i class="fa-solid fa-globe" aria-hidden="true"></i></span>
+        <span class="nebula-rail__label"><?= $escaper->escapeHtml(__('Store Views')) ?></span>
+    </button>
+    <div class="nebula-rail__flyout nebula-menu-stores" id="nebula-menu-store-views"
+         x-ref="flyout_store_views"
+         x-show="isOpen('store_views')"
+         x-cloak
+         @mouseenter="cancelClose()"
+         @mouseleave="scheduleClose()">
+        <p class="nebula-rail__flyout-title"><?= $escaper->escapeHtml(__('Store Views')) ?></p>
+        <?php foreach ($groups as $group): ?>
+            <?php if ($group['label'] !== ''): ?>
+                <p class="nebula-menu-stores-group"><?= $escaper->escapeHtml($group['label']) ?></p>
+            <?php endif; ?>
+            <ul class="nebula-rail__flyout-list">
+                <?php foreach ($group['views'] as $view): ?>
+                    <li>
+                        <a class="nebula-rail__flyout-link" href="<?= $escaper->escapeUrl($view['url']) ?>"
+                           target="_blank" rel="noopener">
+                            <?= $escaper->escapeHtml($view['name']) ?>
+                            <i class="fa-solid fa-arrow-up-right-from-square nebula-menu-stores-icon" aria-hidden="true"></i>
+                            <span class="nebula-menu-stores-hint"><?= $escaper->escapeHtml(__('(opens in a new tab)')) ?></span>
+                        </a>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endforeach; ?>
+    </div>
+</li>
