@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
+import { execFileSync } from 'child_process';
+import path from 'path';
 import { adminUrl } from '../support/env';
 
 /**
@@ -8,6 +10,17 @@ import { adminUrl } from '../support/env';
 
 const DESIGN = 'theme/design_config/edit/scope/default/';
 const RATES = 'admin/system_currency/index/';
+const CURRENCY_FIXTURE = path.resolve(__dirname, '../fixtures/second-currency.php');
+
+/**
+ * Runs the second currency fixture.
+ *
+ * @param {string[]} args The mode and its argument.
+ * @returns {string} What the fixture printed.
+ */
+function currencyFixture(...args: string[]): string {
+    return execFileSync('php', [CURRENCY_FIXTURE, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+}
 
 /**
  * Clicks a button and waits for its save to answer and the next page to load.
@@ -76,25 +89,39 @@ test.describe('Design configuration', () => {
     });
 });
 
-test('Currency Rates: Reset drops what was typed, Save Currency Rates saves it', async ({ page }) => {
-    await page.goto(adminUrl(RATES), { waitUntil: 'domcontentloaded' });
-    const rate = page.locator('#rate-form input[type="text"]:not([disabled])').first();
-    const original = await rate.inputValue();
+test.describe('Currency Rates', () => {
+    let replaced = '';
 
-    await rate.fill('7.7777');
-    await Promise.all([
-        page.waitForEvent('domcontentloaded'),
-        page.getByRole('button', { name: 'Reset', exact: true }).click(),
-    ]);
-    await expect(rate).toHaveValue(original);
+    test.beforeAll(() => {
+        replaced = currencyFixture('setup');
+    });
 
-    await rate.fill('7.7777');
-    await save(page, 'Save Currency Rates', '/system_currency/saveRates/');
-    await page.goto(adminUrl(RATES), { waitUntil: 'domcontentloaded' });
-    await expect(rate).toHaveValue(/^7\.7777/);
+    test.afterAll(() => {
+        if (replaced) {
+            currencyFixture('teardown', replaced);
+        }
+    });
 
-    await rate.fill(original);
-    await save(page, 'Save Currency Rates', '/system_currency/saveRates/');
-    await page.goto(adminUrl(RATES), { waitUntil: 'domcontentloaded' });
-    await expect(rate).toHaveValue(original);
+    test('Reset drops what was typed, Save Currency Rates saves it', async ({ page }) => {
+        await page.goto(adminUrl(RATES), { waitUntil: 'domcontentloaded' });
+        const rate = page.locator('#rate-form input[type="text"]:not([disabled])').first();
+        const original = await rate.inputValue();
+
+        await rate.fill('7.7777');
+        await Promise.all([
+            page.waitForEvent('domcontentloaded'),
+            page.getByRole('button', { name: 'Reset', exact: true }).click(),
+        ]);
+        await expect(rate).toHaveValue(original);
+
+        await rate.fill('7.7777');
+        await save(page, 'Save Currency Rates', '/system_currency/saveRates/');
+        await page.goto(adminUrl(RATES), { waitUntil: 'domcontentloaded' });
+        await expect(rate).toHaveValue(/^7\.7777/);
+
+        await rate.fill(original);
+        await save(page, 'Save Currency Rates', '/system_currency/saveRates/');
+        await page.goto(adminUrl(RATES), { waitUntil: 'domcontentloaded' });
+        await expect(rate).toHaveValue(original);
+    });
 });

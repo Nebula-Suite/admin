@@ -4,10 +4,11 @@ import path from 'path';
 import { adminUrl } from '../support/env';
 
 /**
- * The buttons that make an order's documents (admin#26): Update Qty's and Submit Invoice,
- * Update Qty's and Refund Offline, Add Tracking Number and Submit Shipment.
+ * The buttons of an order (admin#26): Hold, Unhold, Send Email and Cancel, and those that make its
+ * documents: Update Qty's and Submit Invoice, Update Qty's and Refund Offline, Add Tracking Number
+ * and Submit Shipment.
  *
- * One order goes through all of them in turn. Results are read from the page after a reload, not
+ * One order goes through them in turn, Cancel has its own. Results are read from the page after a reload, not
  * from the success message: workers share one admin session, so another test's page can render that
  * message first.
  */
@@ -64,10 +65,41 @@ async function submitDocument(page: Page, button: Locator, route: RegExp): Promi
     expect(response.status(), 'the save redirects').toBe(302);
 }
 
-test.describe('Documents made from an order', () => {
+/**
+ * Opens an order.
+ *
+ * @param {Page} page The admin page.
+ * @param {string} id The order id.
+ * @returns {Promise<void>}
+ */
+async function openOrder(page: Page, id: string): Promise<void> {
+    await page.goto(adminUrl(`sales/order/view/order_id/${id}/`), { waitUntil: 'domcontentloaded' });
+}
+
+/**
+ * Clicks a button that posts to an order controller, which leads back to the order.
+ *
+ * @param {Page} page The order page.
+ * @param {Locator} button The button that sends the post.
+ * @param {RegExp} route The controller.
+ * @returns {Promise<void>}
+ */
+async function postFromOrder(page: Page, button: Locator, route: RegExp): Promise<void> {
+    const [response] = await Promise.all([
+        page.waitForResponse((candidate) => route.test(candidate.url())),
+        page.waitForEvent('domcontentloaded'),
+        button.click(),
+    ]);
+    expect(response.request().method()).toBe('POST');
+    expect(response.status(), 'the action redirects').toBe(302);
+    await expect(page).toHaveURL(/order\/view\//);
+}
+
+test.describe('The buttons of an order', () => {
     test.describe.configure({ mode: 'serial' });
 
     let orderId = '';
+    let cancelledId = '';
 
     test.beforeAll(() => {
         orderId = fixture('setup');
@@ -75,8 +107,39 @@ test.describe('Documents made from an order', () => {
 
     test.afterAll(() => {
         if (orderId) {
-            fixture('teardown', orderId);
+            fixture('teardown', ...[orderId, cancelledId].filter(Boolean));
         }
+    });
+
+    test('Hold holds the order, Unhold releases it', async ({ page }) => {
+        const hold = page.getByRole('button', { name: 'Hold', exact: true });
+        const unhold = page.getByRole('button', { name: 'Unhold', exact: true });
+        await openOrder(page, orderId);
+        await postFromOrder(page, hold, /order\/hold\//);
+        await expect(unhold).toBeVisible();
+        await expect(hold).toHaveCount(0);
+
+        await postFromOrder(page, unhold, /order\/unhold\//);
+        await expect(hold).toBeVisible();
+        await expect(unhold).toHaveCount(0);
+    });
+
+    test('Send Email asks first and posts to the order email controller', async ({ page }) => {
+        await openOrder(page, orderId);
+        await page.getByRole('button', { name: 'Send Email', exact: true }).click();
+        const confirm = page.getByRole('dialog').getByRole('button', { name: 'Send Email', exact: true });
+        await postFromOrder(page, confirm, /order\/email\//);
+    });
+
+    test('Cancel asks first and cancels the order', async ({ page }) => {
+        cancelledId = fixture('setup');
+        const cancel = page.locator('.nebula-order-view').getByRole('button', { name: 'Cancel', exact: true });
+        await openOrder(page, cancelledId);
+        await cancel.click();
+        const confirm = page.getByRole('dialog').getByRole('button', { name: 'Cancel order', exact: true });
+        await postFromOrder(page, confirm, /order\/cancel\//);
+        await expect(cancel).toHaveCount(0);
+        await expect(page.locator('.nebula-order-view').getByText('Canceled', { exact: true }).first()).toBeVisible();
     });
 
     test("New Invoice: Update Qty's redraws the items, Submit Invoice invoices them", async ({ page }) => {

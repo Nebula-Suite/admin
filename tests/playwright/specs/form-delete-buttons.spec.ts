@@ -353,6 +353,22 @@ test.describe('Form Delete buttons', () => {
         await recordFormKey(page);
     });
 
+    test('Save stores a search synonym group and returns to the list', async ({ page }) => {
+        const entity = entities.find(({ name }) => name === 'search synonym group')!;
+        await page.goto(adminUrl(entity.create), { waitUntil: 'domcontentloaded' });
+        await entity.fill(page, String(Date.now()));
+        const value = await field(page, entity.probe).inputValue();
+
+        await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+        await page.waitForURL(/search\/synonyms\/(index\/|key\/|$)/, { waitUntil: 'domcontentloaded' });
+        const href = (await page.locator('tr', { hasText: value }).getByRole('link', { name: 'Edit' })
+            .or(page.getByRole('link', { name: value, exact: true })).first().getAttribute('href'))!;
+        const [, key, id] = href.match(/\/([a-z_]*id)\/(\d+)/)!;
+        leftover = { route: entity.remove, key, id };
+        await page.goto(href, { waitUntil: 'domcontentloaded' });
+        await expect(field(page, entity.probe)).toHaveValue(value);
+    });
+
     for (const entity of entities) {
         test(`Delete removes a ${entity.name}`, async ({ page }) => {
             const stamp = String(Date.now());

@@ -3,16 +3,16 @@
 declare(strict_types=1);
 
 /**
- * Nebula - the order sales-document-create.spec.ts invoices, refunds and ships.
+ * Nebula - the orders sales-document-create.spec.ts works on.
  *
  * Usage, from anywhere:
  *
  *   php tests/playwright/fixtures/sales-documents.php setup                 (prints the order id)
  *   php tests/playwright/fixtures/sales-documents.php shipment <order id>   (prints the shipment id)
- *   php tests/playwright/fixtures/sales-documents.php teardown <order id>
+ *   php tests/playwright/fixtures/sales-documents.php teardown <order id> [<order id> ...]
  *
  * setup places a check / money order for two pieces of a product of its own. teardown removes the
- * order with its documents, and the product.
+ * orders with their documents, and the product, so name every order of the run.
  */
 
 require (require __DIR__ . '/magento-root.php');
@@ -25,7 +25,7 @@ const SKU = 'nebula-pw-documents';
 
 [, $mode, $argument] = $argv + [null, '', ''];
 if ($mode !== 'setup' && (!in_array($mode, ['shipment', 'teardown'], true) || (int) $argument < 1)) {
-    fwrite(STDERR, "usage: sales-documents.php setup | shipment <order id> | teardown <order id>\n");
+    fwrite(STDERR, "usage: sales-documents.php setup | shipment <order id> | teardown <order id> [<order id> ...]\n");
     exit(2);
 }
 
@@ -46,11 +46,12 @@ if ($mode === 'shipment') {
 }
 
 if ($mode === 'teardown') {
+    $orderIds = array_map('intval', array_slice($argv, 2));
     foreach (['sales_invoice_grid', 'sales_creditmemo_grid', 'sales_shipment_grid'] as $grid) {
-        $db->delete($resource->getTableName($grid), ['order_id = ?' => $orderId]);
+        $db->delete($resource->getTableName($grid), ['order_id IN (?)' => $orderIds]);
     }
-    $db->delete($resource->getTableName('sales_order_grid'), ['entity_id = ?' => $orderId]);
-    $db->delete($resource->getTableName('sales_order'), ['entity_id = ?' => $orderId]);
+    $db->delete($resource->getTableName('sales_order_grid'), ['entity_id IN (?)' => $orderIds]);
+    $db->delete($resource->getTableName('sales_order'), ['entity_id IN (?)' => $orderIds]);
     $db->delete($resource->getTableName('inventory_reservation'), ['sku = ?' => SKU]);
     $om->get(\Magento\Framework\Registry::class)->register('isSecureArea', true);
     $products->deleteById(SKU);
