@@ -62,6 +62,19 @@ async function type(page: Page, values: Record<string, string>): Promise<void> {
 }
 
 /**
+ * Chooses all store views where the form asks. A shop with one store view does not ask.
+ *
+ * @param {Page} page The admin page, on the new form.
+ * @returns {Promise<void>}
+ */
+async function pickStoreViews(page: Page): Promise<void> {
+    const all = page.locator('[data-scope-all]');
+    if (await all.count()) {
+        await all.check();
+    }
+}
+
+/**
  * Records the session's form key again. Saving a role changes it, and every keyed URL built later
  * in the run would otherwise land on the Dashboard.
  *
@@ -324,6 +337,7 @@ test.describe('Form Delete buttons', () => {
 
             await page.goto(adminUrl(entity.create), { waitUntil: 'domcontentloaded' });
             await entity.fill(page, stamp);
+            await pickStoreViews(page);
             const probe = field(page, entity.probe);
             const value = await probe.inputValue();
 

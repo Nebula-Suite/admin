@@ -23,6 +23,9 @@ use Magento\Framework\App\Bootstrap;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Newsletter\Model\Subscriber;
 
+/** Retry needs a topic Magento knows. Without a block id the operation can do nothing. */
+const RETRY_TOPIC = 'async.magento.cms.api.blockrepositoryinterface.deletebyid.delete';
+
 [, $mode, $argument] = $argv + [null, '', ''];
 $modes = ['bulk-setup', 'bulk-open', 'bulk-teardown', 'newsletter-setup', 'newsletter-status', 'newsletter-teardown'];
 if (!in_array($mode, $modes, true) || $argument === '') {
@@ -56,8 +59,7 @@ switch ($mode) {
             $db->insert($table('magento_operation'), [
                 'operation_key' => $key,
                 'bulk_uuid' => $uuid,
-                // Core reopens an operation with this prefix and deletes any other. No consumer listens.
-                'topic_name' => 'async.nebula.playwright',
+                'topic_name' => RETRY_TOPIC,
                 'serialized_data' => '{}',
                 'status' => OperationInterface::STATUS_TYPE_RETRIABLY_FAILED,
                 'error_code' => 1205,
@@ -75,6 +77,7 @@ switch ($mode) {
         break;
 
     case 'bulk-teardown':
+        $db->delete($table('queue_message'), ['topic_name = ?' => RETRY_TOPIC, 'body LIKE ?' => "%{$argument}%"]);
         $db->delete($table('magento_acknowledged_bulk'), ['bulk_uuid = ?' => $argument]);
         $db->delete($table('magento_bulk'), ['uuid = ?' => $argument]);
         break;

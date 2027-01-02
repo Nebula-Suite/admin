@@ -76,6 +76,7 @@ test.describe('Newsletter problems', () => {
         const email = `pw-unsubscribe-${stamp}@example.invalid`;
         await select(page, email);
         await page.getByRole('button', { name: 'Unsubscribe Selected', exact: true }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click();
         await expect.poll(() => fixture('newsletter-status', email)).toBe('3');
     });
 
@@ -85,7 +86,7 @@ test.describe('Newsletter problems', () => {
         await page.getByRole('button', { name: 'Delete Selected Problems', exact: true }).click();
         await Promise.all([
             page.waitForResponse((candidate) => candidate.url().includes('/problem/massDelete/')),
-            page.getByRole('dialog').getByRole('button', { name: /^(OK|Delete.*)$/ }).click(),
+            page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click(),
         ]);
 
         await page.goto(adminUrl('newsletter/problem/index/'), { waitUntil: 'domcontentloaded' });
