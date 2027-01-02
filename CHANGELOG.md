@@ -14,6 +14,7 @@
 
 ### Added
 
+- Order view: a status list beside the comment box, with the statuses Magento allows in the order's current state. Status and comment save together, and either one alone works. Notify Customer now follows the right Magento checks when it sends the email (`Magento_Sales::emails`).
 - Passkey sign-in, admin and storefront: a line under the button tells people without a fingerprint reader or face scan to use their phone, and how. It is hidden on phones and tablets. After a sign-in with a passkey from another device, a notice offers once to add a passkey on this device, when the browser reports that this device can hold one (Nebula-Suite/admin#223).
 - A place for buttons on each picture of the product form (slot `gallery_image_actions`), so an extension can offer an action there. A changed picture file keeps its record, label and roles. Without an extension nothing changes on screen.
 - Invoice view: Capture, Credit Memo, Void and Cancel, under Magento's own conditions. Capture, Void and Cancel ask first and need the "Invoice" sales right, as Magento's controllers do. Capture and Cancel also need the right of that name. Credit Memo opens the credit memo for that invoice, so a refund through the payment provider can be started from the admin (Nebula-Suite/admin#266).

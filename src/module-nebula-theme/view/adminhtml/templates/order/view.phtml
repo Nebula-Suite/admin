@@ -14,9 +14,10 @@ $shipping = $order->getShippingAddress();
 $statusHistories = $order->getStatusHistoryCollection();
 $commentMessages = [
     'added' => (string) __('Your comment was added.'),
+    'updated' => (string) __('The order status was updated.'),
     'failed' => (string) __('The comment could not be saved. Reload the page and try again.'),
     'denied' => (string) __('You do not have permission to add comments.'),
-    'stale' => (string) __('Your comment was saved. Reload the page to see it.'),
+    'stale' => (string) __('Your change was saved. Reload the page to see it.'),
 ];
 ?>
 
@@ -248,7 +249,6 @@ $commentMessages = [
                   @submit.prevent="submit($el)" :aria-busy="sending">
                 <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKeyValue()) ?>"/>
                 <input type="hidden" name="order_id" value="<?= $escaper->escapeHtmlAttr((string) $order->getEntityId()) ?>"/>
-                <input type="hidden" name="history[status]" value="<?= $escaper->escapeHtmlAttr((string) $order->getStatus()) ?>"/>
 
                 <div class="flex flex-col sm:flex-row gap-3">
                     <div class="flex-1">
@@ -263,6 +263,17 @@ $commentMessages = [
                     </div>
                     <div class="flex flex-col justify-between gap-2">
                         <div class="space-y-2">
+                            <div>
+                                <label for="history_status" class="sr-only"><?= $escaper->escapeHtml(__('Status')) ?></label>
+                                <select id="history_status" name="history[status]" class="nebula-control">
+                                    <?php foreach ($block->getCommentStatuses() as $code => $label) : ?>
+                                        <option value="<?= $escaper->escapeHtmlAttr((string) $code) ?>"
+                                            <?= (string) $code === (string) $order->getStatus() ? 'selected' : '' ?>>
+                                            <?= $escaper->escapeHtml($label) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
                             <?php if ($block->canNotifyCustomer()) : ?>
                             <label class="nebula-inline-control">
                                 <input type="checkbox" name="history[is_customer_notified]" value="1"
@@ -336,7 +347,7 @@ $commentMessages = [
 
     var register = function () {
         /**
-         * Saves a comment in the background, because core answers with a fragment or JSON, never a page.
+         * Saves a comment and status in the background, because core answers with a fragment or JSON, never a page.
          *
          * @returns {{sending: boolean, error: string, done: string, submit: function(HTMLFormElement): Promise<void>}}
          */
@@ -355,7 +366,7 @@ $commentMessages = [
                         return;
                     }
 
-                    /** @type {{added: string, failed: string, denied: string, stale: string}} */
+                    /** @type {{added: string, updated: string, failed: string, denied: string, stale: string}} */
                     var messages = JSON.parse(form.dataset.messages);
                     this.sending = true;
                     this.error = '';
@@ -384,8 +395,17 @@ $commentMessages = [
                         } else if (!response.ok || response.redirected || (answer && answer.error)) {
                             this.error = (answer && answer.message) || messages.failed;
                         } else {
+                            /** @type {HTMLTextAreaElement} */
+                            var comment = form.elements.namedItem('history[comment]');
+                            var saved = comment.value.trim() === '' ? messages.updated : messages.added;
+                            /** @type {HTMLSelectElement} */
+                            var status = form.elements.namedItem('history[status]');
+                            // The saved status is what the reset below has to return to.
+                            Array.from(status.options).forEach(function (option) {
+                                option.defaultSelected = option.selected;
+                            });
                             form.reset();
-                            this.done = await this.refresh() ? messages.added : messages.stale;
+                            this.done = await this.refresh() ? saved : messages.stale;
                         }
                     } catch (networkError) {
                         this.error = messages.failed;
@@ -395,7 +415,7 @@ $commentMessages = [
                 },
 
                 /**
-                 * Redraws the history from a fresh copy of this page.
+                 * Redraws the history and the status chip from a fresh copy of this page.
                  *
                  * @returns {Promise<boolean>}
                  */
@@ -408,6 +428,11 @@ $commentMessages = [
                             return false;
                         }
                         this.$root.querySelector('[data-order-history]').innerHTML = fresh.innerHTML;
+                        var chip = document.querySelector('[data-order-status]');
+                        var freshChip = page.querySelector('[data-order-status]');
+                        if (chip && freshChip) {
+                            chip.replaceWith(freshChip);
+                        }
                         return true;
                     } catch (networkError) {
                         return false;

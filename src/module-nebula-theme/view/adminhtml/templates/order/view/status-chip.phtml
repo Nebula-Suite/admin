@@ -5,6 +5,6 @@ declare(strict_types=1);
 /** @var \Nebula\Theme\Block\OrderView $block */
 /** @var \Magento\Framework\Escaper $escaper */
 ?>
-<span class="nebula-chip <?= $escaper->escapeHtmlAttr($block->getStatusChipModifier()) ?>">
+<span class="nebula-chip <?= $escaper->escapeHtmlAttr($block->getStatusChipModifier()) ?>" data-order-status>
                     <?= $escaper->escapeHtml($block->getStatusLabel()) ?>
                 </span>

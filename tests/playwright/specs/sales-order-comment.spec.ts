@@ -10,6 +10,8 @@ import { ownUrl } from '../support/journey';
  * Submit Comment on the order view. The form was a plain submit without `history[status]`, so core
  * answered with an error as JSON and saved nothing. Core answers with a fragment or JSON either way,
  * so the form submits in the background and the page stays.
+ *
+ * The status list beside it offers what core's does: the statuses of the order's state.
  */
 
 const FIXTURE = path.resolve(__dirname, '../fixtures/order-acl.php');
@@ -71,6 +73,8 @@ function savedComments(): Comment[] {
 const field = (page: Page) => page.getByRole('textbox', { name: 'Comment', exact: true });
 const submit = (page: Page) => page.getByRole('button', { name: 'Submit Comment' });
 const history = (page: Page) => page.locator('[data-order-history]');
+const statusList = (page: Page) => page.getByRole('combobox', { name: 'Status', exact: true });
+const statusChip = (page: Page) => page.locator('[data-order-status]');
 
 test.describe('Order comments', () => {
     test.describe.configure({ mode: 'serial' });
@@ -114,6 +118,32 @@ test.describe('Order comments', () => {
         await expect(history(page)).toContainText(`${MARKER} second`);
         expect(Number(savedComments()[1].is_customer_notified)).toBe(1);
         expect(Number(savedComments()[1].is_visible_on_front)).toBe(0);
+    });
+
+    test('a status is saved with a comment or alone, and a later comment keeps it', async ({ page }) => {
+        execFileSync('php', [COMMENTS, 'add-status', MARKER]);
+        await page.goto(adminUrl(view), { waitUntil: 'domcontentloaded' });
+        const initial = await statusList(page).inputValue();
+        await expect(statusList(page).locator(`option[value="${MARKER}"]`)).toHaveCount(1);
+        await expect(statusList(page).locator('option[value="complete"]'), 'another state').toHaveCount(0);
+
+        await statusList(page).selectOption(MARKER);
+        await submit(page).click();
+        await expect(page.getByRole('status').filter({ hasText: 'The order status was updated.' })).toBeVisible();
+        await expect(statusChip(page)).toHaveText(MARKER);
+        await expect(statusList(page)).toHaveValue(MARKER);
+
+        await field(page).fill(`${MARKER} kept`);
+        await submit(page).click();
+        await expect(history(page)).toContainText(`${MARKER} kept`);
+        await expect(statusChip(page)).toHaveText(MARKER);
+
+        await statusList(page).selectOption(initial);
+        await field(page).fill(`${MARKER} back`);
+        await submit(page).click();
+        await expect(history(page)).toContainText(`${MARKER} back`);
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await expect(statusList(page)).toHaveValue(initial);
     });
 
     test('a comment that cannot be saved says why on the order page', async ({ page }) => {

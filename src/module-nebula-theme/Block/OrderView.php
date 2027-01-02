@@ -448,8 +448,27 @@ class OrderView extends Template
         $order = $this->getOrder();
 
         return $order !== null
-            && $this->authorization->isAllowed('Magento_Sales::email')
+            && $this->authorization->isAllowed('Magento_Sales::emails')
             && $this->salesData->canSendOrderCommentEmail($order->getStore()->getId());
+    }
+
+    /**
+     * The statuses a comment may set, as core's order view lists them: those of the order's state.
+     * A current status outside them is listed too, so that saving a comment does not change it.
+     *
+     * @return array<string, string> label per status code
+     */
+    public function getCommentStatuses(): array
+    {
+        $order = $this->getOrder();
+        if (!$order instanceof Order) {
+            return [];
+        }
+
+        $statuses = array_map('strval', $order->getConfig()->getStateStatuses($order->getState()));
+        $current = (string) $order->getStatus();
+
+        return isset($statuses[$current]) ? $statuses : [$current => $this->getStatusLabel()] + $statuses;
     }
 
     public function getCommentUrl(): string
