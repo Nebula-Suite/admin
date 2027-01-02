@@ -31,6 +31,10 @@ interface Entity {
     formRoute?: string;
     /** The button that saves, where the form has no Save & Continue. */
     save?: string;
+    /** The list that shows the new record, where saving returns to another page of it. */
+    list?: string;
+    /** The parameter the delete route reads, where it is not the one in the edit address. */
+    removeKey?: string;
 }
 
 /**
@@ -274,6 +278,29 @@ const entities: Entity[] = [
             await field(page, 'type').selectOption({ index: 1 });
         },
     },
+    {
+        name: 'URL rewrite',
+        create: 'admin/url_rewrite/edit',
+        remove: 'admin/url_rewrite/delete',
+        probe: 'request_path',
+        save: 'Save',
+        savesToGrid: true,
+        list: 'admin/url_rewrite/index/sort/url_rewrite_id/dir/desc',
+        fill: async (page, stamp) => {
+            await type(page, { request_path: `pw-${stamp}.html`, target_path: 'contact' });
+            await field(page, 'store_id').selectOption({ label: 'Default Store View' });
+        },
+    },
+    {
+        name: 'website',
+        create: 'admin/system_store/newWebsite',
+        remove: 'admin/system_store/deleteWebsitePost',
+        removeKey: 'item_id',
+        probe: 'website[name]',
+        save: 'Save',
+        savesToGrid: true,
+        fill: (page, stamp) => type(page, { 'website[name]': `Pw ${stamp}`, 'website[code]': `pw_${stamp}` }),
+    },
 ];
 
 test.describe('Form Delete buttons', () => {
@@ -302,14 +329,18 @@ test.describe('Form Delete buttons', () => {
 
             await page.getByRole('button', { name: entity.save ?? 'Save & Continue', exact: true }).first().click();
             if (entity.savesToGrid) {
-                const href = (await page.locator('tr', { hasText: value })
-                    .getByRole('link', { name: 'Edit' }).getAttribute('href'))!;
+                if (entity.list) {
+                    await page.waitForURL((url) => !url.pathname.includes('/edit'), { waitUntil: 'domcontentloaded' });
+                    await page.goto(adminUrl(entity.list), { waitUntil: 'domcontentloaded' });
+                }
+                const href = (await page.locator('tr', { hasText: value }).getByRole('link', { name: 'Edit' })
+                    .or(page.getByRole('link', { name: value, exact: true })).first().getAttribute('href'))!;
                 const url = entity.formRoute ? adminUrl(`${entity.formRoute}/${href.match(/\/(\d+)\//)![1]}/`) : href;
                 await page.goto(url, { waitUntil: 'domcontentloaded' });
             }
-            await expect(page).toHaveURL(/\/edit(role)?\/(.*\/)?([a-z_]*id|rate|rule)\/\d+/);
+            await expect(page).toHaveURL(/\/edit(role|Website)?\/(.*\/)?([a-z_]*id|rate|rule)\/\d+/);
             const [, key, id] = page.url().match(/\/([a-z_]*id|rate|rule)\/(\d+)/)!;
-            leftover = { route: entity.remove, key, id };
+            leftover = { route: entity.remove, key: entity.removeKey ?? key, id };
             await expect(probe).toHaveValue(value);
             const editUrl = page.url();
 
