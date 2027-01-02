@@ -189,30 +189,30 @@ $storeViewConfig = json_encode([
                 <?php include $block->getTemplateFile('Nebula_Theme::widget/wizard/_section_layout_updates.phtml'); ?>
             </div>
         </div>
-
-        <?php
-        // Modal-mode chooser snippets — each owns its own Alpine scope,
-        // listens for `open-chooser-<alias>` window events, dispatches
-        // `chooser:selected` on pick. Mounted as siblings of the wizard
-        // form so each modal can stack above the wizard backdrop.
-        //
-        // ViewModels are resolved via the registry's typed lookup
-        // (TMap → WidgetChooserViewModelInterface). Inline-mode choosers
-        // are NOT mounted here — they render inside the parameter row
-        // (see _column_parameters.phtml).
-        foreach ($chooserRegistry->modal() as $alias => $cfg) {
-            $chooserBlock = $block->getLayout()->createBlock(
-                \Magento\Framework\View\Element\Template::class,
-                'nebula.widget.chooser.' . $alias,
-                [
-                    'data' => [
-                        'template'                  => $cfg['template'],
-                        'widget_chooser_' . $alias  => $chooserRegistry->resolveViewModel($alias),
-                    ],
-                ],
-            );
-            echo $chooserBlock->toHtml();
-        }
-?>
     </form>
+
+    <?php
+    // Modal-mode chooser snippets — each owns its own Alpine scope,
+    // listens for `open-chooser-<alias>` window events, dispatches
+    // `chooser:selected` on pick. Mounted outside the form, so Enter in a
+    // chooser's filter field does not save the widget.
+    //
+    // ViewModels are resolved via the registry's typed lookup
+    // (TMap → WidgetChooserViewModelInterface). Inline-mode choosers
+    // are NOT mounted here — they render inside the parameter row
+    // (see _column_parameters.phtml).
+    foreach ($chooserRegistry->modal() as $alias => $cfg) {
+        $chooserBlock = $block->getLayout()->createBlock(
+            \Magento\Framework\View\Element\Template::class,
+            'nebula.widget.chooser.' . $alias,
+            [
+                'data' => [
+                    'template'                  => $cfg['template'],
+                    'widget_chooser_' . $alias  => $chooserRegistry->resolveViewModel($alias),
+                ],
+            ],
+        );
+        echo $chooserBlock->toHtml();
+    }
+    ?>
 </div>

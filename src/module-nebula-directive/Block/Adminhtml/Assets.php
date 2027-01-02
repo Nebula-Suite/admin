@@ -45,6 +45,11 @@ class Assets extends Template
 
     public function renderModalChoosers(): string
     {
+        // The widget form mounts the same choosers, and a second set would answer the same open event.
+        if ($this->getLayout()->getBlock('nebula.widget_instance_wizard')) {
+            return '';
+        }
+
         $html = '';
         $renderedAliases = [];
 

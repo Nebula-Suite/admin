@@ -50,6 +50,7 @@
 
 ### Fixed
 
+- Insert Widget in the editor: the lists to pick a page, block, product or category open on top of the dialog instead of behind it, so they can be used. Escape closes only the list, and focus returns to the button. On Content > Widgets each list opened twice. It now opens once, and Enter in its filter field no longer saves the widget.
 - The action buttons on the shipment and credit memo pages wrap on a phone instead of making the page scroll sideways.
 - A role with the right to a report sees its list again on Bestsellers, Coupons, Invoiced, Refunds, Shipping, Tax, New customers, Order Total and Search Terms. The lists asked for another right than their pages, so only a full administrator saw them.
 - The users list, the user form and the forms for integrations and catalog price rules ask for the same right as Magento's own page, so a role with that right no longer gets an empty page. A role that Magento refuses no longer sees the price rule fields on the refused page. Inviting a user to set up two-step verification needs the rights for users and for two-factor authentication (Nebula-Suite/admin#260).

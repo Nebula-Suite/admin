@@ -1,3 +1,5 @@
+import { execFileSync } from 'child_process';
+import * as path from 'path';
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { adminUrl } from '../support/env';
 
@@ -5,6 +7,8 @@ import { adminUrl } from '../support/env';
  * Insert Widget in the editor toolbar and the record choosers inside it. Insert Widget is a modal
  * <dialog>, so a chooser that is not one itself opens behind it, out of reach of mouse and keyboard.
  */
+
+const FIXTURE = path.resolve(__dirname, '../fixtures/chooser-records.php');
 
 const choosers = [
     { record: 'page', type: 'Magento\\Cms\\Block\\Widget\\Page\\Link', title: 'Select CMS Page', value: /page_id=(?:&quot;|")\d+/ },
@@ -45,6 +49,17 @@ function content(host: Locator): Promise<string> {
     return host.evaluate((element) => [...element.querySelectorAll('input, textarea')]
         .map((control) => (control as HTMLInputElement).value).join(' '));
 }
+
+// The fixture is shared, so this file stays in one worker.
+test.describe.configure({ mode: 'default' });
+
+test.beforeAll(() => {
+    execFileSync('php', [FIXTURE, 'setup']);
+});
+
+test.afterAll(() => {
+    execFileSync('php', [FIXTURE, 'teardown']);
+});
 
 test('Insert Widget puts the chosen widget in the content', async ({ page }) => {
     const { host, dialog, insert } = await openPicker(page, 'Magento\\Catalog\\Block\\Product\\Widget\\NewWidget');
@@ -99,6 +114,9 @@ for (const { record, type, title, value } of choosers) {
 test('the page chooser opens and picks on the widget form', async ({ page }) => {
     await page.goto(adminUrl('admin/widget_instance/new'), { waitUntil: 'domcontentloaded' });
     await page.locator('#nebula-widget-instance-type').selectOption('Magento\\Cms\\Block\\Widget\\Page\\Link');
+    // The parameters stay locked until a theme is chosen as well.
+    await page.locator('#nebula-widget-theme').selectOption({ index: 1 });
+    await page.locator('#nebula-widget-title').fill('Nebula Playwright Chooser');
     const pick = page.getByRole('button', { name: 'Pick…' }).first();
     await pick.click();
 
@@ -113,4 +131,18 @@ test('the page chooser opens and picks on the widget form', async ({ page }) => 
     await row.click();
     await expect(chooser).toBeHidden();
     await expect(page.getByText(`(${urlKey})`).first()).toBeVisible();
+
+    // The chooser sits inside the widget form, which is complete by now, so Enter could save it.
+    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
+    let saves = 0;
+    await page.route(/widget_instance\/save/, (route) => {
+        saves += 1;
+        return route.abort();
+    });
+    await page.getByRole('button', { name: 'Change…' }).first().click();
+    await chooser.getByRole('textbox').fill(urlKey);
+    await page.keyboard.press('Enter');
+    await expect(row).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(saves).toBe(0);
 });
