@@ -24,6 +24,15 @@ final class ReportListAclTest extends TestCase
     public static function lists(): iterable
     {
         $rights = [
+            'report_sales_bestsellers' => 'Magento_Reports::bestsellers',
+            'report_sales_coupons' => 'Magento_Reports::coupons',
+            'report_sales_invoiced' => 'Magento_Reports::invoiced',
+            'report_sales_refunded' => 'Magento_Reports::refunded',
+            'report_sales_shipping' => 'Magento_Reports::shipping',
+            'report_sales_tax' => 'Magento_Reports::tax',
+            'report_customer_accounts' => 'Magento_Reports::accounts',
+            'report_customer_totals' => 'Magento_Reports::totals',
+            'search_term_report' => 'Magento_Reports::report_search',
             'paypal_settlement_report' => 'Magento_Paypal::paypal_settlement_reports_view',
             'refresh_statistics' => 'Magento_Reports::statistics_refresh',
         ];

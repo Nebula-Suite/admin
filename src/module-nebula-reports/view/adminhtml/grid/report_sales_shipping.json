@@ -1,6 +1,6 @@
 {
   "id": "report_sales_shipping",
-  "acl": "Magento_Reports::salesroot_shipping",
+  "acl": "Magento_Reports::shipping",
   "dataSource": {
     "provider": "grid.collection",
     "config": {

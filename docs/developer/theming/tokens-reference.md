@@ -326,7 +326,7 @@ of its own.
 |---|---|---|---|
 | `--nebula-button-primary-bg` | `var(--color-nebula-600)` | same | The primary fill: the legacy `.action-primary` surface in `vendor/buttons.css`, the header accents, array-field and notification accents, forms (48). Also the source of the two derived tokens below and of the computed `--nebula-on-primary`. **This is the one button token a skin must set, per mode** |
 | `--nebula-button-primary-gradient` *optional* | not set | not set | A gradient for the primary button surface only (`.action-primary`, `.nebula-btn-primary`). When set it replaces the solid fill on those surfaces. The solid `--nebula-button-primary-bg` stays the colour for text, borders and focus rings, so pick a solid close to the gradient's middle that clears 4.5:1 on the page. Nostalgia uses it |
-| `--nebula-button-primary-gradient-hover` *optional* | not set | not set | The hover surface that goes with the gradient above. Without it the hover lightens whatever surface is in use |
+| `--nebula-button-primary-gradient-hover` *optional* | not set | not set | The hover surface that goes with the gradient above. Without it the hover is `--nebula-primary-fill-hover`, a slightly darker fill |
 | `--nebula-button-bg` | `#ffffff` | `#374151` | The secondary and default button surface (`vendor/buttons.css`, grid toolbar) |
 | `--nebula-primary` *derived* | `var(--nebula-button-primary-bg, var(--color-nebula-600))` | same | Nebula-native primary buttons and accents in `components/buttons.css`, media manager, product options, order create, forms, sales documents (89). One skin (`magento-classic`, in `nebula/module-admin-skins`) sets it directly to keep an accent that is not on its ramp |
 | `--nebula-primary-hover` | `var(--color-nebula-500)` | same | Hover of the native primary button (7). No fallback through the button token; a skin whose 500 is not a hover colour should set it |
@@ -334,8 +334,10 @@ of its own.
 | `--nebula-on-warning` *computed* | `#111827` | same | The text on the warning fill (`.nebula-attention-card__count`, the warning toast card). Emitted by the loader from `--nebula-color-warning`; do not set it in a skin |
 | `--nebula-on-error` *computed* | `#ffffff` | same | The text on the solid error fill (`.nebula-btn--danger-solid`, the error toast card, the sales tab error count). Emitted by the loader from `--nebula-color-error-solid`; do not set it in a skin |
 
-The legacy `.action-primary` and `.action-secondary` labels in `vendor/buttons.css`
-use CSS `contrast-color()` on their surface instead, so they need no token.
+The legacy `.action-primary` label in `vendor/buttons.css` uses the same
+`--nebula-on-primary`. A module or child theme that sets `--btn-primary-surface`
+gets a `contrast-color()` label instead, and can set `--btn-primary-text`. The
+`.action-secondary` label uses `contrast-color()` on its surface, so it needs no token.
 
 ### Status colours
 

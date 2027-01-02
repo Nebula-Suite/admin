@@ -6,6 +6,7 @@
 
 ### Changed
 
+- The dashboard greets with "Good day" instead of a greeting that follows the time of day (Nebula-Suite/admin#226). `HeaderDate::hour()` and the `header_date` argument of the `dashboard` block are gone, so a child theme that overrides the old dashboard template has to drop that call.
 - A field, link or button reached by keyboard no longer stays hidden behind the sticky top and action bars (WCAG 2.4.11).
 - Command palette: records appear as each source answers instead of after the last one, below the rows already shown, and screen readers hear one result count when the search is done (Nebula-Suite/admin#176).
 - Command palette: the search field is a combobox over a list of options, so screen readers hear the highlighted row, and pinned rows say so (Nebula-Suite/admin#186).
@@ -13,6 +14,9 @@
 
 ### Added
 
+- Passkey sign-in, admin and storefront: a line under the button tells people without a fingerprint reader or face scan to use their phone, and how. It is hidden on phones and tablets. After a sign-in with a passkey from another device, a notice offers once to add a passkey on this device, when the browser reports that this device can hold one (Nebula-Suite/admin#223).
+- A place for buttons on each picture of the product form (slot `gallery_image_actions`), so an extension can offer an action there. A changed picture file keeps its record, label and roles. Without an extension nothing changes on screen.
+- Invoice view: Capture, Credit Memo, Void and Cancel, under Magento's own conditions. Capture, Void and Cancel ask first and need the "Invoice" sales right, as Magento's controllers do. Capture and Cancel also need the right of that name. Credit Memo opens the credit memo for that invoice, so a refund through the payment provider can be started from the admin (Nebula-Suite/admin#266).
 - Order view: PayPal Authorize. Shipment view: Create Shipping Label, Print Shipping Label and Show Packages (Nebula-Suite/admin#36).
 - A new email template can start from one of Magento's default texts, and templates link to the footer editor (Nebula-Suite/admin#139).
 - Order view: the Edit button, on orders Magento lets you edit and for roles with both the "Edit" and "Create" sales rights. It asks first, because editing cancels the order and places a new one (Nebula-Suite/admin#36).
@@ -39,6 +43,25 @@
 
 ### Fixed
 
+- A role with the right to a report sees its list again on Bestsellers, Coupons, Invoiced, Refunds, Shipping, Tax, New customers, Order Total and Search Terms. The lists asked for another right than their pages, so only a full administrator saw them.
+- The users list, the user form and the forms for integrations and catalog price rules ask for the same right as Magento's own page, so a role with that right no longer gets an empty page. A role that Magento refuses no longer sees the price rule fields on the refused page. Inviting a user to set up two-step verification needs the rights for users and for two-factor authentication (Nebula-Suite/admin#260).
+- A role without the "Edit product price" permission can no longer change tier prices, custom option prices or bundle item prices on the product form or the REST product, custom option and bundle routes, and can no longer write or delete prices through the REST price routes (base price, special price, cost, tier prices). Values sent back unchanged are still accepted.
+- The "Edit product price" permission also covers downloadable link prices and the settings that decide which prices count (dynamic or fixed bundle price, links sold separately), and applies in mass update, SOAP and the asynchronous and bulk web APIs. A queued job runs with the rights its user has at that moment. Scripts, cron and the command line are not affected. That also holds for a script that sets the area to `adminhtml`, unless it runs an import, which that area checks as an import from the admin.
+- SOAP service description could not be generated while the landing page module was enabled. This also affected the services of other modules.
+- Create Order: both Submit Order buttons wait while a panel is saving, so the order page no longer opens without "You created the order." (Nebula-Suite/admin#36).
+- The Flush Cache Storage dialog, and other confirmations raised by core's `deleteConfirm` and `confirmSetLocation` that delete nothing, show "Confirm" instead of "Delete".
+- New Attribute Set shows its title once.
+- Reviews: Save Review in the New Review dialog works. It answered "Select a product for this review." even with a product picked (Nebula-Suite/admin#212).
+- Reviews: the address of Magento's own New Review page, where clicking a product did nothing, now opens that dialog (Nebula-Suite/admin#212).
+- The delete dialogs for a website, store and store view now say what is removed and what is kept: orders and customers stay (Nebula-Suite/admin#210). With database backup switched on, Delete opens Magento's confirmation screen with its "Create DB Backup" choice.
+- Design Configuration: the robots.txt instructions field has Reset to Default again (Nebula-Suite/admin#211).
+- Customer edit: "Send Reset Email" sends the email again. Confirming the dialog did nothing.
+- Success and info messages are readable in every skin: their text colour is computed from the skin's fill (`--nebula-on-success`, `--nebula-on-info`). The selected folder name in the media library is darker on light skins and Magento Classic's info blue is a shade deeper.
+- The pause and close buttons on an error message are easier to see before you hover them.
+- Primary button text stays readable at rest, on hover, on keyboard focus and while pressed, in every skin. This covers Magento's own buttons, page header buttons and links, and embedded legacy forms.
+- `--btn-primary-text` sets the label colour of Magento's own primary buttons. With a custom `--btn-primary-surface` or `--btn-primary-surface-hover` the label is still picked by `contrast-color()`, which cannot read a gradient, so set `--btn-primary-text` for one.
+- The email template editor preview and its test email keep the styles from the email's `<head>`: the theme's `email.css`, Template Styles and saved colours, media queries and hover included. The preview leaves out external files in CSS, such as web fonts and background pictures. The test email keeps the CSS as written.
+- Storefront passkey and two-step pages: the label of a primary button stays readable on hover in every skin. In a skin with a dark label on an orange button it dropped to 4.27:1.
 - The PayPal Settlement and Refresh Statistics lists ask for the same right as their pages.
 - CMS block form: a role with the block right sees and saves its fields. The form asked for the right to save pages, so it was empty without that right, and a role with only the page right got the form on the page that refused it (Nebula-Suite/admin#256).
 - Landing pages: a page that a hub lists for the first time leaves the page cache when the hub is saved, so its breadcrumb shows the hub.

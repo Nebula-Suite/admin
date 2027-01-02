@@ -1,6 +1,6 @@
 {
   "id": "report_sales_refunded",
-  "acl": "Magento_Reports::salesroot_refunded",
+  "acl": "Magento_Reports::refunded",
   "dataSource": {
     "provider": "grid.collection",
     "config": {

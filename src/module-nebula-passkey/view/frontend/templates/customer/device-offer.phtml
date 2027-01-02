@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Nebula\Passkey\Block\Customer\DeviceOffer $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+?>
+<p class="nebula-passkey-announce" role="status" data-passkey-offer-status></p>
+<section class="nebula-pk-enrolment"
+         aria-labelledby="nebula-pk-offer-text"
+         data-nebula-passkey-offer
+         data-scope="customer"
+         data-account="<?= $escaper->escapeHtmlAttr((string) $block->getAccountId()) ?>"
+         hidden>
+    <p class="nebula-pk-enrolment-text" id="nebula-pk-offer-text">
+        <?= $escaper->escapeHtml(__('You signed in with a passkey from another device. Add one on this device to sign in faster next time.')) ?>
+    </p>
+    <button type="button" class="nebula-pk-btn nebula-pk-btn-secondary" data-passkey-offer-decline>
+        <?= $escaper->escapeHtml(__('No, thanks')) ?>
+    </button>
+    <a class="nebula-pk-btn nebula-pk-btn-primary"
+       href="<?= $escaper->escapeUrl($block->getPasskeysUrl()) ?>"
+       data-passkey-offer-accept>
+        <?= $escaper->escapeHtml(__('Add a passkey')) ?>
+    </a>
+</section>
+<script src="<?= $escaper->escapeUrl($block->getViewFileUrl('Nebula_Passkey::js/passkey-offer.js')) ?>" defer></script>

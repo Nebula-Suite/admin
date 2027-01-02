@@ -1,6 +1,6 @@
 {
   "id": "report_customer_accounts",
-  "acl": "Magento_Reports::customers_accounts",
+  "acl": "Magento_Reports::accounts",
   "dataSource": {
     "provider": "grid.collection",
     "config": {

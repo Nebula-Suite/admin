@@ -6,6 +6,7 @@ namespace Nebula\User\Test\Unit\Controller\Adminhtml\Tfa;
 
 use Magento\Backend\App\Action\Context;
 use Magento\Framework\App\RequestInterface;
+use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\Result\Redirect;
 use Magento\Framework\Controller\Result\RedirectFactory;
 use Magento\Framework\Exception\AuthorizationException;
@@ -14,6 +15,7 @@ use Magento\TwoFactorAuth\Api\UserConfigRequestManagerInterface;
 use Magento\User\Model\ResourceModel\User\Collection as UserCollection;
 use Magento\User\Model\ResourceModel\User\CollectionFactory as UserCollectionFactory;
 use Magento\User\Model\User;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Nebula\User\Controller\Adminhtml\Tfa\Invite;
@@ -34,7 +36,7 @@ final class InviteTest extends TestCase
     /**
      * @param array<int, string> $users user id => username
      */
-    private function controller(array $users, array $postedIds): Invite
+    private function controller(array $users, array $postedIds, ?AuthorizationInterface $authorization = null): Invite
     {
         $models = [];
         foreach ($users as $id => $username) {
@@ -75,6 +77,7 @@ final class InviteTest extends TestCase
         $context->method('getRequest')->willReturn($request);
         $context->method('getMessageManager')->willReturn($this->messageManager);
         $context->method('getResultRedirectFactory')->willReturn($redirectFactory);
+        $context->method('getAuthorization')->willReturn($authorization ?? $this->createStub(AuthorizationInterface::class));
 
         $this->requestManager = $this->createMock(UserConfigRequestManagerInterface::class);
 
@@ -92,6 +95,37 @@ final class InviteTest extends TestCase
             static fn (array $m): string => $m[1],
             array_filter($this->messages, static fn (array $m): bool => $m[0] === $type)
         ));
+    }
+
+    /**
+     * @return array<string, array{list<string>, bool}>
+     */
+    public static function rights(): array
+    {
+        return [
+            'users and two-step' => [['Magento_User::acl_users', 'Magento_TwoFactorAuth::tfa'], true],
+            'users only' => [['Magento_User::acl_users'], false],
+            'two-step only' => [['Magento_TwoFactorAuth::tfa'], false],
+            'neither' => [[], false],
+        ];
+    }
+
+    /**
+     * Core's own action on somebody else's second factor, `Tfa\Reset`, asks for both rights.
+     *
+     * @param list<string> $held
+     */
+    #[DataProvider('rights')]
+    public function testInvitingAsksForTheSameRightsAsCoresReset(array $held, bool $allowed): void
+    {
+        $authorization = $this->createStub(AuthorizationInterface::class);
+        $authorization->method('isAllowed')->willReturnCallback(
+            static fn (string $right): bool => in_array($right, $held, true)
+        );
+
+        $isAllowed = new \ReflectionMethod(Invite::class, '_isAllowed');
+
+        self::assertSame($allowed, $isAllowed->invoke($this->controller([], [], $authorization)));
     }
 
     public function testAnAdministratorWhoStillNeedsTwoFactorIsInvited(): void

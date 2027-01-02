@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Nebula\Roles\Test\Unit\Plugin;
 
-use Magento\Authorization\Model\UserContextInterface;
 use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Controller\Adminhtml\Product\Initialization\Helper;
@@ -21,6 +20,7 @@ use Magento\Store\Model\StoreManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Nebula\Form\Model\Field\FieldAclGuard;
+use Nebula\Roles\Model\ActingUser;
 use Nebula\Roles\Model\StockValues;
 use Nebula\Roles\Plugin\ProtectProductAttributes;
 
@@ -77,13 +77,13 @@ class ProtectProductAttributesTest extends TestCase
             $repository->method('get')->willReturn($old);
         }
 
-        $userContext = $this->createMock(UserContextInterface::class);
-        $userContext->method('getUserId')->willReturn($userId);
+        $actingUser = $this->createMock(ActingUser::class);
+        $actingUser->method('getUserId')->willReturn($userId);
 
         return [new ProtectProductAttributes(
             $guard,
             $repository,
-            $userContext,
+            $actingUser,
             $this->createMock(ScopeOverriddenValue::class),
             $this->createMock(EavConfig::class),
             $this->storeManager()
@@ -245,13 +245,13 @@ class ProtectProductAttributesTest extends TestCase
         $repository = $this->createMock(ProductRepositoryInterface::class);
         $repository->method('get')->willReturn($old);
 
-        $userContext = $this->createMock(UserContextInterface::class);
-        $userContext->method('getUserId')->willReturn(1);
+        $actingUser = $this->createMock(ActingUser::class);
+        $actingUser->method('getUserId')->willReturn(1);
 
         $plugin = new ProtectProductAttributes(
             $guard,
             $repository,
-            $userContext,
+            $actingUser,
             $this->createMock(ScopeOverriddenValue::class),
             $this->createMock(EavConfig::class),
             $this->storeManager()
@@ -321,13 +321,13 @@ class ProtectProductAttributesTest extends TestCase
 
         $repository = $this->createMock(ProductRepositoryInterface::class);
         $repository->method('get')->willReturn($withStock($stored));
-        $userContext = $this->createMock(UserContextInterface::class);
-        $userContext->method('getUserId')->willReturn(1);
+        $actingUser = $this->createMock(ActingUser::class);
+        $actingUser->method('getUserId')->willReturn(1);
 
         return [new ProtectProductAttributes(
             $guard,
             $repository,
-            $userContext,
+            $actingUser,
             $this->createMock(ScopeOverriddenValue::class),
             $this->createMock(EavConfig::class),
             $this->storeManager()
@@ -369,8 +369,8 @@ class ProtectProductAttributesTest extends TestCase
             }
         );
 
-        $userContext = $this->createMock(UserContextInterface::class);
-        $userContext->method('getUserId')->willReturn(1);
+        $actingUser = $this->createMock(ActingUser::class);
+        $actingUser->method('getUserId')->willReturn(1);
 
         $scope = $this->createMock(ScopeOverriddenValue::class);
         $scope->method('containsValue')
@@ -386,7 +386,7 @@ class ProtectProductAttributesTest extends TestCase
         $plugin = new ProtectProductAttributes(
             new FieldAclGuard($authorization, ['Nebula_Roles::product_price' => ['special_price', 'price']]),
             $repository,
-            $userContext,
+            $actingUser,
             $scope,
             $eavConfig,
             $this->storeManager($storeId, 'posted-store', $singleStore)
@@ -464,8 +464,8 @@ class ProtectProductAttributesTest extends TestCase
     ): void {
         $authorization = $this->createMock(AuthorizationInterface::class);
         $authorization->method('isAllowed')->willReturn(false);
-        $userContext = $this->createMock(UserContextInterface::class);
-        $userContext->method('getUserId')->willReturn(1);
+        $actingUser = $this->createMock(ActingUser::class);
+        $actingUser->method('getUserId')->willReturn(1);
 
         $stored = [];
         foreach (['7' => ['SKU-1', '9.99'], '8' => ['SKU-2', '5.00']] as $storedId => [$storedSku, $storedPrice]) {
@@ -490,7 +490,7 @@ class ProtectProductAttributesTest extends TestCase
         $plugin = new ProtectProductAttributes(
             new FieldAclGuard($authorization, self::MAP),
             $repository,
-            $userContext,
+            $actingUser,
             $this->createMock(ScopeOverriddenValue::class),
             $this->createMock(EavConfig::class),
             $this->storeManager()

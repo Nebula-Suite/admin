@@ -43,4 +43,31 @@ final class DefinitionAclCoverageTest extends TestCase
             . implode(', ', $offenders)
         );
     }
+
+    public function testEveryAclNamedInADefinitionExists(): void
+    {
+        $src = dirname(__DIR__, 3);
+        // The directory holding the Magento (or Mage-OS) modules, beside the framework.
+        $magento = dirname((string) (new \ReflectionClass(\Magento\Framework\App\State::class))->getFileName(), 3);
+
+        $declared = [];
+        foreach (array_merge(glob($src . '/*/etc/acl.xml') ?: [], glob($magento . '/*/etc/acl.xml') ?: []) as $file) {
+            foreach (simplexml_load_file($file)->xpath('//resource[@id]') as $resource) {
+                $declared[(string) $resource['id']] = true;
+            }
+        }
+        $this->assertArrayHasKey('Magento_Backend::admin', $declared, 'No Magento acl.xml was read.');
+
+        $offenders = [];
+        foreach (glob($src . '/*/view/adminhtml/{grid,form}/*.json', GLOB_BRACE) ?: [] as $file) {
+            $definition = json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
+            array_walk_recursive($definition, static function ($value, $key) use ($declared, $file, $src, &$offenders) {
+                if ($key === 'acl' && $value !== '' && !isset($declared[$value])) {
+                    $offenders[] = substr($file, strlen($src) + 1) . ': ' . $value;
+                }
+            });
+        }
+
+        $this->assertSame([], $offenders, 'No role can be given these rights, no acl.xml declares them.');
+    }
 }

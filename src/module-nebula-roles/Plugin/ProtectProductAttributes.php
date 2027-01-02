@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Nebula\Roles\Plugin;
 
-use Magento\Authorization\Model\UserContextInterface;
 use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Model\Attribute\ScopeOverriddenValue;
@@ -16,6 +15,7 @@ use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Store\Model\Store;
 use Magento\Store\Model\StoreManagerInterface;
 use Nebula\Form\Model\Field\FieldAclGuard;
+use Nebula\Roles\Model\ActingUser;
 use Nebula\Roles\Model\StockValues;
 use Nebula\Roles\Model\ValueComparator;
 
@@ -41,7 +41,7 @@ class ProtectProductAttributes
     public function __construct(
         private readonly FieldAclGuard $guard,
         private readonly ProductRepositoryInterface $productRepository,
-        private readonly UserContextInterface $userContext,
+        private readonly ActingUser $actingUser,
         private readonly ScopeOverriddenValue $scopeOverriddenValue,
         private readonly EavConfig $eavConfig,
         private readonly StoreManagerInterface $storeManager
@@ -98,7 +98,7 @@ class ProtectProductAttributes
     {
         // No user means no subject to authorise: ACL answers false to everything
         // then, which would refuse every CLI, bootstrap or import save.
-        if (!$this->userContext->getUserId()) {
+        if ($this->actingUser->getUserId() === null) {
             return;
         }
 
