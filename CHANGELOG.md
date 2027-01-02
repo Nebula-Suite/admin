@@ -43,6 +43,7 @@
 
 ### Removed
 
+- Braintree's virtual terminal (Nebula-Suite/admin#36). Its Take Payment button could not work under Nebula, and its menu entry was already hidden. The address now answers 404. Braintree payments in checkout and its settings do not change, and under Magento's own admin theme the screen stays.
 - The media library no longer records where a moved file used to be. Nothing read those records, so no address changes behaviour. `Nebula\Media\Model\ResourceModel\PathAlias` is gone, and `setup:upgrade` drops the table `nebula_media_alias` with its rows (Nebula-Suite/admin#160).
 
 ### Fixed
