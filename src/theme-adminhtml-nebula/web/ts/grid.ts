@@ -34,6 +34,8 @@ interface ConfirmAction {
     confirm?: string | undefined;
     /** The controller answers with a file, so the page stays. */
     download?: boolean | undefined;
+    /** Replaces "Cancel" on the button that closes the dialog. */
+    dismissLabel?: string | undefined;
 }
 
 /**
@@ -114,6 +116,7 @@ interface GridState {
         namespace?: string,
         confirm?: string,
         download?: boolean,
+        dismissLabel?: string,
     ): void;
     executeMassAction(): void;
     submitMassAction(
@@ -580,6 +583,7 @@ export function createGrid(config: GridConfig): GridState {
             namespace?: string,
             confirm?: string,
             download?: boolean,
+            dismissLabel?: string,
         ): void {
             if (this.selected.length === 0) return;
             const add = Array.isArray(additional) ? additional : [];
@@ -608,6 +612,7 @@ export function createGrid(config: GridConfig): GridState {
                 // always passes the argument, empty when the definition
                 // declares no message.
                 ...(confirm ? { confirm } : {}),
+                ...(dismissLabel ? { dismissLabel } : {}),
             };
         },
 

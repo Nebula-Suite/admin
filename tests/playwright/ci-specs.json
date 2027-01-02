@@ -59,6 +59,7 @@
         "quill-escape.spec.ts",
         "quill-lists.spec.ts",
         "quill-roundtrip.spec.ts",
+        "sales-bulk-actions.spec.ts",
         "sales-conditional-rows.spec.ts",
         "sales-document-actions.spec.ts",
         "sales-documents-requirejs.spec.ts",

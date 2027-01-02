@@ -23,7 +23,7 @@ Pick the card for what you want to do.
 </article>
 <article class="card">
 <h3 class="card-title"><a class="stretched-link" href="#the-order-list">The order list</a></h3>
-<p class="card-body">Rows and printing.</p>
+<p class="card-body">Rows, bulk actions and printing.</p>
 <p class="card-meta"><span class="card-arrow" aria-hidden="true">→</span></p>
 </article>
 <article class="card">
@@ -50,11 +50,12 @@ The stock Operations sub-menu is flattened, so every entry sits directly under S
 
 ## The order list
 
-Search, filters, columns and saved views are described in [Working with lists](/admin/user/using-the-admin/grids/). Two things are specific to the order list:
+Search, filters, columns and saved views are described in [Working with lists](/admin/user/using-the-admin/grids/). Four things are specific to the order list:
 
 - **Clicking a row** opens the order, the same as the **View** action.
 - **Printing** works from the list. Tick one or more orders and press **Print Invoices**, **Print Packing Slips**, **Print Credit Memos**, **Print All** or **Print Shipping Labels**. You get one PDF with the documents those orders already have. An order without them is skipped, and when there is nothing to print a message says so.
-- **A batch of orders cannot be invoiced, cancelled or put on hold** from the list. Open each order and act on it there.
+- **Cancel Orders, Hold Orders and Unhold Orders** work on every order you tick, and ask first. Orders that do not allow the change are skipped. Messages above the list say how many orders changed and how many did not. A role sees only the actions it has the right for.
+- **A batch of orders cannot be invoiced or shipped** from the list. Open each order and act on it there.
 
 </section>
 

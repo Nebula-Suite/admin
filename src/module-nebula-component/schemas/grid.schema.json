@@ -553,6 +553,11 @@
           "description": "If set, shown in a confirmation dialog before submission.",
           "type": "string"
         },
+        "dismissLabel": {
+          "title": "Dismiss button label",
+          "description": "Text of the button that closes the confirmation dialog without acting. Default: Cancel. Set it when the action itself cancels something, so the two cannot be confused.",
+          "type": "string"
+        },
         "acl": {
           "title": "ACL resource",
           "description": "Optional Magento ACL resource gating the action. When omitted the action is shown to anyone authorized for the grid; when set, it is hidden unless the admin is allowed this resource. Use the resource the controller behind `url` requires: hiding the action does not protect that controller. Format: Vendor_Module::resource.",

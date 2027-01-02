@@ -918,6 +918,19 @@ describe('mass actions that answer with a file', () => {
     });
 });
 
+describe('the dismiss label of a mass action', () => {
+    it('reaches the dialog when declared and is absent otherwise', () => {
+        const grid = createGrid({ formKey: 'fk' });
+        grid.selected = ['4'];
+
+        grid.confirmMassAction('/admin/massCancel', 'Cancel Orders', 'selected', [], '', 'Cancel?', false, 'Keep orders');
+        expect(grid.confirmAction?.dismissLabel).toBe('Keep orders');
+
+        grid.confirmMassAction('/admin/massHold', 'Hold Orders', 'selected', [], '', 'Hold?', false, '');
+        expect(grid.confirmAction).not.toHaveProperty('dismissLabel');
+    });
+});
+
 describe('warnOnRaggedTable', () => {
     afterEach(() => vi.restoreAllMocks());
 

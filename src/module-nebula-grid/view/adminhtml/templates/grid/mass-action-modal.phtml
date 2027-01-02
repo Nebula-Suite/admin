@@ -46,8 +46,8 @@
         </div>
 
         <div class="nebula-modal__footer">
-            <button type="button" class="nebula-btn nebula-btn--ghost" @click="confirmAction = null">
-                <?= $escaper->escapeHtml((string) __('Cancel')) ?>
+            <button type="button" class="nebula-btn nebula-btn--ghost" @click="confirmAction = null"
+                    x-text="confirmAction.dismissLabel || '<?= $escaper->escapeJs((string) __('Cancel')) ?>'">
             </button>
             <button type="button" class="nebula-btn nebula-btn--primary" @click="executeMassAction()">
                 <?= $escaper->escapeHtml((string) __('Confirm')) ?>

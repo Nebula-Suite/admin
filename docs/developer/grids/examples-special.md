@@ -179,7 +179,7 @@ before, so it opts out with `timezone: false`.
 ```json title="Nebula_Reports/view/adminhtml/grid/paypal_settlement_report.json"
 {
   "id": "paypal_settlement_report",
-  "acl": "Magento_Paypal::paypal_settlement_reports",
+  "acl": "Magento_Paypal::paypal_settlement_reports_view",
   "dataSource": {
     "provider": "grid.collection",
     "config": {
