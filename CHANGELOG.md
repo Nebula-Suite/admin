@@ -50,6 +50,7 @@
 
 ### Fixed
 
+- Order view: adding a comment saves it and updates the history on the page. Before, the browser left the order and showed the raw answer. The form is hidden without the comment right, and "Notify Customer" appears only when Magento may send that mail.
 - The action buttons on the shipment and credit memo pages wrap on a phone instead of making the page scroll sideways.
 - A role with the right to a report sees its list again on Bestsellers, Coupons, Invoiced, Refunds, Shipping, Tax, New customers, Order Total and Search Terms. The lists asked for another right than their pages, so only a full administrator saw them.
 - The users list, the user form and the forms for integrations and catalog price rules ask for the same right as Magento's own page, so a role with that right no longer gets an empty page. A role that Magento refuses no longer sees the price rule fields on the refused page. Inviting a user to set up two-step verification needs the rights for users and for two-factor authentication (Nebula-Suite/admin#260).
