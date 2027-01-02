@@ -239,7 +239,7 @@ For Magento's own `.action-primary` and `button.primary`. Unset by default.
 | `--btn-primary-surface-hover` | The background on hover |
 | `--btn-primary-text` | The label colour. Needed with a gradient surface |
 
-## Component classes, `.nebula-*` (1125 in the shipped stylesheet)
+## Component classes, `.nebula-*` (1127 in the shipped stylesheet)
 
 Grouped by the source file under `css/source/` that defines them, which is where to read
 what a class does before overriding it in a child theme or a module stylesheet.
@@ -278,7 +278,7 @@ what a class does before overriding it in a child theme or a module stylesheet.
 
 ### `components/dialog.css`
 
-`.nebula-drawer--dialog`, `.nebula-drawer__body`, `.nebula-drawer__foot`, `.nebula-drawer__head`, `.nebula-drawer__panel`, `.nebula-drawer__panel--full`, `.nebula-drawer__status`, `.nebula-drawer__status--error`, `.nebula-drawer__title`, `.nebula-form-preview`, `.nebula-form-preview__frame`, `.nebula-form-preview__head`, `.nebula-form-preview__panel`, `.nebula-form-preview__title`, `.nebula-modal`, `.nebula-modal--frame`, `.nebula-modal--sheet`, `.nebula-modal-frame`, `.nebula-modal-head`, `.nebula-modal-title`, `.nebula-modal__body`, `.nebula-modal__close`, `.nebula-modal__copy`, `.nebula-modal__fields`, `.nebula-modal__footer`, `.nebula-modal__head`, `.nebula-modal__icon`, `.nebula-modal__icon--danger`, `.nebula-modal__row`, `.nebula-modal__strong`, `.nebula-modal__subtitle`, `.nebula-modal__text`, `.nebula-modal__title`, `.nebula-preview`, `.nebula-preview-frame`, `.nebula-preview__frame`, `.nebula-preview__status`, `.nebula-preview__toolbar`, `.nebula-scrim`, `.nebula-upsell`, `.nebula-upsell-body`, `.nebula-upsell-copy`, `.nebula-upsell-footer`, `.nebula-upsell-icon`, `.nebula-upsell-row`, `.nebula-upsell-text`, `.nebula-upsell-title`
+`.nebula-drawer--dialog`, `.nebula-drawer__body`, `.nebula-drawer__foot`, `.nebula-drawer__head`, `.nebula-drawer__panel`, `.nebula-drawer__panel--full`, `.nebula-drawer__status`, `.nebula-drawer__status--error`, `.nebula-drawer__title`, `.nebula-form-preview`, `.nebula-form-preview__frame`, `.nebula-form-preview__head`, `.nebula-form-preview__panel`, `.nebula-form-preview__title`, `.nebula-modal`, `.nebula-modal--frame`, `.nebula-modal--sheet`, `.nebula-modal-close`, `.nebula-modal-frame`, `.nebula-modal-head`, `.nebula-modal-sheet`, `.nebula-modal-title`, `.nebula-modal__body`, `.nebula-modal__close`, `.nebula-modal__copy`, `.nebula-modal__fields`, `.nebula-modal__footer`, `.nebula-modal__head`, `.nebula-modal__icon`, `.nebula-modal__icon--danger`, `.nebula-modal__row`, `.nebula-modal__strong`, `.nebula-modal__subtitle`, `.nebula-modal__text`, `.nebula-modal__title`, `.nebula-preview`, `.nebula-preview-frame`, `.nebula-preview__frame`, `.nebula-preview__status`, `.nebula-preview__toolbar`, `.nebula-scrim`, `.nebula-upsell`, `.nebula-upsell-body`, `.nebula-upsell-copy`, `.nebula-upsell-footer`, `.nebula-upsell-icon`, `.nebula-upsell-row`, `.nebula-upsell-text`, `.nebula-upsell-title`
 
 ### `components/email-editor.css`
 

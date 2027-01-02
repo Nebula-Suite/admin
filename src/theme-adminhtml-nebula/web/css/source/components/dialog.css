@@ -55,6 +55,7 @@
  * (max-w-*, max-h-*) is still the caller's business.
  */
 .nebula-modal--sheet,
+.nebula-modal-sheet,
 .nebula-upsell {
   width: 100%;
   max-height: calc(100dvh - 2rem);
@@ -94,7 +95,8 @@
    `p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600` string; the hover
    surface is the one that has to be a token, since the gray tints are only
    readable in dark mode by way of the bridge. */
-.nebula-modal__close {
+.nebula-modal__close,
+.nebula-modal-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -108,7 +110,8 @@
               color var(--nebula-transition-speed);
 }
 
-.nebula-modal__close:hover {
+.nebula-modal__close:hover,
+.nebula-modal-close:hover {
   background: var(--nebula-bg-hover);
   color: var(--nebula-text-primary);
 }

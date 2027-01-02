@@ -39,15 +39,15 @@ $searchUrl = $block->getUrl('nebula/widgetchooser/cmsblock');
      ">
     <?php /* Native and modal: Insert Widget, which opens this chooser, is a modal <dialog> itself, and no z-index
          gets above the top layer. */ ?>
-    <dialog class="nebula-modal nebula-modal--sheet max-w-3xl"
+    <dialog class="nebula-modal nebula-modal-sheet max-w-3xl"
             aria-labelledby="nebula-chooser-cms-block-title"
             x-effect="open ? (!$el.open && $el.showModal()) : ($el.open && $el.close())"
             @close="open = false"
             @click.self="open = false">
         <div class="flex max-h-[80vh] flex-col overflow-hidden">
-            <div class="nebula-modal__head flex items-center justify-between">
-                <h3 id="nebula-chooser-cms-block-title" class="nebula-modal__title">Select CMS Static Block</h3>
-                <button type="button" @click="open = false" class="nebula-modal__close"
+            <div class="nebula-modal-head flex items-center justify-between">
+                <h3 id="nebula-chooser-cms-block-title" class="nebula-modal-title">Select CMS Static Block</h3>
+                <button type="button" @click="open = false" class="nebula-modal-close"
                         aria-label="<?= $escaper->escapeHtmlAttr((string) __('Close')) ?>">
                     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>

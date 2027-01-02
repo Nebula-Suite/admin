@@ -1470,17 +1470,9 @@ src/module-nebula-theme/view/adminhtml/templates/transactions/view.phtml: nebula
 src/module-nebula-theme/view/adminhtml/templates/transactions/view.phtml: nebula-panel__head
 src/module-nebula-theme/view/adminhtml/templates/transactions/view.phtml: nebula-panel__title
 src/module-nebula-theme/view/adminhtml/templates/widget/chooser/catalog_category.phtml: nebula-mini-table__mono
-src/module-nebula-theme/view/adminhtml/templates/widget/chooser/catalog_category.phtml: nebula-modal__head
-src/module-nebula-theme/view/adminhtml/templates/widget/chooser/catalog_category.phtml: nebula-modal__title
 src/module-nebula-theme/view/adminhtml/templates/widget/chooser/catalog_category.phtml: nebula-tree__note
-src/module-nebula-theme/view/adminhtml/templates/widget/chooser/catalog_product.phtml: nebula-modal__head
-src/module-nebula-theme/view/adminhtml/templates/widget/chooser/catalog_product.phtml: nebula-modal__title
 src/module-nebula-theme/view/adminhtml/templates/widget/chooser/catalog_product.phtml: nebula-tree__note
-src/module-nebula-theme/view/adminhtml/templates/widget/chooser/cms_block.phtml: nebula-modal__head
-src/module-nebula-theme/view/adminhtml/templates/widget/chooser/cms_block.phtml: nebula-modal__title
 src/module-nebula-theme/view/adminhtml/templates/widget/chooser/cms_block.phtml: nebula-tree__note
-src/module-nebula-theme/view/adminhtml/templates/widget/chooser/cms_page.phtml: nebula-modal__head
-src/module-nebula-theme/view/adminhtml/templates/widget/chooser/cms_page.phtml: nebula-modal__title
 src/module-nebula-theme/view/adminhtml/templates/widget/chooser/cms_page.phtml: nebula-tree__note
 src/module-nebula-theme/view/adminhtml/templates/widget/widget-instance-wizard.phtml: nebula-btn--danger
 src/module-nebula-theme/view/adminhtml/templates/widget/widget-instance-wizard.phtml: nebula-btn--ghost
